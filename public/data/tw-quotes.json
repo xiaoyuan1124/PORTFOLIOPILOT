@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-11-27T19:36:37.593Z",
+  "generatedAt": "2026-11-29T16:04:35.983Z",
   "sources": [
     {
       "name": "TWSE",
       "url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
-      "fetchedAt": "2026-11-27T19:36:37.593Z"
+      "fetchedAt": "2026-11-29T16:04:35.983Z"
     },
     {
       "name": "TPEx",
       "url": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
-      "fetchedAt": "2026-11-27T19:36:37.593Z"
+      "fetchedAt": "2026-11-29T16:04:35.983Z"
     }
   ],
   "quotes": [
@@ -325,8 +325,8 @@
       "market": "TWSE",
       "close": 7.7,
       "date": "2026-11-27",
-      "change": null,
-      "changePct": null
+      "change": 0,
+      "changePct": 0
     },
     {
       "code": "00631L",
@@ -460,8 +460,8 @@
       "market": "TWSE",
       "close": 2.98,
       "date": "2026-11-27",
-      "change": null,
-      "changePct": null
+      "change": 0,
+      "changePct": 0
     },
     {
       "code": "00645",
@@ -766,8 +766,8 @@
       "market": "TWSE",
       "close": 21.47,
       "date": "2026-11-27",
-      "change": null,
-      "changePct": null
+      "change": 0,
+      "changePct": 0
     },
     {
       "code": "00683L",
@@ -3439,8 +3439,8 @@
       "market": "TWSE",
       "close": 13.26,
       "date": "2026-11-27",
-      "change": null,
-      "changePct": null
+      "change": 0,
+      "changePct": 0
     },
     {
       "code": "020041",
@@ -3466,8 +3466,8 @@
       "market": "TWSE",
       "close": 42.9,
       "date": "2026-11-27",
-      "change": null,
-      "changePct": null
+      "change": 0,
+      "changePct": 0
     },
     {
       "code": "1102",
@@ -8524,8 +8524,8 @@
       "market": "TWSE",
       "close": 60.5,
       "date": "2026-11-27",
-      "change": null,
-      "changePct": null
+      "change": 0,
+      "changePct": 0
     },
     {
       "code": "2892",
@@ -11368,8 +11368,8 @@
       "market": "TWSE",
       "close": 59,
       "date": "2026-11-27",
-      "change": null,
-      "changePct": null
+      "change": 0,
+      "changePct": 0
     },
     {
       "code": "3707",
@@ -16903,8 +16903,8 @@
       "market": "TWSE",
       "close": 94.8,
       "date": "2026-11-27",
-      "change": null,
-      "changePct": null
+      "change": 0,
+      "changePct": 0
     },
     {
       "code": "6593",
@@ -21196,8 +21196,8 @@
       "market": "TWSE",
       "close": 48.25,
       "date": "2026-11-27",
-      "change": null,
-      "changePct": null
+      "change": 0,
+      "changePct": 0
     },
     {
       "code": "9942",
