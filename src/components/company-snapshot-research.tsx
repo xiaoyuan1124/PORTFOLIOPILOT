@@ -15,6 +15,7 @@ import { evaluateOfficialStrategy, type SourceRef } from "@/lib/strategy-gates";
 import { loadBundledValuations, valuationSource, type ValuationCache } from "@/lib/valuation-data";
 import { marketPrice, percent } from "@/lib/utils";
 import { Badge, Card, CardContent, GhostButton } from "./ui";
+import { ResearchCost } from "./research-cost";
 import { SecurityPriceHistoryCard } from "./security-price-history-card";
 import { StockDecisionPanel } from "./stock-decision-panel";
 import { MaterialEventsResearch } from "./material-events-research";
@@ -236,6 +237,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
     {selected ? <>
       <Card><CardContent className="p-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-xl font-semibold">{selected.name}</h3><span className="text-sm text-black/40 dark:text-white/40">{selected.code}</span>{isHeldCompanySnapshot(selected, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 text-sm text-black/45 dark:text-white/45">{selected.industry || "官方產業分類未帶入"} · {selected.market}</p></div>{selected.type === "etf" ? <Badge>ETF</Badge> : selected.strategy ? <StatusBadge status={selected.strategy.overallStatus} /> : <Badge tone="warn">策略資料不足</Badge>}</div></CardContent></Card>
 
+      <ResearchCost holdings={state.holdings} symbol={selected.code} market="TW" venue={selected.market} identities={snapshots} close={selected.quote?.close}/>
       {workbench?<><div className="flex flex-wrap items-end justify-between gap-2 border-b border-current/10 px-1 pb-3"><div><p className="text-xs opacity-70">官方收盤價 · {selected.quote?.date??"資料不足"}</p><strong className="text-3xl font-semibold tabular-nums">{selected.quote?marketPrice(selected.quote.close,"TWD"):"—"}</strong></div><span className="text-sm tabular-nums">{selected.quote?.changePct!=null?percent(selected.quote.changePct):"—"}</span></div>
         <div className="workbench-tabs" role="group" aria-label="個股研究分類">{[{key:"overview",label:"總覽"},{key:"financial",label:"財務"},{key:"flow",label:"籌碼"},{key:"events",label:"事件"}].map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>setSecurityTab(item.key as typeof securityTab)}>{item.label}</button>)}</div></>:null}
       <div className={workbench&&securityTab!=="overview"?"hidden":"space-y-4"}>

@@ -10,6 +10,9 @@ import { cacheMarketFreshness, loadBundledTwQuotes, type TwQuoteCache } from "@/
 import { Badge, Card, CardContent, GhostButton, InfoDisclosure } from "./ui";
 import { EtfDeepAnalysis } from "./etf-deep-analysis";
 import { EtfCompositionTracker } from "./etf-composition-tracker";
+import {etfDirectory} from "@/lib/research-priority";
+import {ResearchCost,EtfDirectorySelect} from "./research-cost";
+import {SecurityPriceHistoryCard} from "./security-price-history-card";
 
 
 
@@ -65,10 +68,12 @@ export function EtfResearch({
   const [manualSelectedKey, setManualSelectedKey] = useState<string | null>(null);
   // The requested ETF might only appear after the issuer bundle loads.
   // Resolve the requested symbol after loading, unless the user chose a tab.
-  const requestedKey = requestedSymbol
-    ? compositions.find((item) => item.etfSymbol.trim().toUpperCase() === requestedSymbol.trim().toUpperCase())
-    : undefined;
-  const selectedKey = manualSelectedKey ?? (requestedKey ? compositionKey(requestedKey) : compositions[0] ? compositionKey(compositions[0]) : "");
+  const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes),[state.holdings,state.watchlist,compositions,quotes]);
+  const requestedMatches=requestedSymbol?directory.filter(x=>x.symbol===requestedSymbol.trim().toUpperCase()):[];
+  const selectedKey=manualSelectedKey??(requestedSymbol?(requestedMatches.length===1?requestedMatches[0]!.key:""):directory[0]?.key??"");
+  const selectedEntry=directory.find(x=>x.key===selectedKey)??null;
+  const selectedQuote=selectedEntry?.venue?quotes?.quotes.filter(q=>q.market===selectedEntry.venue&&q.code===selectedEntry.symbol):undefined;
+  const quote=selectedQuote?.length===1?selectedQuote[0]:null;
 
   async function reload() {
     setLoading(true);
@@ -121,10 +126,7 @@ export function EtfResearch({
     return () => { active = false; };
   }, []);
 
-  const selected =
-    compositions.find((composition) => compositionKey(composition) === selectedKey) ??
-    compositions[0] ??
-    null;
+  const selected=compositions.find(composition=>compositionKey(composition)===selectedKey)??null;
   // Concentration, sector weights and overlaps require composition data,
   // not a live quote cache; only daily contribution depends on quotes.
   const result = selected
@@ -175,6 +177,8 @@ export function EtfResearch({
         </p>
       </div>
 
+      <EtfDirectorySelect entries={directory} value={selectedKey} onChange={setManualSelectedKey}/>
+      {selectedEntry&&<><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
       <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
         {compositions.map((composition) => {
           const key = compositionKey(composition);
@@ -211,14 +215,15 @@ export function EtfResearch({
       {!selected ? (
         <Card>
           <CardContent className="py-10 text-center">
-            <p className="text-sm font-semibold">目前沒有 ETF 成份資料</p>
+            <p className="text-sm font-semibold">{selectedEntry?selectedEntry.symbol+" 尚無官方成份資料":"目前沒有 ETF 成份資料"}</p>
             <p className="mt-2 text-xs leading-5 text-black/45 dark:text-white/45">
-              尚無成分資料。可重整或至「ETF 穿透」匯入 CSV。
+              {requestedSymbol&&!selectedEntry?"指定標的尚未辨識，請從選單選擇；不會自動顯示其他ETF。":"成分權重尚無可靠來源，仍可查看已取得的台股價格歷史。可至「ETF 穿透」匯入 CSV。"}
             </p>
           </CardContent>
         </Card>
       ) : null}
 
+      {!selected&&selectedEntry?.venue&&<SecurityPriceHistoryCard market={selectedEntry.venue} symbol={selectedEntry.symbol}/>}
       {selected ? (
         <EtfCompositionTracker
           selected={selected}

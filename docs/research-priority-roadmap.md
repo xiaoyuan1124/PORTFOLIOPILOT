@@ -1,0 +1,9 @@
+# Research priority roadmap (2026-11-30)
+
+- [x] Weighted holding cost on stock and ETF research pages (pending CI).
+- [x] Separate ETF directory from constituent availability; prioritize held/watched; no wrong-symbol fallback (pending CI).
+- [ ] Expand verified issuer/exchange ETF adapters, including active ETFs. Currently three automated issuer sources; US ETF market data unsupported by Taiwan caches.
+- [ ] Shared research cache, priority prefetch and daily per-symbol local snapshot with date/model/input validation. No upload of portfolio or watchlist. Daily public data jobs can run while app closed; private local calculations cannot be guaranteed while closed.
+- [ ] Extend to all exploration panels, measure latency and add offline snapshot UX.
+- [ ] Industry heatmap, breadth, multi-session relative strength and actual institutional sector flows.
+- [ ] Generic backtesting, parameter optimization, custom formula DSL and professional chart integration.
