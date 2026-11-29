@@ -1,0 +1,54 @@
+import {loadBundledTwQuotes} from "./market-data";
+import {loadBundledRevenue} from "./revenue-data";
+import {loadBundledValuations} from "./valuation-data";
+import {loadBundledRevenueHistory} from "./revenue-history";
+import {loadBundledQuarterlyMargins} from "./quarterly-financials";
+import {loadBundledInstitutional10d} from "./institutional-data";
+import {loadBundledBenchmarks} from "./benchmark";
+import {loadBundledEtfCompositions} from "./etf-composition-data";
+import {loadBundledStrategyOhlcv} from "./strategy-ohlcv-data";
+import {loadTwPriceHistoryIndex,groupDecisionSymbols,loadDecisionHistoryGroup} from "./price-history-data";
+import type {AppState} from "./types";
+import {resolveHeldTwSecurityKeys} from "./research-holdings";
+const TTL=120_000;
+export function createResearchLoader<T>(load:()=>Promise<T>,ttl=TTL){
+ let entry:{at:number;promise:Promise<T>}|null=null;
+ return (force=false):Promise<T>=>{
+  const now=Date.now();
+  if(!force&&entry&&now-entry.at<ttl)return entry.promise;
+  const promise=Promise.resolve().then(load);
+  entry={at:now,promise};
+  void promise.catch(()=>{if(entry?.promise===promise)entry=null;});
+  return promise;
+ };
+}
+export const researchQuotes=createResearchLoader(loadBundledTwQuotes);
+export const researchRevenue=createResearchLoader(loadBundledRevenue);
+export const researchValuations=createResearchLoader(loadBundledValuations);
+export const researchRevenueHistory=createResearchLoader(loadBundledRevenueHistory);
+export const researchQuarterly=createResearchLoader(loadBundledQuarterlyMargins);
+export const researchInstitutional=createResearchLoader(loadBundledInstitutional10d);
+export const researchBenchmarks=createResearchLoader(loadBundledBenchmarks);
+export const researchEtfs=createResearchLoader(loadBundledEtfCompositions);
+export const researchStrategyOhlcv=createResearchLoader(loadBundledStrategyOhlcv);
+export const researchHistoryIndex=createResearchLoader(loadTwPriceHistoryIndex);
+export async function researchHistory(market:"TWSE"|"TPEx",symbol:string,signal?:AbortSignal){
+ const index=await researchHistoryIndex();
+ const group=await loadDecisionHistoryGroup([{market,code:symbol}],index,signal,true);
+ const history=group.get(market+":"+symbol.trim().toUpperCase());
+ if(!history)throw Error("此標的沒有同版本歷史行情");
+ return history;
+}
+export async function prewarmTrackedResearch(state:Pick<AppState,"holdings"|"watchlist">,signal:AbortSignal){
+ if(!state.holdings.some(h=>h.market==="TW"&&h.type!=="cash")&&!(state.watchlist??[]).length)return;
+ const [q,idx]=await Promise.all([researchQuotes(),researchHistoryIndex()]);
+ if(signal.aborted)return;
+ const identities=q.quotes.map(x=>({market:x.market,code:x.code}));
+ const keys=resolveHeldTwSecurityKeys(state.holdings,identities);
+ for(const w of state.watchlist??[])keys.add(w.venue+":"+w.symbol.trim().toUpperCase());
+ const candidates=identities.filter(x=>keys.has(x.market+":"+x.code));
+ const groups=groupDecisionSymbols(candidates);
+ for(let i=0;i<groups.length&&!signal.aborted;i+=3)await Promise.allSettled(groups.slice(i,i+3).map(g=>loadDecisionHistoryGroup(g,idx,signal,true)));
+ if(signal.aborted)return;
+ await Promise.allSettled([researchRevenue(),researchValuations(),researchRevenueHistory(),researchQuarterly(),researchInstitutional(),researchBenchmarks(),researchEtfs()]);
+}

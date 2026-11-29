@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { loadDecisionHistoryGroup, loadTwPriceHistoryIndex, type TwPriceHistorySeries } from "@/lib/price-history-data";
-import { loadBundledBenchmarks, benchmarkById, type BenchmarkSeries } from "@/lib/benchmark";
-import { loadBundledStrategyOhlcv, strategyCandlesFromCache, strategyOhlcvMissingMonths, type StrategyOhlcvCache } from "@/lib/strategy-ohlcv-data";
+import {researchHistoryIndex as loadTwPriceHistoryIndex,researchBenchmarks as loadBundledBenchmarks,researchStrategyOhlcv as loadBundledStrategyOhlcv} from "@/lib/research-data";
+import { loadDecisionHistoryGroup, type TwPriceHistorySeries } from "@/lib/price-history-data";
+import { benchmarkById, type BenchmarkSeries } from "@/lib/benchmark";
+import { strategyCandlesFromCache, strategyOhlcvMissingMonths, type StrategyOhlcvCache } from "@/lib/strategy-ohlcv-data";
 import { assessStock, HORIZON_LABELS, taipeiDate, positionRisk, type Horizon } from "@/lib/stock-decision";
 import { calculatePortfolioRisk } from "@/lib/portfolio-risk";
 import { priceConditionStudy } from "@/lib/decision-price-study";
@@ -34,7 +35,7 @@ export function StockDecisionPanel({ snapshot, peers, state, latestMarketDate, o
     let active=true;
     const controller=new AbortController();
     const indexRequest=loadTwPriceHistoryIndex();
-    const historyRequest=indexRequest.then(index=>loadDecisionHistoryGroup([{market,code}],index,controller.signal)).then(group=>group.get(market+":"+code.toUpperCase())??null);
+    const historyRequest=indexRequest.then(index=>loadDecisionHistoryGroup([{market,code}],index,controller.signal,true)).then(group=>group.get(market+":"+code.toUpperCase())??null);
     void Promise.allSettled([historyRequest,indexRequest,loadBundledBenchmarks(),loadBundledStrategyOhlcv()] as const).then(([history,index,benchmark,ohlcv])=>{
       if(!active)return;
       const h=history.status==="fulfilled"?history.value:null;

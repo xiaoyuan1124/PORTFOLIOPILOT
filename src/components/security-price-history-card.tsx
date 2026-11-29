@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Info } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { benchmarkById, benchmarkWindow, loadBundledBenchmarks, type BenchmarkCache } from "@/lib/benchmark";
-import { loadTwPriceHistory, type TwPriceHistorySeries } from "@/lib/price-history-data";
+import { benchmarkById, benchmarkWindow, type BenchmarkCache } from "@/lib/benchmark";
+import {researchHistory as loadTwPriceHistory,researchHistoryIndex as loadTwPriceHistoryIndex,researchBenchmarks as loadBundledBenchmarks} from "@/lib/research-data";
+import { type TwPriceHistorySeries } from "@/lib/price-history-data";
 import { priceHistoryMetrics, relativePerformancePct } from "@/lib/price-history";
 import { Card, CardContent, InfoDisclosure } from "./ui";
 import { useResumeRefreshKey } from "./use-resume-refresh-key";
 import {WorkbenchPriceChart} from "./workbench-price-chart";
-import {loadDecisionHistoryGroup,loadTwPriceHistoryIndex} from "@/lib/price-history-data";
+import {loadDecisionHistoryGroup} from "@/lib/price-history-data";
 
 function signedPct(value: number | null | undefined) {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
@@ -37,7 +38,7 @@ export function SecurityPriceHistoryCard({
   useEffect(() => {
     let active = true;
     const controller=new AbortController();
-    const request=workbench?loadTwPriceHistoryIndex().then(index=>loadDecisionHistoryGroup([{market,code:symbol}],index,controller.signal)).then(group=>{const h=group.get(requestKey);if(!h)throw new Error("此標的沒有同版本歷史行情");return h;}):loadTwPriceHistory(market, symbol);
+    const request=workbench?loadTwPriceHistoryIndex().then(index=>loadDecisionHistoryGroup([{market,code:symbol}],index,controller.signal,true)).then(group=>{const h=group.get(requestKey);if(!h)throw new Error("此標的沒有同版本歷史行情");return h;}):loadTwPriceHistory(market, symbol);
     void request
       .then((value) => {
         if (!active) return;
