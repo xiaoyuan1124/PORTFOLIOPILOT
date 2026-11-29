@@ -6,6 +6,7 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "rec
 import { benchmarkById, benchmarkWindow, type BenchmarkCache } from "@/lib/benchmark";
 import {researchHistory as loadTwPriceHistory,researchHistoryIndex as loadTwPriceHistoryIndex,researchBenchmarks as loadBundledBenchmarks} from "@/lib/research-data";
 import { type TwPriceHistorySeries } from "@/lib/price-history-data";
+import {chartScale,formatAxis} from "@/lib/chart-scale";
 import { priceHistoryMetrics, relativePerformancePct } from "@/lib/price-history";
 import { Card, CardContent, InfoDisclosure } from "./ui";
 import { useResumeRefreshKey } from "./use-resume-refresh-key";
@@ -118,7 +119,7 @@ export function SecurityPriceHistoryCard({
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={metrics.points.map(([date, close]) => ({ date, close }))} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
                   <XAxis dataKey="date" axisLine={false} tickLine={false} minTickGap={32} tick={{ fontSize: 10 }} tickFormatter={(value) => String(value).slice(5)} />
-                  <YAxis hide domain={["dataMin", "dataMax"]} />
+                  <YAxis width={62} domain={chartScale(metrics.points.map(p=>p[1])).domain} ticks={chartScale(metrics.points.map(p=>p[1])).ticks} tickFormatter={v=>formatAxis(Number(v),chartScale(metrics.points.map(p=>p[1])).step)} tick={{fontSize:11}}/>
                   <Tooltip
                     labelFormatter={(label) => String(label)}
                     formatter={(value) => [Number(value).toFixed(2), "收盤價"]}

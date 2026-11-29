@@ -21,6 +21,7 @@ import { money, percent } from "@/lib/utils";
 import { calculatePortfolioRisk } from "@/lib/portfolio-risk";
 import { Badge, Card, CardContent, CardHeader, GhostButton, Metric } from "./ui";
 import { DailyPortfolioDrivers } from "./daily-portfolio-drivers";
+import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import { MarketStatusCenter } from "./market-status-center";
 
 const ranges: Array<{ key: SnapshotRange; label: string }> = [
@@ -56,9 +57,12 @@ export function Overview({
   const trend = snapshots.map((snapshot) => ({
     label: snapshot.date.slice(5).replace("-", "/"),
     date: snapshot.date,
-    value: Math.round(snapshot.total)
+    value: snapshot.total
   }));
 
+  const scale=chartScale(trend.map(p=>p.value),6,1);
+  const [assetDate,setAssetDate]=useState<string|null>(null);
+  const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
   return (
     <div className="space-y-4 md:space-y-6">
       {state.dataMode === "demo" ? (
@@ -116,10 +120,10 @@ export function Overview({
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#78817b" }} minTickGap={24} />
-                    <YAxis hide domain={["dataMin", "dataMax"]} />
+                    <YAxis width={76} domain={scale.domain} ticks={scale.ticks} tickFormatter={v=>formatAxis(Number(v),scale.step)} tick={{fontSize:11}} axisLine={false} tickLine={false}/>
                     <Tooltip
                       labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ""}
-                      formatter={(value) => money(Number(value))}
+                      formatter={(value) => [exactMoney(Number(value)),"資產淨值"]}
                       contentStyle={{
                         borderRadius: 14,
                         border: "1px solid rgba(0,0,0,.08)",
@@ -139,6 +143,7 @@ export function Overview({
                 </div>
               )}
             </div>
+            {selectedAsset&&<div className="mt-2 text-xs" data-testid="asset-selected-value"><p>資產日期 {selectedAsset.date} · <strong>{exactMoney(selectedAsset.value)}</strong></p>{trend.length>1&&<input aria-label="查看資產日期" type="range" className="w-full min-h-10" min={0} max={trend.length-1} value={trend.indexOf(selectedAsset)} onChange={e=>setAssetDate(trend[Number(e.target.value)]?.date??null)}/>}</div>}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-black/40 dark:text-white/40">
               <span>{snapshots.length} 筆快照 · {range === "ALL" ? "全部期間" : ranges.find((item) => item.key === range)?.label}</span>
               {period ? <span className="tabular-nums">{period.firstDate} 起淨值變動：{percent(period.pct)}</span> : null}

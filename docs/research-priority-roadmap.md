@@ -7,3 +7,8 @@
 - [ ] Extend to all exploration panels, measure latency and add offline snapshot UX.
 - [ ] Industry heatmap, breadth, multi-session relative strength and actual institutional sector flows.
 - [ ] Generic backtesting, parameter optimization, custom formula DSL and professional chart integration.
+
+- [x] Adaptive labeled axes and exact per-date asset values, classic and workbench (pending CI).
+- [x] Detect and retry historical missing close/OHLCV dates in bounded market-wide batches (pending live refresh); never manufacture missing bars.
+- [ ] TAIFEX TX near-month official daily series with rollover disclosure; home market chart.
+- [ ] Complete daily local snapshots, broader chart audit and ETF source adapters.

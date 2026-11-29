@@ -184,6 +184,9 @@ try {
     // ETF historical holdings were previously only checked while collapsed.
     // Open the actual chart and full change list: narrow-screen long names
     // and percentage-point strings must not widen the document viewport.
+    const etfPicker=page.getByRole("combobox",{name:"選擇 ETF",exact:true});
+    await etfPicker.waitFor();
+    await etfPicker.selectOption("TW:00935");
     const historySummary = page.getByText("展開進階歷史成份異動圖表", { exact: true });
     await historySummary.waitFor({ timeout: 20000 });
     // Use the visible content region, excluding fixed navigation, just as a

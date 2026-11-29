@@ -1,3 +1,4 @@
+import {historyRepairDates} from "./lib/history-repair.mjs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isTpexWarrantCode, parseTwseMiIndexPayload } from "./lib/quote-data.mjs";
@@ -135,7 +136,11 @@ async function main() {
   const existingFiles = (await readdir(OUTPUT_DIR)).filter((name) => /^(twse|tpex)-[A-Z0-9_]{2}\.json$/i.test(name));
   const hasExistingHistory = existingFiles.length > 0;
 
-  if (!needsPriceHistoryRefresh(previousIndex, targetEndDate, hasExistingHistory)) {
+  const repairBuckets=[];
+  for(const file of existingFiles){const bucket=await readJson(join(OUTPUT_DIR,file),null);if(bucket)repairBuckets.push(bucket);}
+  const repairDates=historyRepairDates(repairBuckets,[...knownTradingDates],cutoffDate,targetEndDate,previousIndex?.repairAttempts??{},8);
+  repairBuckets.length=0;
+  if (!repairDates.length && !needsPriceHistoryRefresh(previousIndex, targetEndDate, hasExistingHistory)) {
     console.log(`Taiwan price history already current through ${targetEndDate}; skipping fetch and cache rewrite.`);
     return;
   }
@@ -154,7 +159,7 @@ async function main() {
   // No per-symbol requests. Later runs accumulate complete candles incrementally.
   const migrationDates=hasExistingHistory && previousIndex?.universeVersion !== PRICE_HISTORY_UNIVERSE_VERSION
     ? weekdayDates(calendarDateAdd(targetEndDate,-45),targetEndDate) : [];
-  const dates = [...new Set([...normalDates, ...retryDates, ...migrationDates])].sort();
+  const dates = [...new Set([...normalDates, ...retryDates, ...migrationDates,...repairDates])].sort();
 
   const allowed = allowedUniverse(quotes);
   const incoming = [];
@@ -349,6 +354,7 @@ async function main() {
       }
     ],
     markets: stats,
+    repairAttempts:Object.fromEntries(Object.entries({...previousIndex?.repairAttempts,...Object.fromEntries(repairDates.map(d=>[d,generatedAt]))}).filter(([d])=>d>=cutoffDate)),
     failed: unresolved
   };
 
