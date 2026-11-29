@@ -1,5 +1,5 @@
 "use client";
-import {researchBenchmarks as loadBundledBenchmarks, researchHistory as loadTwPriceHistory, researchQuarterly as loadBundledQuarterlyMargins, researchRevenue as loadBundledRevenue, researchValuations as loadBundledValuations} from "@/lib/research-data";
+import {researchBenchmarks as loadBundledBenchmarks, researchHistory as loadTwPriceHistory, researchQuarterly as loadBundledQuarterlyMargins, researchRevenueHistory as loadBundledRevenueHistory, researchValuations as loadBundledValuations} from "@/lib/research-data";
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ExternalLink, Info } from "lucide-react";
@@ -18,7 +18,7 @@ import type { TwQuoteCache } from "@/lib/market-data";
 import { type TwPriceHistorySeries } from "@/lib/price-history-data";
 import { priceHistoryChartWindow, priceHistoryMetrics, relativePerformancePct } from "@/lib/price-history";
 import { type QuarterlyMarginCache } from "@/lib/quarterly-financials";
-import { History, type RevenueHistoryCache } from "@/lib/revenue-history";
+import { type RevenueHistoryCache } from "@/lib/revenue-history";
 import type { EtfComposition } from "@/lib/types";
 import { type ValuationCache } from "@/lib/valuation-data";
 import { Badge, Card, CardContent, InfoDisclosure } from "./ui";

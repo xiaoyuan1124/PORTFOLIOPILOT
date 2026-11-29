@@ -1,5 +1,5 @@
 "use client";
-import {researchInstitutional as loadBundledInstitutional10d, researchQuotes as loadBundledTwQuotes, researchQuarterly as loadBundledQuarterlyMargins, researchRevenue as loadBundledRevenue, researchRevenue as loadBundledRevenue, researchValuations as loadBundledValuations} from "@/lib/research-data";
+import {researchInstitutional as loadBundledInstitutional10d, researchQuotes as loadBundledTwQuotes, researchQuarterly as loadBundledQuarterlyMargins, researchRevenue as loadBundledRevenue, researchRevenueHistory as loadBundledRevenueHistory, researchValuations as loadBundledValuations} from "@/lib/research-data";
 
 import { useEffect, useMemo, useState } from "react";
 import { useResumeRefreshKey } from "./use-resume-refresh-key";
@@ -10,7 +10,7 @@ import { type InstitutionalCache } from "@/lib/institutional-data";
 import { type TwQuoteCache } from "@/lib/market-data";
 import { type GateStatus, type QuarterlyMarginCache } from "@/lib/quarterly-financials";
 import { type RevenueCache } from "@/lib/revenue-data";
-import { History, type RevenueHistoryCache } from "@/lib/revenue-history";
+import { type RevenueHistoryCache } from "@/lib/revenue-history";
 import { resolveHeldTwSecurityKeys } from "@/lib/research-holdings";
 import { evaluateOfficialStrategy, type SourceRef } from "@/lib/strategy-gates";
 import { valuationSource, type ValuationCache } from "@/lib/valuation-data";
