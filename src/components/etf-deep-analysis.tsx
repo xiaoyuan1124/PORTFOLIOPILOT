@@ -1,4 +1,5 @@
 "use client";
+import {researchBenchmarks as loadBundledBenchmarks, researchHistory as loadTwPriceHistory, researchQuarterly as loadBundledQuarterlyMargins, researchRevenue as loadBundledRevenue, researchValuations as loadBundledValuations} from "@/lib/research-data";
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ExternalLink, Info } from "lucide-react";
@@ -12,14 +13,14 @@ import {
   type EtfAttributionExclusionReason,
   type EtfProductBand
 } from "@/lib/etf-advanced-analysis";
-import { benchmarkById, benchmarkWindow, loadBundledBenchmarks, type BenchmarkCache } from "@/lib/benchmark";
+import { benchmarkById, benchmarkWindow, type BenchmarkCache } from "@/lib/benchmark";
 import type { TwQuoteCache } from "@/lib/market-data";
-import { loadTwPriceHistory, type TwPriceHistorySeries } from "@/lib/price-history-data";
+import { type TwPriceHistorySeries } from "@/lib/price-history-data";
 import { priceHistoryChartWindow, priceHistoryMetrics, relativePerformancePct } from "@/lib/price-history";
-import { loadBundledQuarterlyMargins, type QuarterlyMarginCache } from "@/lib/quarterly-financials";
-import { loadBundledRevenueHistory, type RevenueHistoryCache } from "@/lib/revenue-history";
+import { type QuarterlyMarginCache } from "@/lib/quarterly-financials";
+import { History, type RevenueHistoryCache } from "@/lib/revenue-history";
 import type { EtfComposition } from "@/lib/types";
-import { loadBundledValuations, type ValuationCache } from "@/lib/valuation-data";
+import { type ValuationCache } from "@/lib/valuation-data";
 import { Badge, Card, CardContent, InfoDisclosure } from "./ui";
 import { useResumeRefreshKey } from "./use-resume-refresh-key";
 

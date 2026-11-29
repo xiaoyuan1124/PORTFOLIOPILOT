@@ -1,12 +1,13 @@
 "use client";
+import {researchEtfs as loadBundledEtfCompositions, researchQuotes as loadBundledTwQuotes} from "@/lib/research-data";
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, RefreshCw } from "lucide-react";
 import type { AppState, EtfComposition } from "@/lib/types";
-import { loadBundledEtfCompositions, normalizeEtfCompositionNames, type EtfCompositionCache } from "@/lib/etf-composition-data";
+import { normalizeEtfCompositionNames, type EtfCompositionCache } from "@/lib/etf-composition-data";
 import { chooseCurrentEtfCompositions } from "@/lib/etf-composition-catalog";
 import { analyzeEtf } from "@/lib/etf-research";
-import { cacheMarketFreshness, loadBundledTwQuotes, type TwQuoteCache } from "@/lib/market-data";
+import { cacheMarketFreshness, type TwQuoteCache } from "@/lib/market-data";
 import { Badge, Card, CardContent, GhostButton, InfoDisclosure } from "./ui";
 import { EtfDeepAnalysis } from "./etf-deep-analysis";
 import { EtfCompositionTracker } from "./etf-composition-tracker";
@@ -80,8 +81,8 @@ export function EtfResearch({
     setQuoteError("");
     setHistoryError("");
     const [quoteResult, compositionResult] = await Promise.allSettled([
-      loadBundledTwQuotes(),
-      loadBundledEtfCompositions()
+      loadBundledTwQuotes(true),
+      loadBundledEtfCompositions(true)
     ]);
 
     if (quoteResult.status === "fulfilled") {

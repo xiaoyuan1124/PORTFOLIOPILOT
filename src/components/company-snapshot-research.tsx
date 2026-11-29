@@ -1,18 +1,19 @@
 "use client";
+import {researchInstitutional as loadBundledInstitutional10d, researchQuotes as loadBundledTwQuotes, researchQuarterly as loadBundledQuarterlyMargins, researchRevenue as loadBundledRevenue, researchRevenue as loadBundledRevenue, researchValuations as loadBundledValuations} from "@/lib/research-data";
 
 import { useEffect, useMemo, useState } from "react";
 import { useResumeRefreshKey } from "./use-resume-refresh-key";
 import { ExternalLink, RefreshCw, Search } from "lucide-react";
 import type { AppState } from "@/lib/types";
 import { buildCompanySnapshots, companySnapshotsForView, isHeldCompanySnapshot } from "@/lib/company-snapshot";
-import { loadBundledInstitutional10d, type InstitutionalCache } from "@/lib/institutional-data";
-import { loadBundledTwQuotes, type TwQuoteCache } from "@/lib/market-data";
-import { loadBundledQuarterlyMargins, type GateStatus, type QuarterlyMarginCache } from "@/lib/quarterly-financials";
-import { loadBundledRevenue, type RevenueCache } from "@/lib/revenue-data";
-import { loadBundledRevenueHistory, type RevenueHistoryCache } from "@/lib/revenue-history";
+import { type InstitutionalCache } from "@/lib/institutional-data";
+import { type TwQuoteCache } from "@/lib/market-data";
+import { type GateStatus, type QuarterlyMarginCache } from "@/lib/quarterly-financials";
+import { type RevenueCache } from "@/lib/revenue-data";
+import { History, type RevenueHistoryCache } from "@/lib/revenue-history";
 import { resolveHeldTwSecurityKeys } from "@/lib/research-holdings";
 import { evaluateOfficialStrategy, type SourceRef } from "@/lib/strategy-gates";
-import { loadBundledValuations, valuationSource, type ValuationCache } from "@/lib/valuation-data";
+import { valuationSource, type ValuationCache } from "@/lib/valuation-data";
 import { marketPrice, percent } from "@/lib/utils";
 import { Badge, Card, CardContent, GhostButton } from "./ui";
 import { ResearchCost } from "./research-cost";
@@ -102,17 +103,17 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
   const [refresh,setRefresh]=useState(0);
   const resume=useResumeRefreshKey();
 
-  async function fetchCaches(previous?: Caches | null) {
+  async function fetchCaches(previous?: Caches | null,force=false) {
     const [quotes, revenue] = await Promise.all([
-      loadBundledTwQuotes(),
-      loadBundledRevenue()
+      loadBundledTwQuotes(force),
+      loadBundledRevenue(force)
     ]);
 
     const [valuationsResult, revenueHistoryResult, institutionalResult, quarterlyResult] = await Promise.all([
-      optionalCache("官方估值", loadBundledValuations, previous?.valuations ?? emptyValuations),
-      optionalCache("三個月營收歷史", loadBundledRevenueHistory, previous?.revenueHistory ?? emptyRevenueHistory),
-      optionalCache("法人 10D", loadBundledInstitutional10d, previous?.institutional ?? emptyInstitutional),
-      optionalCache("季度毛利率", loadBundledQuarterlyMargins, previous?.quarterly ?? emptyQuarterly)
+      optionalCache("官方估值", ()=>loadBundledValuations(force), previous?.valuations ?? emptyValuations),
+      optionalCache("三個月營收歷史", ()=>loadBundledRevenueHistory(force), previous?.revenueHistory ?? emptyRevenueHistory),
+      optionalCache("法人 10D", ()=>loadBundledInstitutional10d(force), previous?.institutional ?? emptyInstitutional),
+      optionalCache("季度毛利率", ()=>loadBundledQuarterlyMargins(force), previous?.quarterly ?? emptyQuarterly)
     ]);
 
     return {
@@ -140,7 +141,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
       if (!active) return null;
       setLoading(true);
       setError("");
-      return fetchCaches();
+      return fetchCaches(null,refresh>0);
     })
       .then((next) => {
         if (!active || !next) return;
