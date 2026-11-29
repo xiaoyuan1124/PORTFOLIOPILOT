@@ -1,5 +1,5 @@
 import type { Holding } from "./types";
-import type { TwQuoteCache } from "./market-data";
+import {cacheMarketFreshness,type TwQuoteCache} from "./market-data";
 import type { RevenueCache } from "./revenue-data";
 import { latestRevenuePeriod } from "./revenue-data";
 import { resolveHeldTwSecurityKeys, twSecurityKey } from "./research-holdings";
@@ -48,7 +48,10 @@ export function buildMarketSectorPulse(
   );
 
   const groups = new Map<string, TwQuoteCache["quotes"]>();
+  const dates=cacheMarketFreshness(quotes);
+  const counts=new Map<string,number>();for(const q of quotes.quotes){if(q.date!==dates[q.market])continue;const key=twSecurityKey(q.market,q.code);counts.set(key,(counts.get(key)??0)+1);}
   for (const quote of quotes.quotes) {
+    if(quote.date!==dates[quote.market]||counts.get(twSecurityKey(quote.market,quote.code))!==1||quote.close<=0)continue;
     if (quote.changePct === null || quote.changePct === undefined || !Number.isFinite(quote.changePct)) continue;
     const industry = industryByKey.get(twSecurityKey(quote.market, quote.code));
     if (!industry) continue;
@@ -57,7 +60,7 @@ export function buildMarketSectorPulse(
 
   return [...groups.entries()]
     .map(([industry, rows]) => {
-      if (rows.length < minCompanies) return null;
+      if (rows.length < minCompanies || new Set(rows.map(r=>r.date)).size!==1) return null;
       const changes = rows.map((row) => row.changePct).filter((value): value is number => typeof value === "number" && Number.isFinite(value));
       if (changes.length < minCompanies) return null;
       const medianChangePct = median(changes);

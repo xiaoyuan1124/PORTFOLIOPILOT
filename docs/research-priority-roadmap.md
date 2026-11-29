@@ -14,3 +14,6 @@
 - [ ] Complete daily local snapshots, broader chart audit and ETF source adapters.
 
 - [x] Persist latest 30 verified daily technical observations per tracked TW symbol (up to 100 symbols); read cache first, refresh at startup/resume, backfill observed history; pending CI. Still pending: six-factor snapshots, issuer composition differences, broader source prefetch and closed-app private computation limitations.
+
+- [x] Visible scales for ETF history, constituent weights, portfolio impact, institutional flows, and quant scenario/backtest charts (pending CI); audit remaining non-Cartesian/specialized charts separately.
+- [x] Market breadth by exchange and sector return heatmap with same-session filtering (pending CI). Multi-session rotation and actual institutional flows remain pending.

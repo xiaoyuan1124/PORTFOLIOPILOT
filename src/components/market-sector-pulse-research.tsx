@@ -10,6 +10,7 @@ import {
   filterMarketSectorPulse,
   heldMarketIndustries
 } from "@/lib/market-sector-pulse";
+import {marketBreadth} from "@/lib/market-breadth";
 import { percent } from "@/lib/utils";
 import { Badge, Card, CardContent, GhostButton } from "./ui";
 
@@ -74,6 +75,7 @@ export function MarketSectorPulseResearch({ state }: { state: AppState }) {
     [allRows, heldIndustries, heldOnly, query]
   );
   const freshness = quotes ? cacheMarketFreshness(quotes) : { TWSE: null, TPEx: null };
+  const breadth=quotes&&revenue?marketBreadth(quotes,revenue):null;
 
   return (
     <div className="space-y-4">
@@ -133,6 +135,8 @@ export function MarketSectorPulseResearch({ state }: { state: AppState }) {
         </CardContent>
       </Card>
 
+      {breadth&&<Card><CardContent className="space-y-3 p-4" data-testid="market-breadth"><h3 className="text-sm font-semibold">市場廣度 · 漲跌家數</h3>{breadth.markets.map(m=><div key={m.market} className="space-y-1 text-xs"><p>{m.market} · {m.date??"—"} · 覆蓋 {m.sample}/{m.expected}</p><div className="flex h-3 overflow-hidden rounded" aria-label={m.up+" 漲 "+m.flat+" 平 "+m.down+" 跌"}>{m.sample>0&&<><div style={{width:m.up/m.sample*100+"%",background:"#d65a5a"}}/><div style={{width:m.flat/m.sample*100+"%",background:"#9ca3af"}}/><div style={{width:m.down/m.sample*100+"%",background:"#269c76"}}/></>}</div><p>上漲 {m.up} · 平盤 {m.flat} · 下跌 {m.down}</p></div>)}{!breadth.aligned&&<p className="text-xs">上市與上櫃日期不同，不合計。</p>}{breadth.offline&&<p className="text-xs">離線快取，非最新市場資料。</p>}<p className="text-xs opacity-65">僅計入公司營收名單及同市場當日有效官方漲跌；ETF、缺值及重複列不列入。</p></CardContent></Card>}
+      {!!allRows.length&&<Card><CardContent className="space-y-2 p-4" data-testid="sector-heatmap"><h3 className="text-sm font-semibold">產業熱力圖</h3><p className="text-xs opacity-70">依當日產業漲跌中位數，紅漲綠跌；不等同法人資金流入。</p><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{allRows.map(r=><button type="button" key={r.industry} onClick={()=>{setQuery(r.industry);setHeldOnly(false);}} className="min-w-0 rounded-md border border-current/10 p-2 text-left text-xs" style={{background:r.medianChangePct>0?"rgba(214,90,90,"+Math.min(.65,.12+Math.abs(r.medianChangePct)*.1)+")":r.medianChangePct<0?"rgba(38,156,118,"+Math.min(.65,.12+Math.abs(r.medianChangePct)*.1)+")":"rgba(128,128,128,.12)"}}><strong className="block break-words">{r.industry}</strong><span className="tabular-nums">{r.medianChangePct>=0?"+":""}{r.medianChangePct.toFixed(2)}% · {r.sampleCount} 家</span></button>)}</div></CardContent></Card>}
       <div className="grid gap-2 md:grid-cols-[1fr_auto]">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-black/35 dark:text-white/35" size={18} />
