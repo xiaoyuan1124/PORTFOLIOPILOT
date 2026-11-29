@@ -9,6 +9,10 @@ import {loadBundledEtfCompositions} from "./etf-composition-data";
 import {loadBundledStrategyOhlcv} from "./strategy-ohlcv-data";
 import {loadTwPriceHistoryIndex,groupDecisionSymbols,loadDecisionHistoryGroup} from "./price-history-data";
 import type {AppState} from "./types";
+import {makeTracked,storeTracked,readTracked} from "./tracked-analysis";
+import {cacheMarketFreshness,shouldRejectStaleClosingCache} from "./market-data";
+import {benchmarkById} from "./benchmark";
+import {normalizeDecisionPoints,taipeiDate} from "./stock-decision";
 import {resolveHeldTwSecurityKeys} from "./research-holdings";
 const TTL=120_000;
 export function createResearchLoader<T>(load:()=>Promise<T>,ttl=TTL){
@@ -41,14 +45,19 @@ export async function researchHistory(market:"TWSE"|"TPEx",symbol:string,signal?
 }
 export async function prewarmTrackedResearch(state:Pick<AppState,"holdings"|"watchlist">,signal:AbortSignal){
  if(!state.holdings.some(h=>h.market==="TW"&&h.type!=="cash")&&!(state.watchlist??[]).length)return;
- const [q,idx]=await Promise.all([researchQuotes(),researchHistoryIndex()]);
+ const [q,idx,bench]=await Promise.all([researchQuotes(),researchHistoryIndex(),researchBenchmarks()]);
  if(signal.aborted)return;
  const identities=q.quotes.map(x=>({market:x.market,code:x.code}));
  const keys=resolveHeldTwSecurityKeys(state.holdings,identities);
  for(const w of state.watchlist??[])keys.add(w.venue+":"+w.symbol.trim().toUpperCase());
  const candidates=identities.filter(x=>keys.has(x.market+":"+x.code));
  const groups=groupDecisionSymbols(candidates);
- for(let i=0;i<groups.length&&!signal.aborted;i+=3)await Promise.allSettled(groups.slice(i,i+3).map(g=>loadDecisionHistoryGroup(g,idx,signal,true)));
+ const latest=cacheMarketFreshness(q),bm=benchmarkById(bench,"TWSE:TAIEX-PRICE"),today=taipeiDate();
+ const normalized=normalizeDecisionPoints(bm?.points.map(p=>[p.date,p.value] as const)??[],today);
+ const calendar=normalized.points.map(p=>p[0]);
+ const canSave=!q.offlineFallback&&!shouldRejectStaleClosingCache(q)&&!normalized.conflicts.length&&bm?.asOf===idx.endDate&&calendar.at(-1)===idx.endDate;
+ const saved=new Map(readTracked().map(s=>[s.key,s]));
+ for(let i=0;i<groups.length&&!signal.aborted;i+=3)await Promise.allSettled(groups.slice(i,i+3).map(async g=>{const loaded=await loadDecisionHistoryGroup(g,idx,signal,true);if(signal.aborted||!canSave)return;for(const h of loaded.values()){const key=h.market+":"+h.symbol,prior=saved.get(key);if(prior?.generation===h.generatedAt&&prior.asOf===latest[h.market])continue;const quotes=q.quotes.filter(x=>x.market===h.market&&x.code===h.symbol);const quote=quotes.length===1?quotes[0]:null;if(!quote||quote.date!==idx.endDate||quote.date!==latest[h.market])continue;const snapshot=makeTracked(h,calendar,quote.date,quote.close,idx.failed.filter(x=>x.market===h.market).map(x=>x.date));if(snapshot&&!signal.aborted)storeTracked(snapshot);}}));
  if(signal.aborted)return;
  await Promise.allSettled([researchRevenue(),researchValuations(),researchRevenueHistory(),researchQuarterly(),researchInstitutional(),researchBenchmarks(),researchEtfs()]);
 }

@@ -12,6 +12,7 @@ import { SectorPulseResearch } from "./sector-pulse-research";
 import { Journal } from "./journal";
 import { EtfResearch } from "./etf-research";
 import { Watchlist } from "./watchlist";
+import {TrackedResearchPanel} from "./tracked-research-panel";
 import { DecisionScanner } from "./decision-scanner";
 import { Star,ChartNoAxesCombined,ScanSearch,Search,Layers3,FileText,TrendingUp,Scale,FlaskConical } from "lucide-react";
 
@@ -147,6 +148,7 @@ export function Research({
         </div>
       ) : null}
 
+      {!researchKey&&["snapshot","watchlist","scanner"].includes(tab)&&<TrackedResearchPanel state={state} onOpen={openFromWatchlist}/>}
       {tab === "snapshot" ? <CompanySnapshotResearch key={snapshotRequestId} state={state} requestedKey={snapshotKey} onQuantResearch={onQuantResearch} onChange={onChange} workbench={workbench} /> : null}
       {tab === "etf" ? <EtfResearch key={etfRequestedSymbol ?? "default"} state={state} onOpenStock={openStockFromEtf} requestedSymbol={etfRequestedSymbol} /> : null}
       {tab === "materialEvents" ? <MaterialEventsResearch state={state} /> : null}

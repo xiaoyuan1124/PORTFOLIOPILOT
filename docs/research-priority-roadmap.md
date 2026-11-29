@@ -12,3 +12,5 @@
 - [x] Detect and retry historical missing close/OHLCV dates in bounded market-wide batches (pending live refresh); never manufacture missing bars.
 - [x] TAIFEX TX near-month official daily series with rollover disclosure and home market chart (pending CI and live source validation).
 - [ ] Complete daily local snapshots, broader chart audit and ETF source adapters.
+
+- [x] Persist latest 30 verified daily technical observations per tracked TW symbol (up to 100 symbols); read cache first, refresh at startup/resume, backfill observed history; pending CI. Still pending: six-factor snapshots, issuer composition differences, broader source prefetch and closed-app private computation limitations.
