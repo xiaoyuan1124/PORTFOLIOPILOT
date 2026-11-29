@@ -22,6 +22,7 @@ import { calculatePortfolioRisk } from "@/lib/portfolio-risk";
 import { Badge, Card, CardContent, CardHeader, GhostButton, Metric } from "./ui";
 import { DailyPortfolioDrivers } from "./daily-portfolio-drivers";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
+import {TxFuturesChart} from "./tx-futures-chart";
 import { MarketStatusCenter } from "./market-status-center";
 
 const ranges: Array<{ key: SnapshotRange; label: string }> = [
@@ -215,6 +216,7 @@ export function Overview({
         </CardContent>
       </Card>
 
+      <Card><CardContent><TxFuturesChart/></CardContent></Card>
       <MarketStatusCenter />
 
       <DailyPortfolioDrivers state={state} onNavigate={onNavigate} />

@@ -1,2 +1,2 @@
-import {test} from "node:test";import assert from "node:assert/strict";import {historyRepairDates} from "./history-repair.mjs";
+import {test} from "vitest";import assert from "node:assert/strict";import {historyRepairDates} from "./history-repair.mjs";
 test("detects internal gaps and missing candles, not prelisting or later dates",()=>{const days=["2026-11-23","2026-11-24","2026-11-25","2026-11-26","2026-11-27"];const b={securities:{x:{points:[[days[1],10],[days[3],11]],candles:[[days[1],10,10,10,10,10]]}}};assert.deepEqual(historyRepairDates([b],days,days[0],days[4]),[days[2],days[3]]);assert.deepEqual(historyRepairDates([b],days,days[0],days[4],{[days[2]]:"later"},1),[days[3]]);});

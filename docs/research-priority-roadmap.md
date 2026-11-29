@@ -10,5 +10,5 @@
 
 - [x] Adaptive labeled axes and exact per-date asset values, classic and workbench (pending CI).
 - [x] Detect and retry historical missing close/OHLCV dates in bounded market-wide batches (pending live refresh); never manufacture missing bars.
-- [ ] TAIFEX TX near-month official daily series with rollover disclosure; home market chart.
+- [x] TAIFEX TX near-month official daily series with rollover disclosure and home market chart (pending CI and live source validation).
 - [ ] Complete daily local snapshots, broader chart audit and ETF source adapters.
