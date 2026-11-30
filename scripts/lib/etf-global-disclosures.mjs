@@ -2,7 +2,9 @@ import {decodeHtmlEntities,normalizeDate} from "./etf-composition-data.mjs";
 export const SOURCES=[
  {symbol:"00418A",name:"主動復華台灣新星",issuer:"復華投信",kind:"assets",url:"https://www.fhtrust.com.tw/ETF/trade_list"},
  {symbol:"00412A",name:"主動安聯亞半導體",issuer:"安聯投信",kind:"assets",url:"https://etf.allianzgi.com.tw/etf-info/E0004?tab=6"},
- {symbol:"00411A",name:"主動統一前沿科技",issuer:"統一投信",kind:"pcf",url:"https://www.ezmoney.com.tw/ETF/Transaction/PCF"}
+ {symbol:"00411A",name:"主動統一前沿科技",issuer:"統一投信",kind:"pcf",url:"https://www.ezmoney.com.tw/ETF/Transaction/PCF"},
+ ...[["00929","復華台灣科技優息"],["00991A","主動復華未來50"]].map(([symbol,name])=>({symbol,name,issuer:"復華投信",kind:"assets",url:"https://www.fhtrust.com.tw/ETF/trade_list"})),
+ ...[["00984A","主動安聯台灣高息"],["00993A","主動安聯台灣"],["00402A","主動安聯美國科技"]].map(([symbol,name])=>({symbol,name,issuer:"安聯投信",kind:"assets",url:"https://etf.allianzgi.com.tw/list-trade"}))
 ];
 export function disclosureDate(v){
  const s=String(v??"");

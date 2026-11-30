@@ -34,3 +34,5 @@ PR #202 verified and merged. Next: independent public issuer adapters for 00411A
 - [ ] Expand all ETF issuer adapters by official product class; domestic, cross-market, bond, derivative and multi-asset disclosure schemas differ. Do not claim full coverage from mere directory. Add dealer own/hedge net to institutional archive and validate against official totals.
 
 - [x] Optional fifth archive field for official dealer net shares, cross-check direct vs total/own+hedge; older days remain unknown; total only when all three complete. Pending real data verification.
+
+- [x] Extend verified-source adapters to five additional stock ETFs (00929,00991A,00984A,00993A,00402A), reuse official fund-list identity checks; add same price/return history for all Taiwan ETFs, top-1/top-10 and weight bars for global disclosures, clear coverage state, issuer links for 0050/0051/0056/006208/00878. Pending live verification; all-market full constituent coverage remains open, bond/futures/leveraged assets must use correct schemas.
