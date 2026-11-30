@@ -29,6 +29,8 @@ Live data check on 2026-11-30: 2 missing sessions repaired, 77,439 → 82,063 OH
 
 PR #202 verified and merged. Next: independent public issuer adapters for 00411A/00412A/00418A; raw security identity preserved, PCF separated, dated archive (60 snapshots/fund), optional domestic 00418A integration only if all securities map uniquely. Public endpoint discovery references: nctuwanglin/active-etf, not copied source code (no license declared); issuer URLs and field mapping facts independently implemented in JS. Pending live verification, CI and mobile. No paid API.
 
+- [x] Add independent spot TAIEX daily chart to both home layouts with 20/60/120/240/480/all ranges, exact historical selection. Stock target 700 calendar days, TX target 260 verified sessions; live-data, CI and mobile passed before integration. Actual coverage pending production refresh.
+
 - [x] Fix ETF own-security foreign/trust 10-session data independent of company fundamental gates; require official calendar and expose exact share counts, missing stays unknown. Auto-load shared archive. Pending CI.
 - [x] Show average cost, current price, monetary unrealized P/L and percent directly in both holdings layouts; red positive, green negative even in trade-themed layout; USD converted at current FX with explicit limitations. Pending CI.
 - [ ] Expand all ETF issuer adapters by official product class; domestic, cross-market, bond, derivative and multi-asset disclosure schemas differ. Do not claim full coverage from mere directory. Add dealer own/hedge net to institutional archive and validate against official totals.

@@ -70,6 +70,14 @@ try {
     await page.getByRole("heading", { name: "投資總覽" }).waitFor({ timeout: 20000 });
     const nav = page.locator(".app-mobile-nav");
 
+    await page.getByTestId("taiex-plot").waitFor({timeout:20000});
+    await page.getByTestId("taiex-chart").getByRole("button",{name:"全部",exact:true}).click();
+    const selectedIndex=page.getByTestId("taiex-selected-value");
+    await selectedIndex.waitFor();
+    const lastIndex=await selectedIndex.innerText();
+    await page.getByRole("slider",{name:"查看加權指數日期",exact:true}).focus();
+    await page.getByRole("slider",{name:"查看加權指數日期",exact:true}).press("Home");
+    assert.notEqual(await selectedIndex.innerText(),lastIndex,"index history date and value must change");
     await checkLayout(page, viewport.name, "home");
     const onboarding = page.locator('[data-ux-role="home-first-run"]');
     if (await onboarding.count()) {
@@ -390,6 +398,7 @@ try {
     await page.getByRole("button",{name:"隱藏資產金額"}).click();
     assert.equal(await page.getByTestId("workbench-networth").innerText(),"••••••");
     await page.getByRole("button",{name:"顯示資產金額"}).click();
+    await page.getByTestId("taiex-plot").waitFor({timeout:20000});
     await checkLayout(page,viewport.name,"workbench-home");
     await nav.getByRole("button",{name:"資產",exact:true}).click();
     await page.getByRole("group",{name:"資產分類"}).waitFor();
