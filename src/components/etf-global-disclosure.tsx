@@ -9,7 +9,7 @@ const snap=z.object({symbol:z.string(),name:z.string(),issuer:z.string(),url:z.s
 const schema=z.object({version:z.literal(1),sources:z.array(z.object({symbol:z.string(),status:z.enum(["ok","stale","error"]),error:z.string().optional()})),history:z.array(snap)});
 type Cache=z.infer<typeof schema>;
 const load=createResearchLoader(async()=>{const r=await fetch((process.env.NEXT_PUBLIC_BASE_PATH??"")+"/data/tw-etf-disclosures.json",{cache:"no-store"});if(!r.ok)throw Error("官方跨市場持股快取尚未建立");return schema.parse(await r.json());});
-export const globalDisclosureSymbols=new Set(["00411A","00412A","00418A","00929","00991A","00984A","00993A","00402A","006208","0052","00692","00878"]);
+export const globalDisclosureSymbols=new Set(["00411A","00412A","00418A","00929","00991A","00984A","00993A","00402A","006208","0052","00692"]);
 const fmt=(n:number)=>n.toLocaleString("zh-TW",{maximumFractionDigits:4});
 export function EtfGlobalDisclosure({symbol}:{symbol:string}){
  const [data,setData]=useState<Cache|null>(null),[error,setError]=useState(""),[date,setDate]=useState(""),[all,setAll]=useState(false);

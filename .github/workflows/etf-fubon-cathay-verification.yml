@@ -1,4 +1,4 @@
-name: Fubon and Cathay ETF Source Verification
+name: Fubon ETF Source Verification
 on:
   pull_request:
     paths:
@@ -18,7 +18,7 @@ jobs:
           node-version: 24
       - name: Fetch only new official adapters
         env:
-          ETF_DISCLOSURE_SYMBOLS: "006208,0052,00692,00878"
+          ETF_DISCLOSURE_SYMBOLS: "006208,0052,00692"
         run: |
           timeout 240s node scripts/update-etf-disclosures.mjs
-          node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("public/data/tw-etf-disclosures.json"));for(const code of ["006208","0052","00692","00878"]){const s=d.sources.find(r=>r.symbol===code);const r=d.history.find(r=>r.symbol===code);console.log(code,s?.status,r?.asOf,r?.holdings.length,r?.fundMeta,r?.shareBasis,s?.error??"");if(s?.status!=="ok"||!r||r.holdings.length<5)process.exitCode=1;}'
+          node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("public/data/tw-etf-disclosures.json"));for(const code of ["006208","0052","00692"]){const s=d.sources.find(r=>r.symbol===code);const r=d.history.find(r=>r.symbol===code);console.log(code,s?.status,r?.asOf,r?.holdings.length,r?.fundMeta,r?.shareBasis,s?.error??"");if(s?.status!=="ok"||!r||r.holdings.length<5||!r.fundMeta||r.fundMeta.asOf!==r.asOf)process.exitCode=1;}'

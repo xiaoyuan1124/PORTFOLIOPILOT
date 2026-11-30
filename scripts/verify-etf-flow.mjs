@@ -5,7 +5,7 @@ const b=JSON.parse(await readFile("public/data/tw-benchmarks.json","utf8"));
 const latest=q.quotes.filter(r=>r.market==="TWSE").map(r=>r.date).sort().at(-1);
 const dates=b.benchmarks.find(s=>s.id==="TWSE:TAIEX-PRICE").points.map(p=>p.date).filter(d=>d<=latest).sort().slice(-10);
 if(dates.length!==10||dates.at(-1)!==latest)throw Error("Cannot align 10 official sessions");
-const codes=["0050","009816","00412A","00411A","00418A"],totals=Object.fromEntries(codes.map(c=>[c,{foreign:0,trust:0,dealer:0,n:0}]));
+const codes=["0050","009816","00412A","00418A"],totals=Object.fromEntries([...codes,"00411A"].map(c=>[c,{foreign:0,trust:0,dealer:0,n:0}]));
 const int=v=>{const s=String(v??"").replaceAll(",","").trim();return /^[-+]?\d+$/.test(s)?Number(s):NaN;};
 async function request(url,label){
  let last;
@@ -24,15 +24,20 @@ for(const date of dates){
  for(const code of codes){const match=p.data.filter(row=>String(row[0]).trim()===code);if(match.length!==1){console.warn("Missing official ETF",date,code);continue;}const row=match[0],foreign=int(row[f]),trust=int(row[t]),dealer=dealerNet(p.fields,row,foreign,trust);if(!Number.isSafeInteger(foreign)||!Number.isSafeInteger(trust)||dealer===null)throw Error("Unverified ETF "+date+" "+code);if(date===latest)console.log(date,code,"foreign",foreign,"trust",trust,"dealer",dealer);const a=totals[code];a.foreign+=foreign;a.trust+=trust;a.dealer+=dealer;a.n++;}
  await new Promise(r=>setTimeout(r,250));
 }
+// 00411A trades on TPEx, not TWSE. Query the actual market for every session.
+for(const day of dates){
+ const roc=(Number(day.slice(0,4))-1911)+"/"+day.slice(5).replaceAll("-","/");
+ const p=await request("https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=AL&date="+encodeURIComponent(roc)+"&response=json","TPEx "+day);
+ const table=(p.tables??[]).find(t=>String(t.title??"").includes("三大法人")&&Array.isArray(t.data));
+ if(!table||table.fields?.length!==24||table.fields[23]!=="三大法人買賣超股數合計")throw Error("Unexpected TPEx institutional schema");
+ const match=table.data.filter(row=>String(row[0]).trim()==="00411A");
+ if(match.length!==1)throw Error("Missing TPEx ETF 00411A "+day);
+ const row=match[0],foreign=int(row[4]),trust=int(row[13]),own=int(row[16]),hedge=int(row[19]),dealer=int(row[22]),total=int(row[23]);
+ // Independently check the total and the dealer components, not merely subtract.
+ if(![foreign,trust,own,hedge,dealer,total].every(Number.isSafeInteger)||own+hedge!==dealer||foreign+trust+dealer!==total||dealerNet(table.fields,row,foreign,trust)!==dealer)throw Error("TPEx institutional arithmetic mismatch "+day);
+ const a=totals["00411A"];a.foreign+=foreign;a.trust+=trust;a.dealer+=dealer;a.n++;
+ if(day===latest)console.log("TPEx",day,"00411A",foreign,trust,dealer);
+ await new Promise(r=>setTimeout(r,250));
+}
 console.log("Verified 10 sessions",dates[0],dates.at(-1),JSON.stringify(totals));
-for(const code of ["0050","009816","00412A"])if(totals[code].n!==10)throw Error("Missing complete 10 sessions: "+code);
-// Record actual TPEx header labels and test a listed bond ETF where available.
-const day=dates.at(-1),roc=(Number(day.slice(0,4))-1911)+"/"+day.slice(5).replaceAll("-","/");
-const p=await request("https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=AL&date="+encodeURIComponent(roc)+"&response=json","TPEx "+day),table=(p.tables??[]).find(t=>String(t.title??"").includes("三大法人")&&Array.isArray(t.data));
-if(!table)throw Error("TPEx institutional table missing");
-console.log("TPEx official institutional fields",JSON.stringify(table.fields));
-const rows=table.data.filter(row=>/^00[A-Z0-9]{2,4}$/.test(String(row[0]).trim()));
-let dealers=0;
-for(const row of rows){const f=int(row[4]),t=int(row[row.length>=14?13:7]);if(dealerNet(table.fields??[],row,f,t)!==null)dealers++;}
-console.log("TPEx ETF rows",rows.length,"verified dealer",dealers);
-if(!rows.length)throw Error("No TPEx ETF rows");
+for(const code of [...codes,"00411A"])if(totals[code].n!==10)throw Error("Missing complete 10 sessions: "+code);

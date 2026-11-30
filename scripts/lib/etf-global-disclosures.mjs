@@ -5,8 +5,7 @@ export const SOURCES=[
  {symbol:"00411A",name:"主動統一前沿科技",issuer:"統一投信",kind:"pcf",url:"https://www.ezmoney.com.tw/ETF/Transaction/PCF"},
  ...[["00929","復華台灣科技優息"],["00991A","主動復華未來50"]].map(([symbol,name])=>({symbol,name,issuer:"復華投信",kind:"assets",url:"https://www.fhtrust.com.tw/ETF/trade_list"})),
  ...[["00984A","主動安聯台灣高息"],["00993A","主動安聯台灣"],["00402A","主動安聯美國科技"]].map(([symbol,name])=>({symbol,name,issuer:"安聯投信",kind:"assets",url:"https://etf.allianzgi.com.tw/list-trade"})),
- ...[["006208","富邦台50"],["0052","富邦科技"],["00692","富邦公司治理"]].map(([symbol,name])=>({symbol,name,issuer:"富邦投信",kind:"assets",url:"https://websys.fsit.com.tw/FubonETF/Trade/Assets.aspx?stkId="+symbol+"&lan=TW"})),
- {symbol:"00878",name:"國泰永續高股息",issuer:"國泰投信",kind:"pcf",shareBasis:"basket",weightBasis:"issuer_table",url:"https://www.cathaysite.com.tw/"}
+ ...[["006208","富邦台50"],["0052","富邦科技"],["00692","富邦公司治理"]].map(([symbol,name])=>({symbol,name,issuer:"富邦投信",kind:"assets",url:"https://websys.fsit.com.tw/FubonETF/Trade/Assets.aspx?stkId="+symbol+"&lan=TW"}))
 ];
 export function disclosureDate(v){
  const s=String(v??"");
