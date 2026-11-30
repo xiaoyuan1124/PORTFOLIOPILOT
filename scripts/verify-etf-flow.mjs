@@ -21,7 +21,7 @@ for(const date of dates){
  const p=await request(u,"TWSE "+date);if(p.stat!=="OK")throw Error("Official data not OK "+date);
  const f=p.fields.findIndex(x=>x.includes("外陸資買賣超股數")&&x.includes("不含")),t=p.fields.findIndex(x=>x==="投信買賣超股數");
  if(f<0||t<0)throw Error("Official fields changed");
- for(const code of codes){const match=p.data.filter(row=>String(row[0]).trim()===code);if(match.length!==1){console.warn("Missing official ETF",date,code);continue;}const row=match[0],foreign=int(row[f]),trust=int(row[t]),dealer=dealerNet(p.fields,row,foreign,trust);if(!Number.isSafeInteger(foreign)||!Number.isSafeInteger(trust)||dealer===null)throw Error("Unverified ETF "+date+" "+code);const a=totals[code];a.foreign+=foreign;a.trust+=trust;a.dealer+=dealer;a.n++;}
+ for(const code of codes){const match=p.data.filter(row=>String(row[0]).trim()===code);if(match.length!==1){console.warn("Missing official ETF",date,code);continue;}const row=match[0],foreign=int(row[f]),trust=int(row[t]),dealer=dealerNet(p.fields,row,foreign,trust);if(!Number.isSafeInteger(foreign)||!Number.isSafeInteger(trust)||dealer===null)throw Error("Unverified ETF "+date+" "+code);if(date===latest)console.log(date,code,"foreign",foreign,"trust",trust,"dealer",dealer);const a=totals[code];a.foreign+=foreign;a.trust+=trust;a.dealer+=dealer;a.n++;}
  await new Promise(r=>setTimeout(r,250));
 }
 console.log("Verified 10 sessions",dates[0],dates.at(-1),JSON.stringify(totals));

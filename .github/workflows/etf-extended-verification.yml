@@ -7,6 +7,7 @@ on:
       - "scripts/lib/etf-global-disclosures.mjs"
       - "scripts/lib/institutional-dealer.mjs"
       - "scripts/update-market-data.mjs"
+      - "scripts/verify-etf-flow.mjs"
       - ".github/workflows/etf-extended-verification.yml"
 permissions:
   contents: read
@@ -26,8 +27,5 @@ jobs:
         run: |
           timeout 300s node scripts/update-etf-disclosures.mjs
           node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("public/data/tw-etf-disclosures.json"));for(const code of ["00411A","00412A","00418A","00929","00991A","00984A","00993A","00402A"]){const s=d.sources.find(x=>x.symbol===code);const r=d.history.find(x=>x.symbol===code);console.log(code,s?.status,r?.asOf,r?.holdings.length,s?.error??"");if(s?.status!=="ok"||!r||r.holdings.length<5)process.exitCode=1;}'
-      - name: Verify official ETF institutional rows and dealer
-        run: |
-          node --input-type=module -e 'import fs from "node:fs";import {dealerNet} from "./scripts/lib/institutional-dealer.mjs";const q=JSON.parse(fs.readFileSync("public/data/tw-quotes.json"));const date=q.quotes.filter(r=>r.market==="TWSE").map(r=>r.date).sort().at(-1);const u="https://www.twse.com.tw/rwd/zh/fund/T86?date="+date.replaceAll("-","")+"&selectType=ALLBUT0999&response=json";const r=await fetch(u,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error("TWSE HTTP "+r.status);const p=await r.json();if(p.stat!=="OK")throw Error("TWSE response not OK");const int=v=>Number(String(v).replaceAll(",",""));for(const code of ["0050","009816","00412A"]){const matches=p.data.filter(x=>String(x[0]).trim()===code);if(matches.length!==1)throw Error("ETF missing "+code);const row=matches[0];const f=p.fields.findIndex(x=>x.includes("外陸資買賣超股數"));const t=p.fields.findIndex(x=>x==="投信買賣超股數");const dealer=dealerNet(p.fields,row,int(row[f]),int(row[t]));if(dealer===null)throw Error("Unverified dealer "+code);console.log(date,code,"foreign",int(row[f]),"trust",int(row[t]),"dealer",dealer);}'
       - name: Verify ten full TWSE ETF institutional sessions and TPEx schema
         run: timeout 240s node scripts/verify-etf-flow.mjs

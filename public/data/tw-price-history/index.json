@@ -1,9 +1,9 @@
 {
   "version": 1,
   "universeVersion": 3,
-  "generatedAt": "2026-11-30T04:54:28.253Z",
-  "calendarDays": 400,
-  "startDate": "2025-10-23",
+  "generatedAt": "2026-11-30T06:26:36.565Z",
+  "calendarDays": 700,
+  "startDate": "2025-10-13",
   "endDate": "2026-11-27",
   "targetEndDate": "2026-11-27",
   "sources": [
@@ -21,18 +21,19 @@
   "markets": {
     "TWSE": {
       "symbols": 1397,
-      "points": 356269,
+      "points": 358875,
       "buckets": 67,
-      "candles": 142760
+      "candles": 153418
     },
     "TPEx": {
       "symbols": 1025,
-      "points": 256718,
+      "points": 264051,
       "buckets": 60,
-      "candles": 100733
+      "candles": 123132
     }
   },
-  "repairCandidates": 8,
+  "repairCandidates": 24,
+  "extensionCandidates": 8,
   "repairAttempts": {
     "2026-10-08": "2026-11-30T02:24:43.275Z",
     "2026-10-07": "2026-11-30T02:24:43.275Z",
@@ -105,7 +106,112 @@
     "2026-07-03": "2026-11-30T04:54:28.253Z",
     "2026-07-06": "2026-11-30T04:54:28.253Z",
     "2026-07-07": "2026-11-30T04:54:28.253Z",
-    "2026-07-08": "2026-11-30T04:54:28.253Z"
+    "2026-07-08": "2026-11-30T04:54:28.253Z",
+    "2026-06-25": "2026-11-30T06:26:36.565Z",
+    "2026-06-24": "2026-11-30T06:26:36.565Z",
+    "2026-06-17": "2026-11-30T06:26:36.565Z",
+    "2026-06-18": "2026-11-30T06:26:36.565Z",
+    "2026-06-22": "2026-11-30T06:26:36.565Z",
+    "2026-06-23": "2026-11-30T06:26:36.565Z",
+    "2026-06-15": "2026-11-30T06:26:36.565Z",
+    "2026-06-16": "2026-11-30T06:26:36.565Z",
+    "2026-06-11": "2026-11-30T06:26:36.565Z",
+    "2026-06-12": "2026-11-30T06:26:36.565Z",
+    "2026-06-09": "2026-11-30T06:26:36.565Z",
+    "2026-06-10": "2026-11-30T06:26:36.565Z",
+    "2026-06-05": "2026-11-30T06:26:36.565Z",
+    "2026-06-08": "2026-11-30T06:26:36.565Z",
+    "2026-06-03": "2026-11-30T06:26:36.565Z",
+    "2026-06-04": "2026-11-30T06:26:36.565Z",
+    "2025-10-22": "2026-11-30T06:26:36.565Z",
+    "2025-10-21": "2026-11-30T06:26:36.565Z",
+    "2025-10-20": "2026-11-30T06:26:36.565Z",
+    "2025-10-17": "2026-11-30T06:26:36.565Z",
+    "2025-10-16": "2026-11-30T06:26:36.565Z",
+    "2025-10-15": "2026-11-30T06:26:36.565Z",
+    "2025-10-14": "2026-11-30T06:26:36.565Z",
+    "2025-10-13": "2026-11-30T06:26:36.565Z"
   },
-  "failed": []
+  "failed": [
+    {
+      "market": "TWSE",
+      "date": "2025-10-14",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2025-10-15",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2025-10-16",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2025-10-17",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2025-10-21",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2025-10-22",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2026-06-03",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2026-06-04",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2026-06-05",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2026-06-08",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2026-06-09",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2026-06-10",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2026-06-12",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2026-06-15",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2026-06-17",
+      "message": "The operation was aborted due to timeout"
+    },
+    {
+      "market": "TWSE",
+      "date": "2026-06-22",
+      "message": "The operation was aborted due to timeout"
+    }
+  ]
 }

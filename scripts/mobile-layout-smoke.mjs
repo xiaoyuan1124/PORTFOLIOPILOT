@@ -385,7 +385,7 @@ try {
     await pnl.waitFor();
     assert.ok((await pnl.getAttribute("class")).includes("b91c1c"),"positive amount must use Taiwan red");
     await checkLayout(page,viewport.name,"holding-pnl");
-    await nav.getByRole("button",{name:"設定",exact:true}).click();
+    await nav.getByRole("button",{name:"我的",exact:true}).click();
     await undoHeading.waitFor();
 
     page.once("dialog", (dialog) => dialog.accept());
