@@ -2,20 +2,23 @@
 import {useEffect,useState} from "react";
 import {z} from "zod";
 import {taipeiDate,validDate} from "@/lib/stock-decision";
+import {createResearchLoader} from "@/lib/research-data";
+import {useResumeRefreshKey} from "./use-resume-refresh-key";
 const row=z.object({code:z.string(),name:z.string(),shares:z.number().finite().nonnegative(),weightPct:z.number().finite().min(0).max(100)});
 const snap=z.object({symbol:z.string(),name:z.string(),issuer:z.string(),url:z.string().url(),kind:z.enum(["assets","pcf"]),asOf:z.string().refine(validDate),stockWeightPct:z.number().finite(),holdings:z.array(row)});
 const schema=z.object({version:z.literal(1),sources:z.array(z.object({symbol:z.string(),status:z.enum(["ok","stale","error"]),error:z.string().optional()})),history:z.array(snap)});
 type Cache=z.infer<typeof schema>;
-let cached:Promise<Cache>|null=null;
-function load(){if(!cached){const request=fetch((process.env.NEXT_PUBLIC_BASE_PATH??"")+"/data/tw-etf-disclosures.json",{cache:"no-store"}).then(async r=>{if(!r.ok)throw Error("官方跨市場持股快取尚未建立");return schema.parse(await r.json());});cached=request;void request.catch(()=>{if(cached===request)cached=null;});}return cached;}
+const load=createResearchLoader(async()=>{const r=await fetch((process.env.NEXT_PUBLIC_BASE_PATH??"")+"/data/tw-etf-disclosures.json",{cache:"no-store"});if(!r.ok)throw Error("官方跨市場持股快取尚未建立");return schema.parse(await r.json());});
 const fmt=(n:number)=>n.toLocaleString("zh-TW",{maximumFractionDigits:4});
 export function EtfGlobalDisclosure({symbol}:{symbol:string}){
  const [data,setData]=useState<Cache|null>(null),[error,setError]=useState(""),[date,setDate]=useState(""),[all,setAll]=useState(false);
- useEffect(()=>{let active=true;void load().then(d=>{if(active)setData(d);}).catch(e=>{if(active)setError(String(e));});return()=>{active=false;};},[]);
+ const resume=useResumeRefreshKey(120_000);
+ const [reload,setReload]=useState(0);
+ useEffect(()=>{let active=true;void load(reload>0).then(d=>{if(active){setData(d);setError("");}}).catch(e=>{if(active)setError(String(e));});return()=>{active=false;};},[resume,reload]);
  const history=(data?.history??[]).filter(d=>d.symbol===symbol&&d.asOf<=taipeiDate()).sort((a,b)=>b.asOf.localeCompare(a.asOf)),s=history.find(d=>d.asOf===date)??history[0],previous=s?history.find(d=>d.asOf<s.asOf&&d.kind===s.kind):undefined;
  const status=data?.sources.find(d=>d.symbol===symbol),old=new Map(previous?.holdings.map(r=>[r.code,r]));
  const gone=previous?.holdings.filter(r=>!s?.holdings.some(x=>x.code===r.code))??[];
- return <section className="space-y-2 rounded-xl border border-current/15 p-3 text-xs" data-testid="etf-global-disclosure"><h3 className="text-sm font-semibold">官方完整股票揭露 · {symbol}</h3>
+ return <section className="space-y-2 rounded-xl border border-current/15 p-3 text-xs" data-testid="etf-global-disclosure"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">官方股票揭露 · {symbol}</h3><button type="button" className="min-h-10 rounded border px-2" onClick={()=>setReload(n=>n+1)}>重新讀取</button></div>
  {error&&<p>{error}</p>}{status?.status!=="ok"&&status&&<p className="text-amber-700 dark:text-amber-300">來源異常，保留最近成功快照：{status.error??status.status}</p>}
  {!s&&!error&&<p>尚無驗證成功的官方快照。</p>}
  {s&&<><p>{s.issuer} · {s.kind==="pcf"?"PCF 申贖揭露":"基金股票資產"} · {s.asOf} · {s.holdings.length} 檔 · 股票權重 {fmt(s.stockWeightPct)}%</p><label>揭露日期<select className="field mt-1 w-full" value={s.asOf} onChange={e=>setDate(e.target.value)}>{history.map(d=><option key={d.asOf}>{d.asOf}</option>)}</select></label>
