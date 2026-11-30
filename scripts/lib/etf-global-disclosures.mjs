@@ -1,10 +1,11 @@
-import {decodeHtmlEntities,normalizeDate} from "./etf-composition-data.mjs";
+import {decodeHtmlEntities,normalizeDate,htmlTables,textFromHtml} from "./etf-composition-data.mjs";
 export const SOURCES=[
  {symbol:"00418A",name:"主動復華台灣新星",issuer:"復華投信",kind:"assets",url:"https://www.fhtrust.com.tw/ETF/trade_list"},
  {symbol:"00412A",name:"主動安聯亞半導體",issuer:"安聯投信",kind:"assets",url:"https://etf.allianzgi.com.tw/etf-info/E0004?tab=6"},
  {symbol:"00411A",name:"主動統一前沿科技",issuer:"統一投信",kind:"pcf",url:"https://www.ezmoney.com.tw/ETF/Transaction/PCF"},
  ...[["00929","復華台灣科技優息"],["00991A","主動復華未來50"]].map(([symbol,name])=>({symbol,name,issuer:"復華投信",kind:"assets",url:"https://www.fhtrust.com.tw/ETF/trade_list"})),
- ...[["00984A","主動安聯台灣高息"],["00993A","主動安聯台灣"],["00402A","主動安聯美國科技"]].map(([symbol,name])=>({symbol,name,issuer:"安聯投信",kind:"assets",url:"https://etf.allianzgi.com.tw/list-trade"}))
+ ...[["00984A","主動安聯台灣高息"],["00993A","主動安聯台灣"],["00402A","主動安聯美國科技"]].map(([symbol,name])=>({symbol,name,issuer:"安聯投信",kind:"assets",url:"https://etf.allianzgi.com.tw/list-trade"})),
+ ...[["006208","富邦台50"],["0052","富邦科技"],["00692","富邦公司治理"]].map(([symbol,name])=>({symbol,name,issuer:"富邦投信",kind:"assets",url:"https://websys.fsit.com.tw/FubonETF/Trade/Assets.aspx?stkId="+symbol+"&lan=TW"}))
 ];
 export function disclosureDate(v){
  const s=String(v??"");
@@ -78,4 +79,48 @@ export function presidentFundList(html){
   return list;
  }
  throw Error("Official fund list not found");
+}
+
+export function fromFubon(source,html,today){
+ const text=textFromHtml(html);
+ const title=new RegExp("(?:^|\\s)"+source.symbol+"\\s+"+source.name.replace(/[.*+?^$(){}|[\]\\]/g,"\\$&"));
+ if(!title.test(text))throw Error("Fubon fund identity missing");
+ const dates=[...new Set([...text.matchAll(/資料日期\s*[:：]\s*(20\d{2}\/\d{2}\/\d{2})/g)].map(m=>disclosureDate(m[1])))];
+ if(dates.length!==1||!dates[0])throw Error("Fubon asset date ambiguous");
+ const candidates=[];
+ for(const table of htmlTables(html)){
+  const at=table.rows.findIndex(r=>r.map(c=>c.replace(/\s/g,"").replaceAll("（","(").replaceAll("）",")")).join("|")==="股票代碼|股票名稱|股數|金額|權重(%)");
+  if(at<0)continue;
+  const rows=[];let total=null;
+  for(const r of table.rows.slice(at+1)){
+   if(r[0]==="股票合計"){const weight=number(r.at(-1));if(Number.isFinite(weight))total=weight;break;}
+   if(r.length!==5||!/^\d{4}$/.test(r[0])||!Number.isSafeInteger(number(r[2]))||!Number.isFinite(number(r[3])))throw Error("Unexpected Fubon stock table row");
+   rows.push({code:r[0],name:r[1],shares:r[2],weight:r[4]});
+  }
+  const result=validatedDisclosure(source,dates[0],rows,today);
+  if(total!==null&&Math.abs(result.stockWeightPct-total)>.1)throw Error("Fubon stock total mismatch");
+  candidates.push(result);
+ }
+ if(candidates.length!==1)throw Error("No unique Fubon asset stock table");
+ const nav=number(text.match(/基金每單位淨值\s*[\(（]新台幣[\)）]\s*([\d,.]+)/)?.[1]);
+ const aum=number(text.match(/基金淨資產\s*[\(（]新台幣[\)）]\s*([\d,.]+)/)?.[1]);
+ const units=number(text.match(/基金在外流通單位數\s*[\(（]單位[\)）]\s*([\d,.]+)/)?.[1]);
+ const d=candidates[0];
+ // NAV and units must belong to the same asset date and currency.
+ if(nav>0&&aum>0&&units>0&&Math.abs(aum/units-nav)<=.03)d.fundMeta={nav,aum,units,currency:"TWD",asOf:d.asOf};
+ return d;
+}
+export function fromCathay(source,pcf,stocks,weights,today){
+ const date=disclosureDate(pcf?.preDateC),weightDate=disclosureDate(weights?.date);
+ if(!date||date!==weightDate||!Array.isArray(stocks)||!Array.isArray(weights?.stockWeights))throw Error("Cathay PCF and weight dates differ");
+ const byCode=new Map();
+ for(const r of weights.stockWeights){
+  const c=String(r.stockCode??"").trim();if(!c||byCode.has(c))throw Error("Duplicate Cathay weight");byCode.set(c,r.weights);
+ }
+ if(stocks.length!==byCode.size)throw Error("Cathay PCF and weight universe differs");
+ const rows=stocks.map(r=>{
+  const c=String(r.prod??"").trim();if(!byCode.has(c))throw Error("Cathay PCF security missing weight");
+  return {code:c,name:r.prodName,shares:r.basketShares,weight:byCode.get(c)};
+ });
+ return validatedDisclosure({...source,kind:"pcf",shareBasis:"basket",weightBasis:"issuer_table"},date,rows,today);
 }

@@ -1,0 +1,8 @@
+import {describe,it,expect} from "vitest";import {fromFubon,fromCathay} from "./etf-global-disclosures.mjs";
+const date="2026-11-27",today="2026-11-30",source={symbol:"006208",name:"富邦台50",kind:"assets",issuer:"富邦投信",url:"https://example.com"};
+const rows=Array.from({length:5},(_,i)=>({code:String(2330+i),name:"股票"+i}));
+const html="<h6>006208 富邦台50</h6><p>基金每單位淨值(新台幣) 100</p><p>基金淨資產(新台幣) 100000</p><p>基金在外流通單位數(單位) 1000</p><p>資料日期：2026/11/27</p><table><tr><th>股票代碼</th><th>股票名稱</th><th>股數</th><th>金額</th><th>權重(%)</th></tr>"+rows.map(r=>"<tr><td>"+r.code+"</td><td>"+r.name+"</td><td>100</td><td>15000</td><td>15</td></tr>").join("")+"</table>";
+describe("additional official ETF sources",()=>{
+ it("requires the correct fund and named stock columns",()=>{const d=fromFubon(source,html,today);expect(d.holdings).toHaveLength(5);expect(d.fundMeta).toMatchObject({nav:100,aum:100000,units:1000,asOf:date});expect(()=>fromFubon(source,html.replace("006208 富邦台50","0052 富邦科技"),today)).toThrow();expect(()=>fromFubon(source,html.replace("股票代碼","期貨代碼"),today)).toThrow();});
+ it("preserves per-basket quantities and refuses date/universe mismatches",()=>{const p={preDateC:date},s=rows.map(r=>({prod:r.code,prodName:r.name,basketShares:"123"})),w={date,stockWeights:rows.map(r=>({stockCode:r.code,weights:15}))};expect(fromCathay(source,p,s,w,today)).toMatchObject({kind:"pcf",shareBasis:"basket",holdings:expect.arrayContaining([expect.objectContaining({shares:123})])});expect(()=>fromCathay(source,p,s,{...w,date:"2026-11-26"},today)).toThrow();expect(()=>fromCathay(source,p,s.slice(1),w,today)).toThrow();});
+});
