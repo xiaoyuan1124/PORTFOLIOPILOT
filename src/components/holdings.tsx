@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowDownUp, ListChecks, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import type { AppState, AssetType, Currency, Holding, Market } from "@/lib/types";
+import type {HoldingView} from "@/lib/task-navigation";
 import { holdingCostTwd, holdingValueTwd, portfolioSummary } from "@/lib/calc";
 import { applyHoldingCorrections, accountName, holdingIdentityKey, type HoldingCorrection } from "@/lib/local-data";
 import {positionProfit,taiwanPnlClass,signedAmount,exactUnit} from "@/lib/position-profit";
@@ -745,7 +746,7 @@ function HoldingActions({ holding, state, onChange, onSave, onResearch, compact=
   );
 }
 
-type SortMode = "value" | "gain" | "return" | "name";
+type SortMode = HoldingView["sort"];
 
 type RefreshFeedback = {
   tone: "good" | "warn";
@@ -760,7 +761,7 @@ export function HoldingsPanel({
   onResearch,
   onOpenEtfLookthrough,
   requestedCandidate,
-  workbench=false
+  workbench=false,view,onViewChange
 }: {
   state: AppState;
   onChange: (state: AppState) => boolean;
@@ -768,12 +769,18 @@ export function HoldingsPanel({
   onOpenEtfLookthrough?: () => void;
   requestedCandidate?: HoldingLookupCandidate;
   workbench?:boolean;
+  view?:HoldingView;onViewChange?:(view:HoldingView)=>void;
 }) {
-  const [query, setQuery] = useState("");
+  const [localQuery, setLocalQuery] = useState("");
   const [addOpen, setAddOpen] = useState(Boolean(requestedCandidate));
   const [addCandidate, setAddCandidate] = useState<HoldingLookupCandidate | undefined>(requestedCandidate);
-  const [sort, setSort] = useState<SortMode>("value");
-  const [account, setAccount] = useState("all");
+  const [localSort, setLocalSort] = useState<SortMode>("value");
+  const [localAccount, setLocalAccount] = useState("all");
+  const query=view?.query??localQuery,sort=view?.sort??localSort,account=view?.account??localAccount;
+  function setQuery(q:string){if(onViewChange)onViewChange({query:q,sort,account});else setLocalQuery(q);}
+  function setSort(s:SortMode){if(onViewChange)onViewChange({query,sort:s,account});else setLocalSort(s);}
+  function setAccount(a:string){if(onViewChange)onViewChange({query,sort,account:a});else setLocalAccount(a);}
+  function clearFilters(){if(onViewChange)onViewChange({query:"",sort,account:"all"});else{setLocalQuery("");setLocalAccount("all");}}
   const [refreshing, setRefreshing] = useState(false);
   const [refreshFeedback, setRefreshFeedback] = useState<RefreshFeedback | null>(null);
   const refreshInFlight = useRef(false);
@@ -1184,7 +1191,7 @@ export function HoldingsPanel({
         <div className="py-8 text-center">
           <p className="text-sm text-black/40 dark:text-white/40">{state.holdings.length ? "沒有符合搜尋或帳戶條件的部位。" : "目前沒有持股，新增第一個部位開始追蹤。"}</p>
           {state.holdings.length && (query || account !== "all") ? (
-            <GhostButton className="mt-4" onClick={() => { setQuery(""); setAccount("all"); }}>清除搜尋與帳戶篩選</GhostButton>
+            <GhostButton className="mt-4" onClick={clearFilters}>清除搜尋與帳戶篩選</GhostButton>
           ) : null}
         </div>
       ) : null}

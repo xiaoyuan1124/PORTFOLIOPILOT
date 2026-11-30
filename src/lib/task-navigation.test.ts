@@ -1,0 +1,7 @@
+import {describe,it,expect} from "vitest";import {findTasks,TASKS,parseRecent,rememberSecurity} from "./task-navigation";
+describe("task navigation",()=>{
+ it("finds direct destinations, not just generic sections",()=>{expect(findTasks("ETF 重複持股")[0]?.target).toEqual({kind:"portfolio",tab:"lookthrough"});expect(findTasks("ETF重複持股")[0]?.target).toEqual({kind:"portfolio",tab:"lookthrough"});expect(findTasks("記帳")[0]?.target).toEqual({kind:"portfolio",tab:"activity",newRecord:true});expect(findTasks("均價")[0]?.target).toEqual({kind:"portfolio",tab:"holdings"});});
+ it("normalizes full-width characters and never treats a ticker as a task",()=>{expect(findTasks("ＥＴＦ").length).toBeGreaterThan(0);expect(findTasks("2330")).toEqual([]);expect(findTasks("")).toEqual([]);});
+ it("has unique action identifiers",()=>expect(new Set(TASKS.map(x=>x.id)).size).toBe(TASKS.length));
+ it("keeps only canonical public identifiers and six recent entries",()=>{expect(parseRecent([{key:"US:ABC",type:"stock"},{key:"TWSE:2330",type:"stock",price:100},{key:"TWSE:2330",type:"stock"},{key:"TPEx:1234",type:"wrong"}])).toEqual([{key:"TWSE:2330",type:"stock"}]);let rows=parseRecent(Array.from({length:8},(_,i)=>({key:"TWSE:"+i,type:"stock"})));expect(rows).toHaveLength(6);expect(rememberSecurity(rows,"TWSE:3","etf")[0]).toEqual({key:"TWSE:3",type:"etf"});expect(rememberSecurity(rows,"TWSE:3","etf")).toHaveLength(6);});
+});
