@@ -1,0 +1,27 @@
+name: Sector Rotation Cache Verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/update-sector-rotation.mjs"
+      - "scripts/lib/sector-rotation.mjs"
+      - "src/components/sector-rotation-panel.tsx"
+      - ".github/workflows/sector-rotation-verification.yml"
+permissions:
+  contents: read
+concurrency:
+  group: sector-rotation-verification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify-cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Calculate from actual committed official market caches
+        run: |
+          node scripts/update-sector-rotation.mjs
+          node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("public/data/tw-sector-rotation.json"));const n=d.rows.filter(r=>r.quadrant).length;if(n<5)throw Error("Insufficient real sector coverage");console.log("Verified sectors",n,"as of",d.asOf);console.log("Flow coverage 5d",d.rows.filter(r=>r.flow5.foreignPct!==null).length,"20d",d.rows.filter(r=>r.flow20.foreignPct!==null).length);'
