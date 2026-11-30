@@ -97,6 +97,33 @@ async function checkHoldingEconomics(viewport) {
         await page.getByTestId("holding-average-cost").first().waitFor();
       }
       await checkLayout(page,viewport.name,"holdings-economics-"+layout);
+      if(viewport.name==="iphone-390"){
+        await page.getByRole("button",{name:"更多操作：台積電",exact:true}).click();
+        await page.getByRole("dialog").getByRole("button",{name:"記錄買進",exact:true}).click();
+        const trade=page.getByRole("dialog");
+        await trade.getByTestId("trade-prefilled-security").waitFor();
+        assert.match(await trade.getByTestId("trade-prefilled-security").innerText(),/2330.*台積電/);
+        assert.equal(await trade.getByLabel("交易類型").inputValue(),"buy");
+        assert.equal(await trade.getByLabel("交易現金帳戶").inputValue(),"","other account must not be chosen automatically");
+        assert.equal(await trade.getByLabel("實際成交價").inputValue(),"");
+        assert.equal(await trade.getByLabel("成交股數").inputValue(),"");
+        assert.ok(await trade.getByRole("button",{name:"確認記錄買進"}).isDisabled());
+        await trade.getByLabel("交易現金帳戶").selectOption("fixture-cash");
+        await trade.getByLabel("成交股數").fill("100");
+        await trade.getByLabel("實際成交價").fill("900");
+        assert.ok(await trade.getByRole("button",{name:"確認記錄買進"}).isDisabled(),"insufficient cash");
+        await trade.getByLabel("成交股數").fill("1");
+        await trade.getByRole("button",{name:"確認記錄買進"}).click();
+        await trade.waitFor({state:"hidden"});
+        await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}");return d.holdings?.find(h=>h.id==="fixture-tw")?.quantity===3&&d.holdings?.find(h=>h.id==="fixture-cash")?.price===9100&&d.activities?.length===1;});
+        await page.getByRole("button",{name:"更多操作：台積電",exact:true}).click();
+        await page.getByRole("dialog").getByRole("button",{name:"記錄賣出",exact:true}).click();
+        await trade.getByTestId("trade-prefilled-security").waitFor();
+        assert.equal(await trade.getByLabel("交易類型").inputValue(),"sell");
+        assert.equal(await trade.getByLabel("實際成交價").inputValue(),"","previous price must not be reused");
+        await trade.getByRole("button",{name:"關閉",exact:true}).click();
+        assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").activities.length),1,"cancel never writes");
+      }
     }finally{await ctx.close();}
   }
 }

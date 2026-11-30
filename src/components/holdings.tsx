@@ -14,6 +14,7 @@ import { applyHeldEtfCompositions, loadBundledEtfCompositions } from "@/lib/etf-
 import { loadBundledRevenue } from "@/lib/revenue-data";
 import { buildHoldingLookupCatalog, findExactHoldingLookupCandidate, searchHoldingLookupCatalog, type HoldingLookupCandidate } from "@/lib/holding-autofill";
 import { Badge, Button, Card, CardContent, GhostButton, Modal } from "./ui";
+import {HoldingTradeForm} from "./activity-ledger";
 
 const emptyHolding: Omit<Holding, "id"> = {
   symbol: "",
@@ -674,6 +675,7 @@ function HoldingActions({ holding, state, onChange, onSave, onResearch, compact=
 }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [trade,setTrade]=useState<"buy"|"sell"|null>(null);
   const researchTarget=holdingResearchTarget(holding);
   const canResearch = !!researchTarget && Boolean(onResearch);
 
@@ -701,11 +703,11 @@ function HoldingActions({ holding, state, onChange, onSave, onResearch, compact=
         </GhostButton>
       ) : null}
       <Modal
-        title={editing ? `編輯 ${holding.name}` : `管理 ${holding.name}`}
+        title={trade?`記錄${trade==="buy"?"買進":"賣出"} · ${holding.name}`:editing ? `編輯 ${holding.name}` : `管理 ${holding.name}`}
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) setEditing(false);
+          if (!next){setEditing(false);setTrade(null);}
         }}
         trigger={
           <GhostButton
@@ -718,13 +720,14 @@ function HoldingActions({ holding, state, onChange, onSave, onResearch, compact=
           </GhostButton>
         }
       >
-        {editing ? (
+        {trade?<HoldingTradeForm state={state} onChange={onChange} holdingId={holding.id} type={trade}/>:editing ? (
           <HoldingForm initial={holding} onSave={onSave} />
         ) : (
           <div className="space-y-4">
             <p className="break-words text-sm text-black/55 dark:text-white/55">
               {holding.symbol} · {accountName(holding.account)}
             </p>
+            {holding.type!=="cash"&&<div className="grid grid-cols-2 gap-2"><Button type="button" onClick={()=>setTrade("buy")}>記錄買進</Button><GhostButton type="button" onClick={()=>setTrade("sell")}>記錄賣出</GhostButton></div>}
             <Button type="button" className="w-full justify-start" onClick={() => setEditing(true)}>
               <Pencil size={17} />編輯部位
             </Button>
