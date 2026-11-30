@@ -10,6 +10,7 @@ import { analyzeEtf } from "@/lib/etf-research";
 import { cacheMarketFreshness, type TwQuoteCache } from "@/lib/market-data";
 import { Badge, Card, CardContent, GhostButton, InfoDisclosure } from "./ui";
 import { EtfDeepAnalysis } from "./etf-deep-analysis";
+import {EtfGlobalDisclosure} from "./etf-global-disclosure";
 import {additionalEtfSources} from "@/lib/etf-source-links";
 import { EtfCompositionTracker } from "./etf-composition-tracker";
 import {etfDirectory} from "@/lib/research-priority";
@@ -225,7 +226,8 @@ export function EtfResearch({
         </Card>
       ) : null}
 
-      {!selected&&selectedEntry?.market==="TW"&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">尚未完成自動成分解析；<a className="underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
+      {selectedEntry?.market==="TW"&&["00411A","00412A","00418A"].includes(selectedEntry.symbol)&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol}/>}
+      {!selected&&selectedEntry?.market==="TW"&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">跨市場成分請見官方揭露區；<a className="underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
       {!selected&&selectedEntry?.venue&&<SecurityPriceHistoryCard market={selectedEntry.venue} symbol={selectedEntry.symbol}/>}
       {selected ? (
         <EtfCompositionTracker
