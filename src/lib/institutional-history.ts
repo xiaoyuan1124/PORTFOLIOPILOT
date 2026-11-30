@@ -11,10 +11,12 @@ export async function loadInstitutionalHistory():Promise<InstitutionalHistory>{
  if(new Set(data.days.map(d=>d.date)).size!==data.days.length)throw new Error("法人日期重複");
  return data;
 }
-export function stockFlows(data:InstitutionalHistory,market:"TWSE"|"TPEx",symbol:string,asOf:string,n:number){
- const days=data.days.filter(d=>d.date<=asOf).sort((a,b)=>a.date.localeCompare(b.date)).slice(-n);
+export function stockFlows(data:InstitutionalHistory,market:"TWSE"|"TPEx",symbol:string,asOf:string,n:number,calendar?:readonly string[]){
+ const available=data.days.filter(d=>d.date<=asOf).sort((a,b)=>a.date.localeCompare(b.date));
+ const dates=calendar?[...new Set(calendar)].filter(d=>d<=asOf).sort().slice(-n):available.slice(-n).map(d=>d.date);
+ const days=dates.map(date=>{const found=available.filter(d=>d.date===date);return found.length===1?found[0]!:{date,rows:[]};});
  let f=0,t=0,valid=true;
  const rows=days.map(d=>{const matches=d.rows.filter(r=>r[0]===market&&r[1]===symbol);if(matches.length!==1){valid=false;return {date:d.date,foreign:null,trust:null,foreignCum:null,trustCum:null};}const r=matches[0]!;f+=r[2];t+=r[3];return {date:d.date,foreign:r[2],trust:r[3],foreignCum:valid?f:null,trustCum:valid?t:null};});
- const complete=days.length===n&&valid;
+ const complete=days.length===n&&valid&&days.at(-1)?.date===asOf;
  return {rows,complete,observed:rows.filter(r=>r.foreign!==null).length,foreignTotal:complete?f:null,trustTotal:complete?t:null,foreignBuyDays:complete?rows.filter(r=>r.foreign!==null&&r.foreign>0).length:null,trustBuyDays:complete?rows.filter(r=>r.trust!==null&&r.trust>0).length:null};
 }

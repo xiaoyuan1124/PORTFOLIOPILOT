@@ -10,6 +10,7 @@ import { analyzeEtf } from "@/lib/etf-research";
 import { cacheMarketFreshness, type TwQuoteCache } from "@/lib/market-data";
 import { Badge, Card, CardContent, GhostButton, InfoDisclosure } from "./ui";
 import { EtfDeepAnalysis } from "./etf-deep-analysis";
+import {InstitutionalHistoryPanel} from "./institutional-history-panel";
 import {EtfGlobalDisclosure} from "./etf-global-disclosure";
 import {additionalEtfSources} from "@/lib/etf-source-links";
 import { EtfCompositionTracker } from "./etf-composition-tracker";
@@ -226,8 +227,10 @@ export function EtfResearch({
         </Card>
       ) : null}
 
+      {selectedEntry?.venue&&quote&&<InstitutionalHistoryPanel key={selectedEntry.key} market={selectedEntry.venue} symbol={selectedEntry.symbol} asOf={quote.date}/>}
       {selectedEntry?.market==="TW"&&["00411A","00412A","00418A"].includes(selectedEntry.symbol)&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol}/>}
       {!selected&&selectedEntry?.market==="TW"&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">跨市場成分請見官方揭露區；<a className="underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
+      {selectedEntry?.market==="TW"&&<p className="text-xs opacity-75">成分為投信實際揭露；未取得不假設持股。<a href="https://www.twse.com.tw/zh/ETFortune/products" target="_blank" rel="noreferrer" className="underline">證交所ETF商品與PCF</a> · <a href="https://www.tpex.org.tw/zh-tw/etf/index.html" target="_blank" rel="noreferrer" className="underline">櫃買ETF專區</a></p>}
       {!selected&&selectedEntry?.venue&&<SecurityPriceHistoryCard market={selectedEntry.venue} symbol={selectedEntry.symbol}/>}
       {selected ? (
         <EtfCompositionTracker
