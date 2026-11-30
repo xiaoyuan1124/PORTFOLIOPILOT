@@ -26,3 +26,6 @@ Live data check on 2026-11-30: 2 missing sessions repaired, 77,439 → 82,063 OH
 - [x] Daily precomputed 5/20 session sector relative strength, four-quadrant acceleration, and actual normalized institutional net-buy/volume medians with sample coverage guards (new PR; pending verification). Not actual cash-flow amounts or adjusted returns. No browser market-wide history scan for this panel.
 
 - [x] Four domestic active ETF issuer adapters (00980A, 00985A, 00407A, 00410A) passed real issuer verification: 2026-11-27, respectively 49/50/50/19 domestic stock rows. Pending merged-branch CI and deployment. Added official reference links for 00411A, 00412A and 00418A only; dynamic and international security identity mapping still required. No third-party aggregation.
+
+- [x] Add independent spot TAIEX daily chart to both home layouts with 20/60/120/240/480/all date ranges, exact historical selection and phone smoke verification (pending CI).
+- [x] Extend TX target to 260 verified sessions and stock target to 700 calendar days, bounded extension plus existing candle repair, explicit available range; actual production coverage pending. Existing 24-month official benchmark reused. No simulated bars, no paid service.

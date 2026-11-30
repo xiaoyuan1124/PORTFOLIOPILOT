@@ -17,3 +17,11 @@ export function historyRepairDates(buckets,calendar,cutoff,end,previousAttempts=
  }
  return [...suspect].sort((a,b)=>(previousAttempts[a[0]]??"").localeCompare(previousAttempts[b[0]]??"")||b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,limit).map(x=>x[0]);
 }
+
+// Extend the actual observed coverage, not the metadata alone. Pick nearest
+// missing historical sessions and rotate failed attempts. No prelisting bars.
+export function historyExtensionDates(buckets,calendar,cutoff,end,attempts={},limit=8){
+ const observed=new Set();
+ for(const b of buckets)for(const s of Object.values(b?.securities??{}))for(const p of s.points??[])observed.add(p[0]);
+ return [...new Set(calendar)].filter(d=>d>=cutoff&&d<=end&&!observed.has(d)).sort((a,b)=>String(attempts[a]??"").localeCompare(String(attempts[b]??""))||b.localeCompare(a)).slice(0,limit);
+}

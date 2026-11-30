@@ -1,0 +1,4 @@
+import {describe,it,expect} from "vitest";import {verifiedIndexPoints,indexWindow} from "./home-market-history";import type {BenchmarkSeries} from "./benchmark";
+const points=[{date:"2026-11-26",value:40001.12},{date:"2026-11-27",value:39002.34}];
+const base={id:"TWSE:TAIEX-PRICE",returnType:"price_return",asOf:"2026-11-27",points} as BenchmarkSeries;
+describe("official spot index chart",()=>{it("keeps exact levels and original dates",()=>{expect(verifiedIndexPoints(base,"2026-11-30")).toEqual(points);expect(indexWindow(points,1)).toEqual([points[1]]);expect(indexWindow(points,0)).toEqual(points);});it("rejects future, conflicting and wrong index data",()=>{expect(()=>verifiedIndexPoints({...base,asOf:"2026-12-01"},"2026-11-30")).toThrow();expect(()=>verifiedIndexPoints({...base,points:[...points,{date:points[1]!.date,value:1}]},"2026-11-30")).toThrow();expect(()=>verifiedIndexPoints({...base,id:"TWSE:TAIEX-TR"},"2026-11-30")).toThrow();});});
