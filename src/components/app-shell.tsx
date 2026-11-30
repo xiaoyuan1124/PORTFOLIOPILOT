@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { BarChart3, BriefcaseBusiness, FlaskConical, Home, Moon, Palette, Search, Settings as SettingsIcon, Sun, LayoutDashboard, Wallet, Compass, Star, ReceiptText } from "lucide-react";
+import { BarChart3, Moon, Palette, Search, Settings as SettingsIcon, Sun } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import type { AppState } from "@/lib/types";
 import {APP_LAYOUT_KEY,APP_LAYOUT_LABELS,parseAppLayout,workbenchPage,type AppLayout,type WorkbenchPage} from "@/lib/app-layout";
@@ -30,7 +30,8 @@ import { Research,type ResearchTab } from "./research";
 import { WorkbenchHome } from "./workbench-home";
 import { StrategyLab } from "./strategy-lab";
 import { Settings } from "./settings";
-import { QuickSearch, type AppSection } from "./quick-search";
+import { QuickSearch } from "./quick-search";
+import {classicNav,workspaceNav,workspaceTitles,type AppSection} from "./navigation-registry";
 import { NATIVE_RESUME_EVENT } from "./native-runtime-bridge";
 import { Badge } from "./ui";
 import {prewarmTrackedResearch} from "@/lib/research-data";
@@ -38,22 +39,6 @@ import {useResumeRefreshKey} from "./use-resume-refresh-key";
 
 type Section = AppSection;
 
-const nav = [
-  { key: "home" as const, label: "首頁", icon: Home },
-  { key: "portfolio" as const, label: "投資組合", icon: BriefcaseBusiness },
-  { key: "research" as const, label: "研究", icon: Search },
-  { key: "lab" as const, label: "策略", icon: FlaskConical },
-  { key: "settings" as const, label: "我的", icon: SettingsIcon }
-];
-
-const workspaceNav=[
-  {key:"today" as const,label:"今日",icon:LayoutDashboard},
-  {key:"assets" as const,label:"資產",icon:Wallet},
-  {key:"explore" as const,label:"探索",icon:Compass},
-  {key:"watch" as const,label:"自選",icon:Star},
-  {key:"records" as const,label:"紀錄",icon:ReceiptText}
-];
-const workspaceTitles:Record<WorkbenchPage,string>={today:"今日",assets:"我的資產",explore:"探索市場",watch:"自選",records:"交易紀錄"};
 const titles: Record<Section, { title: string; eyebrow: string }> = {
   home: { title: "投資總覽", eyebrow: "Portfolio Overview" },
   portfolio: { title: "投資組合", eyebrow: "Holdings" },
@@ -87,7 +72,7 @@ export function AppShell() {
   const title = useMemo(() => titles[section], [section]);
   const workspace=workbenchPage(section,portfolioRequestedTab,researchRequestedTab);
   const displayTitle=workbench&&workspace&&section!=="lab"?workspaceTitles[workspace]:title.title;
-  const navigation=workbench?workspaceNav:nav;
+  const navigation=workbench?workspaceNav:classicNav;
   const activeNavigation=workbench?workspace:section;
 
   useEffect(() => {
@@ -331,7 +316,7 @@ export function AppShell() {
     setPortfolioRequestId((value) => value + 1);
     setSection("portfolio");
     window.requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: "auto" });
     });
   }
 
@@ -341,7 +326,7 @@ export function AppShell() {
     setPortfolioRequestId((value) => value + 1);
     setSection("portfolio");
     window.requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: "auto" });
     });
   }
 

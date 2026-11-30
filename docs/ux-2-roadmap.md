@@ -16,3 +16,5 @@ Goal: a daily personal investment cockpit, not a substitute for brokerage execut
 - Chart gestures, exact crosshair, transaction/cost markers, benchmark existing SVG vs Canvas (Lightweight Charts or KLineChart) before adding dependencies. Keep data-gap semantics.
 - Automated task paths, both layouts and themes, 375/390/430/844, accessibility, reduced-motion, first screen and empty state, same-data baseline; actual iOS device performance still needs human verification.
 - Target <=1800px/18 visible buttons home under matching fixtures, 1 tap holding costs, 2 taps security detail, LCP <=2.5s, INP <=200ms, CLS <=0.1, 60fps aspiration; targets not measured outcomes.
+
+Phase 1 follow-up: navigation registry shares stable task IDs for primary navigation and quick search; workbench quick explore goes to the same market landing as bottom nav; advanced tools grouped without deleting features. Navigation scroll resets immediately to avoid animations competing with taps. Static registry tests verify no duplicated canonical quick destinations. Full per-control runtime audit and unified detail remain pending.

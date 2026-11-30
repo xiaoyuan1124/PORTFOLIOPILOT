@@ -87,6 +87,7 @@ export function Research({
     researchType === "etf" && researchKey ? researchKey.split(":").at(-1) : undefined
   );
   const area = useMemo(() => areaForTab(tab), [tab]);
+  const [advanced,setAdvanced]=useState(false);
 
   function openStockFromEtf(key: string) {
     if(workbench&&onOpenSecurity){onOpenSecurity(key,"stock");return;}
@@ -114,8 +115,9 @@ export function Research({
       {workbench&&requestedTab==="journal"?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenRecords}>← 返回交易紀錄</button>:null}
       {workbench&&researchKey&&onOpenExplore?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenExplore}>← 返回上一區</button>:null}
       {workbench&&!researchKey&&requestedTab!=="watchlist"&&requestedTab!=="journal"?<div className="workbench-tools" role="group" aria-label="探索工具">
-        {tools.map(item=><button key={item.key} type="button" aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><item.icon size={17}/><span>{item.label}</span></button>)}
-        {onOpenLab?<button type="button" onClick={onOpenLab}><FlaskConical size={17}/><span>策略實驗室</span></button>:null}
+        {tools.filter(item=>["sectorPulse","scanner","snapshot","etf"].includes(item.key)).map(item=><button key={item.key} type="button" aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><item.icon size={17}/><span>{item.label}</span></button>)}
+        <button type="button" className="col-span-full" aria-expanded={advanced} onClick={()=>setAdvanced(v=>!v)}>{advanced?"收合進階工具":"更多市場與策略工具"}{!advanced&&["materialEvents","revenue","valuation"].includes(tab)?" · "+tools.find(t=>t.key===tab)?.label:""}</button>
+        {advanced&&<>{tools.filter(item=>["materialEvents","revenue","valuation"].includes(item.key)).map(item=><button key={item.key} type="button" aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><item.icon size={17}/><span>{item.label}</span></button>)}{onOpenLab?<button type="button" onClick={onOpenLab}><FlaskConical size={17}/><span>策略實驗室</span></button>:null}</>}
       </div>:null}
       {!workbench?<div className="grid grid-cols-4 gap-1 rounded-2xl border border-black/6 bg-white/70 p-1 dark:border-white/8 dark:bg-white/4">
         {areas.map((item) => {
