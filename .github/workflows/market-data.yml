@@ -18,6 +18,8 @@ on:
       - "scripts/update-tx-futures.mjs"
       - "scripts/lib/tx-futures.mjs"
       - "scripts/lib/history-repair.mjs"
+      - "scripts/update-sector-rotation.mjs"
+      - "scripts/lib/sector-rotation.mjs"
       - "scripts/lib/benchmark-data.mjs"
       - ".github/workflows/market-data.yml"
   schedule:
@@ -102,10 +104,14 @@ jobs:
       - name: Refresh TAIFEX near-month TX daily prices
         continue-on-error: true
         run: timeout 110s node scripts/update-tx-futures.mjs
+      - name: Precompute daily sector rotation
+        continue-on-error: true
+        run: node scripts/update-sector-rotation.mjs
       - name: Commit changed caches
         run: |
           if test -f public/data/tw-institutional-history.json; then git add public/data/tw-institutional-history.json; fi
           if test -f public/data/tw-tx-futures.json; then git add public/data/tw-tx-futures.json; fi
+          if test -f public/data/tw-sector-rotation.json; then git add public/data/tw-sector-rotation.json; fi
           if git diff --cached --quiet && git diff --quiet -- public/data/tw-quotes.json public/data/tw-revenue.json public/data/tw-valuations.json public/data/tw-revenue-history.json public/data/tw-institutional-10d.json public/data/tw-material-events.json public/data/tw-quarterly-margins.json public/data/tw-benchmarks.json public/data/tw-etf-compositions.json public/data/tw-price-history; then
             echo "No market data changes."
           else
