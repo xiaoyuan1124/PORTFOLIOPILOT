@@ -386,9 +386,9 @@ try {
     assert.ok((await pnl.getAttribute("class")).includes("b91c1c"),"positive amount must use Taiwan red");
     await checkLayout(page,viewport.name,"holding-pnl");
     await nav.getByRole("button",{name:"我的",exact:true}).click();
-    const dataTools=page.locator('details[data-ux-role="settings-data-tools"]');
-    await dataTools.waitFor();
-    if(!(await dataTools.evaluate(el=>el.open)))await dataTools.locator("summary").first().click();
+    const reopenedDataTools=page.locator('details[data-ux-role="settings-data-tools"]');
+    await reopenedDataTools.waitFor();
+    if(!(await reopenedDataTools.evaluate(el=>el.open)))await reopenedDataTools.locator("summary").first().click();
     await undoHeading.waitFor();
 
     page.once("dialog", (dialog) => dialog.accept());
