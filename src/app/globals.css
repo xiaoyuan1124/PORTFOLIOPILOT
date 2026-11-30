@@ -485,7 +485,7 @@ html.layout-workbench .app-page-content{padding-top:1rem;}
 .layout-preview-nav i{width:20%;height:4px;background:currentColor;opacity:.35;border-radius:2px;}
 .workbench-tabs,.workbench-subtabs{display:flex;gap:4px;overflow-x:auto;max-width:100%;border-bottom:1px solid rgba(127,127,127,.23);}
 .workbench-tabs button,.workbench-subtabs button{min-height:44px;padding:0 .85rem;white-space:nowrap;flex:1;font-size:.875rem;color:inherit;opacity:.72;border-bottom:2px solid transparent;}
-.workbench-subtabs button{font-size:.78rem;min-height:40px;padding:0 .5rem;}
+.workbench-subtabs button{font-size:.78rem;min-height:44px;padding:0 .5rem;}
 .workbench-tabs button[aria-pressed="true"],.workbench-subtabs button[aria-pressed="true"]{border-bottom-color:#456b58;font-weight:700;opacity:1;}
 .dark .workbench-tabs button[aria-pressed="true"],.dark .workbench-subtabs button[aria-pressed="true"]{border-color:#a7d8b8;}
 .theme-tradescope .workbench-tabs button[aria-pressed="true"],.theme-tradescope .workbench-subtabs button[aria-pressed="true"]{border-color:var(--ts-gold);color:var(--ts-gold);}
@@ -535,3 +535,10 @@ html.layout-workbench .app-page-content{padding-top:1rem;}
 @media(prefers-reduced-motion:reduce){.app-page-content *, .app-modal-sheet *, .app-topbar *, .app-mobile-nav *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}}
 @media(min-width:1024px){.workbench-networth{grid-column:1;grid-row:auto}.workbench-drivers{grid-column:1;grid-row:2}.workbench-priority{grid-column:2;grid-row:1}.workbench-market{grid-column:2;grid-row:2}}
 
+
+/* Shared chart/focus tokens: no theme-specific hardcoded tooltip. */
+:root{--pp-chart-muted:#52665a;--pp-chart-tooltip-bg:#fff;--pp-chart-tooltip-text:#17231d;--pp-focus:#315c48;}
+.dark{--pp-chart-muted:#b1c0b7;--pp-chart-tooltip-bg:#202624;--pp-chart-tooltip-text:#e7eee9;--pp-focus:#a7d8b8;}
+.theme-tradescope{--pp-focus:#d4a958;}
+:is(button,summary,a,input,select,textarea,[role=button]):focus-visible{outline:2px solid var(--pp-focus);outline-offset:2px;}
+.workbench-link-row:is(button){min-height:44px;}

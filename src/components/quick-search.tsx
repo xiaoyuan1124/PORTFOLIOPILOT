@@ -10,6 +10,7 @@ import {researchQuotes,researchRevenue} from "@/lib/research-data";
 import { buildHoldingLookupCatalog, searchHoldingLookupCatalog, type HoldingLookupCandidate } from "@/lib/holding-autofill";
 import { accountName } from "@/lib/local-data";
 import { Badge } from "./ui";
+import {holdingSearchDestination,remainingSecurityResults,securityDestination} from "@/lib/search-destination";
 
 export type {AppSection} from "./navigation-registry";
 
@@ -66,15 +67,10 @@ export function QuickSearch({
       .slice(0, 6);
   }, [query, state.holdings]);
 
-  const visibleSecurityResults = useMemo(() => {
-    return securityResults.filter((security) => !holdingResults.some((holding) => {
-      if (holding.market !== "TW" || holding.symbol.toUpperCase() !== security.code.toUpperCase()) return false;
-      if (holding.priceSource === "TWSE" || holding.priceSource === "TPEx") {
-        return holding.priceSource === security.venue;
-      }
-      return true;
-    }));
-  }, [holdingResults, securityResults]);
+  const visibleSecurityResults = useMemo(
+    () => remainingSecurityResults(holdingResults,catalog??[],securityResults),
+    [holdingResults,catalog,securityResults]
+  );
 
   function setOpen(next: boolean) {
     if (!next) setQuery("");
@@ -99,16 +95,18 @@ export function QuickSearch({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-sm" />
         <Dialog.Content className="fixed left-1/2 top-[10vh] z-50 w-[calc(100%-1.5rem)] max-w-[680px] -translate-x-1/2 overflow-hidden rounded-[26px] border border-black/10 bg-[#f8f7f3] shadow-2xl outline-none dark:border-white/10 dark:bg-[#111614]">
           <Dialog.Title className="sr-only">快速搜尋與前往</Dialog.Title>
+          <Dialog.Description className="sr-only">搜尋持股、官方個股或 ETF，也可快速前往主要功能。</Dialog.Description>
           <div className="flex items-center gap-3 border-b border-black/6 px-4 dark:border-white/8">
             <Search size={19} className="shrink-0 text-black/35 dark:text-white/35" />
             <input
               autoFocus
+              aria-label="搜尋股票與功能"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="搜尋股票代號、公司、產業、帳戶，或快速前往…"
               className="h-14 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-black/30 dark:placeholder:text-white/30"
             />
-            <Dialog.Close className="grid h-10 w-10 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/8" aria-label="關閉">
+            <Dialog.Close className="grid h-11 w-11 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/8" aria-label="關閉">
               <X size={18} />
             </Dialog.Close>
           </div>
@@ -137,16 +135,8 @@ export function QuickSearch({
               <div className="mb-3">
                 <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[.14em] text-black/35 dark:text-white/35">我的持股</p>
                 {holdingResults.map((holding) => <button key={holding.id} onClick={() => {
-                  if (holding.market === "TW") {
-                    const matches = (catalog ?? []).filter((row) => row.code.toUpperCase() === holding.symbol.toUpperCase());
-                    const match =
-                      holding.priceSource === "TWSE" || holding.priceSource === "TPEx"
-                        ? matches.find((row) => row.venue === holding.priceSource)
-                        : matches.length === 1
-                          ? matches[0]
-                          : undefined;
-                    if (match) return go("research", `${match.venue}:${match.code}`, match.type);
-                  }
+                  const target=holdingSearchDestination(holding,catalog??[]);
+                  if(target)return go("research",target.key,target.type);
                   go("portfolio");
                 }} className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-black/[.04] dark:hover:bg-white/[.05]"><span className="min-w-0"><strong className="block truncate text-sm">{holding.symbol} · {holding.name}</strong><span className="mt-0.5 block truncate text-xs text-black/40 dark:text-white/40">{holding.sector} · {accountName(holding.account)}</span></span><Badge>持有</Badge></button>)}
               </div>
@@ -155,7 +145,7 @@ export function QuickSearch({
             {visibleSecurityResults.length ? (
               <div>
                 <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[.14em] text-black/35 dark:text-white/35">官方台股／ETF 研究</p>
-                {visibleSecurityResults.map((row) => <button key={`${row.venue}:${row.code}`} onClick={() => go("research", `${row.venue}:${row.code}`, row.type)} className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-black/[.04] dark:hover:bg-white/[.05]"><span className="min-w-0"><strong className="block truncate text-sm">{row.code} · {row.name}</strong><span className="mt-0.5 block truncate text-xs text-black/40 dark:text-white/40">{row.industry} · {row.type === "etf" ? "ETF" : "個股"} · 收盤 {row.close.toLocaleString()}</span></span><span className="shrink-0 text-right text-xs text-black/35 dark:text-white/35">{row.venue}<span className="mt-0.5 block text-[10px]">{row.date}</span></span></button>)}
+                {visibleSecurityResults.map((row) => <button key={`${row.venue}:${row.code}`} onClick={() => {const target=securityDestination(row);go("research",target.key,target.type);}} className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-black/[.04] dark:hover:bg-white/[.05]"><span className="min-w-0"><strong className="block truncate text-sm">{row.code} · {row.name}</strong><span className="mt-0.5 block truncate text-xs text-black/40 dark:text-white/40">{row.industry} · {row.type === "etf" ? "ETF" : "個股"} · 收盤 {row.close.toLocaleString()}</span></span><span className="shrink-0 text-right text-xs text-black/35 dark:text-white/35">{row.venue}<span className="mt-0.5 block text-[10px]">{row.date}</span></span></button>)}
               </div>
             ) : null}
 

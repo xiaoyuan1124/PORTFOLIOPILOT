@@ -9,6 +9,9 @@ on:
       - "scripts/mobile-layout-smoke.mjs"
       - "scripts/ux-space-audit.mjs"
       - "scripts/ui-action-inventory.mjs"
+      - "scripts/ux-runtime-audit.mjs"
+      - "src/lib/search-destination*"
+      - "src/lib/public-data-health*"
       - ".github/workflows/mobile-ui.yml"
   workflow_dispatch:
 
@@ -33,7 +36,7 @@ jobs:
       - name: Install application and temporary browser test dependencies
         run: |
           npm install --legacy-peer-deps
-          npm install --no-save --legacy-peer-deps playwright@1.56.1
+          npm install --no-save --legacy-peer-deps playwright@1.56.1 axe-core@4.10.3
       - name: Inventory UI controls and potential duplicate destinations
         run: node scripts/ui-action-inventory.mjs
       - name: Install headless Chromium
@@ -51,6 +54,9 @@ jobs:
       - name: Measure mobile information density against deployed main
         if: always()
         run: node scripts/ux-space-audit.mjs
+      - name: Audit runtime controls and accessibility (report-only findings)
+        if: always()
+        run: node scripts/ux-runtime-audit.mjs
       - name: Upload viewport screenshots for visual review
         if: always()
         uses: actions/upload-artifact@v4

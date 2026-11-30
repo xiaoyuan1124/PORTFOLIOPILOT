@@ -56,6 +56,51 @@ async function clickWithinContent(page, locator) {
   await locator.click();
 }
 
+async function checkHoldingEconomics(viewport) {
+  const holdings=[
+    {id:"fixture-tw",symbol:"2330",name:"台積電",market:"TW",type:"stock",quantity:2,price:1000,averageCost:900,currency:"TWD",sector:"半導體",account:"測試台股",priceSource:"TWSE",priceAsOf:"2026-11-27"},
+    {id:"fixture-us",symbol:"QQQM",name:"測試 ETF",market:"US",type:"etf",quantity:2,price:90,averageCost:100,currency:"USD",sector:"ETF",account:"測試美股"},
+    {id:"fixture-cash",symbol:"CASH-TWD",name:"台幣現金",market:"TW",type:"cash",quantity:1,price:10000,averageCost:10000,currency:"TWD",sector:"現金",account:"測試現金"}
+  ];
+  for(const layout of ["classic","workbench"]){
+    const ctx=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},isMobile:true,hasTouch:true,reducedMotion:"reduce"});
+    try{
+      await ctx.addInitScript(({layout,holdings})=>{
+        localStorage.setItem("portfoliopilot:layout",layout);
+        localStorage.setItem("portfoliopilot:theme","light");
+        localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings,etfCompositions:[],watchlist:[],journal:[],activities:[],snapshots:[],allocationTargets:[]}));
+      },{layout,holdings});
+      const page=await ctx.newPage();
+      await page.goto(url,{waitUntil:"domcontentloaded"});
+      await page.locator('[data-app-layout="'+layout+'"]').waitFor();
+      await page.getByRole("heading",{name:layout==="classic"?"投資總覽":"今日",exact:true}).waitFor();
+      // The fixture must be hydrated before navigation.
+      await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").holdings?.length===3);
+      const nav=page.locator(".app-mobile-nav");
+      await nav.getByRole("button",{name:layout==="classic"?"投資組合":"資產",exact:true}).click();
+      await page.getByTestId("holding-average-cost").first().waitFor();
+      assert.equal(await page.getByTestId("holding-average-cost").count(),2);
+      assert.equal(await page.getByTestId("holding-current-price").count(),2);
+      assert.equal(await page.getByTestId("holding-monetary-pnl").count(),2);
+      await page.getByLabel("持股排序").selectOption("return");
+      assert.match(await page.getByTestId("holding-monetary-pnl").first().innerText(),/\+TWD 200\.00/);
+      assert.match(await page.getByTestId("holding-monetary-pnl").last().innerText(),/−TWD 640\.00/);
+      assert.equal(await page.getByRole("button",{name:"研究 台積電",exact:true}).count(),1,"one verified research entry");
+      if(layout==="workbench"){
+        const row=page.getByTestId("workbench-holding-row").filter({hasText:"2330"});
+        assert.equal(await row.getByRole("button",{name:/更多操作/}).count(),1);
+        assert.equal(await row.locator("details").getAttribute("open"),null);
+        await row.getByRole("button",{name:"研究 台積電",exact:true}).click();
+        await page.getByRole("heading",{name:"探索市場",exact:true}).waitFor();
+        await page.getByTestId("stock-decision-panel").waitFor({timeout:30000});
+        await nav.getByRole("button",{name:"資產",exact:true}).click();
+        await page.getByTestId("holding-average-cost").first().waitFor();
+      }
+      await checkLayout(page,viewport.name,"holdings-economics-"+layout);
+    }finally{await ctx.close();}
+  }
+}
+
 try {
   for (const viewport of viewports) {
     const context = await browser.newContext({
@@ -100,10 +145,6 @@ try {
 
     await nav.getByRole("button", { name: "投資組合", exact: true }).click();
     await page.getByRole("heading", { name: "投資組合" }).waitFor();
-    await page.getByTestId("holding-average-cost").first().waitFor();
-    await page.getByTestId("holding-current-price").first().waitFor();
-    await page.getByTestId("holding-monetary-pnl").first().waitFor();
-    await page.getByLabel("持股排序").selectOption("return");
     await checkLayout(page, viewport.name, "portfolio");
 
     await page.getByRole("button", { name: "ETF 穿透", exact: true }).click();
@@ -401,9 +442,11 @@ try {
     await checkLayout(page,viewport.name,"workbench-settings");
     await nav.getByRole("button",{name:"今日",exact:true}).click();
     await page.getByTestId("workbench-home").waitFor();
-    await page.getByRole("group",{name:"資產圖表指標"}).getByRole("button",{name:"目前成本",exact:true}).click();
+    const metricGroup=page.getByRole("group",{name:"資產圖表指標"});
+    if(await metricGroup.isVisible())await metricGroup.getByRole("button",{name:"目前成本",exact:true}).click();
     await page.getByRole("button",{name:"隱藏資產金額"}).click();
     assert.equal(await page.getByTestId("workbench-networth").innerText(),"••••••");
+    assert.equal(await metricGroup.count(),0,"private mode removes irrelevant chart controls");
     await page.getByRole("button",{name:"顯示資產金額"}).click();
     await page.getByRole("button",{name:"展開完整走勢",exact:true}).click();
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
@@ -411,14 +454,6 @@ try {
     await checkLayout(page,viewport.name,"workbench-home");
     await nav.getByRole("button",{name:"資產",exact:true}).click();
     await page.getByRole("group",{name:"資產分類"}).waitFor();
-    const compactRows=page.getByTestId("workbench-holding-row");
-    await compactRows.first().waitFor();
-    await page.getByTestId("holding-average-cost").first().waitFor();
-    await page.getByTestId("holding-current-price").first().waitFor();
-    await page.getByTestId("holding-monetary-pnl").first().waitFor();
-    const allResearchButtons=await compactRows.getByRole("button",{name:/^研究 /}).count();
-    assert.ok(allResearchButtons<=await compactRows.count(),"at most one research entry per holding");
-    await page.getByLabel("持股排序").selectOption("return");
     await checkLayout(page,viewport.name,"workbench-assets");
     await nav.getByRole("button",{name:"探索",exact:true}).click();
     await page.getByRole("group",{name:"探索工具"}).waitFor();
@@ -503,6 +538,7 @@ try {
     await page.getByRole("heading",{name:"投資總覽"}).waitFor();
     await checkLayout(page,viewport.name,"classic-restored");
     await context.close();
+    await checkHoldingEconomics(viewport);
     console.log(`PASS ${viewport.name}: legacy themes, TradeScope theme, settings persistence, mobile layouts, report/CSV`);
   }
 
