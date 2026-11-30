@@ -13,7 +13,7 @@ export function mergeInstitutionalHistory(previous, accepted, maxDays=60){
       const key=r.market+":"+r.code;
       if(seen.has(key)||!["TWSE","TPEx"].includes(r.market)||!r.code||!Number.isSafeInteger(r.foreignNet)||!Number.isSafeInteger(r.trustNet))throw new Error("Duplicate or invalid institutional row: "+key);
       seen.add(key);
-      return [r.market,r.code,r.foreignNet,r.trustNet];
+      return Number.isSafeInteger(r.dealerNet)?[r.market,r.code,r.foreignNet,r.trustNet,r.dealerNet]:[r.market,r.code,r.foreignNet,r.trustNet];
     }).sort((a,b)=>(a[0]+":"+a[1]).localeCompare(b[0]+":"+b[1]));
     byDate.set(day.date,{date:day.date,rows});
   }

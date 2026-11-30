@@ -9,6 +9,7 @@ const snap=z.object({symbol:z.string(),name:z.string(),issuer:z.string(),url:z.s
 const schema=z.object({version:z.literal(1),sources:z.array(z.object({symbol:z.string(),status:z.enum(["ok","stale","error"]),error:z.string().optional()})),history:z.array(snap)});
 type Cache=z.infer<typeof schema>;
 const load=createResearchLoader(async()=>{const r=await fetch((process.env.NEXT_PUBLIC_BASE_PATH??"")+"/data/tw-etf-disclosures.json",{cache:"no-store"});if(!r.ok)throw Error("官方跨市場持股快取尚未建立");return schema.parse(await r.json());});
+export const globalDisclosureSymbols=new Set(["00411A","00412A","00418A","00929","00991A","00984A","00993A","00402A"]);
 const fmt=(n:number)=>n.toLocaleString("zh-TW",{maximumFractionDigits:4});
 export function EtfGlobalDisclosure({symbol}:{symbol:string}){
  const [data,setData]=useState<Cache|null>(null),[error,setError]=useState(""),[date,setDate]=useState(""),[all,setAll]=useState(false);
@@ -22,8 +23,8 @@ export function EtfGlobalDisclosure({symbol}:{symbol:string}){
  {error&&<p>{error}</p>}{status?.status!=="ok"&&status&&<p className="text-amber-700 dark:text-amber-300">來源異常，保留最近成功快照：{status.error??status.status}</p>}
  {!s&&!error&&<p>尚無驗證成功的官方快照。</p>}
  {s&&<><p>{s.issuer} · {s.kind==="pcf"?"PCF 申贖揭露":"基金股票資產"} · {s.asOf} · {s.holdings.length} 檔 · 股票權重 {fmt(s.stockWeightPct)}%</p><label>揭露日期<select className="field mt-1 w-full" value={s.asOf} onChange={e=>setDate(e.target.value)}>{history.map(d=><option key={d.asOf}>{d.asOf}</option>)}</select></label>
- <p>比較基準：{previous?.asOf??"尚無前次資料"}。原始代號保留交易市場資訊；缺少市場標記時不推測。股數與權重變化可能受申贖、公司行動、價格及匯率影響，並非經理人實際交易。</p>
- {s.holdings.slice(0,all?s.holdings.length:10).map(r=>{const p=old.get(r.code),same=p?.name===r.name;return <div key={r.code} className="border-t border-current/10 py-2"><strong>{r.code} {r.name}</strong><p>股數 {fmt(r.shares)} · 權重 {fmt(r.weightPct)}%</p>{previous&&<p>{same&&p?"股數變化 "+fmt(r.shares-p.shares)+" · 權重變化 "+fmt(r.weightPct-p.weightPct)+" pp":p?"名稱異動，暫不比較":"前次未揭露"}</p>}</div>;})}
+ <div className="grid grid-cols-2 gap-2"><div className="mini-metric"><span>最大單一股票權重</span><strong>{fmt(Math.max(...s.holdings.map(r=>r.weightPct)))}%</strong></div><div className="mini-metric"><span>前十大股票權重</span><strong>{fmt([...s.holdings].sort((a,b)=>b.weightPct-a.weightPct).slice(0,10).reduce((sum,r)=>sum+r.weightPct,0))}%</strong></div></div><p>比較基準：{previous?.asOf??"尚無前次資料"}。原始代號保留交易市場資訊；缺少市場標記時不推測。股數與權重變化可能受申贖、公司行動、價格及匯率影響，並非經理人實際交易。</p>
+ {s.holdings.slice(0,all?s.holdings.length:10).map(r=>{const p=old.get(r.code),same=p?.name===r.name;return <div key={r.code} className="border-t border-current/10 py-2"><strong>{r.code} {r.name}</strong><p>股數 {fmt(r.shares)} · 權重 {fmt(r.weightPct)}%</p><div role="img" aria-label={"權重 "+fmt(r.weightPct)+"%"} className="mt-1 h-1.5 rounded bg-black/5 dark:bg-white/10"><div className="h-full rounded bg-[#537c9e]" style={{width:Math.max(0,Math.min(100,r.weightPct))+"%"}}/></div>{previous&&<p>{same&&p?"股數變化 "+fmt(r.shares-p.shares)+" · 權重變化 "+fmt(r.weightPct-p.weightPct)+" pp":p?"名稱異動，暫不比較":"前次未揭露"}</p>}</div>;})}
  {gone.length>0&&<details><summary>本次未揭露 {gone.length} 檔</summary>{gone.map(r=><p key={r.code}>{r.code} {r.name}</p>)}</details>}
  {s.holdings.length>10&&<button type="button" className="min-h-10 w-full rounded border" onClick={()=>setAll(v=>!v)}>{all?"收合":"展開全部股票"}</button>}
  <a href={s.url} target="_blank" rel="noreferrer" className="underline">官方來源</a></>}

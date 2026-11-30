@@ -378,6 +378,18 @@ try {
     const undoHeading = page.getByRole("heading", { name: "最近一次持股 CSV 匯入 · 一步撤銷" });
     await undoHeading.waitFor();
     await checkLayout(page, viewport.name, "csv-import-undo");
+    await nav.getByRole("button",{name:"投資組合",exact:true}).click();
+    const cost=page.getByTestId("holding-average-cost").filter({hasText:"900.00"}).first();
+    await cost.waitFor();
+    const pnl=page.getByTestId("holding-monetary-pnl").filter({hasText:"200.00"}).first();
+    await pnl.waitFor();
+    assert.ok((await pnl.getAttribute("class")).includes("b91c1c"),"positive amount must use Taiwan red");
+    await checkLayout(page,viewport.name,"holding-pnl");
+    await nav.getByRole("button",{name:"我的",exact:true}).click();
+    const reopenedDataTools=page.locator('details[data-ux-role="settings-data-tools"]');
+    await reopenedDataTools.waitFor();
+    if(!(await reopenedDataTools.evaluate(el=>el.open)))await reopenedDataTools.locator("summary").first().click();
+    await undoHeading.waitFor();
 
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "撤銷這次匯入" }).click();
@@ -415,7 +427,10 @@ try {
     await securityTabs.getByRole("button",{name:"財務",exact:true}).click();
     await page.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
     await securityTabs.getByRole("button",{name:"籌碼",exact:true}).click();
-    await page.getByRole("heading",{name:"法人最近 10 個交易日",exact:true}).waitFor();
+    const flow=page.getByTestId("security-institutional-flow");
+    await flow.getByRole("heading",{name:"法人最近 10 個交易日",exact:true}).waitFor();
+    await flow.getByTestId("institutional-summary").waitFor({timeout:20000});
+    await flow.getByRole("columnheader",{name:"自營商（股）"}).waitFor();
     await securityTabs.getByRole("button",{name:"事件",exact:true}).click();
     await page.getByRole("heading",{name:"2330 台積電 重大訊息",exact:true}).waitFor();
     await checkLayout(page,viewport.name,"workbench-stock-events");

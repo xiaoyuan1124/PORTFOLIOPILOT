@@ -30,3 +30,13 @@ Live data check on 2026-11-30: 2 missing sessions repaired, 77,439 → 82,063 OH
 PR #202 verified and merged. Next: independent public issuer adapters for 00411A/00412A/00418A; raw security identity preserved, PCF separated, dated archive (60 snapshots/fund), optional domestic 00418A integration only if all securities map uniquely. Public endpoint discovery references: nctuwanglin/active-etf, not copied source code (no license declared); issuer URLs and field mapping facts independently implemented in JS. Pending live verification, CI and mobile. No paid API.
 
 - [x] Add independent spot TAIEX daily chart to both home layouts with 20/60/120/240/480/all ranges, exact historical selection. Stock target 700 calendar days, TX target 260 verified sessions; live-data, CI and mobile passed before integration. Actual coverage pending production refresh.
+
+- [x] Fix ETF own-security foreign/trust 10-session data independent of company fundamental gates; require official calendar and expose exact share counts, missing stays unknown. Auto-load shared archive. Pending CI.
+- [x] Show average cost, current price, monetary unrealized P/L and percent directly in both holdings layouts; red positive, green negative even in trade-themed layout; USD converted at current FX with explicit limitations. Pending CI.
+- [ ] Expand all ETF issuer adapters by official product class; domestic, cross-market, bond, derivative and multi-asset disclosure schemas differ. Do not claim full coverage from mere directory. Add dealer own/hedge net to institutional archive and validate against official totals.
+
+- [x] Optional fifth archive field for official dealer net shares, cross-check direct vs total/own+hedge; older days remain unknown; total only when all three complete. Pending real data verification.
+
+- [x] Extend verified-source adapters to five additional stock ETFs (00929,00991A,00984A,00993A,00402A), reuse official fund-list identity checks; add same price/return history for all Taiwan ETFs, top-1/top-10 and weight bars for global disclosures, clear coverage state, issuer links for 0050/0051/0056/006208/00878. Pending live verification; all-market full constituent coverage remains open, bond/futures/leveraged assets must use correct schemas.
+
+- [x] Distinguish close-only verified quant window from failed historical OHLCV repair: use contiguous official benchmark calendar tail only, retain already saved valid closes, reject missing/duplicate or <120 sessions. Pending CI. 00411A verified as TPEx product, not TWSE; extended audit must verify its actual market and dealer components independently.

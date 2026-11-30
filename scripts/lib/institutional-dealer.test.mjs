@@ -1,0 +1,2 @@
+import {describe,it,expect} from "vitest";import {dealerNet} from "./institutional-dealer.mjs";
+describe("official dealer net",()=>{it("crosschecks explicit dealer and total, refuses conflict",()=>{const fields=["自營商買賣超股數","三大法人買賣超股數"];expect(dealerNet(fields,["300","1,500"],1000,200)).toBe(300);expect(dealerNet(fields,["301","1500"],1000,200)).toBeNull();});it("supports only known total or own plus hedge fields",()=>{expect(dealerNet(["三大法人買賣超股數合計"],["500"],300,100)).toBe(100);expect(dealerNet(["unknown"],["123"],0,0)).toBeNull();});});

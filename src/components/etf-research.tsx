@@ -10,7 +10,8 @@ import { analyzeEtf } from "@/lib/etf-research";
 import { cacheMarketFreshness, type TwQuoteCache } from "@/lib/market-data";
 import { Badge, Card, CardContent, GhostButton, InfoDisclosure } from "./ui";
 import { EtfDeepAnalysis } from "./etf-deep-analysis";
-import {EtfGlobalDisclosure} from "./etf-global-disclosure";
+import {InstitutionalHistoryPanel} from "./institutional-history-panel";
+import {EtfGlobalDisclosure,globalDisclosureSymbols} from "./etf-global-disclosure";
 import {additionalEtfSources} from "@/lib/etf-source-links";
 import { EtfCompositionTracker } from "./etf-composition-tracker";
 import {etfDirectory} from "@/lib/research-priority";
@@ -181,7 +182,8 @@ export function EtfResearch({
       </div>
 
       <EtfDirectorySelect entries={directory} value={selectedKey} onChange={setManualSelectedKey}/>
-      {selectedEntry&&<><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
+      <p className="text-xs opacity-70">行情目錄 {directory.filter(d=>d.market==="TW").length} 檔台灣 ETF；成分覆蓋依實際官方快取、跨市場揭露或手動匯入分開。未取得完整成分不等於沒有成分。</p>
+      {selectedEntry&&<><p className="text-xs font-medium">{selected?.sourceType==="user_import"?"手動匯入成分":selected?"官方成分快取 · "+selected.asOf:globalDisclosureSymbols.has(selectedEntry.symbol)?"官方股票揭露（下方顯示實際狀態）":"尚未接入完整成分來源"}</p><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
       <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
         {compositions.map((composition) => {
           const key = compositionKey(composition);
@@ -215,7 +217,7 @@ export function EtfResearch({
         })}
       </div>
 
-      {!selected ? (
+      {!selected && !(selectedEntry?.market==="TW"&&globalDisclosureSymbols.has(selectedEntry.symbol)) ? (
         <Card>
           <CardContent className="py-10 text-center">
             <p className="text-sm font-semibold">{selectedEntry?selectedEntry.symbol+" 尚無官方成份資料":"目前沒有 ETF 成份資料"}</p>
@@ -226,9 +228,11 @@ export function EtfResearch({
         </Card>
       ) : null}
 
-      {selectedEntry?.market==="TW"&&["00411A","00412A","00418A"].includes(selectedEntry.symbol)&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol}/>}
-      {!selected&&selectedEntry?.market==="TW"&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">跨市場成分請見官方揭露區；<a className="underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
-      {!selected&&selectedEntry?.venue&&<SecurityPriceHistoryCard market={selectedEntry.venue} symbol={selectedEntry.symbol}/>}
+      {selectedEntry?.venue&&quote&&<InstitutionalHistoryPanel key={selectedEntry.key} market={selectedEntry.venue} symbol={selectedEntry.symbol} asOf={quote.date}/>}
+      {selectedEntry?.market==="TW"&&globalDisclosureSymbols.has(selectedEntry.symbol)&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol}/>}
+      {!selected&&selectedEntry?.market==="TW"&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">官方發行人原始資料：<a className="underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
+      {selectedEntry?.market==="TW"&&<p className="text-xs opacity-75">成分為投信實際揭露；未取得不假設持股。<a href={selectedEntry.venue==="TWSE"?"https://www.twse.com.tw/zh/ETFortune/etfInfo/"+encodeURIComponent(selectedEntry.symbol):"https://info.tpex.org.tw/ETF/zh/filter.html"} target="_blank" rel="noreferrer" className="underline">官方ETF商品與PCF</a> · <a href="https://mops.twse.com.tw/mops/web/t78sb35" target="_blank" rel="noreferrer" className="underline">每日淨值查詢</a></p>}
+      {selectedEntry?.venue&&<SecurityPriceHistoryCard market={selectedEntry.venue} symbol={selectedEntry.symbol}/>}
       {selected ? (
         <EtfCompositionTracker
           selected={selected}

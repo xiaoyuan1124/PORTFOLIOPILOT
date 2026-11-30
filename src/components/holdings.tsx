@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import type { AppState, AssetType, Currency, Holding, Market } from "@/lib/types";
 import { holdingCostTwd, holdingValueTwd, portfolioSummary } from "@/lib/calc";
 import { applyHoldingCorrections, accountName, holdingIdentityKey, type HoldingCorrection } from "@/lib/local-data";
+import {positionProfit,taiwanPnlClass,signedAmount,exactUnit} from "@/lib/position-profit";
 import { money, percent } from "@/lib/utils";
 import { applyTwQuotes, cacheFreshnessLabel, cacheMarketFreshness, closingPriceStatusLabel, loadBundledTwQuotes, shouldRejectStaleClosingCache } from "@/lib/market-data";
 import { applyHeldEtfCompositions, loadBundledEtfCompositions } from "@/lib/etf-composition-data";
@@ -1097,27 +1098,29 @@ export function HoldingsPanel({
         </div>
       </div>
 
+      <p className="text-xs opacity-70">未實現價格損益＝（目前價格－持有均價）×股數；美元部位以目前匯率換算，不含賣出費稅、股息或歷史匯兌損益。紅色獲利，綠色虧損。</p>
       <div className={workbench?"workbench-holdings":"grid gap-3"}>
-        {workbench&&sorted.length?<div className="workbench-holding-head"><span>標的／帳戶</span><span>市值（TWD）</span><span>未實現報酬</span><span className="sr-only">操作</span></div>:null}
+        {workbench&&sorted.length?<div className="workbench-holding-head"><span>標的／帳戶</span><span>市值（TWD）</span><span>未實現損益</span><span className="sr-only">操作</span></div>:null}
         {sorted.map((holding) => {
           const value = holdingValueTwd(holding, state.usdTwd);
           const cost = holdingCostTwd(holding, state.usdTwd);
-          const gain = value - cost;
-          const gainPct = cost > 0 ? (gain / cost) * 100 : 0;
+          const profit=positionProfit(holding,state.usdTwd);
+          const gain=profit?.twd??null;
+          const gainPct=profit?.pct??null;
           const pct = summary.total ? (value / summary.total) * 100 : 0;
           const isCash = holding.type === "cash";
           const nativeCashBalance = isCash ? holding.quantity * holding.price : 0;
           if(workbench)return <div key={holding.id} className="workbench-holding-row">
             <div className="workbench-holding-main">
-              <div className="min-w-0"><strong className="block break-words text-sm">{isCash?holding.currency+" 現金":holding.symbol+" "+holding.name}</strong><span className="block truncate text-xs opacity-65">{accountName(holding.account)} · {isCash?"現金":holding.quantity.toLocaleString()+" 股"}</span></div>
+              <div className="min-w-0"><strong className="block break-words text-sm">{isCash?holding.currency+" 現金":holding.symbol+" "+holding.name}</strong><span className="block truncate text-xs opacity-65">{accountName(holding.account)} · {isCash?"現金":holding.quantity.toLocaleString()+" 股"}</span>{!isCash&&<span className="block text-xs break-words" data-testid="holding-average-cost">均價 {holding.averageCost>0?exactUnit(holding.averageCost,holding.currency):"—"}<br/>現價 {exactUnit(holding.price,holding.currency)}</span>}</div>
               <strong className="text-right text-sm tabular-nums">{money(value)}</strong>
-              <strong className="text-right text-sm tabular-nums">{isCash?"—":cost>0?percent(gainPct):"—"}</strong>
+              <div className={"min-w-0 text-right text-xs tabular-nums break-words "+taiwanPnlClass(gain??0)} data-testid="holding-monetary-pnl"><strong className="block">{gain===null?"—":signedAmount(gain,"TWD")}</strong><span>{gainPct===null?"—":percent(gainPct,2)}</span>{profit&&holding.currency==="USD"&&<span className="block">{signedAmount(profit.native,"USD")}</span>}</div>
               <HoldingActions holding={holding} state={state} onChange={onChange} onSave={upsert} onResearch={onResearch}/>
             </div>
             <details className="workbench-holding-details"><summary>價格、成本與配置明細</summary><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="mini-metric"><span>{isCash?"原幣餘額":"數量"}</span><strong>{isCash?holding.currency+" "+nativeCashBalance.toLocaleString("zh-TW",{maximumFractionDigits:2}):holding.quantity.toLocaleString()}</strong></div>
               <div className="mini-metric"><span>{isCash?"台幣換算":"成本（TWD）"}</span><strong>{money(isCash?value:cost)}</strong></div>
-              <div className="mini-metric"><span>未實現損益</span><strong>{isCash?"不計算":money(gain)}</strong></div>
+              <div className="mini-metric"><span>未實現損益</span><strong className={taiwanPnlClass(gain??0)}>{isCash?"不計算":gain===null?"—":signedAmount(gain,"TWD")}</strong></div>
               <div className="mini-metric"><span>總資產占比</span><strong>{pct.toFixed(1)}%</strong></div>
             </div><p className="mt-2 text-xs opacity-70">{holding.sector} · {holding.market} · {holding.currency}{!isCash&&holding.priceSource&&holding.priceAsOf?" · "+holding.priceSource+" · "+closingPriceStatusLabel(holding.priceAsOf):""}</p></details>
           </div>;
@@ -1154,7 +1157,10 @@ export function HoldingsPanel({
                   <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div className="mini-metric"><span>數量</span><strong>{holding.quantity.toLocaleString()}</strong></div>
                     <div className="mini-metric"><span>市值</span><strong>{money(value)}</strong></div>
-                    <div className="mini-metric"><span>損益</span><strong>{percent(gainPct)}</strong></div>
+                    <div className="mini-metric"><span>持有均價</span><strong data-testid="holding-average-cost">{holding.averageCost>0?exactUnit(holding.averageCost,holding.currency):"—"}</strong></div>
+                    <div className="mini-metric"><span>現價</span><strong>{exactUnit(holding.price,holding.currency)}</strong></div>
+                    <div className="mini-metric"><span>未實現損益（TWD）</span><strong className={taiwanPnlClass(gain??0)} data-testid="holding-monetary-pnl">{gain===null?"—":signedAmount(gain,"TWD")}</strong>{profit&&holding.currency==="USD"&&<span>{signedAmount(profit.native,"USD")}</span>}</div>
+                    <div className="mini-metric"><span>未實現報酬率</span><strong className={taiwanPnlClass(gain??0)}>{gainPct===null?"—":percent(gainPct,2)}</strong></div>
                     <div className="mini-metric"><span>占比</span><strong>{pct.toFixed(1)}%</strong></div>
                   </div>
                 )}

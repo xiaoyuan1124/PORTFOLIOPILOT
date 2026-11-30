@@ -16,6 +16,7 @@ import { evaluateOfficialStrategy, type SourceRef } from "@/lib/strategy-gates";
 import { valuationSource, type ValuationCache } from "@/lib/valuation-data";
 import { marketPrice, percent } from "@/lib/utils";
 import { Badge, Card, CardContent, GhostButton } from "./ui";
+import {InstitutionalHistoryPanel} from "./institutional-history-panel";
 import { ResearchCost } from "./research-cost";
 import { SecurityPriceHistoryCard } from "./security-price-history-card";
 import { StockDecisionPanel } from "./stock-decision-panel";
@@ -76,10 +77,6 @@ function rawNumber(value: number | null | undefined) {
   return value.toLocaleString("zh-TW", { maximumFractionDigits: 2 });
 }
 
-function shares(value: number | null | undefined) {
-  if (value === null || value === undefined) return "—";
-  return value.toLocaleString("zh-TW", { maximumFractionDigits: 0 });
-}
 
 function SourceLinks({ sources }: { sources: SourceRef[] }) {
   if (!sources.length) return <span>來源：—</span>;
@@ -265,7 +262,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
 
         <Card className={workbench&&securityTab!=="financial"?"hidden":undefined}><CardContent className="p-4 md:p-5"><SectionHeader title="最近 3 季單季毛利率" detail={selected.strategy?.grossMarginGate.dataAsOf ?? "—"} />{selected.strategy ? <>{selected.strategy.grossMarginGate.values.length ? <div className="mt-4 grid grid-cols-3 gap-2">{selected.strategy.grossMarginGate.values.map((value) => <div key={value.period} className="mini-metric"><span>{value.period}</span><strong>{percent(value.grossMarginPct, 2)}</strong></div>)}</div> : <div className="mt-4 rounded-xl bg-black/[0.025] p-3 text-sm text-black/45 dark:bg-white/[0.03] dark:text-white/45">{selected.strategy.grossMarginGate.reason}</div>}<div className="mt-3 flex items-center justify-between gap-3"><p className="text-xs text-black/50 dark:text-white/50">{selected.strategy.grossMarginGate.reason}</p><StatusBadge status={selected.strategy.grossMarginGate.status} /></div><p className="mt-3 text-[11px] text-black/40 dark:text-white/40"><SourceLinks sources={selected.strategy.grossMarginGate.sources} /></p></> : <p className="mt-4 text-sm text-black/40 dark:text-white/40">{selected.type === "etf" ? "ETF 不適用於此公司型指標。" : "資料不足。"}</p>}</CardContent></Card>
 
-        <Card className={workbench&&securityTab!=="flow"?"hidden":undefined}><CardContent className="p-4 md:p-5"><SectionHeader title="法人最近 10 個交易日" detail={selected.strategy?.foreignGate.dataAsOf ?? "—"} />{selected.strategy ? <><div className="mt-4 grid grid-cols-2 gap-2"><div className="mini-metric"><span>外資淨買超（股）</span><strong>{shares(selected.strategy.foreignGate.net10d)}</strong></div><div className="mini-metric"><span>投信淨買超（股）</span><strong>{shares(selected.strategy.trustGate.net10d)}</strong></div></div><div className="mt-3 flex flex-wrap gap-2"><span className="text-xs">外資</span><StatusBadge status={selected.strategy.foreignGate.status} /><span className="ml-2 text-xs">投信</span><StatusBadge status={selected.strategy.trustGate.status} /></div><p className="mt-3 text-[11px] text-black/40 dark:text-white/40"><SourceLinks sources={[...selected.strategy.foreignGate.sources, ...selected.strategy.trustGate.sources]} /></p></> : <p className="mt-4 text-sm text-black/40 dark:text-white/40">{selected.type === "etf" ? "ETF 不適用於此公司型指標。" : "資料不足。"}</p>}</CardContent></Card>
+        <Card className={workbench&&securityTab!=="flow"?"hidden":undefined}><CardContent className="p-4 md:p-5">{selected.quote?<InstitutionalHistoryPanel key={selected.market+":"+selected.code} market={selected.market} symbol={selected.code} asOf={selected.quote.date}/>:<p className="text-xs">尚無官方收盤日期，無法對齊法人交易日。</p>}</CardContent></Card>
 
         <Card className={workbench&&securityTab!=="flow"?"hidden":undefined}><CardContent className="p-4 md:p-5"><SectionHeader title="四關 Scanner" detail="描述條件，不是買賣建議" />{selected.strategy ? <><div className="mt-4 grid grid-cols-2 gap-2"><div className="rounded-xl border border-black/6 p-3 dark:border-white/8"><p className="text-xs text-black/45 dark:text-white/45">3 月營收</p><div className="mt-2"><StatusBadge status={selected.strategy.revenueGate.status} /></div></div><div className="rounded-xl border border-black/6 p-3 dark:border-white/8"><p className="text-xs text-black/45 dark:text-white/45">3 季毛利率</p><div className="mt-2"><StatusBadge status={selected.strategy.grossMarginGate.status} /></div></div><div className="rounded-xl border border-black/6 p-3 dark:border-white/8"><p className="text-xs text-black/45 dark:text-white/45">外資 10D</p><div className="mt-2"><StatusBadge status={selected.strategy.foreignGate.status} /></div></div><div className="rounded-xl border border-black/6 p-3 dark:border-white/8"><p className="text-xs text-black/45 dark:text-white/45">投信 10D</p><div className="mt-2"><StatusBadge status={selected.strategy.trustGate.status} /></div></div></div><div className="mt-4 flex items-center justify-between rounded-xl bg-black/[0.025] p-3 dark:bg-white/[0.03]"><div><p className="text-xs text-black/45 dark:text-white/45">整體狀態</p><p className="mt-1 text-sm font-semibold">{selected.strategy.passedGateCount} / 4 關通過</p></div><StatusBadge status={selected.strategy.overallStatus} /></div></> : <p className="mt-4 text-sm text-black/40 dark:text-white/40">{selected.type === "etf" ? "ETF 不套用公司型四關 Scanner。" : "策略資料不足。"}</p>}</CardContent></Card>
       </div>

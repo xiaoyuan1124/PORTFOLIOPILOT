@@ -68,7 +68,7 @@ async function fetchPresident(source){
 const fetched=[],statuses=[];
 for(const source of SOURCES){
  try{
-  const result=await (source.symbol==="00418A"?fetchFuhhwa(source):source.symbol==="00412A"?fetchAllianz(source):fetchPresident(source));
+  const result=await (source.issuer==="復華投信"?fetchFuhhwa(source):source.issuer==="安聯投信"?fetchAllianz(source):fetchPresident(source));
   const latest=previous.history.filter(d=>d.symbol===source.symbol).sort((a,b)=>b.asOf.localeCompare(a.asOf))[0];
   if(latest&&latest.asOf>result.asOf)throw Error("Issuer returned older date");
   fetched.push(result);statuses.push({...source,status:"ok",asOf:result.asOf});
