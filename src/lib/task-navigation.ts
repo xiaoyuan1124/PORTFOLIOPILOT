@@ -7,7 +7,7 @@ type Task={id:string;label:string;detail:string;aliases:string;target:TaskTarget
 export const TASKS:readonly Task[]=[
  {id:"holdings",label:"查看持股成本",detail:"持股、均價、現價及損益",aliases:"資產 庫存 成本 均價 現價 持股 損益",target:{kind:"portfolio",tab:"holdings"}},
  {id:"portfolio.performance",label:"資產績效",detail:"資產走勢與報酬",aliases:"績效 淨值 報酬 獲利 今日損益",target:{kind:"portfolio",tab:"performance"}},
- {id:"portfolio.lookthrough",label:"ETF 穿透與重複持股",detail:"ETF 成分與重疊曝險",aliases:"etf 重複 成分 穿透 重疊",target:{kind:"portfolio",tab:"lookthrough"}},
+ {id:"portfolio.lookthrough",label:"ETF 穿透與重複持股",detail:"ETF 成分與重疊曝險",aliases:"etf ETF重複持股 重複持股 成分 穿透 重疊",target:{kind:"portfolio",tab:"lookthrough"}},
  {id:"portfolio.risk",label:"風險曝險",detail:"集中度、產業、配置風險",aliases:"風險 曝險 集中度 分散",target:{kind:"portfolio",tab:"risk"}},
  {id:"portfolio.targets",label:"配置目標",detail:"投資配置與目標比例",aliases:"配置 比例 再平衡 定期定額",target:{kind:"portfolio",tab:"targets"}},
  {id:"portfolio.report",label:"投資報告",detail:"績效報告、CSV 與列印",aliases:"報告 csv markdown pdf 匯出績效",target:{kind:"portfolio",tab:"report"}},
@@ -27,8 +27,8 @@ export const TASKS:readonly Task[]=[
 ];
 const norm=(s:string)=>s.normalize("NFKC").toLowerCase().replace(/\s+/g,"").trim();
 export function findTasks(query:string){
- const q=norm(query);if(!q)return [];
- return TASKS.map((t,i)=>{const label=norm(t.label),aliases=t.aliases.split(" ").map(norm),all=norm(t.label+t.detail+t.aliases);const score=label===q?4:aliases.includes(q)?3:label.includes(q)?2:all.includes(q)?1:0;return {t,i,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,6).map(x=>x.t);
+ const q=norm(query);if(!q)return [];const words=query.normalize("NFKC").trim().split(/\s+/).map(norm).filter(Boolean);
+ return TASKS.map((t,i)=>{const label=norm(t.label),aliases=t.aliases.split(" ").map(norm),all=norm(t.label+t.detail+t.aliases);const score=label===q?4:aliases.includes(q)?3:label.includes(q)?2:all.includes(q)||words.length>1&&words.every(word=>all.includes(word))?1:0;return {t,i,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,6).map(x=>x.t);
 }
 export type RecentSecurity={key:string;type:"stock"|"etf"};
 export const RECENT_KEY="portfoliopilot:recent-securities:v1";
