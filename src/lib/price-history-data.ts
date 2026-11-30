@@ -57,6 +57,7 @@ export type TwPriceHistoryIndex = z.infer<typeof indexSchema>;
 
 const bucketPromises = new Map<string, Promise<z.infer<typeof bucketSchema>>>();
 const INDEX_PROBE_TTL_MS = 60_000;
+const researchBuckets=new Map<string,Promise<z.infer<typeof bucketSchema>>>();
 let observedHistoryGeneration: string | null = null;
 let indexProbe: { checkedAt: number; promise: Promise<TwPriceHistoryIndex> } | null = null;
 
@@ -102,6 +103,7 @@ async function fetchTwPriceHistoryIndex(): Promise<TwPriceHistoryIndex> {
 function observeHistoryGeneration(index: TwPriceHistoryIndex) {
   if (observedHistoryGeneration && observedHistoryGeneration !== index.generatedAt) {
     bucketPromises.clear();
+    researchBuckets.clear();
   }
   observedHistoryGeneration = index.generatedAt;
   return index;
@@ -165,15 +167,19 @@ export function groupDecisionSymbols<T extends {market:"TWSE"|"TPEx";code:string
   return [...groups.values()];
 }
 
-export async function loadDecisionHistoryGroup<T extends {market:"TWSE"|"TPEx";code:string}>(symbols:readonly T[], index:TwPriceHistoryIndex, signal?:AbortSignal):Promise<Map<string,TwPriceHistorySeries>> {
+export async function loadDecisionHistoryGroup<T extends {market:"TWSE"|"TPEx";code:string}>(symbols:readonly T[], index:TwPriceHistoryIndex, signal?:AbortSignal, remember=false):Promise<Map<string,TwPriceHistorySeries>> {
   const first=symbols[0];
   if(!first)return new Map();
   const file=bucketPath(first.market,first.code);
   if(symbols.some(s=>bucketPath(s.market,s.code)!==file))throw new Error("歷史分組不一致");
   const base=process.env.NEXT_PUBLIC_BASE_PATH??"";
-  const response=await fetch(`${base}/data/tw-price-history/${file}?generation=${encodeURIComponent(index.generatedAt)}`,{cache:"no-store",signal});
-  if(!response.ok)throw new Error("歷史分組無法載入");
-  const bucket=bucketSchema.parse(await response.json());
+  const cacheKey=index.generatedAt+":"+file;
+  let request=researchBuckets.get(cacheKey);
+  if(!request){request=(async()=>{const response=await fetch(`${base}/data/tw-price-history/${file}?generation=${encodeURIComponent(index.generatedAt)}`,{cache:"no-store",signal:remember?undefined:signal});if(!response.ok)throw new Error("歷史分組無法載入");const b=bucketSchema.parse(await response.json());if(b.generatedAt!==index.generatedAt||b.market!==first.market||b.prefix!==prefixForSymbol(first.code))throw new Error("歷史分組版本或市場不一致");return b;})();
+   if(remember){researchBuckets.set(cacheKey,request);void request.catch(()=>{if(researchBuckets.get(cacheKey)===request)researchBuckets.delete(cacheKey);});while(researchBuckets.size>24)researchBuckets.delete(researchBuckets.keys().next().value!);}
+  }
+  const bucket=await request;
+  if(signal?.aborted)throw new DOMException("Aborted","AbortError");
   if(bucket.generatedAt!==index.generatedAt || bucket.market!==first.market || bucket.prefix!==prefixForSymbol(first.code))throw new Error("歷史分組版本或市場不一致");
   const result=new Map<string,TwPriceHistorySeries>();
   for(const s of symbols){

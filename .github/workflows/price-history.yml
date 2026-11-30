@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/update-price-history.mjs"
       - "scripts/lib/price-history.mjs"
+      - "scripts/lib/history-repair.mjs"
       - "scripts/lib/quote-data.mjs"
       - ".github/workflows/price-history.yml"
   schedule:
@@ -39,8 +40,10 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Backfill official TWSE / TPEx daily closes
-        run: node scripts/update-price-history.mjs
+      - name: Backfill official TWSE / TPEx daily closes and missing candles
+        env:
+          PRICE_HISTORY_REPAIR_LIMIT: 24
+        run: timeout 1200s node scripts/update-price-history.mjs
       - name: Commit changed price-history caches
         run: |
           git add public/data/tw-price-history

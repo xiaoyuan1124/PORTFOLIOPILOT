@@ -1,20 +1,22 @@
 "use client";
+import {researchInstitutional as loadBundledInstitutional10d, researchQuotes as loadBundledTwQuotes, researchQuarterly as loadBundledQuarterlyMargins, researchRevenue as loadBundledRevenue, researchRevenueHistory as loadBundledRevenueHistory, researchValuations as loadBundledValuations} from "@/lib/research-data";
 
 import { useEffect, useMemo, useState } from "react";
 import { useResumeRefreshKey } from "./use-resume-refresh-key";
 import { ExternalLink, RefreshCw, Search } from "lucide-react";
 import type { AppState } from "@/lib/types";
 import { buildCompanySnapshots, companySnapshotsForView, isHeldCompanySnapshot } from "@/lib/company-snapshot";
-import { loadBundledInstitutional10d, type InstitutionalCache } from "@/lib/institutional-data";
-import { loadBundledTwQuotes, type TwQuoteCache } from "@/lib/market-data";
-import { loadBundledQuarterlyMargins, type GateStatus, type QuarterlyMarginCache } from "@/lib/quarterly-financials";
-import { loadBundledRevenue, type RevenueCache } from "@/lib/revenue-data";
-import { loadBundledRevenueHistory, type RevenueHistoryCache } from "@/lib/revenue-history";
+import { type InstitutionalCache } from "@/lib/institutional-data";
+import { type TwQuoteCache } from "@/lib/market-data";
+import { type GateStatus, type QuarterlyMarginCache } from "@/lib/quarterly-financials";
+import { type RevenueCache } from "@/lib/revenue-data";
+import { type RevenueHistoryCache } from "@/lib/revenue-history";
 import { resolveHeldTwSecurityKeys } from "@/lib/research-holdings";
 import { evaluateOfficialStrategy, type SourceRef } from "@/lib/strategy-gates";
-import { loadBundledValuations, valuationSource, type ValuationCache } from "@/lib/valuation-data";
+import { valuationSource, type ValuationCache } from "@/lib/valuation-data";
 import { marketPrice, percent } from "@/lib/utils";
 import { Badge, Card, CardContent, GhostButton } from "./ui";
+import { ResearchCost } from "./research-cost";
 import { SecurityPriceHistoryCard } from "./security-price-history-card";
 import { StockDecisionPanel } from "./stock-decision-panel";
 import { MaterialEventsResearch } from "./material-events-research";
@@ -101,17 +103,17 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
   const [refresh,setRefresh]=useState(0);
   const resume=useResumeRefreshKey();
 
-  async function fetchCaches(previous?: Caches | null) {
+  async function fetchCaches(previous?: Caches | null,force=false) {
     const [quotes, revenue] = await Promise.all([
-      loadBundledTwQuotes(),
-      loadBundledRevenue()
+      loadBundledTwQuotes(force),
+      loadBundledRevenue(force)
     ]);
 
     const [valuationsResult, revenueHistoryResult, institutionalResult, quarterlyResult] = await Promise.all([
-      optionalCache("官方估值", loadBundledValuations, previous?.valuations ?? emptyValuations),
-      optionalCache("三個月營收歷史", loadBundledRevenueHistory, previous?.revenueHistory ?? emptyRevenueHistory),
-      optionalCache("法人 10D", loadBundledInstitutional10d, previous?.institutional ?? emptyInstitutional),
-      optionalCache("季度毛利率", loadBundledQuarterlyMargins, previous?.quarterly ?? emptyQuarterly)
+      optionalCache("官方估值", ()=>loadBundledValuations(force), previous?.valuations ?? emptyValuations),
+      optionalCache("三個月營收歷史", ()=>loadBundledRevenueHistory(force), previous?.revenueHistory ?? emptyRevenueHistory),
+      optionalCache("法人 10D", ()=>loadBundledInstitutional10d(force), previous?.institutional ?? emptyInstitutional),
+      optionalCache("季度毛利率", ()=>loadBundledQuarterlyMargins(force), previous?.quarterly ?? emptyQuarterly)
     ]);
 
     return {
@@ -139,7 +141,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
       if (!active) return null;
       setLoading(true);
       setError("");
-      return fetchCaches();
+      return fetchCaches(null,refresh>0);
     })
       .then((next) => {
         if (!active || !next) return;
@@ -236,6 +238,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
     {selected ? <>
       <Card><CardContent className="p-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-xl font-semibold">{selected.name}</h3><span className="text-sm text-black/40 dark:text-white/40">{selected.code}</span>{isHeldCompanySnapshot(selected, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 text-sm text-black/45 dark:text-white/45">{selected.industry || "官方產業分類未帶入"} · {selected.market}</p></div>{selected.type === "etf" ? <Badge>ETF</Badge> : selected.strategy ? <StatusBadge status={selected.strategy.overallStatus} /> : <Badge tone="warn">策略資料不足</Badge>}</div></CardContent></Card>
 
+      <ResearchCost holdings={state.holdings} symbol={selected.code} market="TW" venue={selected.market} identities={snapshots} close={selected.quote?.close}/>
       {workbench?<><div className="flex flex-wrap items-end justify-between gap-2 border-b border-current/10 px-1 pb-3"><div><p className="text-xs opacity-70">官方收盤價 · {selected.quote?.date??"資料不足"}</p><strong className="text-3xl font-semibold tabular-nums">{selected.quote?marketPrice(selected.quote.close,"TWD"):"—"}</strong></div><span className="text-sm tabular-nums">{selected.quote?.changePct!=null?percent(selected.quote.changePct):"—"}</span></div>
         <div className="workbench-tabs" role="group" aria-label="個股研究分類">{[{key:"overview",label:"總覽"},{key:"financial",label:"財務"},{key:"flow",label:"籌碼"},{key:"events",label:"事件"}].map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>setSecurityTab(item.key as typeof securityTab)}>{item.label}</button>)}</div></>:null}
       <div className={workbench&&securityTab!=="overview"?"hidden":"space-y-4"}>

@@ -33,6 +33,8 @@ import { Settings } from "./settings";
 import { QuickSearch, type AppSection } from "./quick-search";
 import { NATIVE_RESUME_EVENT } from "./native-runtime-bridge";
 import { Badge } from "./ui";
+import {prewarmTrackedResearch} from "@/lib/research-data";
+import {useResumeRefreshKey} from "./use-resume-refresh-key";
 
 type Section = AppSection;
 
@@ -77,6 +79,7 @@ export function AppShell() {
   const [hasRecoveryBackup, setHasRecoveryBackup] = useState(false);
   const [storageWriteBlocked, setStorageWriteBlocked] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
+  const researchResume=useResumeRefreshKey(120_000);
   const [nativeStorageDegraded, setNativeStorageDegraded] = useState(false);
   const [portfolioRequestedTab, setPortfolioRequestedTab] = useState<PortfolioTab | undefined>();
   const [portfolioHoldingCandidate, setPortfolioHoldingCandidate] = useState<HoldingLookupCandidate | undefined>();
@@ -153,6 +156,8 @@ export function AppShell() {
       window.cancelAnimationFrame(frame);
     };
   }, []);
+
+  useEffect(()=>{if(!storageReady)return;const controller=new AbortController();const id=window.setTimeout(()=>{void prewarmTrackedResearch({holdings:state.holdings,watchlist:state.watchlist},controller.signal).catch(()=>undefined);},800);return()=>{window.clearTimeout(id);controller.abort();};},[storageReady,researchResume,state.holdings,state.watchlist]);
 
   useEffect(() => {
     if (!storageReady || !Capacitor.isNativePlatform()) return;

@@ -1,0 +1,3 @@
+import {describe,it,expect,vi} from "vitest";
+import {createResearchLoader} from "./research-data";
+describe("shared research data",()=>{it("coalesces requests and supports explicit refresh",async()=>{const load=vi.fn(async()=>({n:1}));const read=createResearchLoader(load);expect(await Promise.all([read(),read()])).toEqual([{n:1},{n:1}]);expect(load).toHaveBeenCalledTimes(1);await read(true);expect(load).toHaveBeenCalledTimes(2);});it("does not retain rejected fetches",async()=>{const load=vi.fn().mockRejectedValueOnce(new Error("bad")).mockResolvedValueOnce(2);const read=createResearchLoader(load);await expect(read()).rejects.toThrow();expect(await read()).toBe(2);});});

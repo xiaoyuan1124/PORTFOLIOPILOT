@@ -1,4 +1,5 @@
 "use client";
+import {chartScale,formatAxis} from "@/lib/chart-scale";
 
 import { useEffect, useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -54,6 +55,7 @@ function SectionSummary({ heading, report }: { heading: string; report: QuantSum
 function ScenarioChart({ scenario, horizon }: { scenario: GrowthScenarios; horizon: Horizon }) {
   const end = scenario.paths.at(-1)!;
   const checkpoints = [0, 21, 63, 126, 252].filter(day => day <= horizon);
+  const scale=chartScale(scenario.paths.flatMap(p=>[p.low,p.median,p.high]));
   return <div className="space-y-3">
     <div className="grid grid-cols-3 gap-2">
       <Metric label="悲觀情境 P10" value={formatMoney(end.low)} />
@@ -65,7 +67,7 @@ function ScenarioChart({ scenario, horizon }: { scenario: GrowthScenarios; horiz
         <AreaChart data={scenario.paths} margin={{ top: 6, right: 2, left: 0, bottom: 2 }}>
           <CartesianGrid strokeOpacity={0.09} vertical={false} />
           <XAxis dataKey="day" tick={{ fontSize: 10 }} minTickGap={22} tickFormatter={(day) => "+" + day} />
-          <YAxis hide domain={["auto", "auto"]} />
+          <YAxis width={66} domain={scale.domain} ticks={scale.ticks} tickFormatter={v=>formatAxis(Number(v),scale.step)} tick={{fontSize:11}}/>
           <Tooltip labelFormatter={(day) => "未來第 " + day + " 個交易日"} formatter={(value, name) => [formatMoney(Number(value)), String(name)]} contentStyle={{ borderRadius: 12, fontSize: 12 }} />
           <Area type="monotone" dataKey="high" name="P90 情境" stroke="#659880" strokeDasharray="5 4" strokeWidth={1.4} fill="#7fb99a" fillOpacity={0.1} dot={false} />
           <Area type="monotone" dataKey="low" name="P10 情境" stroke="#b58d59" strokeDasharray="5 4" strokeWidth={1.4} fillOpacity={0} dot={false} />
@@ -167,6 +169,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
     const stockReturn = (end[1] / start[1] - 1) * 100;
     return { stockReturn, benchmarkReturn: result.returnPct, relative: relativePerformancePct(stockReturn, result.returnPct), dates: [result.actualStart, result.actualEnd] };
   }, [marketBenchmark, history, calculation.report]);
+  const equityScale=chartScale(calculation.report?.outOfSample.equity.flatMap(p=>[p.equity,p.buyHold])??[]);
   const staleDays = current?.ageDays ?? 0;
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
   const advancedUrl = basePath + "/quant-lab/";
@@ -293,7 +296,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
             <LineChart data={calculation.report.outOfSample.equity}>
               <CartesianGrid strokeOpacity={0.09} vertical={false} />
               <XAxis dataKey="date" tick={{ fontSize: 10 }} minTickGap={30} tickFormatter={value => String(value).slice(5)} />
-              <YAxis hide domain={["auto", "auto"]} />
+              <YAxis width={76} domain={equityScale.domain} ticks={equityScale.ticks} tickFormatter={v=>formatAxis(Number(v),equityScale.step)} tick={{fontSize:11}}/>
               <Tooltip labelFormatter={value => String(value)} formatter={(value, name) => [formatMoney(Number(value)), String(name)]} contentStyle={{ borderRadius: 12, fontSize: 12 }} />
               <Line type="monotone" dataKey="equity" name="策略淨值" stroke="#2fb98a" strokeWidth={2.3} dot={false} />
               <Line type="monotone" dataKey="buyHold" name="買進持有" stroke="#c39a55" strokeDasharray="5 3" strokeWidth={1.7} dot={false} />

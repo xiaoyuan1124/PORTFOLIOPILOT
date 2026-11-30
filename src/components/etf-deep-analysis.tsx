@@ -1,4 +1,6 @@
 "use client";
+import {chartScale,formatAxis} from "@/lib/chart-scale";
+import {researchBenchmarks as loadBundledBenchmarks, researchHistory as loadTwPriceHistory, researchQuarterly as loadBundledQuarterlyMargins, researchRevenueHistory as loadBundledRevenueHistory, researchValuations as loadBundledValuations} from "@/lib/research-data";
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ExternalLink, Info } from "lucide-react";
@@ -12,14 +14,14 @@ import {
   type EtfAttributionExclusionReason,
   type EtfProductBand
 } from "@/lib/etf-advanced-analysis";
-import { benchmarkById, benchmarkWindow, loadBundledBenchmarks, type BenchmarkCache } from "@/lib/benchmark";
+import { benchmarkById, benchmarkWindow, type BenchmarkCache } from "@/lib/benchmark";
 import type { TwQuoteCache } from "@/lib/market-data";
-import { loadTwPriceHistory, type TwPriceHistorySeries } from "@/lib/price-history-data";
+import { type TwPriceHistorySeries } from "@/lib/price-history-data";
 import { priceHistoryChartWindow, priceHistoryMetrics, relativePerformancePct } from "@/lib/price-history";
-import { loadBundledQuarterlyMargins, type QuarterlyMarginCache } from "@/lib/quarterly-financials";
-import { loadBundledRevenueHistory, type RevenueHistoryCache } from "@/lib/revenue-history";
+import { type QuarterlyMarginCache } from "@/lib/quarterly-financials";
+import { type RevenueHistoryCache } from "@/lib/revenue-history";
 import type { EtfComposition } from "@/lib/types";
-import { loadBundledValuations, type ValuationCache } from "@/lib/valuation-data";
+import { type ValuationCache } from "@/lib/valuation-data";
 import { Badge, Card, CardContent, InfoDisclosure } from "./ui";
 import { useResumeRefreshKey } from "./use-resume-refresh-key";
 
@@ -123,7 +125,7 @@ function TopHoldingsChart({ rows }: { rows: Array<{ symbol: string; name: string
     <div className="mt-4 h-[220px] min-w-0 max-w-full" aria-label="前八大成份股權重圖">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 12, bottom: 4, left: 0 }}>
-          <XAxis type="number" hide domain={[0, "dataMax"]} />
+          <XAxis type="number" domain={[0, "dataMax"]} tick={{fontSize:11}} tickFormatter={v=>Number(v).toFixed(1)+"%"}/>
           <YAxis dataKey="label" type="category" width={54} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
           <Tooltip
             cursor={{ fill: "rgba(69,107,88,.07)" }}
@@ -555,7 +557,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={chartPoints.map(([date, close]) => ({ date, close }))} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
                       <XAxis dataKey="date" axisLine={false} tickLine={false} minTickGap={32} tick={{ fontSize: 10 }} tickFormatter={(value) => String(value).slice(5)} />
-                      <YAxis hide domain={["dataMin", "dataMax"]} />
+                      <YAxis width={64} domain={chartScale(chartPoints.map(p=>p[1])).domain} ticks={chartScale(chartPoints.map(p=>p[1])).ticks} tickFormatter={v=>formatAxis(Number(v),chartScale(chartPoints.map(p=>p[1])).step)} tick={{fontSize:11}}/>
                       <Tooltip
                         labelFormatter={(label) => String(label)}
                         formatter={(value) => [Number(value).toFixed(2), "收盤價"]}

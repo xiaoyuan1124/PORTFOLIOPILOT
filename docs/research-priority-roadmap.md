@@ -1,0 +1,23 @@
+# Research priority roadmap (2026-11-30)
+
+- [x] Weighted holding cost on stock and ETF research pages (pending CI).
+- [x] Separate ETF directory from constituent availability; prioritize held/watched; no wrong-symbol fallback (pending CI).
+- [ ] Expand verified issuer/exchange ETF adapters, including active ETFs. Currently three automated issuer sources; US ETF market data unsupported by Taiwan caches.
+- [ ] Shared research cache, priority prefetch and daily per-symbol local snapshot with date/model/input validation. No upload of portfolio or watchlist. Daily public data jobs can run while app closed; private local calculations cannot be guaranteed while closed.
+- [ ] Extend to all exploration panels, measure latency and add offline snapshot UX.
+- [ ] Industry heatmap, breadth, multi-session relative strength and actual institutional sector flows.
+- [ ] Generic backtesting, parameter optimization, custom formula DSL and professional chart integration.
+
+- [x] Adaptive labeled axes and exact per-date asset values, classic and workbench (pending CI).
+- [x] Detect and retry historical missing close/OHLCV dates in bounded market-wide batches (pending live refresh); never manufacture missing bars.
+- [x] TAIFEX TX near-month official daily series with rollover disclosure and home market chart (pending CI and live source validation).
+- [ ] Complete daily local snapshots, broader chart audit and ETF source adapters.
+
+- [x] Persist latest 30 verified daily technical observations per tracked TW symbol (up to 100 symbols); read cache first, refresh at startup/resume, backfill observed history; pending CI. Still pending: six-factor snapshots, issuer composition differences, broader source prefetch and closed-app private computation limitations.
+
+- [x] Visible scales for ETF history, constituent weights, portfolio impact, institutional flows, and quant scenario/backtest charts (pending CI); audit remaining non-Cartesian/specialized charts separately.
+- [x] Market breadth by exchange and sector return heatmap with same-session filtering (pending CI). Multi-session rotation and actual institutional flows remain pending.
+
+- [x] Fix nullable quant report axis calculation (pending CI). Add read-only PR live official data gate, with bounded 2-session history repair and TX verification, no production writes. Live tests must prove candle coverage improves and TX series includes at least two verified dates.
+
+Live data check on 2026-11-30: 2 missing sessions repaired, 77,439 → 82,063 OHLCV records (+4,624); no unresolved market dates. Read-only runner only, production unchanged. TAIFEX CSV returned HTTP 520 and OpenAPI returned one close. Added bounded regular-session official daily report fallback, date verification and tests; raise standalone history repair batch to 24 dates while market refresh stays at 8. Re-run live gate before release.

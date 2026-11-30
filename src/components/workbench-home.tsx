@@ -5,6 +5,7 @@ import {ArrowRight,Eye,EyeOff,Star,Compass,ShieldAlert,Wallet} from "lucide-reac
 import type {AppState} from "@/lib/types";
 import {allocationByAccount,dailySnapshotDelta,localDateKey,officialPriceCoverage,portfolioCashSummary,portfolioSummary,snapshotsForRange,snapshotsThroughDate,topHoldings,type SnapshotRange} from "@/lib/calc";
 import {calculatePortfolioRisk} from "@/lib/portfolio-risk";
+import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import {money,percent} from "@/lib/utils";
 import {DailyPortfolioDrivers} from "./daily-portfolio-drivers";
 import {MarketStatusCenter} from "./market-status-center";
@@ -28,12 +29,9 @@ export function WorkbenchHome({state,onNavigate,onAsset,onExplore,onWatch}:{stat
   const daily=dailySnapshotDelta(current);
   const trend=useMemo(()=>snapshotsForRange(current,range).map(s=>({date:s.date,value:s[chartMetric]})),[current,range,chartMetric]);
   const mask=(n:number)=>hidden?"••••••":money(n);
-  const yDomain=useMemo<[number,number]>(()=>{
-    if(!trend.length)return [0,1];
-    const min=Math.min(...trend.map(s=>s.value)),max=Math.max(...trend.map(s=>s.value));
-    const pad=Math.max((max-min)*0.12,Math.abs(max)*0.0005,1);
-    return [min-pad,max+pad];
-  },[trend]);
+  const scale=chartScale(trend.map(s=>s.value),6,1);
+  const [assetDate,setAssetDate]=useState<string|null>(null);
+  const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
   return <div className="workbench-home" data-testid="workbench-home">
     {state.dataMode==="demo"?<p role="status" className="workbench-home-wide rounded-lg border border-amber-500/30 p-3 text-xs">DEMO 示範資料，並非真實資產。</p>:null}
     <Card className="workbench-networth min-w-0"><CardContent className="space-y-3 p-4">
@@ -43,7 +41,8 @@ export function WorkbenchHome({state,onNavigate,onAsset,onExplore,onWatch}:{stat
       <p className="text-xs opacity-75">{daily?"最近一日淨值變動 "+(hidden?"••••":percent(daily.pct)):"尚無可比較的日快照"} · 含入出金，非投資報酬</p>
       <div className="workbench-subtabs" role="group" aria-label="資產圖表指標">{[["total","淨值"],["cost","目前成本"],["gain","未實現損益"]].map(([k,label])=><button key={k} type="button" aria-pressed={chartMetric===k} onClick={()=>setChartMetric(k as typeof chartMetric)}>{label}</button>)}</div>
       <div className="workbench-subtabs" role="group" aria-label="淨值期間">{ranges.map(([key,label])=><button key={key} type="button" aria-pressed={range===key} onClick={()=>setRange(key)}>{label}</button>)}</div>
-      <div className="h-44 min-w-0 md:h-64">{hidden?<div className="grid h-full place-items-center text-xs opacity-65">資產圖表已隱藏</div>:trend.length>1?<ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{top:8,left:0,right:4,bottom:0}}><CartesianGrid strokeDasharray="3 3" opacity={.15} vertical={false}/><XAxis dataKey="date" tickFormatter={v=>String(v).slice(5)} tick={{fontSize:10,fill:"#78817b"}} minTickGap={24} axisLine={false} tickLine={false}/><YAxis width={68} domain={yDomain} tickCount={4} tick={{fontSize:10,fill:"#78817b"}} tickFormatter={v=>Number(v).toLocaleString("zh-TW",{maximumFractionDigits:0})} axisLine={false} tickLine={false}/><Tooltip formatter={v=>money(Number(v))} contentStyle={{background:"#fff",color:"#17212b",fontSize:12}}/><Area dataKey="value" name={chartMetric==="total"?"資產淨值":chartMetric==="cost"?"目前成本":"未實現損益"} stroke="#456b58" fill="#456b58" fillOpacity={.12} strokeWidth={2} isAnimationActive={false}/></AreaChart></ResponsiveContainer>:<div className="grid h-full place-items-center text-center text-xs opacity-65">累積兩筆日期快照後顯示走勢。</div>}</div>
+      <div className="h-44 min-w-0 md:h-64">{hidden?<div className="grid h-full place-items-center text-xs opacity-65">資產圖表已隱藏</div>:trend.length>1?<ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{top:8,left:0,right:4,bottom:0}}><CartesianGrid strokeDasharray="3 3" opacity={.15} vertical={false}/><XAxis dataKey="date" tickFormatter={v=>String(v).slice(5)} tick={{fontSize:10,fill:"#78817b"}} minTickGap={24} axisLine={false} tickLine={false}/><YAxis width={76} domain={scale.domain} ticks={scale.ticks} tick={{fontSize:10,fill:"#78817b"}} tickFormatter={v=>formatAxis(Number(v),scale.step)} axisLine={false} tickLine={false}/><Tooltip formatter={v=>exactMoney(Number(v))} contentStyle={{background:"#fff",color:"#17212b",fontSize:12}}/><Area dataKey="value" name={chartMetric==="total"?"資產淨值":chartMetric==="cost"?"目前成本":"未實現損益"} stroke="#456b58" fill="#456b58" fillOpacity={.12} strokeWidth={2} isAnimationActive={false}/></AreaChart></ResponsiveContainer>:<div className="grid h-full place-items-center text-center text-xs opacity-65">累積兩筆日期快照後顯示走勢。</div>}</div>
+      {!hidden&&selectedAsset&&<div className="text-xs" data-testid="asset-selected-value"><p>{selectedAsset.date} · <strong>{exactMoney(selectedAsset.value)}</strong> · 刻度 {formatAxis(scale.step,scale.step)} 元</p>{trend.length>1&&<input aria-label="查看資產日期" type="range" className="w-full min-h-10" min={0} max={trend.length-1} value={trend.indexOf(selectedAsset)} onChange={e=>setAssetDate(trend[Number(e.target.value)]?.date??null)}/>}</div>}
       <div className="grid grid-cols-3 gap-2 border-t border-current/10 pt-3">{[["目前成本",summary.cost],["未實現損益",summary.gain],["現金水位",cash.cash]].map(([label,value])=><div key={String(label)} className="min-w-0"><p className="text-xs opacity-65">{label}</p><strong className="block break-all text-sm tabular-nums">{mask(Number(value))}</strong></div>)}</div>
       {current.length!==state.snapshots.length?<p role="status" className="text-xs text-amber-700 dark:text-amber-300">已排除未來日期的淨值快照。</p>:null}
       {!state.holdings.length?<button type="button" onClick={()=>onAsset("holdings")} className="min-h-11 w-full rounded-lg border border-current/15 text-sm font-semibold">新增第一筆持股 <ArrowRight className="inline" size={14}/></button>:null}
