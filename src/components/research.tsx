@@ -65,7 +65,7 @@ export function Research({
   onOpenLab,
   onOpenRecords,
   onOpenSecurity,
-  onOpenExplore
+  onOpenExplore,onTabChange,watchQuery,onWatchQueryChange,onRecentSecurity
 }: {
   state: AppState;
   onChange: (state: AppState) => boolean;
@@ -79,8 +79,10 @@ export function Research({
   onOpenRecords?:()=>void;
   onOpenSecurity?:(key:string,type:"stock"|"etf")=>void;
   onOpenExplore?:()=>void;
+  onTabChange?:(tab:ResearchTab)=>void;watchQuery?:string;onWatchQueryChange?:(query:string)=>void;onRecentSecurity?:(key:string,type:"stock"|"etf")=>void;
 }) {
-  const [tab, setTab] = useState<ResearchTab>(requestedTab??(researchType === "etf" ? "etf" : "snapshot"));
+  const [tab, setTabState] = useState<ResearchTab>(requestedTab??(researchType === "etf" ? "etf" : "snapshot"));
+  function setTab(next:ResearchTab){setTabState(next);onTabChange?.(next);}
   const [snapshotKey, setSnapshotKey] = useState(researchKey);
   const [snapshotRequestId, setSnapshotRequestId] = useState(0);
   const [etfRequestedSymbol, setEtfRequestedSymbol] = useState<string | undefined>(
@@ -113,7 +115,7 @@ export function Research({
     <div className="space-y-4">
       {workbench&&requestedTab==="watchlist"?<div className="flex items-center gap-2 text-sm opacity-75"><Star size={16}/>管理自選股票與 ETF，或批次檢查買進條件。</div>:null}
       {workbench&&requestedTab==="journal"?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenRecords}>← 返回交易紀錄</button>:null}
-      {workbench&&researchKey&&onOpenExplore?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenExplore}>← 返回上一區</button>:null}
+      {researchKey&&onOpenExplore?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenExplore}>← 返回上一區</button>:null}
       {workbench&&!researchKey&&requestedTab!=="watchlist"&&requestedTab!=="journal"?<div className="workbench-tools" role="group" aria-label="探索工具">
         {tools.filter(item=>["sectorPulse","scanner","snapshot","etf"].includes(item.key)).map(item=><button key={item.key} type="button" aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><item.icon size={17}/><span>{item.label}</span></button>)}
         <button type="button" className="col-span-full" aria-expanded={advanced} onClick={()=>setAdvanced(v=>!v)}>{advanced?"收合進階工具":"更多市場與策略工具"}{!advanced&&["materialEvents","revenue","valuation"].includes(tab)?" · "+tools.find(t=>t.key===tab)?.label:""}</button>
@@ -151,13 +153,13 @@ export function Research({
       ) : null}
 
       {!researchKey&&["snapshot","watchlist","scanner"].includes(tab)&&<TrackedResearchPanel state={state} onOpen={openFromWatchlist}/>}
-      {tab === "snapshot" ? <CompanySnapshotResearch key={snapshotRequestId} state={state} requestedKey={snapshotKey} onQuantResearch={onQuantResearch} onChange={onChange} workbench={workbench} /> : null}
+      {tab === "snapshot" ? <CompanySnapshotResearch key={snapshotRequestId} state={state} requestedKey={snapshotKey} onQuantResearch={onQuantResearch} onChange={onChange} workbench={workbench} onRecentSecurity={onRecentSecurity} /> : null}
       {tab === "etf" ? <EtfResearch key={etfRequestedSymbol ?? "default"} state={state} onOpenStock={openStockFromEtf} requestedSymbol={etfRequestedSymbol} /> : null}
       {tab === "materialEvents" ? <MaterialEventsResearch state={state} /> : null}
       {tab === "sectorPulse" ? <SectorPulseResearch state={state} /> : null}
       {tab === "revenue" ? <RevenueResearch state={state} /> : null}
       {tab === "valuation" ? <ValuationResearch state={state} /> : null}
-      {tab === "watchlist" ? <><Watchlist state={state} onChange={onChange} onOpenResearch={openFromWatchlist} onAddHolding={onAddHolding} workbench={workbench}/>{workbench?<DecisionScanner key={(state.watchlist??[]).map(w=>w.venue+":"+w.symbol).sort().join("|")} state={state} onOpenStock={openStockFromEtf} defaultScope="watch" trackChanges/>:null}</> : null}
+      {tab === "watchlist" ? <><Watchlist state={state} onChange={onChange} onOpenResearch={openFromWatchlist} onAddHolding={onAddHolding} workbench={workbench} savedQuery={watchQuery} onQueryChange={onWatchQueryChange}/>{workbench?<DecisionScanner key={(state.watchlist??[]).map(w=>w.venue+":"+w.symbol).sort().join("|")} state={state} onOpenStock={openStockFromEtf} defaultScope="watch" trackChanges/>:null}</> : null}
       {tab === "scanner" ? <Scanner state={state} onOpenStock={openStockFromEtf} /> : null}
       {tab === "journal" ? <Journal state={state} onChange={onChange} /> : null}
     </div>

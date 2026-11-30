@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type {HoldingView} from "@/lib/task-navigation";
 import type { AppState } from "@/lib/types";
 import type { HoldingLookupCandidate } from "@/lib/holding-autofill";
 import { ActivityLedger } from "./activity-ledger";
@@ -55,7 +56,7 @@ export function Portfolio({
   requestedTab,
   requestedHoldingCandidate,
   workbench=false,
-  onOpenJournal
+  onOpenJournal,holdingView,onHoldingViewChange,onTabChange,openNewRecord=false
 }: {
   state: AppState;
   onChange: (state: AppState) => boolean;
@@ -64,8 +65,10 @@ export function Portfolio({
   requestedHoldingCandidate?: HoldingLookupCandidate;
   workbench?:boolean;
   onOpenJournal?:()=>void;
+  holdingView?:HoldingView;onHoldingViewChange?:(view:HoldingView)=>void;onTabChange?:(tab:PortfolioTab)=>void;openNewRecord?:boolean;
 }) {
-  const [tab, setTab] = useState<PortfolioTab>(requestedTab ?? "holdings");
+  const [tab, setTabState] = useState<PortfolioTab>(requestedTab ?? "holdings");
+  function setTab(next:PortfolioTab){setTabState(next);onTabChange?.(next);}
   const area = useMemo(() => areaForTab(tab), [tab]);
   const recordMode=workbench&&(requestedTab==="activity"||requestedTab==="dividends");
   const workspaceArea=tab==="lookthrough"||tab==="targets"?"allocation":tab==="performance"||tab==="report"?"performance":tab==="risk"?"risk":"holdings";
@@ -110,12 +113,12 @@ export function Portfolio({
         </div>
       ) : null}
 
-      {tab === "holdings" ? <HoldingsPanel state={state} onChange={onChange} onResearch={onResearch} onOpenEtfLookthrough={() => setTab("lookthrough")} requestedCandidate={requestedHoldingCandidate} workbench={workbench} /> : null}
+      {tab === "holdings" ? <HoldingsPanel state={state} onChange={onChange} onResearch={onResearch} onOpenEtfLookthrough={() => setTab("lookthrough")} requestedCandidate={requestedHoldingCandidate} workbench={workbench} view={holdingView} onViewChange={onHoldingViewChange} /> : null}
       {tab === "lookthrough" ? <EtfLookThrough state={state} onChange={onChange} /> : null}
       {tab === "risk" ? <PortfolioRisk state={state} /> : null}
       {tab === "targets" ? <AllocationTargets state={state} onChange={onChange} /> : null}
       {tab === "dividends" ? <DividendCenter state={state} /> : null}
-      {tab === "activity" ? <ActivityLedger state={state} onChange={onChange} /> : null}
+      {tab === "activity" ? <ActivityLedger state={state} onChange={onChange} openNewRecord={openNewRecord} /> : null}
       {tab === "performance" ? <Performance state={state} /> : null}
       {tab === "report" ? <PortfolioReportView state={state} /> : null}
     </div>
