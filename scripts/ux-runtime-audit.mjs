@@ -40,7 +40,19 @@ try{
     for(const name of layout==="classic"?["投資組合","研究","策略","我的"]:["資產","探索","自選","紀錄"]){
      await nav.getByRole("button",{name,exact:true}).click();
      await page.waitForFunction(()=>window.scrollY<=2);
-     await measure(page,layout,theme,name);
+     if(layout==="workbench"&&name==="探索"){
+      const panel=page.getByTestId("compact-market-sector");await panel.waitFor();
+      await panel.getByTestId("sector-heat-tile").first().waitFor({timeout:30000});
+      const list=panel.getByTestId("compact-sector-list");await list.getByTestId("compact-sector-row").first().waitFor();
+      const n=await list.getByTestId("compact-sector-row").count();if(n>6)throw Error("default sector list is not compact");
+      const height=await page.evaluate(()=>document.documentElement.scrollHeight);if(height>4000)throw Error("compact default explore exceeds 4000px: "+height);
+      await measure(page,layout,theme,name);
+      const more=list.getByRole("button",{name:/顯示更多產業/});if(await more.count()){await more.click();if(await list.getByTestId("compact-sector-row").count()<=n)throw Error("more did not reveal sector rows");await list.getByRole("button",{name:"收合至前六個產業"}).click();}
+      await panel.getByTestId("sector-heat-tile").first().click();if(!await list.getByLabel("搜尋產業").inputValue())throw Error("heat tile did not filter sector list");
+      await list.getByRole("button",{name:"清除搜尋"}).click();
+      await panel.getByTestId("compact-sector-rotation").locator("summary").click();await panel.getByTestId("sector-rotation").waitFor();await panel.getByTestId("compact-sector-rotation").locator("summary").click();
+      await page.getByRole("button",{name:"月營收基本面",exact:true}).click();const revenue=page.getByTestId("compact-revenue-sector");await revenue.getByTestId("compact-sector-row").first().waitFor({timeout:30000});if(await revenue.getByTestId("compact-sector-row").count()>6)throw Error("revenue default not compact");await measure(page,layout,theme,"探索－月營收");
+     }else await measure(page,layout,theme,name);
     }
     if(layout==="workbench"){
      await page.locator(".app-topbar").getByRole("button",{name:"設定與資料"}).click();
