@@ -51,6 +51,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - name: Refresh quotes independently before slower sources
+        continue-on-error: true
+        run: timeout 240s node scripts/update-quotes.mjs
       - name: Fetch official TWSE / TPEx / MOPS market data
         id: market_core
         continue-on-error: true
@@ -65,13 +68,11 @@ jobs:
             echo "The combined TWSE / TPEx / MOPS market refresh failed before writing any cache files. Previously committed quote, revenue, valuation, revenue-history and institutional caches are preserved while independent ETF, material-event, quarterly and benchmark refreshes continue."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Refresh official issuer ETF compositions
-        continue-on-error: true
         run: node scripts/update-etf-compositions.mjs
       - name: Refresh official cross-market ETF stock disclosures
         continue-on-error: true
         run: timeout 240s node scripts/update-etf-disclosures.mjs
       - name: Fetch official MOPS / TWSE / TPEx material events
-        continue-on-error: true
         run: node scripts/update-material-events.mjs
       - name: Fetch official MOPS quarterly financials
         id: quarterly
@@ -128,7 +129,15 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add public/data/tw-quotes.json public/data/tw-revenue.json public/data/tw-valuations.json public/data/tw-revenue-history.json public/data/tw-institutional-10d.json public/data/tw-material-events.json public/data/tw-quarterly-margins.json public/data/tw-benchmarks.json public/data/tw-etf-compositions.json public/data/tw-price-history
             git commit -m "data: refresh Taiwan market data"
-            bash scripts/publish-data-commit.sh
+            if ! git push; then
+              git fetch origin main
+              if ! git rebase origin/main; then
+                git rebase --abort
+                echo "::error::Concurrent official data changes; refusing to overwrite newer caches. Retry the workflow."
+                exit 1
+              fi
+              git push
+            fi
           fi
       - name: Install dependencies
         run: npm install --legacy-peer-deps

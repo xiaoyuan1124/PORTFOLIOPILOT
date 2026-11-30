@@ -66,7 +66,15 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "data: refresh Taiwan price history"
-            bash scripts/publish-data-commit.sh
+            if ! git push; then
+              git fetch origin main
+              if ! git rebase origin/main; then
+                git rebase --abort
+                echo "::error::Concurrent official data changes; refusing to overwrite newer caches. Retry the workflow."
+                exit 1
+              fi
+              git push
+            fi
           fi
       - name: Install dependencies
         run: npm install --legacy-peer-deps
