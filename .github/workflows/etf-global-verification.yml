@@ -1,0 +1,26 @@
+name: International ETF Disclosure Verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/update-etf-disclosures.mjs"
+      - "scripts/lib/etf-global-disclosures.mjs"
+      - ".github/workflows/etf-global-verification.yml"
+permissions:
+  contents: read
+concurrency:
+  group: etf-global-verification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify-disclosures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Fetch and verify actual official disclosures
+        run: |
+          timeout 300s node scripts/update-etf-disclosures.mjs
+          node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("public/data/tw-etf-disclosures.json"));for(const code of ["00411A","00412A","00418A"]){const s=d.sources.find(r=>r.symbol===code);const r=d.history.find(r=>r.symbol===code);console.log(code,s?.status,r?.asOf,r?.holdings.length,s?.error??"");if(s?.status!=="ok"||!r||r.holdings.length<5)process.exitCode=1;}'
