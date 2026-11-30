@@ -457,6 +457,31 @@ try {
     await checkLayout(page,viewport.name,"workbench-assets");
     await nav.getByRole("button",{name:"探索",exact:true}).click();
     await page.getByRole("group",{name:"探索工具"}).waitFor();
+    const sectorRank=page.getByTestId("sector-rank-list");
+    await sectorRank.getByTestId("sector-rank-row").first().waitFor({timeout:20000});
+    const shortCount=await sectorRank.getByTestId("sector-rank-row").count();
+    assert.ok(shortCount<=6,"market landing should not render every industry by default");
+    const showAll=sectorRank.getByRole("button",{name:/顯示全部 .* 個產業/});
+    if(await showAll.count()){
+      await showAll.click();
+      assert.ok(await sectorRank.getByTestId("sector-rank-row").count()>shortCount);
+      await sectorRank.getByRole("button",{name:"收合為前六個"}).click();
+    }
+    const heat=page.getByTestId("sector-heatmap");
+    assert.equal(await heat.getAttribute("open"),null,"heatmap is optional, not a second default list");
+    await heat.locator("summary").click();
+    const tile=heat.locator("button[data-sector]").first();
+    const industry=await tile.getAttribute("data-sector");
+    await clickWithinContent(page,tile);
+    assert.equal(await page.getByLabel("搜尋市場產業").inputValue(),industry);
+    await clickWithinContent(page,page.getByRole("button",{name:"清除產業篩選"}));
+    await clickWithinContent(page,heat.locator("summary"));
+    await page.getByRole("button",{name:"月營收基本面"}).click();
+    await sectorRank.getByTestId("sector-rank-row").first().waitFor({timeout:20000});
+    assert.ok(await sectorRank.getByTestId("sector-rank-row").count()<=6);
+    await page.getByRole("button",{name:"市場日行情"}).click();
+    await sectorRank.getByTestId("sector-rank-row").first().waitFor({timeout:20000});
+    await checkLayout(page,viewport.name,"compact-market-explore");
     await page.getByRole("button",{name:"選股 Scanner",exact:true}).click();
     await page.getByTestId("decision-scanner").waitFor();
     await checkLayout(page,viewport.name,"workbench-explore");
