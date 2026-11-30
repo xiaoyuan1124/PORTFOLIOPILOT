@@ -1,0 +1,2 @@
+# Recurring buy template
+A single saved plan per existing position, up to 50 locally stored. Explicit save/apply/remove. Stores account identities and monthly budget in the position currency, not execution details. Never copies quantity, price, fee, tax or FX. Requires revalidation of account identities; balances and quantities may change. Existing validation and explicit confirmation remain. Not scheduled execution, no broker connection, not a financial backup migration. Initial scope existing holdings only; no recurring reminder added. Unit and browser regression pending.

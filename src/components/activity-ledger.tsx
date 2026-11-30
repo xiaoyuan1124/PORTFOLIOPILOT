@@ -36,6 +36,7 @@ import {
 } from "@/lib/cash-fx";
 import { accountName } from "@/lib/local-data";
 import {suggestedTradeCash} from "@/lib/trade-prefill";
+import {readRecurringBuys,writeRecurringBuys,matchingRecurringBuy,templateIdentity,type RecurringBuyTemplate} from "@/lib/recurring-buy-template";
 import {readTradeDraft,writeTradeDraft,clearTradeDraft,canResumeTradeDraft,holdingDraftStamp,type TradeDraft} from "@/lib/trade-draft";
 import {
   applySecurityAccountTransfer,
@@ -897,6 +898,9 @@ function ActivityForm({
   const closeRef = useRef<HTMLButtonElement>(null);
   const [draft,setDraft]=useState<TradeDraft|null>(()=>tradeContext?readTradeDraft():null);
   const [draftMessage,setDraftMessage]=useState("");
+  const [templates,setTemplates]=useState(()=>tradeContext?readRecurringBuys():[]);
+  const [budgetText,setBudgetText]=useState("");
+  const [templateMessage,setTemplateMessage]=useState("");
 
   const external = isExternalActivityType(type);
   const transfer = isCashTransferActivityType(type);
@@ -970,6 +974,17 @@ function ActivityForm({
             Math.abs(shareRatio - 1) > 1e-12
           : Boolean(selectedCash) && amount > 0 && cashOnlySufficient);
 
+  const savedTemplate=tradeContext?templates.find(t=>t.holdingId===tradeContext.holdingId):undefined;
+  const usableTemplate=tradeContext?matchingRecurringBuy(templates,state.holdings,tradeContext.holdingId):null;
+  const budget=Number(budgetText);
+  function saveTemplate(){
+    if(!tradeContext||type!=="buy"||!selectedHolding||!selectedTradeCash||selectedTradeCash.currency!==selectedHolding.currency||!Number.isFinite(budget)||budget<=0||budget>1e12)return;
+    const next:RecurringBuyTemplate={holdingId:selectedHolding.id,securityKey:templateIdentity(selectedHolding),cashId:selectedTradeCash.id,cashKey:templateIdentity(selectedTradeCash),budget};
+    const updated=[next,...templates.filter(t=>t.holdingId!==next.holdingId)].slice(0,50);
+    if(!writeRecurringBuys(updated)){setTemplateMessage("無法保存模板。");return;}setTemplates(updated);setTemplateMessage("已儲存計畫，不會建立交易。");
+  }
+  function applyTemplate(){if(!usableTemplate)return;setTradeCashHoldingId(usableTemplate.cashId);setBudgetText(String(usableTemplate.budget));setTemplateMessage("已帶入計畫金額及帳戶，請輸入本次實際成交資料。");}
+  function removeTemplate(){if(!tradeContext)return;const updated=templates.filter(t=>t.holdingId!==tradeContext.holdingId);if(!writeRecurringBuys(updated)){setTemplateMessage("無法移除模板。");return;}setTemplates(updated);setBudgetText("");setTemplateMessage("已移除模板。");}
   const draftMatches=!!tradeContext&&!!draft&&draft.holdingId===tradeContext.holdingId;
   const resumable=draftMatches&&(type==="buy"||type==="sell")&&canResumeTradeDraft(draft,state.holdings,today,tradeContext!.holdingId,type);
   function saveDraft(){
@@ -1563,6 +1578,7 @@ function ActivityForm({
 
       {!tradeContext&&<p className="text-xs leading-5 opacity-90">歷史買賣請用補登功能，不會修改目前持股或現金。</p>}
 
+      {tradeContext&&type==="buy"&&<details className="rounded-xl border border-current/15 p-2"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">定期定額模板{savedTemplate?" · 已設定":""}</summary><p className="text-xs opacity-90">只記住每月計畫金額及指定現金帳戶。成交價、股數、費稅與匯率仍須核對；不會自動下單或記帳。</p>{savedTemplate&&!usableTemplate&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">部位或帳戶已變更，請重新設定。</p>}{usableTemplate&&<div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-xs">{selectedHolding?.currency} {usableTemplate.budget.toLocaleString()} / 月</span><GhostButton type="button" onClick={applyTemplate}>套用模板</GhostButton></div>}<label className="mt-2 block text-xs font-medium" htmlFor="recurring-buy-budget">每月計畫金額（{selectedHolding?.currency??currency}）</label><input id="recurring-buy-budget" type="number" min="0" max="1000000000000" step="any" inputMode="decimal" className="field mt-1" value={budgetText} onChange={e=>setBudgetText(e.target.value)} placeholder="例如 3000"/>{budget>0&&Number.isFinite(budget)&&quantity>0&&price>0&&<p className="mt-2 text-xs opacity-90">本次含費稅支出 {tradeNet.toLocaleString()} · 與計畫差額 {(budget-tradeNet).toLocaleString()}（正數為剩餘）</p>}<div className="mt-2 flex flex-wrap gap-2"><GhostButton type="button" disabled={!selectedHolding||!selectedTradeCash||selectedTradeCash.currency!==selectedHolding.currency||!Number.isFinite(budget)||budget<=0||budget>1e12} onClick={saveTemplate}>儲存模板</GhostButton>{savedTemplate&&<GhostButton type="button" onClick={removeTemplate}>移除模板</GhostButton>}</div>{templateMessage&&<p role="status" className="mt-2 text-xs">{templateMessage}</p>}</details>}
       {tradeContext&&<details className="rounded-xl border border-current/15 p-2" open={draftMatches?true:undefined}><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">交易草稿{draftMatches?" · 有暫存":""}</summary><p className="text-xs opacity-90">僅此分頁、同一天、同一部位及買賣方向。儲存會覆蓋上一份草稿；不會自動寫入交易。</p>{draftMatches&&!resumable&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">日期、買賣方向或部位／現金已變更，不能恢復這份草稿。</p>}<div className="mt-2 flex flex-wrap gap-2"><GhostButton type="button" disabled={!selectedHolding} onClick={saveDraft}>暫存草稿</GhostButton>{draftMatches&&<><GhostButton type="button" disabled={!resumable} onClick={resumeDraft}>恢復草稿</GhostButton><GhostButton type="button" onClick={discardDraft}>清除草稿</GhostButton></>}</div>{draftMessage&&<p role="status" className="mt-2 text-xs">{draftMessage}</p>}</details>}
       <Button type="submit" disabled={!valid} className="w-full"><Plus size={16} />{tradeContext?"確認記錄"+(type==="sell"?"賣出":"買進"):"新增紀錄"}</Button>
       <Dialog.Close asChild>

@@ -112,6 +112,10 @@ async function checkHoldingEconomics(viewport) {
         await trade.getByLabel("交易現金帳戶").selectOption("fixture-cash");
         await trade.getByLabel("成交股數").fill("1");
         await trade.getByLabel("實際成交價").fill("900");
+        await trade.getByText("定期定額模板",{exact:true}).click();
+        await trade.getByLabel(/每月計畫金額/).fill("3000");
+        await trade.getByRole("button",{name:"儲存模板",exact:true}).click();
+        await trade.getByText("定期定額模板 · 已設定",{exact:true}).click();
         await trade.getByText("交易草稿",{exact:true}).click();
         await trade.getByRole("button",{name:"暫存草稿",exact:true}).click();
         await trade.getByRole("button",{name:"關閉",exact:true}).click();
@@ -119,6 +123,13 @@ async function checkHoldingEconomics(viewport) {
         await page.getByRole("button",{name:"更多操作：台積電",exact:true}).click();
         await page.getByRole("dialog").getByRole("button",{name:"記錄買進",exact:true}).click();
         assert.equal(await trade.getByLabel("實際成交價").inputValue(),"","draft never auto applies");
+        await trade.getByText("定期定額模板 · 已設定",{exact:true}).click();
+        await trade.getByRole("button",{name:"套用模板",exact:true}).click();
+        assert.equal(await trade.getByLabel("交易現金帳戶").inputValue(),"fixture-cash");
+        assert.equal(await trade.getByLabel(/每月計畫金額/).inputValue(),"3000");
+        assert.equal(await trade.getByLabel("實際成交價").inputValue(),"","template never copies price");
+        assert.equal(await trade.getByLabel("成交股數").inputValue(),"","template never copies quantity");
+        await trade.getByText("定期定額模板 · 已設定",{exact:true}).click();
         await trade.getByRole("button",{name:"恢復草稿",exact:true}).click();
         assert.equal(await trade.getByLabel("實際成交價").inputValue(),"900");
         assert.equal(await trade.getByLabel("成交股數").inputValue(),"1");
