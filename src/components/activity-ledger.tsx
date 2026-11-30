@@ -1599,7 +1599,8 @@ function BoundaryForm({ activity, onSave }: { activity: PortfolioActivity; onSav
   );
 }
 
-export function ActivityLedger({ state, onChange }: { state: AppState; onChange: (state: AppState) => boolean }) {
+export function ActivityLedger({ state, onChange,openNewRecord=false }: { state: AppState; onChange: (state: AppState) => boolean;openNewRecord?:boolean }) {
+  const [newRecordOpen,setNewRecordOpen]=useState(openNewRecord);
   const [filter, setFilter] = useState<"all" | "cash" | "trade" | "income">("all");
   const [accountFilter, setAccountFilter] = useState("all");
 
@@ -1814,7 +1815,7 @@ export function ActivityLedger({ state, onChange }: { state: AppState; onChange:
           <Modal title="持股帳戶移轉" trigger={<GhostButton><ArrowRightLeft size={16} />移轉持股</GhostButton>}>
             <SecurityTransferForm state={state} onSave={addSecurityTransfer} />
           </Modal>
-          <Modal title="新增交易／現金流" trigger={<Button><Plus size={16} />新增紀錄</Button>}>
+          <Modal title="新增交易／現金流" open={newRecordOpen} onOpenChange={setNewRecordOpen} trigger={<Button><Plus size={16} />新增紀錄</Button>}>
             <ActivityForm state={state} onSaveCash={addCashActivity} onSaveHistoricalCash={addHistoricalCashActivity} onSaveTransfer={addCashTransfer} onSaveTrade={addManagedTrade} onSaveCorporateAction={addCorporateAction} />
           </Modal>
         </div>

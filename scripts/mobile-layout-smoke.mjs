@@ -93,8 +93,9 @@ async function checkHoldingEconomics(viewport) {
         await row.getByRole("button",{name:"研究 台積電",exact:true}).click();
         await page.getByRole("heading",{name:"探索市場",exact:true}).waitFor();
         await page.getByTestId("stock-decision-panel").waitFor({timeout:30000});
-        await nav.getByRole("button",{name:"資產",exact:true}).click();
+        await page.getByRole("button",{name:/返回上一區/}).click();
         await page.getByTestId("holding-average-cost").first().waitFor();
+        assert.equal(await page.getByLabel("持股排序").inputValue(),"return","research return preserves sort");
       }
       await checkLayout(page,viewport.name,"holdings-economics-"+layout);
       if(viewport.name==="iphone-390"){
@@ -134,6 +135,24 @@ async function checkHoldingEconomics(viewport) {
         await trade.waitFor({state:"hidden"});
         await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}");return d.holdings?.find(h=>h.id==="fixture-tw")?.quantity===2&&d.holdings?.find(h=>h.id==="fixture-cash")?.price===10100&&d.activities?.length===2;});
 
+      }
+      if(layout==="workbench"){
+        const topbar=page.locator(".app-topbar");
+        await topbar.getByRole("button",{name:"快速搜尋"}).click();
+        const dialog=page.getByRole("dialog");
+        await dialog.getByRole("region",{name:"最近瀏覽"}).getByRole("button",{name:/2330/}).waitFor();
+        await dialog.getByLabel("搜尋股票與功能").fill("ETF 重複持股");
+        await dialog.getByRole("button",{name:/ETF 穿透與重複持股/}).click();
+        await page.getByRole("heading",{name:"你真正持有哪些公司？"}).waitFor();
+        await topbar.getByRole("button",{name:"快速搜尋"}).click();
+        await dialog.getByLabel("搜尋股票與功能").fill("記帳");
+        await dialog.getByRole("button",{name:/新增交易紀錄/}).click();
+        await page.getByRole("dialog",{name:"新增交易／現金流"}).waitFor();
+        await page.getByRole("dialog",{name:"新增交易／現金流"}).getByRole("button",{name:"關閉",exact:true}).click();
+        await topbar.getByRole("button",{name:"快速搜尋"}).click();
+        await dialog.getByRole("button",{name:"清除紀錄"}).click();
+        assert.equal(await dialog.getByRole("region",{name:"最近瀏覽"}).count(),0);
+        await dialog.getByRole("button",{name:"關閉",exact:true}).click();
       }
     }finally{await ctx.close();}
   }
