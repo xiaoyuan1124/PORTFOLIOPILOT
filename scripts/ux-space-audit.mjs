@@ -42,11 +42,17 @@ async function loadFor(page, url, section) {
         style.display !== "none" && !element.closest("details:not([open])");
     };
     const actions = [...document.querySelectorAll("button")].filter(visible);
+    const controls=[...document.querySelectorAll("button,summary,a[href],input,select,textarea,[role=button]")].filter(visible);
+    const small=controls.filter(el=>{const r=el.getBoundingClientRect();return r.width<44||r.height<44;});
+    const byAction={};for(const el of controls){const id=el.getAttribute("data-action-id");if(id)byAction[id]=(byAction[id]??0)+1;}
     return {
       windowHeight: window.innerHeight,
       documentHeight: document.documentElement.scrollHeight,
       contentHeight: content ? Math.round(content.getBoundingClientRect().height) : null,
       visibleButtons: actions.length,
+      visibleControls:controls.length,
+      controlsBelow44px:small.length,
+      repeatedVisibleActionIds:Object.entries(byAction).filter(([,count])=>count>1),
       firstScreenButtons: actions.filter(el => {
         const rect = el.getBoundingClientRect();
         return rect.top >= 0 && rect.top < window.innerHeight;

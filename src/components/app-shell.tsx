@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { BarChart3, BriefcaseBusiness, FlaskConical, Home, Moon, Palette, Search, Settings as SettingsIcon, Sun, LayoutDashboard, Wallet, Compass, Star, ReceiptText } from "lucide-react";
+import { BarChart3, Moon, Palette, Search, Settings as SettingsIcon, Sun } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import type { AppState } from "@/lib/types";
 import {APP_LAYOUT_KEY,APP_LAYOUT_LABELS,parseAppLayout,workbenchPage,type AppLayout,type WorkbenchPage} from "@/lib/app-layout";
@@ -30,7 +30,8 @@ import { Research,type ResearchTab } from "./research";
 import { WorkbenchHome } from "./workbench-home";
 import { StrategyLab } from "./strategy-lab";
 import { Settings } from "./settings";
-import { QuickSearch, type AppSection } from "./quick-search";
+import { QuickSearch } from "./quick-search";
+import {classicNav,workspaceNav,workspaceTitles,type AppSection} from "./navigation-registry";
 import { NATIVE_RESUME_EVENT } from "./native-runtime-bridge";
 import { Badge } from "./ui";
 import {prewarmTrackedResearch} from "@/lib/research-data";
@@ -38,22 +39,6 @@ import {useResumeRefreshKey} from "./use-resume-refresh-key";
 
 type Section = AppSection;
 
-const nav = [
-  { key: "home" as const, label: "首頁", icon: Home },
-  { key: "portfolio" as const, label: "投資組合", icon: BriefcaseBusiness },
-  { key: "research" as const, label: "研究", icon: Search },
-  { key: "lab" as const, label: "策略", icon: FlaskConical },
-  { key: "settings" as const, label: "我的", icon: SettingsIcon }
-];
-
-const workspaceNav=[
-  {key:"today" as const,label:"今日",icon:LayoutDashboard},
-  {key:"assets" as const,label:"資產",icon:Wallet},
-  {key:"explore" as const,label:"探索",icon:Compass},
-  {key:"watch" as const,label:"自選",icon:Star},
-  {key:"records" as const,label:"紀錄",icon:ReceiptText}
-];
-const workspaceTitles:Record<WorkbenchPage,string>={today:"今日",assets:"我的資產",explore:"探索市場",watch:"自選",records:"交易紀錄"};
 const titles: Record<Section, { title: string; eyebrow: string }> = {
   home: { title: "投資總覽", eyebrow: "Portfolio Overview" },
   portfolio: { title: "投資組合", eyebrow: "Holdings" },
@@ -87,7 +72,7 @@ export function AppShell() {
   const title = useMemo(() => titles[section], [section]);
   const workspace=workbenchPage(section,portfolioRequestedTab,researchRequestedTab);
   const displayTitle=workbench&&workspace&&section!=="lab"?workspaceTitles[workspace]:title.title;
-  const navigation=workbench?workspaceNav:nav;
+  const navigation=workbench?workspaceNav:classicNav;
   const activeNavigation=workbench?workspace:section;
 
   useEffect(() => {
@@ -331,7 +316,7 @@ export function AppShell() {
     setPortfolioRequestId((value) => value + 1);
     setSection("portfolio");
     window.requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: "auto" });
     });
   }
 
@@ -341,7 +326,7 @@ export function AppShell() {
     setPortfolioRequestId((value) => value + 1);
     setSection("portfolio");
     window.requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: "auto" });
     });
   }
 
@@ -394,7 +379,7 @@ export function AppShell() {
         <nav className="mt-3 space-y-1">
           {navigation.map((item) => {
             const Icon = item.icon;
-            return <button key={item.key} aria-current={activeNavigation === item.key ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold transition", activeNavigation === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "text-black/45 hover:bg-white/60 hover:text-black dark:text-white/45 dark:hover:bg-white/5 dark:hover:text-white")}><Icon size={18} />{item.label}</button>;
+            return <button key={item.key} data-action-id={item.id} aria-current={activeNavigation === item.key ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold transition", activeNavigation === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "text-black/45 hover:bg-white/60 hover:text-black dark:text-white/45 dark:hover:bg-white/5 dark:hover:text-white")}><Icon size={18} />{item.label}</button>;
           })}
           {workbench?<button type="button" onClick={()=>navigate("settings")} aria-current={section==="settings"?"page":undefined} className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-current/10 px-3 text-left text-sm"><SettingsIcon size={18}/>設定與資料</button>:null}
         </nav>
@@ -441,7 +426,7 @@ export function AppShell() {
               <button onClick={() => setSection("settings")} className="min-h-10 rounded-xl border border-current/20 px-3 text-sm font-semibold">前往處理</button>
             </div>
           ) : null}
-          {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} onExplore={()=>navigateWorkspace("explore")} onWatch={()=>navigateWorkspace("watch")} />:<Overview state={state} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
+          {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} />:<Overview state={state} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
           {section === "portfolio" ? (
             <Portfolio
               key={portfolioRequestId}
@@ -481,7 +466,7 @@ export function AppShell() {
             const Icon = item.icon;
             const active = activeNavigation === item.key;
             return (
-              <button key={item.key} aria-current={active ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition", active ? "text-[#1f5b40] dark:text-[#a7d8b8]" : "text-black/38 dark:text-white/38")}>
+              <button key={item.key} data-action-id={item.id} aria-current={active ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition", active ? "text-[#1f5b40] dark:text-[#a7d8b8]" : "text-black/38 dark:text-white/38")}>
                 <Icon size={20} strokeWidth={active ? 2.4 : 2} />
                 {item.label}
               </button>

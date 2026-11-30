@@ -2,17 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { BriefcaseBusiness, FlaskConical, Home, Search, Settings, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import type { AppState } from "@/lib/types";
 import type {WorkbenchPage} from "@/lib/app-layout";
-import {Star,ReceiptText} from "lucide-react";
-import { loadBundledRevenue } from "@/lib/revenue-data";
-import { loadBundledTwQuotes } from "@/lib/market-data";
+import {quickRoutes,type AppSection} from "./navigation-registry";
+import {researchQuotes,researchRevenue} from "@/lib/research-data";
 import { buildHoldingLookupCatalog, searchHoldingLookupCatalog, type HoldingLookupCandidate } from "@/lib/holding-autofill";
 import { accountName } from "@/lib/local-data";
 import { Badge } from "./ui";
 
-export type AppSection = "home" | "portfolio" | "research" | "lab" | "settings";
+export type {AppSection} from "./navigation-registry";
 
 export function QuickSearch({
   state,
@@ -36,7 +35,7 @@ export function QuickSearch({
   useEffect(() => {
     if (!open || catalog !== null) return;
     let active = true;
-    void Promise.all([loadBundledTwQuotes(), loadBundledRevenue()])
+    void Promise.all([researchQuotes(), researchRevenue()])
       .then(([quotes, revenue]) => {
         if (active) {
           setCatalog(buildHoldingLookupCatalog(quotes, revenue));
@@ -119,16 +118,9 @@ export function QuickSearch({
               <div>
                 <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[.14em] text-black/35 dark:text-white/35">快速前往</p>
                 <div className="grid gap-1 sm:grid-cols-2">
-                  {workbench&&onWorkspace?<>{[{key:"watch",label:"自選",icon:Star},{key:"records",label:"紀錄",icon:ReceiptText}] .map(item=><button type="button" key={item.key} className="flex min-h-14 items-center gap-3 rounded-xl px-3 text-left text-sm" onClick={()=>{setOpen(false);onWorkspace(item.key as WorkbenchPage);}}><item.icon size={18}/>{item.label}</button>)}</>:null}
-                  {[
-                    { section: "home" as const, label: "投資總覽", detail: "淨值、資金水位、配置", icon: Home },
-                    { section: "portfolio" as const, label: "投資組合", detail: "持股、帳戶、績效", icon: BriefcaseBusiness },
-                    { section: "research" as const, label: "研究中心", detail: "股票、ETF、官方 Scanner", icon: Search },
-                    { section: "lab" as const, label: "策略實驗室", detail: "指標、價位與策略參數", icon: FlaskConical },
-                    { section: "settings" as const, label: "設定與資料", detail: "備份、匯入、匯率", icon: Settings }
-                  ].map((item) => {
-                    const Icon = item.icon;
-                    return <button key={item.section} onClick={() => go(item.section)} className="flex min-h-16 items-center gap-3 rounded-2xl px-3 text-left transition hover:bg-black/[.04] dark:hover:bg-white/[.05]"><span className="grid h-10 w-10 place-items-center rounded-xl bg-black/[.04] dark:bg-white/[.06]"><Icon size={18} /></span><span><strong className="block text-sm">{item.label}</strong><span className="text-xs text-black/40 dark:text-white/40">{item.detail}</span></span></button>;
+                  {quickRoutes(workbench&&!!onWorkspace).map(item=>{
+                    const Icon=item.icon;
+                    return <button key={item.id} data-action-id={item.id} onClick={()=>{if(item.kind==="workspace"){setOpen(false);onWorkspace?.(item.key);}else go(item.key);}} className="flex min-h-14 items-center gap-3 rounded-xl px-3 text-left transition hover:bg-black/[.04] dark:hover:bg-white/[.05]"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black/[.04] dark:bg-white/[.06]"><Icon size={18}/></span><span className="min-w-0"><strong className="block text-sm">{item.heading}</strong><span className="text-xs opacity-75">{item.detail}</span></span></button>;
                   })}
                 </div>
                 <p className="mt-3 px-2 text-xs leading-5 text-black/38 dark:text-white/38">快捷鍵：⌘K / Ctrl+K。輸入台股或 ETF 代號可直接打開官方研究頁。</p>

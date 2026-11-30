@@ -8,6 +8,7 @@ on:
       - "src/app/**"
       - "scripts/mobile-layout-smoke.mjs"
       - "scripts/ux-space-audit.mjs"
+      - "scripts/ui-action-inventory.mjs"
       - ".github/workflows/mobile-ui.yml"
   workflow_dispatch:
 
@@ -33,6 +34,8 @@ jobs:
         run: |
           npm install --legacy-peer-deps
           npm install --no-save --legacy-peer-deps playwright@1.56.1
+      - name: Inventory UI controls and potential duplicate destinations
+        run: node scripts/ui-action-inventory.mjs
       - name: Install headless Chromium
         run: npx playwright install --with-deps chromium
       - name: Build GitHub Pages static preview

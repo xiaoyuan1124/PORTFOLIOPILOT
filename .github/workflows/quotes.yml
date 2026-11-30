@@ -53,8 +53,13 @@ jobs:
         id: quote_commit
         run: |
           if git diff --quiet -- public/data/tw-quotes.json public/data/tw-benchmarks.json; then
-            echo "No quote changes."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No quote or benchmark changes."
+            if [[ "$GITHUB_RUN_ATTEMPT" != "1" || "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              echo "Retry or manual refresh: rebuild even without data changes."
+            else
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+            fi
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
