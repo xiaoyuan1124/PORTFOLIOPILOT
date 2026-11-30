@@ -104,7 +104,7 @@ async function checkHoldingEconomics(viewport) {
         const dialog=page.getByRole("dialog");
         await dialog.getByRole("region",{name:"最近瀏覽"}).getByRole("button",{name:/2330/}).waitFor();
         await dialog.getByLabel("搜尋股票與功能").fill("ETF 重複持股");
-        await dialog.getByRole("button",{name:/ETF 穿透與重複持股/}).click();
+        await dialog.locator('[data-action-id="portfolio.lookthrough"]').click();
         await page.getByRole("heading",{name:"你真正持有哪些公司？"}).waitFor();
         await topbar.getByRole("button",{name:"快速搜尋"}).click();
         if(viewport.name==="iphone-390"){
@@ -119,7 +119,7 @@ async function checkHoldingEconomics(viewport) {
           await dialog.getByRole("region",{name:"常用功能"}).getByRole("button",{name:"資產績效",exact:true}).waitFor();
         }
         await dialog.getByLabel("搜尋股票與功能").fill("記帳");
-        await dialog.getByRole("button",{name:/新增交易紀錄/}).click();
+        await dialog.locator('[data-action-id="records.new"]').click();
         await page.getByRole("dialog",{name:"新增交易／現金流"}).waitFor();
         await page.getByRole("dialog",{name:"新增交易／現金流"}).getByRole("button",{name:"關閉",exact:true}).click();
         await topbar.getByRole("button",{name:"快速搜尋"}).click();
