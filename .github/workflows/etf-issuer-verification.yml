@@ -1,0 +1,28 @@
+name: ETF Issuer Expansion Verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/update-etf-compositions.mjs"
+      - "scripts/lib/etf-composition-data.mjs"
+      - ".github/workflows/etf-issuer-verification.yml"
+permissions:
+  contents: read
+concurrency:
+  group: etf-issuer-verification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify-issuers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Verify newly supported official issuer holdings
+        env:
+          ETF_REFRESH_SYMBOLS: "00980A,00985A,00407A,00410A"
+        run: |
+          timeout 360s node scripts/update-etf-compositions.mjs
+          node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("public/data/tw-etf-compositions.json"));const codes=["00980A","00985A","00407A","00410A"];for(const code of codes){const s=d.sources.find(x=>x.symbol===code);const c=d.compositions.find(x=>x.etfSymbol===code);console.log(code,s?.status,c?.asOf,c?.constituents.length,s?.error??"");if(s?.status!=="ok"||!c||c.constituents.length<5)process.exitCode=1;}'
