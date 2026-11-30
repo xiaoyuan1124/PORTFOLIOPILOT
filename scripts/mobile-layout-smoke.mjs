@@ -107,6 +107,17 @@ async function checkHoldingEconomics(viewport) {
         await dialog.getByRole("button",{name:/ETF 穿透與重複持股/}).click();
         await page.getByRole("heading",{name:"你真正持有哪些公司？"}).waitFor();
         await topbar.getByRole("button",{name:"快速搜尋"}).click();
+        if(viewport.name==="iphone-390"){
+          const pins=dialog.getByRole("region",{name:"常用功能"});
+          await pins.getByRole("button",{name:"編輯捷徑"}).click();
+          await pins.getByRole("checkbox",{name:"資產績效",exact:true}).check();
+          assert.ok(await pins.getByRole("checkbox",{name:"公司營收",exact:true}).isDisabled());
+          await pins.getByRole("button",{name:"完成設定"}).click();
+          await pins.getByRole("button",{name:"資產績效",exact:true}).waitFor();
+          await dialog.getByRole("button",{name:"關閉",exact:true}).click();
+          await topbar.getByRole("button",{name:"快速搜尋"}).click();
+          await dialog.getByRole("region",{name:"常用功能"}).getByRole("button",{name:"資產績效",exact:true}).waitFor();
+        }
         await dialog.getByLabel("搜尋股票與功能").fill("記帳");
         await dialog.getByRole("button",{name:/新增交易紀錄/}).click();
         await page.getByRole("dialog",{name:"新增交易／現金流"}).waitFor();
