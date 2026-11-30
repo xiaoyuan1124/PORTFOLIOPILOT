@@ -1,5 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { applySectorMap, normalizeDate, parseIssuerComposition, parseNomuraFundAssetsPayload, validateOfficialEtfAsOf } from "./lib/etf-composition-data.mjs";
+import { applySectorMap, normalizeDate, parseIssuerComposition, parseNomuraFundAssetsPayload, parseStrictDomesticIssuer, validateOfficialEtfAsOf } from "./lib/etf-composition-data.mjs";
 import { mergeEtfCompositionHistory } from "./lib/etf-composition-history.mjs";
 
 const OUTPUT = "public/data/tw-etf-compositions.json";
@@ -19,6 +19,18 @@ const SOURCES = [
     etfName: "野村趨勢動能高息",
     sourceName: "野村投信官方持股比重",
     sourceUrl: "https://www.nomurafunds.com.tw/ETFWEB/product-description?fundNo=00944&tab=Shareholding"
+  },
+  ...[["00980A","野村臺灣智慧優選"],["00985A","野村臺灣增強50"]].map(([etfSymbol,etfName])=>({
+    adapter:"nomura_fund_assets",etfSymbol,etfName,sourceName:"野村投信官方持股比重",
+    sourceUrl:"https://www.nomurafunds.com.tw/ETFWEB/product-description?fundNo="+etfSymbol+"&tab=Shareholding"
+  })),
+  {
+    adapter:"strict_domestic_html",etfSymbol:"00407A",etfName:"主動凱基台灣",sourceName:"凱基投信",
+    sourceUrl:"https://www.kgifund.com.tw/Fund/Detail?fundID=J024",datePatterns:[/持股比重\s*\((20\d{2}[\/-]\d{2}[\/-]\d{2})\)/]
+  },
+  {
+    adapter:"strict_domestic_html",etfSymbol:"00410A",etfName:"主動永豐台灣科技",sourceName:"永豐投信",
+    sourceUrl:"https://sitc.sinopac.com/SinopacEtfs/Etfs/SinglePcf/00410A",datePatterns:[/資料日期\s*[:：]\s*(20\d{2}[\/-]\d{2}[\/-]\d{2})/]
   },
   {
     adapter: "issuer_html",
@@ -166,14 +178,20 @@ async function sectorMap() {
 const previous = await loadPrevious();
 const previousBySymbol = new Map((previous.compositions ?? []).map((item) => [item.etfSymbol, item]));
 const sectors = await sectorMap();
-const compositions = [];
-const sources = [];
+const only=process.env.ETF_REFRESH_SYMBOLS?.split(",").map(s=>s.trim()).filter(Boolean);
+if(only?.some(code=>!SOURCES.some(s=>s.etfSymbol===code)))throw Error("Unknown requested ETF adapter");
+const selectedSources=only?SOURCES.filter(s=>only.includes(s.etfSymbol)):SOURCES;
+const selectedKeys=new Set(selectedSources.map(s=>s.etfSymbol));
+const compositions = (previous.compositions??[]).filter(c=>!selectedKeys.has(c.etfSymbol));
+const sources = (previous.sources??[]).filter(s=>!selectedKeys.has(s.symbol));
 
-for (const source of SOURCES) {
+for (const source of selectedSources) {
   const fetchedAt = new Date().toISOString();
   try {
     const rawComposition = source.adapter === "nomura_fund_assets"
       ? await fetchNomuraComposition(source)
+      : source.adapter==="strict_domestic_html"
+      ? parseStrictDomesticIssuer({html:await fetchHtml(source),...source})
       : parseIssuerComposition({ html: await fetchHtml(source), ...source });
     const parsed = validateOfficialEtfAsOf(
       applySectorMap(rawComposition, sectors),

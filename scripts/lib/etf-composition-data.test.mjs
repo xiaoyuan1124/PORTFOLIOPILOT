@@ -157,3 +157,12 @@ describe("ETF issuer composition parser", () => {
     })).toThrow(/不完整或權重異常/);
   });
 });
+
+import {parseStrictDomesticIssuer} from "./etf-composition-data.mjs";
+describe("strict domestic ETF source",()=>{
+ const rows=Array.from({length:5},(_,i)=>"<tr><td>"+(2330+i)+"</td><td>股票"+i+"</td><td>1000</td><td>15</td></tr>").join("");
+ const table="<table><tr><th>證券代碼</th><th>證券名稱</th><th>股數</th><th>佔基金淨資產之權重(%)</th></tr>"+rows+"</table>";
+ const input={html:"<h1>00410A 2026/11/30</h1><p>資料日期：2026/11/27</p>"+table,etfSymbol:"00410A",etfName:"fixture",sourceName:"issuer",sourceUrl:"https://example.com",datePatterns:[/資料日期\s*[:：]\s*(20\d{2}[\/-]\d{2}[\/-]\d{2})/]};
+ it("uses holdings date, not next PCF date",()=>{expect(parseStrictDomesticIssuer(input).asOf).toBe("2026-11-27");expect(parseStrictDomesticIssuer(input).constituents).toHaveLength(5);});
+ it("rejects incorrect identity, missing date and duplicate stock rows",()=>{expect(()=>parseStrictDomesticIssuer({...input,etfSymbol:"00411A"})).toThrow();expect(()=>parseStrictDomesticIssuer({...input,html:"00410A"+table})).toThrow();expect(()=>parseStrictDomesticIssuer({...input,html:input.html.replace("2331","2330")})).toThrow();});
+});

@@ -21,3 +21,5 @@
 - [x] Fix nullable quant report axis calculation (pending CI). Add read-only PR live official data gate, with bounded 2-session history repair and TX verification, no production writes. Live tests must prove candle coverage improves and TX series includes at least two verified dates.
 
 Live data check on 2026-11-30: 2 missing sessions repaired, 77,439 → 82,063 OHLCV records (+4,624); no unresolved market dates. Read-only runner only, production unchanged. TAIFEX CSV returned HTTP 520 and OpenAPI returned one close. Added bounded regular-session official daily report fallback, date verification and tests; raise standalone history repair batch to 24 dates while market refresh stays at 8. Re-run live gate before release.
+
+- [x] Added four domestic active ETF adapters: 00980A, 00985A, 00407A, 00410A (pending live verification), preserving original three. Strict HTML uses actual holdings date, identity and explicit weight column. 00411A, 00412A, 00418A official source links only; automated cross-market/dynamic data adapters remain pending. No use of third-party aggregated data.
