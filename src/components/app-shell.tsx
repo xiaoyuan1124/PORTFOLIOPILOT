@@ -379,7 +379,7 @@ export function AppShell() {
         <nav className="mt-3 space-y-1">
           {navigation.map((item) => {
             const Icon = item.icon;
-            return <button key={item.key} aria-current={activeNavigation === item.key ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold transition", activeNavigation === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "text-black/45 hover:bg-white/60 hover:text-black dark:text-white/45 dark:hover:bg-white/5 dark:hover:text-white")}><Icon size={18} />{item.label}</button>;
+            return <button key={item.key} data-action-id={item.id} aria-current={activeNavigation === item.key ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold transition", activeNavigation === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "text-black/45 hover:bg-white/60 hover:text-black dark:text-white/45 dark:hover:bg-white/5 dark:hover:text-white")}><Icon size={18} />{item.label}</button>;
           })}
           {workbench?<button type="button" onClick={()=>navigate("settings")} aria-current={section==="settings"?"page":undefined} className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-current/10 px-3 text-left text-sm"><SettingsIcon size={18}/>設定與資料</button>:null}
         </nav>
@@ -466,7 +466,7 @@ export function AppShell() {
             const Icon = item.icon;
             const active = activeNavigation === item.key;
             return (
-              <button key={item.key} aria-current={active ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition", active ? "text-[#1f5b40] dark:text-[#a7d8b8]" : "text-black/38 dark:text-white/38")}>
+              <button key={item.key} data-action-id={item.id} aria-current={active ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition", active ? "text-[#1f5b40] dark:text-[#a7d8b8]" : "text-black/38 dark:text-white/38")}>
                 <Icon size={20} strokeWidth={active ? 2.4 : 2} />
                 {item.label}
               </button>

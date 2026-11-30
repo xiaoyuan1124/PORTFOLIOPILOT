@@ -18,3 +18,5 @@ Goal: a daily personal investment cockpit, not a substitute for brokerage execut
 - Target <=1800px/18 visible buttons home under matching fixtures, 1 tap holding costs, 2 taps security detail, LCP <=2.5s, INP <=200ms, CLS <=0.1, 60fps aspiration; targets not measured outcomes.
 
 Phase 1 follow-up: navigation registry shares stable task IDs for primary navigation and quick search; workbench quick explore goes to the same market landing as bottom nav; advanced tools grouped without deleting features. Navigation scroll resets immediately to avoid animations competing with taps. Static registry tests verify no duplicated canonical quick destinations. Full per-control runtime audit and unified detail remain pending.
+
+- Static TSX action inventory now scans every component and page for interactive templates, labels, handlers, IDs, and duplicate candidates. Existing browser comparison additionally reports all visible controls (including disclosure/link/input), sub-44px targets and repeated visible action IDs. Counts are not interchangeable with runtime rendered buttons; candidate overlaps require review.
