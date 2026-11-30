@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import {dealerNet} from "./lib/institutional-dealer.mjs";
 import { mergeInstitutionalHistory } from "./lib/institutional-history.mjs";
 import { parseTpexValuations, parseTwseValuations } from "./lib/valuation-data.mjs";
 import { combineQuoteMarkets, parseTpexQuoteRows, parseTwseQuoteRows } from "./lib/quote-data.mjs";
@@ -406,7 +407,7 @@ function parseTwseInstitutional(payload, date) {
     const foreignNet = cleanInteger(row[foreignIndex]);
     const trustNet = cleanInteger(row[trustIndex]);
     if (!code || !name || foreignNet === null || trustNet === null) return [];
-    return [{ date, code, name, market: "TWSE", foreignNet, trustNet }];
+    return [{ date, code, name, market: "TWSE", foreignNet, trustNet, dealerNet:dealerNet(fields,row,foreignNet,trustNet) }];
   });
 }
 
@@ -435,7 +436,7 @@ function parseTpexInstitutional(payload, date) {
     const trustNet = cleanInteger(row[trustIndex]);
 
     if (!code || !name || foreignNet === null || trustNet === null) return [];
-    return [{ date, code, name, market: "TPEx", foreignNet, trustNet }];
+    return [{ date, code, name, market: "TPEx", foreignNet, trustNet, dealerNet:dealerNet(Array.isArray(table.fields)?table.fields:[],row,foreignNet,trustNet) }];
   });
 }
 

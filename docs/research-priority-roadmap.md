@@ -32,3 +32,5 @@ PR #202 verified and merged. Next: independent public issuer adapters for 00411A
 - [x] Fix ETF own-security foreign/trust 10-session data independent of company fundamental gates; require official calendar and expose exact share counts, missing stays unknown. Auto-load shared archive. Pending CI.
 - [x] Show average cost, current price, monetary unrealized P/L and percent directly in both holdings layouts; red positive, green negative even in trade-themed layout; USD converted at current FX with explicit limitations. Pending CI.
 - [ ] Expand all ETF issuer adapters by official product class; domestic, cross-market, bond, derivative and multi-asset disclosure schemas differ. Do not claim full coverage from mere directory. Add dealer own/hedge net to institutional archive and validate against official totals.
+
+- [x] Optional fifth archive field for official dealer net shares, cross-check direct vs total/own+hedge; older days remain unknown; total only when all three complete. Pending real data verification.
