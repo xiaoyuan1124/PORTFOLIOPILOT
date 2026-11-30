@@ -161,7 +161,7 @@ export function Research({
 
       {!researchKey&&["snapshot","watchlist","scanner"].includes(tab)&&<TrackedResearchPanel state={state} onOpen={openFromWatchlist}/>}
       {tab === "snapshot" ? <CompanySnapshotResearch key={snapshotRequestId} state={state} requestedKey={snapshotKey} onQuantResearch={onQuantResearch} onChange={onChange} workbench={workbench} onRecentSecurity={selectedSecurity} onClearSelection={clearBrowse} /> : null}
-      {tab === "etf" ? <EtfResearch key={etfRequestedSymbol ?? "default"} state={state} onOpenStock={openStockFromEtf} requestedSymbol={etfRequestedSymbol} onRecentSecurity={selectedSecurity} onClearSelection={clearBrowse} /> : null}
+      {tab === "etf" ? <EtfResearch key={etfRequestedSymbol ?? "default"} state={state} onOpenStock={openStockFromEtf} requestedSymbol={etfRequestedSymbol} requestedVenue={researchType==="etf"&&researchKey?.startsWith("TWSE:")?"TWSE":researchType==="etf"&&researchKey?.startsWith("TPEx:")?"TPEx":undefined} onRecentSecurity={selectedSecurity} onClearSelection={clearBrowse} /> : null}
       {tab === "materialEvents" ? <MaterialEventsResearch state={state} /> : null}
       {tab === "sectorPulse" ? <SectorPulseResearch state={state} /> : null}
       {tab === "revenue" ? <RevenueResearch state={state} /> : null}

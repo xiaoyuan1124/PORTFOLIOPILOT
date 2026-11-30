@@ -98,10 +98,12 @@ async function checkHoldingEconomics(viewport) {
           await browse.waitFor();
           assert.ok(await browse.getByRole("button",{name:"上一檔自選股"}).isDisabled());
           await browse.getByRole("button",{name:"下一檔自選股"}).click();
-          await page.getByRole("heading",{name:"鴻海",exact:true}).waitFor({timeout:30000});
+          await page.getByTestId("watchlist-browse").getByText("2317 鴻海",{exact:true}).waitFor({timeout:30000});
+          await page.getByRole("heading",{name:"鴻海",exact:true}).first().waitFor({timeout:30000});
           assert.ok(await browse.getByRole("button",{name:"下一檔自選股"}).isDisabled());
           await browse.getByRole("button",{name:"上一檔自選股"}).click();
-          await page.getByRole("heading",{name:"台積電",exact:true}).waitFor({timeout:30000});
+          await page.getByTestId("watchlist-browse").getByText("2330 台積電",{exact:true}).waitFor({timeout:30000});
+          await page.getByRole("heading",{name:"台積電",exact:true}).first().waitFor({timeout:30000});
         }
         await page.getByRole("button",{name:/返回上一區/}).click();
         await page.getByTestId("holding-average-cost").first().waitFor();

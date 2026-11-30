@@ -34,11 +34,12 @@ function fmtPoint(value: number, digits = 3) {
 export function EtfResearch({
   state,
   onOpenStock,
-  requestedSymbol,onRecentSecurity,onClearSelection
+  requestedSymbol,requestedVenue,onRecentSecurity,onClearSelection
 }: {
   state: AppState;
   onOpenStock?: (researchKey: string) => void;
   requestedSymbol?: string;
+  requestedVenue?:"TWSE"|"TPEx";
   onRecentSecurity?:(key:string,type:"stock"|"etf")=>void;onClearSelection?:()=>void;
 }) {
   const [quotes, setQuotes] = useState<TwQuoteCache | null>(null);
@@ -73,7 +74,7 @@ export function EtfResearch({
   // The requested ETF might only appear after the issuer bundle loads.
   // Resolve the requested symbol after loading, unless the user chose a tab.
   const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes),[state.holdings,state.watchlist,compositions,quotes]);
-  const requestedMatches=requestedSymbol?directory.filter(x=>x.symbol===requestedSymbol.trim().toUpperCase()):[];
+  const requestedMatches=requestedSymbol?directory.filter(x=>x.symbol===requestedSymbol.trim().toUpperCase()&&(!requestedVenue||x.venue===requestedVenue)):[];
   const selectedKey=manualSelectedKey??(requestedSymbol?(requestedMatches.length===1?requestedMatches[0]!.key:""):directory[0]?.key??"");
   const selectedEntry=directory.find(x=>x.key===selectedKey)??null;
   function selectEtf(key:string){setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
