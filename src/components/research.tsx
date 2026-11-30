@@ -92,14 +92,14 @@ export function Research({
   const [advanced,setAdvanced]=useState(false);
 
   function openStockFromEtf(key: string) {
-    if(workbench&&onOpenSecurity){onOpenSecurity(key,"stock");return;}
+    if(onOpenSecurity){onOpenSecurity(key,"stock");return;}
     setSnapshotKey(key);
     setSnapshotRequestId((value) => value + 1);
     setTab("snapshot");
   }
 
   function openFromWatchlist(key: string, type: "stock" | "etf") {
-    if(workbench&&onOpenSecurity){onOpenSecurity(key,type);return;}
+    if(onOpenSecurity){onOpenSecurity(key,type);return;}
     if (type === "etf") {
       setEtfRequestedSymbol(key.split(":").at(-1));
       setTab("etf");

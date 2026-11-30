@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import {scheduleScroll} from "@/lib/navigation-scroll";
 import {DEFAULT_HOLDING_VIEW,RECENT_KEY,parseRecent,rememberSecurity,type HoldingView,type RecentSecurity,type TaskTarget} from "@/lib/task-navigation";
 import { Capacitor } from "@capacitor/core";
 import { BarChart3, Moon, Palette, Search, Settings as SettingsIcon, Sun } from "lucide-react";
@@ -200,15 +201,26 @@ export function AppShell() {
       }
 
       if (target.section === "portfolio") {
-        navigatePortfolioTab(target.tab);
+        researchOrigin.current=null;
+        currentPortfolioTab.current=target.tab;
+        setNewRecord(false);
+        setPortfolioRequestedTab(target.tab);
+        setPortfolioHoldingCandidate(undefined);
+        setPortfolioRequestId(v=>v+1);
+        setSection("portfolio");
+        scheduleScroll(scrollEpoch);
         return;
       }
 
+      researchOrigin.current=null;
+      currentResearchTab.current=target.researchType==="etf"?"etf":"snapshot";
+      setNewRecord(false);
       setResearchRequestedTab(undefined);
       setResearchKey(target.researchKey);
       setResearchType(target.researchType);
       setResearchRequestId((value) => value + 1);
       setSection("research");
+      scheduleScroll(scrollEpoch);
     }
 
     const pending = consumePendingNativeDeepLink();
@@ -270,22 +282,7 @@ export function AppShell() {
     }
   }
 
-  function scrollAfter(y=0){
-    const epoch=++scrollEpoch.current;
-    let cancelled=false;
-    const stop=()=>{cancelled=true;};
-    const eventTypes=["touchstart","wheel","keydown"] as const;
-    if(y>0)for(const type of eventTypes)window.addEventListener(type,stop,{once:true,passive:true});
-    const started=performance.now();
-    function frame(){
-      if(epoch!==scrollEpoch.current||cancelled){for(const type of eventTypes)window.removeEventListener(type,stop);return;}
-      const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-      if(y>max&&performance.now()-started<900){window.requestAnimationFrame(frame);return;}
-      window.scrollTo({top:Math.min(y,max),behavior:"instant"});
-      for(const type of eventTypes)window.removeEventListener(type,stop);
-    }
-    window.requestAnimationFrame(()=>window.requestAnimationFrame(frame));
-  }
+  function scrollAfter(y=0){scheduleScroll(scrollEpoch,y);}
   function recordRecent(key:string,type:"stock"|"etf"){
     const next=rememberSecurity(recent,key,type);setRecent(next);
     try{window.localStorage.setItem(RECENT_KEY,JSON.stringify(next));}catch{}

@@ -105,7 +105,7 @@ async function checkHoldingEconomics(viewport) {
         await dialog.getByRole("region",{name:"最近瀏覽"}).getByRole("button",{name:/2330/}).waitFor();
         await dialog.getByLabel("搜尋股票與功能").fill("ETF 重複持股");
         await dialog.getByRole("button",{name:/ETF 穿透與重複持股/}).click();
-        await page.getByRole("heading",{name:"同一家公司，分別透過哪些 ETF 持有？"}).waitFor();
+        await page.getByRole("heading",{name:"你真正持有哪些公司？"}).waitFor();
         await topbar.getByRole("button",{name:"快速搜尋"}).click();
         await dialog.getByLabel("搜尋股票與功能").fill("記帳");
         await dialog.getByRole("button",{name:/新增交易紀錄/}).click();
