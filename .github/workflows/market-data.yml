@@ -87,7 +87,7 @@ jobs:
             echo ""
             echo "MOPS quarterly refresh failed after retries. The workflow will preserve the previously committed public/data/tw-quarterly-margins.json cache and continue publishing other official-data updates."
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Fetch official TWSE benchmark history
+      - name: Fetch recent official TWSE benchmark history
         id: benchmarks
         continue-on-error: true
         run: node scripts/update-benchmarks.mjs
@@ -139,6 +139,10 @@ jobs:
               git push
             fi
           fi
+      - name: Build from latest committed main
+        run: |
+          git fetch origin main
+          git reset --hard origin/main
       - name: Install dependencies
         run: npm install --legacy-peer-deps
       - name: Build site with refreshed caches

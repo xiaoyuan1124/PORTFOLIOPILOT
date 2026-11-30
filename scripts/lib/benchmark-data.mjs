@@ -132,3 +132,21 @@ export async function retryTransientTwseRequest(
 
   throw lastError;
 }
+
+// Preserve verified old rows and only accept observations from the requested
+// month. Do not allow stale/empty responses to erase historical observations.
+export function mergeBenchmarkMonth(previous,incoming,month,today){
+ const valid=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!Number.isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+ const m=new Map();
+ for(const row of previous){
+  if(!valid(row.date)||row.date>today||!Number.isFinite(row.value)||row.value<=0||m.has(row.date))throw Error("Invalid existing benchmark rows");
+  m.set(row.date,row.value);
+ }
+ if(!incoming.length)return [...m].sort(([a],[b])=>a.localeCompare(b)).map(([date,value])=>({date,value}));
+ const seen=new Set();
+ for(const row of incoming){
+  if(!valid(row.date)||!row.date.startsWith(month.slice(0,7))||row.date>today||!Number.isFinite(row.value)||row.value<=0||seen.has(row.date))throw Error("Invalid official benchmark month response");
+  seen.add(row.date);m.set(row.date,row.value);
+ }
+ return [...m].sort(([a],[b])=>a.localeCompare(b)).map(([date,value])=>({date,value}));
+}
