@@ -323,6 +323,8 @@ try {
 
     await page.getByRole("button", { name: "切換外觀模式" }).click();
     await page.waitForFunction(() => document.documentElement.classList.contains("theme-tradescope"));
+    // Wait for the theme color transition to settle before sampling computed color.
+    await page.waitForFunction(() => {const card=document.querySelector(".pp-card");return card&&getComputedStyle(card).backgroundColor==="rgb(17, 21, 20)";});
     const themeColors = await page.evaluate(() => ({
       body: getComputedStyle(document.body).backgroundColor,
       card: getComputedStyle(document.querySelector(".pp-card")).backgroundColor
