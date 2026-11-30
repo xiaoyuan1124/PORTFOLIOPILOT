@@ -1,7 +1,7 @@
 import {readFile,writeFile,rename} from "node:fs/promises";
-import {decodeHtmlEntities,validateOfficialEtfAsOf,applySectorMap} from "./lib/etf-composition-data.mjs";
+import {validateOfficialEtfAsOf,applySectorMap} from "./lib/etf-composition-data.mjs";
 import {mergeEtfCompositionHistory} from "./lib/etf-composition-history.mjs";
-import {SOURCES,fromFuhhwa,fromAllianz,fromPresident,mergeDisclosures} from "./lib/etf-global-disclosures.mjs";
+import {SOURCES,fromFuhhwa,fromAllianz,fromPresident,mergeDisclosures,presidentFundList} from "./lib/etf-global-disclosures.mjs";
 const dir="public/data",path=dir+"/tw-etf-disclosures.json",compositionPath=dir+"/tw-etf-compositions.json";
 const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const prior=async p=>{try{return JSON.parse(await readFile(p,"utf8"));}catch(e){if(e.code==="ENOENT")return null;throw e;}};
@@ -61,10 +61,7 @@ async function fetchAllianz(source){
 async function fetchPresident(source){
  const base="https://www.ezmoney.com.tw",page=source.url,request=session(base);
  const html=await (await request(page)).text();
- const tag=[...html.matchAll(/<[^>]+\bid=["']DataFundList["'][^>]*>/gi)][0]?.[0];
- const encoded=tag?.match(/\bdata-content\s*=\s*(["'])([\s\S]*?)\1/i)?.[2];
- if(!encoded)throw Error("Official fund list not found");
- const list=JSON.parse(decodeHtmlEntities(encoded));
+ const list=presidentFundList(html);
  const fund=unique(list,x=>String(x.sStockNo).trim()===source.symbol,"President fund");
  return recent(async date=>fromPresident(source,await (await request(base+"/ETF/Transaction/GetPCF",{json:{fundCode:fund.sFundCode,date:roc(date),specificDate:true},headers:{referer:page,origin:base}})).json(),today));
 }

@@ -51,3 +51,29 @@ export function mergeDisclosures(previous,next,limit=60){
  const funds=[...new Set([...by.values()].map(x=>x.symbol))];
  return funds.flatMap(s=>[...by.values()].filter(x=>x.symbol===s).sort((a,b)=>b.asOf.localeCompare(a.asOf)).slice(0,limit));
 }
+
+// Decode HTML attributes exactly once. Re-decoding &amp;quot; changes
+// legitimate JSON string contents and can break the issuer fund directory.
+export function decodeAttributeOnce(s){
+ const named={amp:"&",quot:'"',apos:"'",lt:"<",gt:">",nbsp:" "};
+ return s.replace(/&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt|nbsp);/gi,(whole,k)=>{
+  if(k.startsWith("#")){const n=k[1].toLowerCase()==="x"?parseInt(k.slice(2),16):parseInt(k.slice(1),10);return n>0&&n<=0x10ffff&&!(n>=0xd800&&n<=0xdfff)?String.fromCodePoint(n):whole;}
+  return named[k.toLowerCase()]??whole;
+ });
+}
+export function presidentFundList(html){
+ // Tokenize quoted tag attributes instead of stopping at a literal > inside a value.
+ const tags=html.match(/<[a-zA-Z][\w:-]*(?:[^"'<>]|"[^"]*"|'[^']*')*>/g)??[];
+ for(const tag of tags){
+  const attrs=new Map();
+  for(const m of tag.matchAll(/\s([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g))attrs.set(m[1].toLowerCase(),m[2]??m[3]);
+  if(attrs.get("id")!=="DataFundList")continue;
+  const raw=attrs.get("data-content");
+  if(!raw)throw Error("Official fund list attribute empty");
+  let list;
+  try{list=JSON.parse(decodeAttributeOnce(raw));}catch(err){throw Error("Official fund directory JSON invalid: "+err.message);}
+  if(!Array.isArray(list))throw Error("Official fund directory format invalid");
+  return list;
+ }
+ throw Error("Official fund list not found");
+}
