@@ -6,6 +6,8 @@ on:
     paths:
       - "scripts/update-quotes.mjs"
       - "scripts/lib/quote-data.mjs"
+      - "scripts/update-benchmarks.mjs"
+      - "scripts/lib/benchmark-data.mjs"
       - ".github/workflows/quotes.yml"
   schedule:
     # Taiwan time: 13:40, 13:50, 14:00, 14:15, 14:30, 15:00,
@@ -30,7 +32,7 @@ concurrency:
 jobs:
   refresh-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 17
     outputs:
       quotes_changed: ${{ steps.quote_commit.outputs.changed }}
       artifact_name: ${{ steps.pages_name.outputs.name }}
@@ -44,21 +46,24 @@ jobs:
           node-version: 24
       - name: Fetch latest official TWSE / TPEx closing quotes
         run: node scripts/update-quotes.mjs
-      - name: Commit newer quote cache
+      - name: Refresh recent official index history independently
+        continue-on-error: true
+        run: timeout 280s node scripts/update-benchmarks.mjs
+      - name: Commit newer quote and benchmark caches
         id: quote_commit
         run: |
-          if git diff --quiet -- public/data/tw-quotes.json; then
-            echo "No quote changes."
+          if git diff --quiet -- public/data/tw-quotes.json public/data/tw-benchmarks.json; then
+            echo "No quote or benchmark changes."
             if [[ "$GITHUB_RUN_ATTEMPT" != "1" || "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
               echo "changed=true" >> "$GITHUB_OUTPUT"
-              echo "Retry or manual refresh: rebuild even without quote changes."
+              echo "Retry or manual refresh: rebuild even without data changes."
             else
               echo "changed=false" >> "$GITHUB_OUTPUT"
             fi
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add public/data/tw-quotes.json
+            git add public/data/tw-quotes.json public/data/tw-benchmarks.json
             git commit -m "data: refresh Taiwan closing quotes"
             if ! git push; then
               git fetch origin main
@@ -67,13 +72,19 @@ jobs:
                 echo "::warning::Concurrent cache update; refreshing against newest main without overwriting it."
                 git reset --hard origin/main
                 node scripts/update-quotes.mjs
-                git add public/data/tw-quotes.json
+                timeout 280s node scripts/update-benchmarks.mjs || echo "::warning::Benchmark retry unavailable; preserve prior official values."
+                git add public/data/tw-quotes.json public/data/tw-benchmarks.json
                 if ! git diff --cached --quiet; then git commit -m "data: retry closing quotes against latest main"; fi
               fi
               git push
             fi
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Build from latest committed main
+        if: steps.quote_commit.outputs.changed == 'true'
+        run: |
+          git fetch origin main
+          git reset --hard origin/main
       - name: Install dependencies
         if: steps.quote_commit.outputs.changed == 'true'
         run: npm install --legacy-peer-deps

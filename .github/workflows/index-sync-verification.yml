@@ -1,0 +1,24 @@
+name: Daily Index Synchronization Verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/update-benchmarks.mjs"
+      - "scripts/lib/benchmark-data.mjs"
+      - ".github/workflows/index-sync-verification.yml"
+permissions:
+  contents: read
+jobs:
+  live-index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Refresh official recent-month benchmarks
+        run: |
+          cp public/data/tw-benchmarks.json /tmp/before-index.json
+          timeout 280s node scripts/update-benchmarks.mjs
+          node --input-type=module -e 'import fs from "node:fs";const read=p=>JSON.parse(fs.readFileSync(p));const old=read("/tmp/before-index.json"),d=read("public/data/tw-benchmarks.json"),q=read("public/data/tw-quotes.json");const target=q.quotes.filter(r=>r.market==="TWSE").map(r=>r.date).sort().at(-1);for(const b of d.benchmarks){const a=old.benchmarks.find(x=>x.id===b.id);const dates=new Set(b.points.map(p=>p.date));if(a.points.some(p=>!dates.has(p.date)))throw Error("Lost historical dates "+b.id);console.log(b.id,a.asOf,"->",b.asOf,"points",a.points.length,"->",b.points.length,"target",target);if(b.asOf<target)throw Error("Index behind verified closing quotes: "+b.id);}'

@@ -43,6 +43,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - name: Refresh recent official index history before price backfill
+        continue-on-error: true
+        run: timeout 280s node scripts/update-benchmarks.mjs
       - name: Backfill official TWSE / TPEx daily closes and missing candles
         env:
           PRICE_HISTORY_REPAIR_LIMIT: 24
@@ -57,7 +60,7 @@ jobs:
         run: node scripts/update-sector-rotation.mjs
       - name: Commit changed price-history caches
         run: |
-          git add public/data/tw-price-history
+          git add public/data/tw-price-history public/data/tw-benchmarks.json
           if test -f public/data/tw-tx-futures.json; then git add public/data/tw-tx-futures.json; fi
           if test -f public/data/tw-sector-rotation.json; then git add public/data/tw-sector-rotation.json; fi
           if git diff --cached --quiet; then
@@ -76,6 +79,10 @@ jobs:
               git push
             fi
           fi
+      - name: Build from latest committed main
+        run: |
+          git fetch origin main
+          git reset --hard origin/main
       - name: Install dependencies
         run: npm install --legacy-peer-deps
       - name: Build site with refreshed price history

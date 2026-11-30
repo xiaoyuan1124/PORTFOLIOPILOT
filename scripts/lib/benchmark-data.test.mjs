@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isTransientTwseRequestError,
+  mergeBenchmarkMonth,
   parseTwseBenchmarkJsonText,
   parseTwseTaiexPrice,
   parseTwseTaiexTotalReturn,
@@ -144,3 +145,5 @@ describe("TWSE benchmark transient retry", () => {
     expect(calls).toBe(1);
   });
 });
+
+describe("incremental benchmark history",()=>{const old=[{date:"2026-10-30",value:39000},{date:"2026-11-27",value:39308.08}];it("adds actual new date while preserving historical points",()=>{expect(mergeBenchmarkMonth(old,[{date:"2026-11-30",value:39001.12}],"2026-11-01","2026-11-30")).toEqual([...old,{date:"2026-11-30",value:39001.12}]);expect(mergeBenchmarkMonth(old,[],"2026-11-01","2026-11-30")).toEqual(old);});it("rejects wrong month future dates and conflicting duplicate rows",()=>{expect(()=>mergeBenchmarkMonth(old,[{date:"2026-12-01",value:1}],"2026-11-01","2026-11-30")).toThrow();expect(()=>mergeBenchmarkMonth(old,[old[1],old[1]],"2026-11-01","2026-11-30")).toThrow();});});
