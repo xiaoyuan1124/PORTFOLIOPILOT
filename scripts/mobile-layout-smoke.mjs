@@ -397,9 +397,11 @@ try {
     await checkLayout(page,viewport.name,"workbench-settings");
     await nav.getByRole("button",{name:"今日",exact:true}).click();
     await page.getByTestId("workbench-home").waitFor();
-    await page.getByRole("group",{name:"資產圖表指標"}).getByRole("button",{name:"目前成本",exact:true}).click();
+    const metricGroup=page.getByRole("group",{name:"資產圖表指標"});
+    if(await metricGroup.isVisible())await metricGroup.getByRole("button",{name:"目前成本",exact:true}).click();
     await page.getByRole("button",{name:"隱藏資產金額"}).click();
     assert.equal(await page.getByTestId("workbench-networth").innerText(),"••••••");
+    assert.equal(await metricGroup.count(),0,"private mode removes irrelevant chart controls");
     await page.getByRole("button",{name:"顯示資產金額"}).click();
     await page.getByRole("button",{name:"展開完整走勢",exact:true}).click();
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
