@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "scripts/update-quotes.mjs"
+      - "scripts/publish-data-commit.sh"
       - "scripts/lib/quote-data.mjs"
       - ".github/workflows/quotes.yml"
   schedule:
@@ -29,12 +30,14 @@ concurrency:
 jobs:
   refresh-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
       quotes_changed: ${{ steps.quote_commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v5
         with:
           ref: main
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -45,13 +48,18 @@ jobs:
         run: |
           if git diff --quiet -- public/data/tw-quotes.json; then
             echo "No quote changes."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+            if [[ "$GITHUB_RUN_ATTEMPT" != "1" || "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              echo "Retry or manual refresh: rebuild even without quote changes."
+            else
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+            fi
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add public/data/tw-quotes.json
             git commit -m "data: refresh Taiwan closing quotes"
-            git push
+            bash scripts/publish-data-commit.sh
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Install dependencies
@@ -65,6 +73,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         if: steps.quote_commit.outputs.changed == 'true'
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: ./out
 
   deploy:
@@ -78,3 +87,5 @@ jobs:
       - name: Deploy refreshed closing quotes
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

@@ -113,7 +113,9 @@ async function fetchLatestTwseDaily() {
   for (let checked = 0; checked < 8; checked += 1) {
     const compact = cursor.replaceAll("-", "");
     const url = `https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=${compact}&type=ALLBUT0999&response=json`;
-    const payload = await fetchPayload(url, `TWSE MI_INDEX ${cursor}`);
+    let payload;
+    try { payload = await fetchPayload(url, `TWSE MI_INDEX ${cursor}`); }
+    catch (error) { console.warn("TWSE dated endpoint unavailable; trying official OpenAPI:", errorSummary(error)); break; }
     const rows = parseTwseMiIndexPayload(payload, cursor);
 
     if (rows.length >= 500) {
