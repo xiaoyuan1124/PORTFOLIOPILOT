@@ -44,9 +44,13 @@ jobs:
         env:
           PRICE_HISTORY_REPAIR_LIMIT: 24
         run: timeout 1200s node scripts/update-price-history.mjs
+      - name: Precompute sector rotation after history repair
+        continue-on-error: true
+        run: node scripts/update-sector-rotation.mjs
       - name: Commit changed price-history caches
         run: |
           git add public/data/tw-price-history
+          if test -f public/data/tw-sector-rotation.json; then git add public/data/tw-sector-rotation.json; fi
           if git diff --cached --quiet; then
             echo "No price-history changes."
           else
