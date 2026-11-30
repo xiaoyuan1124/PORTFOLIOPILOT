@@ -100,6 +100,10 @@ try {
 
     await nav.getByRole("button", { name: "投資組合", exact: true }).click();
     await page.getByRole("heading", { name: "投資組合" }).waitFor();
+    await page.getByTestId("holding-average-cost").first().waitFor();
+    await page.getByTestId("holding-current-price").first().waitFor();
+    await page.getByTestId("holding-monetary-pnl").first().waitFor();
+    await page.getByLabel("持股排序").selectOption("return");
     await checkLayout(page, viewport.name, "portfolio");
 
     await page.getByRole("button", { name: "ETF 穿透", exact: true }).click();
@@ -407,6 +411,14 @@ try {
     await checkLayout(page,viewport.name,"workbench-home");
     await nav.getByRole("button",{name:"資產",exact:true}).click();
     await page.getByRole("group",{name:"資產分類"}).waitFor();
+    const compactRows=page.getByTestId("workbench-holding-row");
+    await compactRows.first().waitFor();
+    await page.getByTestId("holding-average-cost").first().waitFor();
+    await page.getByTestId("holding-current-price").first().waitFor();
+    await page.getByTestId("holding-monetary-pnl").first().waitFor();
+    const allResearchButtons=await compactRows.getByRole("button",{name:/^研究 /}).count();
+    assert.ok(allResearchButtons<=await compactRows.count(),"at most one research entry per holding");
+    await page.getByLabel("持股排序").selectOption("return");
     await checkLayout(page,viewport.name,"workbench-assets");
     await nav.getByRole("button",{name:"探索",exact:true}).click();
     await page.getByRole("group",{name:"探索工具"}).waitFor();

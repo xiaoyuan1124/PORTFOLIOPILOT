@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import type { AppState, AssetType, Currency, Holding, Market } from "@/lib/types";
 import { holdingCostTwd, holdingValueTwd, portfolioSummary } from "@/lib/calc";
 import { applyHoldingCorrections, accountName, holdingIdentityKey, type HoldingCorrection } from "@/lib/local-data";
+import {positionProfit,taiwanPnlClass,signedAmount,exactUnit} from "@/lib/position-profit";
 import { money, percent } from "@/lib/utils";
 import { applyTwQuotes, cacheFreshnessLabel, cacheMarketFreshness, closingPriceStatusLabel, loadBundledTwQuotes, shouldRejectStaleClosingCache } from "@/lib/market-data";
 import { applyHeldEtfCompositions, loadBundledEtfCompositions } from "@/lib/etf-composition-data";
@@ -660,18 +661,21 @@ function QuickCorrectionForm({
   );
 }
 
-function HoldingActions({ holding, state, onChange, onSave, onResearch }: {
+function holdingResearchTarget(holding:Holding){
+  return holding.type!=="cash"&&holding.market==="TW"&&(holding.priceSource==="TWSE"||holding.priceSource==="TPEx")?`${holding.priceSource}:${holding.symbol}`:null;
+}
+function HoldingActions({ holding, state, onChange, onSave, onResearch, compact=false }: {
   holding: Holding;
   state: AppState;
   onChange: (next: AppState) => boolean;
   onSave: (holding: Holding) => boolean;
   onResearch?: (key: string, type: "stock" | "etf") => void;
+  compact?:boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const canResearch = holding.market === "TW" &&
-    (holding.priceSource === "TWSE" || holding.priceSource === "TPEx") &&
-    Boolean(onResearch);
+  const researchTarget=holdingResearchTarget(holding);
+  const canResearch = !!researchTarget && Boolean(onResearch);
 
   function deleteHolding() {
     if (!window.confirm(`確定要刪除「${holding.name}」？此操作只會刪除該持股，不會直接修改交易紀錄。`)) return;
@@ -685,13 +689,13 @@ function HoldingActions({ holding, state, onChange, onSave, onResearch }: {
 
   return (
     <div className="flex shrink-0 items-center gap-1">
-      {canResearch ? (
+      {canResearch && !compact ? (
         <GhostButton
           type="button"
           className="h-11 min-h-11 w-11 px-0"
           aria-label={`研究 ${holding.name}`}
           title="查看官方研究"
-          onClick={() => onResearch?.(`${holding.priceSource}:${holding.symbol}`, holding.type === "etf" ? "etf" : "stock")}
+          onClick={() => {if(researchTarget)onResearch?.(researchTarget, holding.type === "etf" ? "etf" : "stock");}}
         >
           <Search size={17} />
         </GhostButton>
@@ -741,7 +745,7 @@ function HoldingActions({ holding, state, onChange, onSave, onResearch }: {
   );
 }
 
-type SortMode = "value" | "gain" | "name";
+type SortMode = "value" | "gain" | "return" | "name";
 
 type RefreshFeedback = {
   tone: "good" | "warn";
@@ -804,10 +808,10 @@ export function HoldingsPanel({
 
     return [...filtered].sort((a, b) => {
       if (sort === "name") return a.symbol.localeCompare(b.symbol);
-      if (sort === "gain") {
-        const aGain = holdingValueTwd(a, state.usdTwd) - holdingCostTwd(a, state.usdTwd);
-        const bGain = holdingValueTwd(b, state.usdTwd) - holdingCostTwd(b, state.usdTwd);
-        return bGain - aGain;
+      if (sort === "gain" || sort === "return") {
+        const aProfit=positionProfit(a,state.usdTwd),bProfit=positionProfit(b,state.usdTwd);
+        if(!aProfit||!bProfit)return aProfit?-1:bProfit?1:a.symbol.localeCompare(b.symbol);
+        return sort==="gain"?bProfit.twd-aProfit.twd:bProfit.pct-aProfit.pct;
       }
       return holdingValueTwd(b, state.usdTwd) - holdingValueTwd(a, state.usdTwd);
     });
@@ -1081,43 +1085,53 @@ export function HoldingsPanel({
       <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_180px_180px]">
         <div className="relative col-span-2 md:col-span-1">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-black/30 dark:text-white/30" size={17} />
-          <input className="field pl-11" placeholder="搜尋代號、名稱、產業、帳戶" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="field pl-11" aria-label="搜尋持股" placeholder="搜尋代號、名稱、產業、帳戶" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        <select className="field" value={account} onChange={(e) => setAccount(e.target.value)}>
+        <select aria-label="持股帳戶篩選" className="field" value={account} onChange={(e) => setAccount(e.target.value)}>
           <option value="all">全部帳戶</option>
           {accounts.map((name) => <option key={name} value={name}>{name}</option>)}
         </select>
         <div className="relative">
           <ArrowDownUp className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-black/30 dark:text-white/30" size={16} />
-          <select className="field pl-11" value={sort} onChange={(e) => setSort(e.target.value as SortMode)}>
+          <select aria-label="持股排序" className="field pl-11" value={sort} onChange={(e) => setSort(e.target.value as SortMode)}>
             <option value="value">依市值排序</option>
-            <option value="gain">依損益排序</option>
+            <option value="gain">依損益金額排序</option>
+            <option value="return">依報酬率排序</option>
             <option value="name">依代號排序</option>
           </select>
         </div>
       </div>
 
+      <details className="rounded-lg border border-current/10 px-3"><summary className="flex min-h-11 items-center cursor-pointer text-xs font-medium">未實現損益計算方式</summary><p className="pb-3 text-xs opacity-90">（目前價格－持有均價）×股數；美元部位以目前匯率換算，不含賣出費稅、股息或歷史匯兌損益。紅色獲利，綠色虧損。缺少有效成本或價格時顯示「—」。</p></details>
       <div className={workbench?"workbench-holdings":"grid gap-3"}>
-        {workbench&&sorted.length?<div className="workbench-holding-head"><span>標的／帳戶</span><span>市值（TWD）</span><span>未實現報酬</span><span className="sr-only">操作</span></div>:null}
+        {workbench&&sorted.length?<div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2 px-1 py-3 text-xs opacity-80"><span>標的／均價與現價</span><span className="text-right">市值／未實現損益</span><span className="sr-only">操作</span></div>:null}
         {sorted.map((holding) => {
           const value = holdingValueTwd(holding, state.usdTwd);
           const cost = holdingCostTwd(holding, state.usdTwd);
-          const gain = value - cost;
-          const gainPct = cost > 0 ? (gain / cost) * 100 : 0;
+          const profit=positionProfit(holding,state.usdTwd);
+          const gain=profit?.twd??null;
+          const gainPct=profit?.pct??null;
           const pct = summary.total ? (value / summary.total) * 100 : 0;
           const isCash = holding.type === "cash";
           const nativeCashBalance = isCash ? holding.quantity * holding.price : 0;
-          if(workbench)return <div key={holding.id} className="workbench-holding-row">
-            <div className="workbench-holding-main">
-              <div className="min-w-0"><strong className="block break-words text-sm">{isCash?holding.currency+" 現金":holding.symbol+" "+holding.name}</strong><span className="block truncate text-xs opacity-65">{accountName(holding.account)} · {isCash?"現金":holding.quantity.toLocaleString()+" 股"}</span></div>
-              <strong className="text-right text-sm tabular-nums">{money(value)}</strong>
-              <strong className="text-right text-sm tabular-nums">{isCash?"—":cost>0?percent(gainPct):"—"}</strong>
-              <HoldingActions holding={holding} state={state} onChange={onChange} onSave={upsert} onResearch={onResearch}/>
+          const researchTarget=holdingResearchTarget(holding);
+          if(workbench)return <div key={holding.id} className="workbench-holding-row" data-testid="workbench-holding-row">
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px] items-start gap-2">
+              <div className="min-w-0">
+                {researchTarget&&onResearch?<button type="button" aria-label={`研究 ${holding.name}`} className="min-h-11 w-full break-words text-left text-sm font-semibold underline-offset-2 hover:underline" onClick={()=>onResearch(researchTarget,holding.type==="etf"?"etf":"stock")}>{holding.symbol} {holding.name}</button>:<strong className="block break-words text-sm">{isCash?holding.currency+" 現金":holding.symbol+" "+holding.name}</strong>}
+                <span className="block break-words text-xs opacity-80">{accountName(holding.account)} · {isCash?"現金":holding.quantity.toLocaleString()+" 股"}</span>
+                {!isCash&&<div className="mt-1 space-y-0.5 break-words text-xs tabular-nums"><span className="block" data-testid="holding-average-cost">均價 {holding.averageCost>0?exactUnit(holding.averageCost,holding.currency):"—"}</span><span className="block" data-testid="holding-current-price">現價 {holding.price>0?exactUnit(holding.price,holding.currency):"—"}</span></div>}
+              </div>
+              <div className="min-w-0 text-right tabular-nums break-words">
+                <strong className="block text-sm">{money(value)}</strong>
+                {!isCash&&<div className={"mt-1 text-xs "+taiwanPnlClass(gain??0)} data-testid="holding-monetary-pnl"><strong className="block">{gain===null?"—":signedAmount(gain,"TWD")}</strong><span>{gainPct===null?"—":percent(gainPct,2)}</span>{profit&&holding.currency==="USD"&&<span className="block">{signedAmount(profit.native,"USD")}</span>}</div>}
+              </div>
+              <HoldingActions holding={holding} state={state} onChange={onChange} onSave={upsert} onResearch={onResearch} compact/>
             </div>
-            <details className="workbench-holding-details"><summary>價格、成本與配置明細</summary><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <details className="workbench-holding-details"><summary className="min-h-11 flex items-center">部位與配置明細</summary><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="mini-metric"><span>{isCash?"原幣餘額":"數量"}</span><strong>{isCash?holding.currency+" "+nativeCashBalance.toLocaleString("zh-TW",{maximumFractionDigits:2}):holding.quantity.toLocaleString()}</strong></div>
               <div className="mini-metric"><span>{isCash?"台幣換算":"成本（TWD）"}</span><strong>{money(isCash?value:cost)}</strong></div>
-              <div className="mini-metric"><span>未實現損益</span><strong>{isCash?"不計算":money(gain)}</strong></div>
+              <div className="mini-metric"><span>未實現損益</span><strong className={taiwanPnlClass(gain??0)}>{isCash?"不計算":gain===null?"—":signedAmount(gain,"TWD")}</strong></div>
               <div className="mini-metric"><span>總資產占比</span><strong>{pct.toFixed(1)}%</strong></div>
             </div><p className="mt-2 text-xs opacity-70">{holding.sector} · {holding.market} · {holding.currency}{!isCash&&holding.priceSource&&holding.priceAsOf?" · "+holding.priceSource+" · "+closingPriceStatusLabel(holding.priceAsOf):""}</p></details>
           </div>;
@@ -1154,7 +1168,10 @@ export function HoldingsPanel({
                   <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div className="mini-metric"><span>數量</span><strong>{holding.quantity.toLocaleString()}</strong></div>
                     <div className="mini-metric"><span>市值</span><strong>{money(value)}</strong></div>
-                    <div className="mini-metric"><span>損益</span><strong>{percent(gainPct)}</strong></div>
+                    <div className="mini-metric"><span>持有均價</span><strong data-testid="holding-average-cost">{holding.averageCost>0?exactUnit(holding.averageCost,holding.currency):"—"}</strong></div>
+                    <div className="mini-metric"><span>現價</span><strong data-testid="holding-current-price">{holding.price>0?exactUnit(holding.price,holding.currency):"—"}</strong></div>
+                    <div className="mini-metric"><span>未實現損益（TWD）</span><strong className={taiwanPnlClass(gain??0)} data-testid="holding-monetary-pnl">{gain===null?"—":signedAmount(gain,"TWD")}</strong>{profit&&holding.currency==="USD"&&<span>{signedAmount(profit.native,"USD")}</span>}</div>
+                    <div className="mini-metric"><span>未實現報酬率</span><strong className={taiwanPnlClass(gain??0)}>{gainPct===null?"—":percent(gainPct,2)}</strong></div>
                     <div className="mini-metric"><span>占比</span><strong>{pct.toFixed(1)}%</strong></div>
                   </div>
                 )}
@@ -1164,7 +1181,7 @@ export function HoldingsPanel({
         })}
       </div>
       {!sorted.length ? (
-        <div className="py-14 text-center">
+        <div className="py-8 text-center">
           <p className="text-sm text-black/40 dark:text-white/40">{state.holdings.length ? "沒有符合搜尋或帳戶條件的部位。" : "目前沒有持股，新增第一個部位開始追蹤。"}</p>
           {state.holdings.length && (query || account !== "all") ? (
             <GhostButton className="mt-4" onClick={() => { setQuery(""); setAccount("all"); }}>清除搜尋與帳戶篩選</GhostButton>
