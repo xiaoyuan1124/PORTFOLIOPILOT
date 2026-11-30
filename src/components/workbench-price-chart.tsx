@@ -1,22 +1,22 @@
 "use client";
 import {useMemo,useState} from "react";
+import {CHART_KEYS,parseSimplePreferences,parseChartMode,readChartPreference,writeChartPreference} from "@/lib/chart-preferences";
+import {useChartPreference} from "./use-chart-preference";
 import {TechnicalAnalysis} from "./technical-analysis";
 import type {TwPriceHistorySeries} from "@/lib/price-history-data";
-import {buildWorkbenchBars,type ChartPeriod} from "@/lib/workbench-chart";
+import {buildWorkbenchBars} from "@/lib/workbench-chart";
 import {taipeiDate} from "@/lib/stock-decision";
 const periods=[["day","日"],["week","週"],["month","月"]] as const;
 const maKeys=["ma20","ma60","ma240"] as const;
 const maColors={ma20:"#c08a34",ma60:"#7999d8",ma240:"#a98bc9"};
 const fmt=(n:number|null)=>n===null?"—":n.toLocaleString("zh-TW",{maximumFractionDigits:2});
 export function WorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
- const [pro,setPro]=useState(true);
- return <div className="space-y-2 min-w-0" data-testid="workbench-price-chart"><button type="button" className="min-h-11 rounded border border-current/20 px-3 text-sm" onClick={()=>setPro(v=>!v)}>{pro?"切換簡易圖":"開啟專業技術分析"}</button>{pro?<TechnicalAnalysis key={history.market+":"+history.symbol} history={history}/>:<SimpleWorkbenchPriceChart history={history}/>}</div>;
+ const [pro,setPro]=useState(()=>readChartPreference(CHART_KEYS.mode,parseChartMode));
+ return <div className="space-y-2 min-w-0" data-testid="workbench-price-chart"><button type="button" className="min-h-11 rounded border border-current/20 px-3 text-sm" onClick={()=>{setPro(!pro);writeChartPreference(CHART_KEYS.mode,pro?"simple":"pro");}}>{pro?"切換簡易圖":"開啟專業技術分析"}</button>{pro?<TechnicalAnalysis key={history.market+":"+history.symbol} history={history}/>:<SimpleWorkbenchPriceChart history={history}/>}</div>;
 }
 function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
- const [period,setPeriod]=useState<ChartPeriod>("day");
- const [mode,setMode]=useState<"close"|"candle">("candle");
- const [count,setCount]=useState(60);
- const [mas,setMas]=useState<(typeof maKeys)[number][]>(["ma20","ma60"]);
+ const [prefs,setPrefs]=useChartPreference(CHART_KEYS.simple,parseSimplePreferences);
+ const {period,mode,count,mas}=prefs;
  const [cursor,setCursor]=useState<string|null>(null);
  const asOf=taipeiDate();
  const bars=useMemo(()=>buildWorkbenchBars(history.points,history.candles??[],asOf,period),[history,asOf,period]);
@@ -34,11 +34,11 @@ function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
  if(!rows.length)return <p role="status" className="p-3 text-xs">歷史價格缺少有效資料或存在衝突，暫不繪圖。</p>;
  return <section className="space-y-2" data-testid="simple-workbench-price-chart">
   <div className="flex flex-wrap items-center justify-between gap-2">
-   <div role="group" aria-label="K線週期" className="workbench-subtabs">{periods.map(([key,label])=><button type="button" key={key} aria-pressed={period===key} onClick={()=>{setPeriod(key);setCursor(null);}}>{label}K</button>)}</div>
-   <div role="group" aria-label="圖表類型" className="workbench-subtabs">{[["candle","K線"],["close","收盤線"]].map(([key,label])=><button type="button" key={key} aria-pressed={mode===key} onClick={()=>setMode(key as typeof mode)}>{label}</button>)}</div>
-   <label className="text-xs">顯示 <select aria-label="圖表筆數" className="rounded border border-current/15 bg-transparent p-2" value={count} onChange={e=>{setCount(Number(e.target.value));setCursor(null);}}>{[30,60,120,240].map(n=><option key={n} value={n}>{n} 筆</option>)}</select></label>
+   <div role="group" aria-label="K線週期" className="workbench-subtabs">{periods.map(([key,label])=><button type="button" key={key} aria-pressed={period===key} onClick={()=>{setPrefs({...prefs,period:key});setCursor(null);}}>{label}K</button>)}</div>
+   <div role="group" aria-label="圖表類型" className="workbench-subtabs">{[["candle","K線"],["close","收盤線"]].map(([key,label])=><button type="button" key={key} aria-pressed={mode===key} onClick={()=>setPrefs({...prefs,mode:key as typeof mode})}>{label}</button>)}</div>
+   <label className="text-xs">顯示 <select aria-label="圖表筆數" className="rounded border border-current/15 bg-transparent p-2" value={count} onChange={e=>{setPrefs({...prefs,count:Number(e.target.value)});setCursor(null);}}>{[30,60,120,240].map(n=><option key={n} value={n}>{n} 筆</option>)}</select></label>
   </div>
-  <div className="flex flex-wrap gap-3" role="group" aria-label="日均線">{maKeys.map(k=><label className="flex items-center gap-1 text-xs" key={k}><input type="checkbox" checked={mas.includes(k)} onChange={e=>setMas(old=>e.target.checked?[...old,k]:old.filter(v=>v!==k))}/><span style={{color:maColors[k]}}>{k.slice(2)}日MA</span></label>)}</div>
+  <div className="flex flex-wrap gap-3" role="group" aria-label="日均線">{maKeys.map(k=><label className="flex items-center gap-1 text-xs" key={k}><input type="checkbox" checked={mas.includes(k)} onChange={e=>setPrefs({...prefs,mas:e.target.checked?[...mas,k]:mas.filter(v=>v!==k)})}/><span style={{color:maColors[k]}}>{k.slice(2)}日MA</span></label>)}</div>
   <p className="text-xs opacity-75">{rows[0]?.start} ～ {rows.at(-1)?.date} · {rows.length} 筆 · {candleCount} 筆有完整區間OHLCV</p>
   {mode==="candle"&&candleCount<rows.length?<p className="text-xs text-amber-700 dark:text-amber-300" role="status">缺少開高低或成交量的期間僅畫收盤點，不以收盤價捏造 K 線。週／月為快取內可見交易日聚合，首尾可能是未完整週期。</p>:null}
   <svg role="img" aria-label="官方歷史價格、日均線與成交股數圖" viewBox="0 0 590 246" className="w-full overflow-visible" style={{maxHeight:340}}>

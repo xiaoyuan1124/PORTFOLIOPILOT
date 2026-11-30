@@ -34,11 +34,12 @@ function fmtPoint(value: number, digits = 3) {
 export function EtfResearch({
   state,
   onOpenStock,
-  requestedSymbol
+  requestedSymbol,onRecentSecurity,onClearSelection
 }: {
   state: AppState;
   onOpenStock?: (researchKey: string) => void;
   requestedSymbol?: string;
+  onRecentSecurity?:(key:string,type:"stock"|"etf")=>void;onClearSelection?:()=>void;
 }) {
   const [quotes, setQuotes] = useState<TwQuoteCache | null>(null);
   const [loading, setLoading] = useState(true);
@@ -75,6 +76,7 @@ export function EtfResearch({
   const requestedMatches=requestedSymbol?directory.filter(x=>x.symbol===requestedSymbol.trim().toUpperCase()):[];
   const selectedKey=manualSelectedKey??(requestedSymbol?(requestedMatches.length===1?requestedMatches[0]!.key:""):directory[0]?.key??"");
   const selectedEntry=directory.find(x=>x.key===selectedKey)??null;
+  function selectEtf(key:string){setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
   const selectedQuote=selectedEntry?.venue?quotes?.quotes.filter(q=>q.market===selectedEntry.venue&&q.code===selectedEntry.symbol):undefined;
   const quote=selectedQuote?.length===1?selectedQuote[0]:null;
 
@@ -180,7 +182,7 @@ export function EtfResearch({
         </p>
       </div>
 
-      <EtfDirectorySelect entries={directory} value={selectedKey} onChange={setManualSelectedKey}/>
+      <EtfDirectorySelect entries={directory} value={selectedKey} onChange={selectEtf}/>
       {selectedEntry&&<><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
       <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
         {compositions.map((composition) => {
@@ -193,7 +195,7 @@ export function EtfResearch({
           return (
             <button
               key={key}
-              onClick={() => setManualSelectedKey(key)}
+              onClick={() => selectEtf(key)}
               className={`min-w-[150px] rounded-2xl border p-3 text-left transition ${
                 active
                   ? "border-[#315f49]/35 bg-[#e7f1e9] dark:border-[#8ec7a3]/30 dark:bg-[#173426]"

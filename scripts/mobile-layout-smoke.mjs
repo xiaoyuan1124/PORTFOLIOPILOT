@@ -559,9 +559,14 @@ try {
     await simpleChart.waitFor();
     await simpleChart.getByRole("button",{name:"週K",exact:true}).click();
     await simpleChart.getByRole("slider",{name:"查看圖表日期"}).fill("0");
+    assert.equal(await simpleChart.getByRole("button",{name:"週K",exact:true}).getAttribute("aria-pressed"),"true");
     await priceChart.getByRole("button",{name:"開啟專業技術分析",exact:true}).click();
     await proChart.waitFor();
+    assert.equal(await proChart.getByRole("button",{name:"收盤線",exact:true}).getAttribute("aria-pressed"),"true","pro chart mode survives switching");
     await checkLayout(page,viewport.name,"workbench-stock-restored");
+    await priceChart.getByRole("button",{name:"切換簡易圖",exact:true}).click();
+    await simpleChart.waitFor();assert.equal(await simpleChart.getByRole("button",{name:"週K",exact:true}).getAttribute("aria-pressed"),"true","simple chart period survives remount");
+    await priceChart.getByRole("button",{name:"開啟專業技術分析",exact:true}).click();
     await nav.getByRole("button",{name:"自選",exact:true}).click();
     await page.getByTestId("decision-scanner").getByLabel("掃描範圍").waitFor();
     assert.equal(await page.getByTestId("decision-scanner").getByLabel("掃描範圍").inputValue(),"watch");

@@ -91,7 +91,7 @@ function SectionHeader({ title, detail }: { title: string; detail: string }) {
   return <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold">{title}</h4><span className="text-[11px] text-black/40 dark:text-white/40">{detail}</span></div>;
 }
 
-export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, onChange,workbench=false,onRecentSecurity }: { state: AppState; requestedKey?: string; onQuantResearch?: (key: string) => void; onChange?: (state: AppState) => boolean; workbench?:boolean;onRecentSecurity?:(key:string,type:"stock"|"etf")=>void }) {
+export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, onChange,workbench=false,onRecentSecurity,onClearSelection }: { state: AppState; requestedKey?: string; onQuantResearch?: (key: string) => void; onChange?: (state: AppState) => boolean; workbench?:boolean;onRecentSecurity?:(key:string,type:"stock"|"etf")=>void;onClearSelection?:()=>void }) {
   const [caches, setCaches] = useState<Caches | null>(null);
   const [query, setQuery] = useState("");
   const [securityTab,setSecurityTab]=useState<"overview"|"financial"|"flow"|"events">("overview");
@@ -230,7 +230,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
         <Search className="mx-auto opacity-50" size={28} />
         <p className="mt-3 text-sm font-semibold">指定標的目前不在官方研究清單</p>
         <p className="mt-1 text-xs leading-5 opacity-80">{selectedKey} 暫無官方資料；未切換為其他標的。</p>
-        <GhostButton className="mt-4 border-current/20 bg-transparent" onClick={() => setSelectedKey("")}>改看其他標的</GhostButton>
+        <GhostButton className="mt-4 border-current/20 bg-transparent" onClick={() => {setSelectedKey("");onClearSelection?.();}}>改看其他標的</GhostButton>
       </div>
     ) : null}
     {!loading && !error && !selected && !requestedMissing ? <div className="rounded-2xl border border-black/6 p-8 text-center dark:border-white/8"><Search className="mx-auto text-black/25 dark:text-white/25" size={28} /><p className="mt-3 text-sm font-semibold">選一家公司開始研究</p><p className="mt-1 text-xs text-black/40 dark:text-white/40">有台股持倉時會自動優先顯示持有標的；否則請從上方搜尋或快速選擇。</p></div> : null}

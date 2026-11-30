@@ -1,5 +1,7 @@
 "use client";
 import {useMemo,useState,useRef,type PointerEvent} from "react";
+import {CHART_KEYS,DEFAULT_INDICATORS,parseProPreferences} from "@/lib/chart-preferences";
+import {useChartPreference} from "./use-chart-preference";
 import {PatternResearch} from "./pattern-research";
 import {InstitutionalHistoryPanel} from "./institutional-history-panel";
 import type {TwPriceHistorySeries} from "@/lib/price-history-data";
@@ -8,10 +10,10 @@ import {chartScale,formatAxis} from "@/lib/chart-scale";
 import {taipeiDate} from "@/lib/stock-decision";
 import {indicator,INDICATOR_NAMES,supportResistance,type Plot} from "@/lib/technical-analysis-v2";
 const periods=[["day","日K"],["week","週K"],["month","月K"]] as const;
-type Setting={id:string;n:number;key:number};
+
 type Anchor={date:string;price:number};
 type Drawing={kind:"horizontal"|"trend"|"fib"|"box";anchors:Anchor[]};
-const initial:Setting[]=[{id:"ma",n:5,key:1},{id:"ma",n:20,key:2},{id:"ma",n:60,key:3},{id:"vol",n:20,key:4},{id:"macd",n:12,key:5},{id:"rsi",n:14,key:6}];
+
 const defaults:Record<string,number>={rsi:14,kd:9,stochrsi:14,atr:14,adx:14,mfi:14,willr:14,roc:12,supertrend:10,macd:12};
 const fixed=new Set(["vol","macd","sar","obv","pvt"]);
 const palette=["#c08a34","#7999d8","#a98bc9","#289b8a","#db6670"];
@@ -21,11 +23,11 @@ const onButton=(active:boolean)=>btn+(active?" bg-current/10 ring-1 ring-current
 const isNumber=(v:number|null|undefined):v is number=>typeof v==="number"&&Number.isFinite(v);
 function loadDrawings(key:string):Drawing[]{try{const raw:unknown=JSON.parse(localStorage.getItem(key)??"[]");if(!Array.isArray(raw))return [];return raw.filter((v):v is Drawing=>v&&["horizontal","trend","fib","box"].includes(v.kind)&&Array.isArray(v.anchors)&&v.anchors.length===(v.kind==="horizontal"?1:2)&&v.anchors.every((a:Anchor)=>typeof a.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(a.date)&&isNumber(a.price)&&a.price>0)).slice(0,100);}catch{return [];}}
 export function TechnicalAnalysis({history}:{history:TwPriceHistorySeries}){
- const [period,setPeriod]=useState<ChartPeriod>("day"),[mode,setMode]=useState<"candle"|"close"|"bar">("candle");
- const [settings,setSettings]=useState<Setting[]>(initial),[pick,setPick]=useState("boll"),[param,setParam]=useState(20);
- const nextKey=useRef(7);
- const [count,setCount]=useState(80),[offset,setOffset]=useState(0),[cursor,setCursor]=useState<string|null>(null);
- const [full,setFull]=useState(false),[log,setLog]=useState(false),[showLevels,setShowLevels]=useState(true);
+ const [prefs,setPrefs]=useChartPreference(CHART_KEYS.pro,parseProPreferences);
+ const {period,mode,settings,count,log,showLevels}=prefs;
+ const [pick,setPick]=useState("boll"),[param,setParam]=useState(20);
+ const [offset,setOffset]=useState(0),[cursor,setCursor]=useState<string|null>(null);
+ const [full,setFull]=useState(false);
  const [replay,setReplay]=useState<number|null>(null);
  const [tool,setTool]=useState<"none"|Drawing["kind"]>("none");
  const storageKey="pp:analysis-drawings:"+history.market+":"+history.symbol;
@@ -59,7 +61,7 @@ export function TechnicalAnalysis({history}:{history:TwPriceHistorySeries}){
  const currentDrawings=drawings??[];
  function saveDrawings(next:Drawing[]){setDrawings(next);try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{/* chart remains available in memory */}}
  function ensureDrawings(){if(drawings===null)setDrawings(loadDrawings(storageKey));}
- function resetPeriod(p:ChartPeriod){setPeriod(p);setOffset(0);setCursor(null);setReplay(null);setPending([]);}
+ function resetPeriod(p:ChartPeriod){setPrefs({...prefs,period:p});setOffset(0);setCursor(null);setReplay(null);setPending([]);}
  function coord(e:PointerEvent<SVGSVGElement>){const matrix=e.currentTarget.getScreenCTM();if(matrix){const point=e.currentTarget.createSVGPoint();point.x=e.clientX;point.y=e.clientY;const local=point.matrixTransform(matrix.inverse());return {px:local.x,py:local.y};}const r=e.currentTarget.getBoundingClientRect();return {px:(e.clientX-r.left)*W/r.width,py:(e.clientY-r.top)*H/r.height};}
  function indexAt(px:number){return Math.min(rows.length-1,Math.max(0,Math.floor((px-left)/(right-left)*rows.length)));}
  function down(e:PointerEvent<SVGSVGElement>){if(!rows.length)return;const {px,py}=coord(e);if(px<left||px>right||py<top||py>bottom)return;const i=indexAt(px);setCursor(rows[i]!.date);
@@ -71,10 +73,10 @@ export function TechnicalAnalysis({history}:{history:TwPriceHistorySeries}){
  const cap=Math.max(20,Math.min(500,visible.length));
  if(!rows.length)return <p role="status">沒有可驗證的歷史價格，無法顯示專業分析。</p>;
  return <section aria-label="專業技術分析" data-testid="technical-analysis" className={(full?"fixed inset-0 z-50 overflow-auto bg-white p-3 dark:bg-neutral-950 ":"")+"space-y-3"}>
-  <div className="flex flex-wrap items-center gap-2"><strong>{history.symbol} {history.name}｜技術分析</strong><button className={btn} onClick={()=>setFull(v=>!v)}>{full?"退出全螢幕":"全螢幕"}</button><button className={onButton(log)} onClick={()=>setLog(v=>!v)}>對數軸</button><button className={onButton(showLevels)} onClick={()=>setShowLevels(v=>!v)}>支撐壓力</button></div>
-  <div className="flex flex-wrap gap-1">{periods.map(([p,l])=><button key={p} className={onButton(period===p)} aria-pressed={period===p} onClick={()=>resetPeriod(p)}>{l}</button>)}{(["candle","close","bar"] as const).map(m=><button key={m} className={onButton(mode===m)} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==="candle"?"蠟燭":m==="close"?"收盤線":"OHLC線"}</button>)}<button className={btn} onClick={()=>setCount(n=>Math.max(10,Math.floor(n*.7)))}>放大</button><button className={btn} onClick={()=>setCount(n=>Math.min(cap,Math.ceil(n*1.4)))}>縮小</button><button className={btn} onClick={()=>{setOffset(0);setCursor(null);}}>最新</button></div>
-  <div className="flex flex-wrap gap-2 text-xs"><label>指標 <select className="max-w-44 rounded border p-2 bg-transparent" value={pick} onChange={e=>{setPick(e.target.value);setParam(defaults[e.target.value]??20);}}>{Object.entries(INDICATOR_NAMES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>{!fixed.has(pick)&&<label>週期 <input aria-label="指標週期" className="w-20 rounded border p-2 bg-transparent" type="number" min={2} max={500} value={param} onChange={e=>setParam(Number(e.target.value))}/></label>}<button className={btn} disabled={settings.length>=16||!Number.isInteger(param)||param<2||param>500} onClick={()=>{const key=nextKey.current++;setSettings(s=>[...s,{id:pick,n:param,key}]);}}>新增指標</button><button className={btn} onClick={()=>setSettings(initial)}>重設</button></div>
-  <div className="flex flex-wrap gap-1">{items.map(s=><button title="移除指標" className={btn} key={s.key} onClick={()=>setSettings(a=>a.filter(t=>t.key!==s.key))}>{s.name}{fixed.has(s.id)?"":" "+s.n} ×</button>)}</div>
+  <div className="flex flex-wrap items-center gap-2"><strong>{history.symbol} {history.name}｜技術分析</strong><button className={btn} onClick={()=>setFull(v=>!v)}>{full?"退出全螢幕":"全螢幕"}</button><button className={onButton(log)} aria-pressed={log} onClick={()=>setPrefs({...prefs,log:!log})}>對數軸</button><button className={onButton(showLevels)} aria-pressed={showLevels} onClick={()=>setPrefs({...prefs,showLevels:!showLevels})}>支撐壓力</button></div>
+  <div className="flex flex-wrap gap-1">{periods.map(([p,l])=><button key={p} className={onButton(period===p)} aria-pressed={period===p} onClick={()=>resetPeriod(p)}>{l}</button>)}{(["candle","close","bar"] as const).map(m=><button key={m} className={onButton(mode===m)} aria-pressed={mode===m} onClick={()=>setPrefs({...prefs,mode:m})}>{m==="candle"?"蠟燭":m==="close"?"收盤線":"OHLC線"}</button>)}<button className={btn} onClick={()=>setPrefs({...prefs,count:Math.max(10,Math.floor(count*.7))})}>放大</button><button className={btn} onClick={()=>setPrefs({...prefs,count:Math.min(cap,Math.ceil(count*1.4))})}>縮小</button><button className={btn} onClick={()=>{setOffset(0);setCursor(null);}}>最新</button></div>
+  <div className="flex flex-wrap gap-2 text-xs"><label>指標 <select className="max-w-44 rounded border p-2 bg-transparent" value={pick} onChange={e=>{setPick(e.target.value);setParam(defaults[e.target.value]??20);}}>{Object.entries(INDICATOR_NAMES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>{!fixed.has(pick)&&<label>週期 <input aria-label="指標週期" className="w-20 rounded border p-2 bg-transparent" type="number" min={2} max={500} value={param} onChange={e=>setParam(Number(e.target.value))}/></label>}<button className={btn} disabled={settings.length>=16||!Number.isInteger(param)||param<2||param>500} onClick={()=>{const used=new Set(settings.map(s=>s.key));let key=1;while(used.has(key))key++;setPrefs({...prefs,settings:[...settings,{id:pick,n:param,key}]});}}>新增指標</button><button className={btn} onClick={()=>setPrefs({...prefs,settings:DEFAULT_INDICATORS})}>重設</button></div>
+  <div className="flex flex-wrap gap-1">{items.map(s=><button title="移除指標" className={btn} key={s.key} onClick={()=>setPrefs({...prefs,settings:settings.filter(t=>t.key!==s.key)})}>{s.name}{fixed.has(s.id)?"":" "+s.n} ×</button>)}</div>
   <div className="flex flex-wrap gap-1"><button className={btn} onClick={ensureDrawings}>讀取畫線</button>{(["horizontal","trend","fib","box"] as const).map(t=><button key={t} className={onButton(tool===t)} onClick={()=>{ensureDrawings();setTool(t);setPending([]);}}>{t==="horizontal"?"水平線":t==="trend"?"趨勢線":t==="fib"?"斐波那契":"區域框"}</button>)}<button className={btn} onClick={()=>{setTool("none");setPending([]);}}>取消畫線</button><button className={btn} onClick={()=>saveDrawings((drawings??loadDrawings(storageKey)).slice(0,-1))}>撤銷最後一筆</button><button className={btn} onClick={()=>setHidden(v=>!v)}>{hidden?"顯示畫線":"隱藏畫線"}</button></div>
   {tool!=="none"&&<p className="text-xs" role="status">在價格圖上選取{tool==="horizontal"?"一個價位":pending.length?"第二個位置":"第一個位置"}。</p>}
   <p className="text-xs opacity-75">{rows[0]?.start}～{rows.at(-1)?.date}｜原始未還原價格｜{rows.filter(r=>r.open!==null).length}/{rows.length} 筆完整OHLCV；週／月使用該週期實際收盤計算指標，首尾可能不完整。</p>
