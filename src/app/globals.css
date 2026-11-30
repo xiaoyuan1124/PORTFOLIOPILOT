@@ -527,5 +527,11 @@ html.layout-workbench .app-page-content{padding-top:1rem;}
 
 .layout-workbench [data-app-layout="workbench"] .workbench-security-data:has(> :not(.hidden)){min-width:0;}
 
-/* Match the existing palette convention; TradeScope uses green up/red down. */
-.wb-price-up{color:#b91c1c}.wb-price-down{color:#15803d}.wb-price-flat{color:currentColor}.dark .wb-price-up{color:#f18b86}.dark .wb-price-down{color:#78d3a0}.theme-tradescope .wb-price-up{color:#2ec990}.theme-tradescope .wb-price-down{color:#ef7777}
+/* Taiwan market semantics are invariant across themes. */
+:root{--pp-profit:#b91c1c;--pp-loss:#15803d;--pp-chart-line:#537c9e;--pp-motion-fast:120ms;--pp-motion-normal:180ms;}
+.dark{--pp-profit:#f18b86;--pp-loss:#78d3a0;--pp-chart-line:#91b8df;}
+.wb-price-up{color:var(--pp-profit)}.wb-price-down{color:var(--pp-loss)}.wb-price-flat{color:currentColor}
+.pp-primary-button,.pp-ghost-button{transition-duration:var(--pp-motion-fast);}
+@media(prefers-reduced-motion:reduce){.app-page-content *, .app-modal-sheet *, .app-topbar *, .app-mobile-nav *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}}
+@media(min-width:1024px){.workbench-networth{grid-column:1;grid-row:auto}.workbench-drivers{grid-column:1;grid-row:2}.workbench-priority{grid-column:2;grid-row:1}.workbench-market{grid-column:2;grid-row:2}}
+

@@ -1,20 +1,19 @@
 "use client";
 import {useMemo,useState} from "react";
 import {Area,AreaChart,ResponsiveContainer,Tooltip,XAxis,YAxis,CartesianGrid} from "recharts";
-import {ArrowRight,Eye,EyeOff,Star,Compass,ShieldAlert,Wallet} from "lucide-react";
+import {ArrowRight,Eye,EyeOff,ShieldAlert,Wallet} from "lucide-react";
 import type {AppState} from "@/lib/types";
 import {allocationByAccount,dailySnapshotDelta,localDateKey,officialPriceCoverage,portfolioCashSummary,portfolioSummary,snapshotsForRange,snapshotsThroughDate,topHoldings,type SnapshotRange} from "@/lib/calc";
 import {calculatePortfolioRisk} from "@/lib/portfolio-risk";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import {money,percent} from "@/lib/utils";
 import {DailyPortfolioDrivers} from "./daily-portfolio-drivers";
-import {MarketStatusCenter} from "./market-status-center";
 import {WorkbenchMarket} from "./workbench-market";
 import {Card,CardContent} from "./ui";
 import type {PortfolioTab} from "./portfolio";
 
 const ranges:[SnapshotRange,string][]=[["1M","1月"],["3M","3月"],["YTD","今年"],["1Y","1年"],["ALL","全部"]];
-export function WorkbenchHome({state,onNavigate,onAsset,onExplore,onWatch}:{state:AppState;onNavigate:(section:"portfolio"|"research"|"lab",key?:string,type?:"stock"|"etf")=>void;onAsset:(tab:PortfolioTab)=>void;onExplore:()=>void;onWatch:()=>void}){
+export function WorkbenchHome({state,onNavigate,onAsset}:{state:AppState;onNavigate:(section:"portfolio"|"research"|"lab",key?:string,type?:"stock"|"etf")=>void;onAsset:(tab:PortfolioTab)=>void}){
   const [range,setRange]=useState<SnapshotRange>("3M");
   const [hidden,setHidden]=useState(false);
   const [chartMetric,setChartMetric]=useState<"total"|"cost"|"gain">("total");
@@ -38,24 +37,23 @@ export function WorkbenchHome({state,onNavigate,onAsset,onExplore,onWatch}:{stat
       <div className="flex items-center justify-between"><h2 className="text-sm font-medium opacity-70">總資產淨值</h2><button type="button" className="grid h-10 w-10 place-items-center" aria-label={hidden?"顯示資產金額":"隱藏資產金額"} onClick={()=>setHidden(v=>!v)}>{hidden?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
       <p className="break-all text-3xl font-semibold tabular-nums sm:text-4xl" data-testid="workbench-networth">{mask(summary.total)}</p>
       <button type="button" onClick={()=>onAsset("performance")} className="text-xs underline underline-offset-2">查看扣除入出金影響的投資報酬</button>
-      <p className="text-xs opacity-75">{daily?"最近一日淨值變動 "+(hidden?"••••":percent(daily.pct)):"尚無可比較的日快照"} · 含入出金，非投資報酬</p>
+      <p className="text-xs opacity-90">{daily?"最近一日淨值變動 "+(hidden?"••••":percent(daily.pct)):"尚無可比較的日快照"} · 含入出金，非投資報酬</p>
       <div className="workbench-subtabs" role="group" aria-label="資產圖表指標">{[["total","淨值"],["cost","目前成本"],["gain","未實現損益"]].map(([k,label])=><button key={k} type="button" aria-pressed={chartMetric===k} onClick={()=>setChartMetric(k as typeof chartMetric)}>{label}</button>)}</div>
       <div className="workbench-subtabs" role="group" aria-label="淨值期間">{ranges.map(([key,label])=><button key={key} type="button" aria-pressed={range===key} onClick={()=>setRange(key)}>{label}</button>)}</div>
-      <div className="h-44 min-w-0 md:h-64">{hidden?<div className="grid h-full place-items-center text-xs opacity-65">資產圖表已隱藏</div>:trend.length>1?<ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{top:8,left:0,right:4,bottom:0}}><CartesianGrid strokeDasharray="3 3" opacity={.15} vertical={false}/><XAxis dataKey="date" tickFormatter={v=>String(v).slice(5)} tick={{fontSize:10,fill:"#78817b"}} minTickGap={24} axisLine={false} tickLine={false}/><YAxis width={76} domain={scale.domain} ticks={scale.ticks} tick={{fontSize:10,fill:"#78817b"}} tickFormatter={v=>formatAxis(Number(v),scale.step)} axisLine={false} tickLine={false}/><Tooltip formatter={v=>exactMoney(Number(v))} contentStyle={{background:"#fff",color:"#17212b",fontSize:12}}/><Area dataKey="value" name={chartMetric==="total"?"資產淨值":chartMetric==="cost"?"目前成本":"未實現損益"} stroke="#456b58" fill="#456b58" fillOpacity={.12} strokeWidth={2} isAnimationActive={false}/></AreaChart></ResponsiveContainer>:<div className="grid h-full place-items-center text-center text-xs opacity-65">累積兩筆日期快照後顯示走勢。</div>}</div>
+      <div className={hidden||trend.length<2?"min-w-0 py-2":"h-44 min-w-0 md:h-64"}>{hidden?<div className="grid h-full place-items-center text-xs opacity-65">資產圖表已隱藏</div>:trend.length>1?<ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{top:8,left:0,right:4,bottom:0}}><CartesianGrid strokeDasharray="3 3" opacity={.15} vertical={false}/><XAxis dataKey="date" tickFormatter={v=>String(v).slice(5)} tick={{fontSize:10,fill:"#78817b"}} minTickGap={24} axisLine={false} tickLine={false}/><YAxis width={76} domain={scale.domain} ticks={scale.ticks} tick={{fontSize:10,fill:"#78817b"}} tickFormatter={v=>formatAxis(Number(v),scale.step)} axisLine={false} tickLine={false}/><Tooltip formatter={v=>exactMoney(Number(v))} contentStyle={{background:"#fff",color:"#17212b",fontSize:12}}/><Area dataKey="value" name={chartMetric==="total"?"資產淨值":chartMetric==="cost"?"目前成本":"未實現損益"} stroke="#456b58" fill="#456b58" fillOpacity={.12} strokeWidth={2} isAnimationActive={false}/></AreaChart></ResponsiveContainer>:<div className="grid h-full place-items-center text-center text-xs opacity-65">累積兩筆日期快照後顯示走勢。</div>}</div>
       {!hidden&&selectedAsset&&<div className="text-xs" data-testid="asset-selected-value"><p>{selectedAsset.date} · <strong>{exactMoney(selectedAsset.value)}</strong> · 刻度 {formatAxis(scale.step,scale.step)} 元</p>{trend.length>1&&<input aria-label="查看資產日期" type="range" className="w-full min-h-10" min={0} max={trend.length-1} value={trend.indexOf(selectedAsset)} onChange={e=>setAssetDate(trend[Number(e.target.value)]?.date??null)}/>}</div>}
-      <div className="grid grid-cols-3 gap-2 border-t border-current/10 pt-3">{[["目前成本",summary.cost],["未實現損益",summary.gain],["現金水位",cash.cash]].map(([label,value])=><div key={String(label)} className="min-w-0"><p className="text-xs opacity-65">{label}</p><strong className="block break-all text-sm tabular-nums">{mask(Number(value))}</strong></div>)}</div>
+      <div className="grid grid-cols-3 gap-2 border-t border-current/10 pt-3">{[["目前成本",summary.cost],["未實現損益",summary.gain],["現金水位",cash.cash]].map(([label,value])=><div key={String(label)} className="min-w-0"><p className="text-xs opacity-65">{label}</p><strong className={"block break-all text-sm tabular-nums "+(!hidden&&label==="未實現損益"?(Number(value)>0?"wb-price-up":Number(value)<0?"wb-price-down":""):"")}>{mask(Number(value))}</strong></div>)}</div>
       {current.length!==state.snapshots.length?<p role="status" className="text-xs text-amber-700 dark:text-amber-300">已排除未來日期的淨值快照。</p>:null}
       {!state.holdings.length?<button type="button" onClick={()=>onAsset("holdings")} className="min-h-11 w-full rounded-lg border border-current/15 text-sm font-semibold">新增第一筆持股 <ArrowRight className="inline" size={14}/></button>:null}
     </CardContent></Card>
-    <div className="workbench-market min-w-0 space-y-2"><WorkbenchMarket onExplore={onExplore}/><MarketStatusCenter/></div>
+    
+    <div className="workbench-drivers min-w-0">{hidden?<Card><CardContent className="p-4 text-xs">今日損益貢獻已隱藏。</CardContent></Card>:<DailyPortfolioDrivers state={state} onNavigate={onNavigate}/>}</div>
     <Card className="workbench-priority min-w-0"><CardContent className="space-y-2 p-4">
       <h2 className="text-sm font-semibold">需要注意</h2>
       <button type="button" onClick={()=>onAsset("risk")} className="workbench-link-row"><ShieldAlert size={18}/><span className="min-w-0 flex-1"><strong className="block text-sm">最大公司曝險</strong><span className="block break-words text-xs opacity-70">{hidden?"金額及比重已隱藏":risk.largestCompany?risk.largestCompany.name+" · "+risk.largestCompany.portfolioPct.toFixed(1)+"%":"尚無持股"}</span></span><ArrowRight size={15}/></button>
       <button type="button" onClick={()=>onAsset("holdings")} className="workbench-link-row"><Wallet size={18}/><span className="min-w-0 flex-1"><strong className="block text-sm">官方台股報價</strong><span className="block text-xs opacity-70">{coverage.covered}/{coverage.total} 檔有官方價格</span>{coverage.manualOrUnknown>0||(coverage.covered>0&&!coverage.aligned)?<span className="block text-xs text-amber-700 dark:text-amber-300">來源或交易日不一致，請核對。</span>:null}</span><ArrowRight size={15}/></button>
-      <button type="button" onClick={onWatch} className="workbench-link-row"><Star size={18}/><span className="flex-1 text-sm text-left">自選股票 · {(state.watchlist??[]).length} 檔</span><ArrowRight size={15}/></button>
-      <button type="button" onClick={onExplore} className="workbench-link-row"><Compass size={18}/><span className="flex-1 text-sm text-left">探索市場與選股</span><ArrowRight size={15}/></button>
     </CardContent></Card>
-    <div className="workbench-drivers min-w-0">{hidden?<Card><CardContent className="p-4 text-xs">今日損益貢獻已隱藏。</CardContent></Card>:<DailyPortfolioDrivers state={state} onNavigate={onNavigate}/>}</div>
+    <div className="workbench-market min-w-0"><WorkbenchMarket/></div>
     <Card className="workbench-home-wide min-w-0"><CardContent className="space-y-2 p-4">
       <details><summary className="cursor-pointer text-sm font-semibold">帳戶、產業與最大持股</summary>
         {hidden?<p className="mt-3 text-xs opacity-65">資產明細已隱藏。</p>:<div className="mt-3 grid gap-4 lg:grid-cols-3">
