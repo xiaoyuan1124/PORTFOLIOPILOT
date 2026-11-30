@@ -371,7 +371,7 @@ export function AppShell() {
           <div className="grid h-10 w-10 place-items-center rounded-[14px] bg-[#1f332a] text-white dark:bg-[#dce9e2] dark:text-[#122018]"><BarChart3 size={20} /></div>
           <p className="font-semibold tracking-tight">PortfolioPilot</p>
         </div>
-        <button onClick={() => setSearchOpen(true)} className="mt-7 flex min-h-11 w-full items-center gap-3 rounded-xl border border-black/6 bg-white/55 px-3 text-left text-sm text-black/40 transition hover:bg-white hover:text-black dark:border-white/7 dark:bg-white/4 dark:text-white/40 dark:hover:bg-white/7 dark:hover:text-white">
+        <button data-action-id="search" onClick={() => setSearchOpen(true)} className="mt-7 flex min-h-11 w-full items-center gap-3 rounded-xl border border-black/6 bg-white/55 px-3 text-left text-sm text-black/40 transition hover:bg-white hover:text-black dark:border-white/7 dark:bg-white/4 dark:text-white/40 dark:hover:bg-white/7 dark:hover:text-white">
           <Search size={17} />
           <span className="flex-1">快速搜尋</span>
           <kbd className="rounded-md bg-black/5 px-1.5 py-0.5 text-[10px] dark:bg-white/8">⌘K</kbd>
@@ -381,7 +381,7 @@ export function AppShell() {
             const Icon = item.icon;
             return <button key={item.key} data-action-id={item.id} aria-current={activeNavigation === item.key ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold transition", activeNavigation === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "text-black/45 hover:bg-white/60 hover:text-black dark:text-white/45 dark:hover:bg-white/5 dark:hover:text-white")}><Icon size={18} />{item.label}</button>;
           })}
-          {workbench?<button type="button" onClick={()=>navigate("settings")} aria-current={section==="settings"?"page":undefined} className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-current/10 px-3 text-left text-sm"><SettingsIcon size={18}/>設定與資料</button>:null}
+          {workbench?<button type="button" data-action-id="settings" onClick={()=>navigate("settings")} aria-current={section==="settings"?"page":undefined} className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-current/10 px-3 text-left text-sm"><SettingsIcon size={18}/>設定與資料</button>:null}
         </nav>
       </aside>
 
@@ -392,12 +392,12 @@ export function AppShell() {
               <h1 className="truncate text-xl font-semibold tracking-tight md:text-2xl">{displayTitle}</h1>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <button onClick={() => setSearchOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-full border border-black/6 bg-white/80 px-3 transition hover:bg-white dark:border-white/8 dark:bg-white/6 dark:hover:bg-white/10" aria-label="快速搜尋" aria-keyshortcuts="Meta+K Control+K">
+              <button data-action-id="search" onClick={() => setSearchOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-full border border-black/6 bg-white/80 px-3 transition hover:bg-white dark:border-white/8 dark:bg-white/6 dark:hover:bg-white/10" aria-label="快速搜尋" aria-keyshortcuts="Meta+K Control+K">
                 <Search size={17} /><span className="hidden text-xs font-semibold text-black/50 dark:text-white/50 sm:inline">搜尋</span>
               </button>
               <Badge tone={state.dataMode === "demo" ? "warn" : "neutral"}>{state.dataMode === "demo" ? "DEMO" : "LOCAL"}</Badge>
-              {workbench?<button type="button" aria-label="設定與資料" title="設定、版型與資料" onClick={()=>navigate("settings")} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-black/8 dark:border-white/10"><SettingsIcon size={18}/></button>:null}
-              <button onClick={toggleTheme} className="app-theme-toggle grid h-11 w-11 place-items-center rounded-full border border-black/6 bg-white/80 transition hover:bg-white dark:border-white/8 dark:bg-white/6 dark:hover:bg-white/10" aria-label="切換外觀模式" title={`目前：${APP_THEME_LABELS[theme]} · 點擊切換至${APP_THEME_LABELS[nextAppTheme(theme)]}`}>
+              {workbench?<button type="button" data-action-id="settings" aria-label="設定與資料" title="設定、版型與資料" onClick={()=>navigate("settings")} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-black/8 dark:border-white/10"><SettingsIcon size={18}/></button>:null}
+              <button data-action-id="appearance.toggle" onClick={toggleTheme} className="app-theme-toggle grid h-11 w-11 place-items-center rounded-full border border-black/6 bg-white/80 transition hover:bg-white dark:border-white/8 dark:bg-white/6 dark:hover:bg-white/10" aria-label="切換外觀模式" title={`目前：${APP_THEME_LABELS[theme]} · 點擊切換至${APP_THEME_LABELS[nextAppTheme(theme)]}`}>
                 {theme === "light" ? <Moon size={18} /> : theme === "dark" ? <Palette size={18} /> : <Sun size={18} />}
               </button>
             </div>

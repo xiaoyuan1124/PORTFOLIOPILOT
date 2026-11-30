@@ -39,7 +39,8 @@ async function loadFor(page, url, section) {
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
       return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" &&
-        style.display !== "none" && !element.closest("details:not([open])");
+        style.display !== "none" && !element.closest("[hidden],[inert],[aria-hidden=true]") &&
+        ![...function*(){let p=element.parentElement;while(p){if(p.matches("details:not([open])"))yield p;p=p.parentElement;}}()].some(d=>!d.querySelector(":scope > summary")?.contains(element));
     };
     const actions = [...document.querySelectorAll("button")].filter(visible);
     const controls=[...document.querySelectorAll("button,summary,a[href],input,select,textarea,[role=button]")].filter(visible);

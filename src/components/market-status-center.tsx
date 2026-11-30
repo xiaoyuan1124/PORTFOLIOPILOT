@@ -1,111 +1,38 @@
 "use client";
+import {useEffect,useState} from "react";
+import {RefreshCw} from "lucide-react";
+import {researchQuotes,researchBenchmarks,researchHistoryIndex} from "@/lib/research-data";
+import {publicDataHealth} from "@/lib/public-data-health";
+import type {TwQuoteCache} from "@/lib/market-data";
+import type {BenchmarkCache} from "@/lib/benchmark";
+import type {TwPriceHistoryIndex} from "@/lib/price-history-data";
+import {useResumeRefreshKey} from "./use-resume-refresh-key";
+import {GhostButton} from "./ui";
 
-import { useEffect, useMemo, useState } from "react";
-import { Clock3, RefreshCw } from "lucide-react";
-import {researchQuotes} from "@/lib/research-data";
-import { type TwQuoteCache } from "@/lib/market-data";
-import { taiwanMarketStatus } from "@/lib/market-session";
-import { Badge, Card, CardContent, GhostButton } from "./ui";
-
-function toneForPhase(phase: ReturnType<typeof taiwanMarketStatus>["phase"]) {
-  if (phase === "closed") return "good" as const;
-  if (phase === "post_close_refresh") return "warn" as const;
-  return "neutral" as const;
-}
-
-export function MarketStatusCenter() {
-  const [cache, setCache] = useState<TwQuoteCache | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [now, setNow] = useState(() => new Date());
-
-  async function reload() {
-    setLoading(true);
-    setError("");
-    try {
-      setCache(await researchQuotes(true));
-      setNow(new Date());
-    } catch (cause) {
-      setCache(null);
-      setError(cause instanceof Error ? cause.message : "無法載入官方台股收盤資料。");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    let active = true;
-    void researchQuotes()
-      .then((value) => {
-        if (!active) return;
-        setCache(value);
-        setError("");
-      })
-      .catch((cause) => {
-        if (!active) return;
-        setCache(null);
-        setError(cause instanceof Error ? cause.message : "無法載入官方台股收盤資料。");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    const timer = window.setInterval(() => {
-      if (active) setNow(new Date());
-    }, 60_000);
-
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, []);
-
-  const status = useMemo(() => taiwanMarketStatus(cache, now), [cache, now]);
-
-  return (
-    <Card>
-      <CardContent>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[#edf2ee] text-[#335b46] dark:bg-[#17201b] dark:text-[#a8dab8]">
-              <Clock3 size={18} />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-semibold">台股資料狀態</p>
-                <Badge tone={toneForPhase(status.phase)}>{status.label}</Badge>
-              </div>
-              <p className="mt-1 max-w-3xl text-xs leading-5 text-black/45 dark:text-white/45">
-                {error || status.helper}
-              </p>
-            </div>
-          </div>
-
-          <GhostButton
-            className="min-h-9 rounded-full px-3 text-xs"
-            disabled={loading}
-            onClick={() => void reload()}
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            {loading ? "讀取中" : "重讀資料"}
-          </GhostButton>
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="mini-metric">
-            <span>TWSE</span>
-            <strong>{status.twseDate ?? "—"}</strong>
-          </div>
-          <div className="mini-metric">
-            <span>TPEx</span>
-            <strong>{status.tpexDate ?? "—"}</strong>
-          </div>
-        </div>
-
-        <p className="mt-3 text-[11px] leading-5 text-black/35 dark:text-white/35">
-          官方收盤價，非盤中即時報價。
-        </p>
-      </CardContent>
-    </Card>
-  );
+type Result={key:string;quote:TwQuoteCache|null;bench:BenchmarkCache|null;history:TwPriceHistoryIndex|null;checked:Date};
+export function MarketStatusCenter(){
+ const [result,setResult]=useState<Result|null>(null);
+ const [manual,setManual]=useState(0);
+ const resume=useResumeRefreshKey();
+ const key=resume+":"+manual;
+ useEffect(()=>{
+  let active=true;
+  void Promise.allSettled([researchQuotes(manual>0),researchBenchmarks(manual>0),researchHistoryIndex(manual>0)]).then(([q,b,h])=>{
+   if(active)setResult({key,quote:q.status==="fulfilled"?q.value:null,bench:b.status==="fulfilled"?b.value:null,history:h.status==="fulfilled"?h.value:null,checked:new Date()});
+  });
+  return()=>{active=false;};
+ },[key,manual]);
+ const loading=result?.key!==key;
+ const health=result?publicDataHealth(result.quote,result.bench,result.history,result.checked):null;
+ const label=loading?"檢查中":health?.offline?"離線備援":health?.aligned?"日期一致":"需核對";
+ return <details data-testid="public-data-health" className="border-t border-current/10">
+  <summary className="min-h-11 cursor-pointer flex items-center justify-between gap-2 text-xs font-medium"><span>資料狀態與來源</span><span className={loading||health?.aligned?"opacity-90":"text-amber-700 dark:text-amber-300"} role="status">{label}</span></summary>
+  <div className="space-y-2 pb-2 text-xs">
+   <p>最近已取得官方收盤：{health?.reference??"尚未確認"}。比較各資料截止日，並非保證今日已開市或所有個股資料完整。</p>
+   {health?.rows.map(row=><div key={row.id} data-health-id={row.id} className="flex items-start justify-between gap-2 border-b border-current/10 py-2"><div className="min-w-0"><strong>{row.label}</strong><p className="opacity-80">{row.detail}</p></div><div className="shrink-0 text-right"><strong className="tabular-nums">{row.date??"—"}</strong><p className={row.state==="aligned"?"opacity-80":"text-amber-700 dark:text-amber-300"}>{row.state==="aligned"?"日期一致":row.state==="behind"?"不同步／缺漏":"未確認"}</p></div></div>)}
+   {health?.offline&&<p role="status" className="text-amber-700 dark:text-amber-300">收盤價來自離線備援，無法確認伺服器最新資料。</p>}
+   <GhostButton type="button" data-action-id="public-data.check" disabled={loading} onClick={()=>setManual(v=>v+1)} className="w-full text-xs"><RefreshCw size={14} className={loading?"animate-spin":""}/>{loading?"檢查中":"重新檢查公開資料"}</GhostButton>
+   <p className="opacity-80">只讀取已發布的公開資料，不修改私人持股，也不觸發交易所抓取。</p>
+  </div>
+ </details>;
 }
