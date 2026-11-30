@@ -40,3 +40,17 @@ export function parseRecent(value:unknown):RecentSecurity[]{
  }return result;
 }
 export function rememberSecurity(previous:RecentSecurity[],key:string,type:"stock"|"etf"){return parseRecent([{key,type},...previous]);}
+
+export const TASK_SHORTCUT_KEY="portfoliopilot:task-shortcuts:v1";
+export const DEFAULT_TASK_SHORTCUTS=["records.new","portfolio.lookthrough","research.scanner"];
+export const MAX_TASK_SHORTCUTS=4;
+export function parseTaskShortcuts(raw:unknown):string[]{
+ if(!Array.isArray(raw))return [...DEFAULT_TASK_SHORTCUTS];
+ return [...new Set(raw.filter((id):id is string=>typeof id==="string"&&TASKS.some(t=>t.id===id)))].slice(0,MAX_TASK_SHORTCUTS);
+}
+export function toggleTaskShortcut(current:string[],id:string):string[]{
+ const safe=parseTaskShortcuts(current);
+ if(safe.includes(id))return safe.filter(x=>x!==id);
+ if(safe.length>=MAX_TASK_SHORTCUTS||!TASKS.some(t=>t.id===id))return safe;
+ return [...safe,id];
+}

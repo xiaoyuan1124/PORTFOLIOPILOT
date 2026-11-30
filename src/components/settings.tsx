@@ -22,6 +22,8 @@ import { loadBundledTwQuotes } from "@/lib/market-data";
 import { loadBundledRevenue } from "@/lib/revenue-data";
 import type { AppState, Market } from "@/lib/types";
 import {APP_LAYOUT_MODES,APP_LAYOUT_LABELS,type AppLayout} from "@/lib/app-layout";
+import {DEFAULT_HOME,type HomePreferences} from "@/lib/home-modules";
+import {HomeModuleSettings} from "./home-module-settings";
 import { APP_THEME_LABELS, APP_THEME_MODES, APP_THEME_SWATCHES, type AppTheme } from "@/lib/app-theme";
 import {
   csvTemplate,
@@ -68,6 +70,7 @@ export function Settings({
   onThemeChange,
   layout,
   onLayoutChange,
+  homePrefs=DEFAULT_HOME,onHomePrefsChange,
   hasRecoveryBackup = false,
   onRecoveryBackupCleared,
   storageWriteBlocked = false,
@@ -80,6 +83,7 @@ export function Settings({
   onThemeChange: (theme: AppTheme) => void;
   layout:AppLayout;
   onLayoutChange:(layout:AppLayout)=>void;
+  homePrefs?:HomePreferences;onHomePrefsChange?:(prefs:HomePreferences)=>void;
   hasRecoveryBackup?: boolean;
   onRecoveryBackupCleared?: () => void;
   storageWriteBlocked?: boolean;
@@ -404,6 +408,7 @@ export function Settings({
               <span className="mt-1 block text-xs font-medium">{layout===mode?"✓ 使用中":"選用此版型"}</span>
             </button>)}
           </div>
+          {onHomePrefsChange&&<HomeModuleSettings prefs={homePrefs} onChange={onHomePrefsChange}/>}
         </CardContent>
       </Card>
       {hasRecoveryBackup || storageWriteBlocked || nativeStorageDegraded ? (

@@ -27,6 +27,7 @@ import {
 import { syncNativeSmartAlerts } from "@/lib/native-notifications";
 import { syncNativeWidgetSnapshot } from "@/lib/native-widget-sync";
 import { Overview } from "./overview";
+import {DEFAULT_HOME,HOME_PREF_KEY,parseHomePreferences,type HomePreferences} from "@/lib/home-modules";
 import { Portfolio, type PortfolioTab } from "./portfolio";
 import { Research,type ResearchTab } from "./research";
 import { WorkbenchHome } from "./workbench-home";
@@ -54,6 +55,7 @@ export function AppShell() {
   const [state, setState] = useState<AppState>(emptyState);
   const [theme, setTheme] = useState<AppTheme>("light");
   const [layout,setLayout]=useState<AppLayout>("classic");
+  const [homePrefs,setHomePrefs]=useState<HomePreferences>(DEFAULT_HOME);
   const workbench=layout==="workbench";
   const [researchRequestedTab,setResearchRequestedTab]=useState<ResearchTab|undefined>();
   const researchOrigin=useRef<{section:Section;portfolioTab?:PortfolioTab;researchTab?:ResearchTab;scroll:number}|null>(null);
@@ -130,6 +132,7 @@ export function AppShell() {
           let storedLayout:AppLayout="classic";
           try{storedLayout=parseAppLayout(window.localStorage.getItem(APP_LAYOUT_KEY));}catch{}
           setLayout(storedLayout);
+          try{setHomePrefs(parseHomePreferences(JSON.parse(window.localStorage.getItem(HOME_PREF_KEY)??"null")));}catch{}
           try{setRecent(parseRecent(JSON.parse(window.localStorage.getItem(RECENT_KEY)??"[]")));}catch{}
           document.documentElement.classList.toggle("layout-workbench",storedLayout==="workbench");
           const classes = themeClassState(initialTheme);
@@ -349,6 +352,10 @@ export function AppShell() {
     else if(page==="watch")openResearchTab("watchlist");
     else navigatePortfolioTab("activity");
   }
+  function chooseHomePrefs(next:HomePreferences){
+    const safe=parseHomePreferences(next);setHomePrefs(safe);
+    try{window.localStorage.setItem(HOME_PREF_KEY,JSON.stringify(safe));}catch{toast.info("首頁偏好已套用，但無法記住設定。");}
+  }
   function chooseLayout(next:AppLayout){
     setLayout(next);
     document.documentElement.classList.toggle("layout-workbench",next==="workbench");
@@ -478,7 +485,7 @@ export function AppShell() {
               <button onClick={() => setSection("settings")} className="min-h-10 rounded-xl border border-current/20 px-3 text-sm font-semibold">前往處理</button>
             </div>
           ) : null}
-          {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} />:<Overview state={state} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
+          {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview state={state} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
           {section === "portfolio" ? (
             <Portfolio
               key={portfolioRequestId}
@@ -503,6 +510,7 @@ export function AppShell() {
               onThemeChange={chooseTheme}
               layout={layout}
               onLayoutChange={chooseLayout}
+              homePrefs={homePrefs} onHomePrefsChange={chooseHomePrefs}
               hasRecoveryBackup={hasRecoveryBackup}
               onRecoveryBackupCleared={() => setHasRecoveryBackup(false)}
               storageWriteBlocked={storageWriteBlocked}

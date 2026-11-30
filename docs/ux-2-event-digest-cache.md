@@ -1,0 +1,2 @@
+# Held event digest and request coalescing
+Reuse daily drivers (no duplicate page), show up to three source-dated official announcement subjects with full page link. Exact deduplicated count for current known holdings, no 80-row cap before count; incomplete source date or unknown venue means no zero claim. Taiwan time, no sentiment or inferred news, no push. Shared research loader joins in-flight requests even when forced and starts TTL on completion, including material events. No paid service or private-state mutation. Unit tests pending.

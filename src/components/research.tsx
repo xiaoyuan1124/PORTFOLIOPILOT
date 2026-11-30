@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {watchlistNavigation} from "@/lib/watchlist-navigation";
+import {watchlistKey} from "@/lib/watchlist";
 import type { AppState } from "@/lib/types";
 import type { HoldingLookupCandidate } from "@/lib/holding-autofill";
 import { CompanySnapshotResearch } from "./company-snapshot-research";
@@ -14,7 +16,7 @@ import { EtfResearch } from "./etf-research";
 import { Watchlist } from "./watchlist";
 import {TrackedResearchPanel} from "./tracked-research-panel";
 import { DecisionScanner } from "./decision-scanner";
-import { Star,ChartNoAxesCombined,ScanSearch,Search,Layers3,FileText,TrendingUp,Scale,FlaskConical } from "lucide-react";
+import { Star,ChartNoAxesCombined,ScanSearch,Search,Layers3,FileText,TrendingUp,Scale,FlaskConical,ChevronLeft,ChevronRight } from "lucide-react";
 
 export type ResearchTab = "snapshot" | "etf" | "materialEvents" | "sectorPulse" | "revenue" | "valuation" | "watchlist" | "scanner" | "journal";
 type ResearchArea = "security" | "market" | "strategy" | "notes";
@@ -82,7 +84,7 @@ export function Research({
   onTabChange?:(tab:ResearchTab)=>void;watchQuery?:string;onWatchQueryChange?:(query:string)=>void;onRecentSecurity?:(key:string,type:"stock"|"etf")=>void;
 }) {
   const [tab, setTabState] = useState<ResearchTab>(requestedTab??(researchType === "etf" ? "etf" : "snapshot"));
-  function setTab(next:ResearchTab){setTabState(next);onTabChange?.(next);}
+  function setTab(next:ResearchTab){setTabState(next);setBrowseKey(undefined);onTabChange?.(next);}
   const [snapshotKey, setSnapshotKey] = useState(researchKey);
   const [snapshotRequestId, setSnapshotRequestId] = useState(0);
   const [etfRequestedSymbol, setEtfRequestedSymbol] = useState<string | undefined>(
@@ -90,6 +92,10 @@ export function Research({
   );
   const area = useMemo(() => areaForTab(tab), [tab]);
   const [advanced,setAdvanced]=useState(false);
+  const [browseKey,setBrowseKey]=useState(researchKey);
+  const browse=watchlistNavigation(state.watchlist??[],browseKey);
+  function selectedSecurity(key:string,type:"stock"|"etf"){setBrowseKey(key);onRecentSecurity?.(key,type);}
+  function clearBrowse(){setBrowseKey(undefined);}
 
   function openStockFromEtf(key: string) {
     if(onOpenSecurity){onOpenSecurity(key,"stock");return;}
@@ -116,6 +122,7 @@ export function Research({
       {workbench&&requestedTab==="watchlist"?<div className="flex items-center gap-2 text-sm opacity-75"><Star size={16}/>管理自選股票與 ETF，或批次檢查買進條件。</div>:null}
       {workbench&&requestedTab==="journal"?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenRecords}>← 返回交易紀錄</button>:null}
       {researchKey&&onOpenExplore?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenExplore}>← 返回上一區</button>:null}
+      {browse&&onOpenSecurity&&<div className="flex items-center justify-between gap-2 rounded-lg border border-current/15 px-2 py-1" data-testid="watchlist-browse" role="group" aria-label="自選連續瀏覽"><button type="button" aria-label="上一檔自選股" disabled={!browse.previous} className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-current/15 disabled:opacity-40" onClick={()=>{if(browse.previous)onOpenSecurity(watchlistKey(browse.previous),browse.previous.type);}}><ChevronLeft size={20}/></button><div className="min-w-0 text-center"><strong className="block truncate text-sm">{browse.current.symbol} {browse.current.name}</strong><span className="text-xs opacity-90" aria-live="polite">{browse.index+1} / {browse.total} · 自選</span></div><button type="button" aria-label="下一檔自選股" disabled={!browse.next} className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-current/15 disabled:opacity-40" onClick={()=>{if(browse.next)onOpenSecurity(watchlistKey(browse.next),browse.next.type);}}><ChevronRight size={20}/></button></div>}
       {workbench&&!researchKey&&requestedTab!=="watchlist"&&requestedTab!=="journal"?<div className="workbench-tools" role="group" aria-label="探索工具">
         {tools.filter(item=>["sectorPulse","scanner","snapshot","etf"].includes(item.key)).map(item=><button key={item.key} type="button" aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><item.icon size={17}/><span>{item.label}</span></button>)}
         <button type="button" className="col-span-full" aria-expanded={advanced} onClick={()=>setAdvanced(v=>!v)}>{advanced?"收合進階工具":"更多市場與策略工具"}{!advanced&&["materialEvents","revenue","valuation"].includes(tab)?" · "+tools.find(t=>t.key===tab)?.label:""}</button>
@@ -153,8 +160,8 @@ export function Research({
       ) : null}
 
       {!researchKey&&["snapshot","watchlist","scanner"].includes(tab)&&<TrackedResearchPanel state={state} onOpen={openFromWatchlist}/>}
-      {tab === "snapshot" ? <CompanySnapshotResearch key={snapshotRequestId} state={state} requestedKey={snapshotKey} onQuantResearch={onQuantResearch} onChange={onChange} workbench={workbench} onRecentSecurity={onRecentSecurity} /> : null}
-      {tab === "etf" ? <EtfResearch key={etfRequestedSymbol ?? "default"} state={state} onOpenStock={openStockFromEtf} requestedSymbol={etfRequestedSymbol} /> : null}
+      {tab === "snapshot" ? <CompanySnapshotResearch key={snapshotRequestId} state={state} requestedKey={snapshotKey} onQuantResearch={onQuantResearch} onChange={onChange} workbench={workbench} onRecentSecurity={selectedSecurity} onClearSelection={clearBrowse} /> : null}
+      {tab === "etf" ? <EtfResearch key={etfRequestedSymbol ?? "default"} state={state} onOpenStock={openStockFromEtf} requestedSymbol={etfRequestedSymbol} requestedVenue={researchType==="etf"&&researchKey?.startsWith("TWSE:")?"TWSE":researchType==="etf"&&researchKey?.startsWith("TPEx:")?"TPEx":undefined} onRecentSecurity={selectedSecurity} onClearSelection={clearBrowse} /> : null}
       {tab === "materialEvents" ? <MaterialEventsResearch state={state} /> : null}
       {tab === "sectorPulse" ? <SectorPulseResearch state={state} /> : null}
       {tab === "revenue" ? <RevenueResearch state={state} /> : null}

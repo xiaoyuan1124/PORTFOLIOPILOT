@@ -542,3 +542,7 @@ html.layout-workbench .app-page-content{padding-top:1rem;}
 .theme-tradescope{--pp-focus:#d4a958;}
 :is(button,summary,a,input,select,textarea,[role=button]):focus-visible{outline:2px solid var(--pp-focus);outline-offset:2px;}
 .workbench-link-row:is(button){min-height:44px;}
+
+/* Custom home order follows DOM order for keyboard and visual navigation. */
+.workbench-home-custom{grid-template-columns:minmax(0,1fr);}
+.workbench-home-custom > *{grid-column:1/-1;grid-row:auto;}

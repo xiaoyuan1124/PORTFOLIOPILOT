@@ -1,5 +1,7 @@
 "use client";
-import {useMemo,useState} from "react";
+import {Fragment,useMemo,useState,type ReactNode} from "react";
+import {DEFAULT_HOME,defaultHomeLayout,type HomePreferences,type HomeModule} from "@/lib/home-modules";
+import {MarketStatusCenter} from "./market-status-center";
 import {Area,AreaChart,ResponsiveContainer,Tooltip,XAxis,YAxis,CartesianGrid} from "recharts";
 import {ArrowRight,Eye,EyeOff,ShieldAlert,Wallet} from "lucide-react";
 import type {AppState} from "@/lib/types";
@@ -13,7 +15,7 @@ import {Card,CardContent} from "./ui";
 import type {PortfolioTab} from "./portfolio";
 
 const ranges:[SnapshotRange,string][]=[["1M","1月"],["3M","3月"],["YTD","今年"],["1Y","1年"],["ALL","全部"]];
-export function WorkbenchHome({state,onNavigate,onAsset}:{state:AppState;onNavigate:(section:"portfolio"|"research"|"lab",key?:string,type?:"stock"|"etf")=>void;onAsset:(tab:PortfolioTab)=>void}){
+export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,onOpenEvents}:{state:AppState;homePrefs?:HomePreferences;onOpenEvents?:()=>void;onNavigate:(section:"portfolio"|"research"|"lab",key?:string,type?:"stock"|"etf")=>void;onAsset:(tab:PortfolioTab)=>void}){
   const [range,setRange]=useState<SnapshotRange>("3M");
   const [hidden,setHidden]=useState(false);
   const [chartMetric,setChartMetric]=useState<"total"|"cost"|"gain">("total");
@@ -31,7 +33,22 @@ export function WorkbenchHome({state,onNavigate,onAsset}:{state:AppState;onNavig
   const scale=chartScale(trend.map(s=>s.value),6,1);
   const [assetDate,setAssetDate]=useState<string|null>(null);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
-  return <div className="workbench-home" data-testid="workbench-home">
+  const modules:Record<HomeModule,ReactNode>={drivers:(<div className="workbench-drivers min-w-0">{hidden?<Card><CardContent className="p-4 text-xs">今日損益貢獻已隱藏。</CardContent></Card>:<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>}</div>),priority:(<Card className="workbench-priority min-w-0"><CardContent className="space-y-2 p-4">
+      <h2 className="text-sm font-semibold">需要注意</h2>
+      <button type="button" data-action-id="portfolio.risk" onClick={()=>onAsset("risk")} className="workbench-link-row"><ShieldAlert size={18}/><span className="min-w-0 flex-1"><strong className="block text-sm">最大公司曝險</strong><span className="block break-words text-xs opacity-70">{hidden?"金額及比重已隱藏":risk.largestCompany?risk.largestCompany.name+" · "+risk.largestCompany.portfolioPct.toFixed(1)+"%":"尚無持股"}</span></span><ArrowRight size={15}/></button>
+      <button type="button" data-action-id="holdings" onClick={()=>onAsset("holdings")} className="workbench-link-row"><Wallet size={18}/><span className="min-w-0 flex-1"><strong className="block text-sm">官方台股報價</strong><span className="block text-xs opacity-70">{coverage.covered}/{coverage.total} 檔有官方價格</span>{coverage.manualOrUnknown>0||(coverage.covered>0&&!coverage.aligned)?<span className="block text-xs text-amber-700 dark:text-amber-300">來源或交易日不一致，請核對。</span>:null}</span><ArrowRight size={15}/></button>
+    {homePrefs.hidden.includes("market")&&<MarketStatusCenter/>}
+    </CardContent></Card>),market:(<div className="workbench-market min-w-0"><WorkbenchMarket/></div>),allocation:(<Card className="workbench-home-wide min-w-0"><CardContent className="space-y-2 p-4">
+      <details><summary className="min-h-11 flex items-center cursor-pointer text-sm font-semibold">帳戶、產業與最大持股</summary>
+        {hidden?<p className="mt-3 text-xs opacity-65">資產明細已隱藏。</p>:<div className="mt-3 grid gap-4 lg:grid-cols-3">
+          <div><h3 className="mb-2 text-sm font-semibold">帳戶分布</h3>{accounts.map(x=><div key={x.name} className="workbench-link-row"><span className="min-w-0 flex-1 break-words text-xs">{x.name}</span><span className="text-xs tabular-nums">{money(x.value)} · {x.pct.toFixed(1)}%</span></div>)}{!accounts.length?<p className="text-xs opacity-65">尚無帳戶</p>:null}</div>
+          <div><h3 className="mb-2 text-sm font-semibold">真實產業曝險</h3>{risk.sectorExposures.slice(0,6).map(x=><div className="workbench-link-row" key={x.key}><span className="min-w-0 flex-1 break-words text-xs">{x.label}</span><span className="text-xs tabular-nums">{x.portfolioPct.toFixed(1)}%</span></div>)}<p className="mt-2 text-xs opacity-65">已知成分覆蓋 {risk.riskCoveragePct.toFixed(1)}%</p><button type="button" onClick={()=>onAsset("lookthrough")} className="min-h-10 text-xs underline">完整 ETF 穿透</button></div>
+          <div><h3 className="mb-2 text-sm font-semibold">最大持股</h3>{positions.map(x=><button type="button" key={x.holding.id} className="workbench-link-row" onClick={()=>{const venue=x.holding.priceSource;if(x.holding.market==="TW"&&(venue==="TWSE"||venue==="TPEx"))onNavigate("research",venue+":"+x.holding.symbol,x.holding.type==="etf"?"etf":"stock");else onAsset("holdings");}}><span className="min-w-0 flex-1 break-words text-left text-xs">{x.holding.symbol} {x.holding.name}</span><span className="text-xs">{x.pct.toFixed(1)}%</span></button>)}</div>
+        </div>}
+      </details>
+      <details><summary className="min-h-11 flex items-center cursor-pointer text-xs opacity-90">資料與計算依據</summary><p className="mt-2 text-xs leading-5 opacity-70">使用既有本機持股、匯率與官方 TWSE／TPEx／MOPS 快取。淨值包含入出金；投資報酬請查看資產・績效。此頁非即時報價或交易建議。</p></details>
+    </CardContent></Card>)};
+  return <div className={"workbench-home"+(defaultHomeLayout(homePrefs)?"":" workbench-home-custom")} data-testid="workbench-home">
     {state.dataMode==="demo"?<p role="status" className="workbench-home-wide rounded-lg border border-amber-500/30 p-3 text-xs">DEMO 示範資料，並非真實資產。</p>:null}
     <Card className="workbench-networth min-w-0"><CardContent className="space-y-3 p-4">
       <div className="flex items-center justify-between"><h2 className="text-sm font-medium opacity-70">總資產淨值</h2><button type="button" className="grid h-11 w-11 place-items-center" aria-label={hidden?"顯示資產金額":"隱藏資產金額"} onClick={()=>setHidden(v=>!v)}>{hidden?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
@@ -47,22 +64,6 @@ export function WorkbenchHome({state,onNavigate,onAsset}:{state:AppState;onNavig
       {!state.holdings.length?<button type="button" onClick={()=>onAsset("holdings")} className="min-h-11 w-full rounded-lg border border-current/15 text-sm font-semibold">新增第一筆持股 <ArrowRight className="inline" size={14}/></button>:null}
     </CardContent></Card>
     
-    <div className="workbench-drivers min-w-0">{hidden?<Card><CardContent className="p-4 text-xs">今日損益貢獻已隱藏。</CardContent></Card>:<DailyPortfolioDrivers state={state} onNavigate={onNavigate}/>}</div>
-    <Card className="workbench-priority min-w-0"><CardContent className="space-y-2 p-4">
-      <h2 className="text-sm font-semibold">需要注意</h2>
-      <button type="button" data-action-id="portfolio.risk" onClick={()=>onAsset("risk")} className="workbench-link-row"><ShieldAlert size={18}/><span className="min-w-0 flex-1"><strong className="block text-sm">最大公司曝險</strong><span className="block break-words text-xs opacity-70">{hidden?"金額及比重已隱藏":risk.largestCompany?risk.largestCompany.name+" · "+risk.largestCompany.portfolioPct.toFixed(1)+"%":"尚無持股"}</span></span><ArrowRight size={15}/></button>
-      <button type="button" data-action-id="holdings" onClick={()=>onAsset("holdings")} className="workbench-link-row"><Wallet size={18}/><span className="min-w-0 flex-1"><strong className="block text-sm">官方台股報價</strong><span className="block text-xs opacity-70">{coverage.covered}/{coverage.total} 檔有官方價格</span>{coverage.manualOrUnknown>0||(coverage.covered>0&&!coverage.aligned)?<span className="block text-xs text-amber-700 dark:text-amber-300">來源或交易日不一致，請核對。</span>:null}</span><ArrowRight size={15}/></button>
-    </CardContent></Card>
-    <div className="workbench-market min-w-0"><WorkbenchMarket/></div>
-    <Card className="workbench-home-wide min-w-0"><CardContent className="space-y-2 p-4">
-      <details><summary className="min-h-11 flex items-center cursor-pointer text-sm font-semibold">帳戶、產業與最大持股</summary>
-        {hidden?<p className="mt-3 text-xs opacity-65">資產明細已隱藏。</p>:<div className="mt-3 grid gap-4 lg:grid-cols-3">
-          <div><h3 className="mb-2 text-sm font-semibold">帳戶分布</h3>{accounts.map(x=><div key={x.name} className="workbench-link-row"><span className="min-w-0 flex-1 break-words text-xs">{x.name}</span><span className="text-xs tabular-nums">{money(x.value)} · {x.pct.toFixed(1)}%</span></div>)}{!accounts.length?<p className="text-xs opacity-65">尚無帳戶</p>:null}</div>
-          <div><h3 className="mb-2 text-sm font-semibold">真實產業曝險</h3>{risk.sectorExposures.slice(0,6).map(x=><div className="workbench-link-row" key={x.key}><span className="min-w-0 flex-1 break-words text-xs">{x.label}</span><span className="text-xs tabular-nums">{x.portfolioPct.toFixed(1)}%</span></div>)}<p className="mt-2 text-xs opacity-65">已知成分覆蓋 {risk.riskCoveragePct.toFixed(1)}%</p><button type="button" onClick={()=>onAsset("lookthrough")} className="min-h-10 text-xs underline">完整 ETF 穿透</button></div>
-          <div><h3 className="mb-2 text-sm font-semibold">最大持股</h3>{positions.map(x=><button type="button" key={x.holding.id} className="workbench-link-row" onClick={()=>{const venue=x.holding.priceSource;if(x.holding.market==="TW"&&(venue==="TWSE"||venue==="TPEx"))onNavigate("research",venue+":"+x.holding.symbol,x.holding.type==="etf"?"etf":"stock");else onAsset("holdings");}}><span className="min-w-0 flex-1 break-words text-left text-xs">{x.holding.symbol} {x.holding.name}</span><span className="text-xs">{x.pct.toFixed(1)}%</span></button>)}</div>
-        </div>}
-      </details>
-      <details><summary className="min-h-11 flex items-center cursor-pointer text-xs opacity-90">資料與計算依據</summary><p className="mt-2 text-xs leading-5 opacity-70">使用既有本機持股、匯率與官方 TWSE／TPEx／MOPS 快取。淨值包含入出金；投資報酬請查看資產・績效。此頁非即時報價或交易建議。</p></details>
-    </CardContent></Card>
+    {homePrefs.order.filter(id=>!homePrefs.hidden.includes(id)).map(id=><Fragment key={id}>{modules[id]}</Fragment>)}
   </div>;
 }

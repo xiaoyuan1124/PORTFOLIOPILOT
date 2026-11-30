@@ -68,7 +68,7 @@ async function checkHoldingEconomics(viewport) {
       await ctx.addInitScript(({layout,holdings})=>{
         localStorage.setItem("portfoliopilot:layout",layout);
         localStorage.setItem("portfoliopilot:theme","light");
-        localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings,etfCompositions:[],watchlist:[],journal:[],activities:[],snapshots:[],allocationTargets:[]}));
+        localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings,etfCompositions:[],watchlist:[{id:"watch-twse-2330",market:"TW",venue:"TWSE",symbol:"2330",name:"台積電",type:"stock",industry:"半導體",addedAt:"2026-11-27"},{id:"watch-twse-2317",market:"TW",venue:"TWSE",symbol:"2317",name:"鴻海",type:"stock",industry:"電子",addedAt:"2026-11-27"}],journal:[],activities:[],snapshots:[],allocationTargets:[]}));
       },{layout,holdings});
       const page=await ctx.newPage();
       await page.goto(url,{waitUntil:"domcontentloaded"});
@@ -93,6 +93,18 @@ async function checkHoldingEconomics(viewport) {
         await row.getByRole("button",{name:"研究 台積電",exact:true}).click();
         await page.getByRole("heading",{name:"探索市場",exact:true}).waitFor();
         await page.getByTestId("stock-decision-panel").waitFor({timeout:30000});
+        if(viewport.name==="iphone-390"){
+          const browse=page.getByTestId("watchlist-browse");
+          await browse.waitFor();
+          assert.ok(await browse.getByRole("button",{name:"上一檔自選股"}).isDisabled());
+          await browse.getByRole("button",{name:"下一檔自選股"}).click();
+          await page.getByTestId("watchlist-browse").getByText("2317 鴻海",{exact:true}).waitFor({timeout:30000});
+          await page.getByRole("heading",{name:"鴻海",exact:true}).first().waitFor({timeout:30000});
+          assert.ok(await browse.getByRole("button",{name:"下一檔自選股"}).isDisabled());
+          await browse.getByRole("button",{name:"上一檔自選股"}).click();
+          await page.getByTestId("watchlist-browse").getByText("2330 台積電",{exact:true}).waitFor({timeout:30000});
+          await page.getByRole("heading",{name:"台積電",exact:true}).first().waitFor({timeout:30000});
+        }
         await page.getByRole("button",{name:/返回上一區/}).click();
         await page.getByTestId("holding-average-cost").first().waitFor();
         assert.equal(await page.getByLabel("持股排序").inputValue(),"return","research return preserves sort");
@@ -112,6 +124,10 @@ async function checkHoldingEconomics(viewport) {
         await trade.getByLabel("交易現金帳戶").selectOption("fixture-cash");
         await trade.getByLabel("成交股數").fill("1");
         await trade.getByLabel("實際成交價").fill("900");
+        await trade.getByText("定期定額模板",{exact:true}).click();
+        await trade.getByLabel(/每月計畫金額/).fill("3000");
+        await trade.getByRole("button",{name:"儲存模板",exact:true}).click();
+        await trade.getByText("定期定額模板 · 已設定",{exact:true}).click();
         await trade.getByText("交易草稿",{exact:true}).click();
         await trade.getByRole("button",{name:"暫存草稿",exact:true}).click();
         await trade.getByRole("button",{name:"關閉",exact:true}).click();
@@ -119,6 +135,13 @@ async function checkHoldingEconomics(viewport) {
         await page.getByRole("button",{name:"更多操作：台積電",exact:true}).click();
         await page.getByRole("dialog").getByRole("button",{name:"記錄買進",exact:true}).click();
         assert.equal(await trade.getByLabel("實際成交價").inputValue(),"","draft never auto applies");
+        await trade.getByText("定期定額模板 · 已設定",{exact:true}).click();
+        await trade.getByRole("button",{name:"套用模板",exact:true}).click();
+        assert.equal(await trade.getByLabel("交易現金帳戶").inputValue(),"fixture-cash");
+        assert.equal(await trade.getByLabel(/每月計畫金額/).inputValue(),"3000");
+        assert.equal(await trade.getByLabel("實際成交價").inputValue(),"","template never copies price");
+        assert.equal(await trade.getByLabel("成交股數").inputValue(),"","template never copies quantity");
+        await trade.getByText("定期定額模板 · 已設定",{exact:true}).click();
         await trade.getByRole("button",{name:"恢復草稿",exact:true}).click();
         assert.equal(await trade.getByLabel("實際成交價").inputValue(),"900");
         assert.equal(await trade.getByLabel("成交股數").inputValue(),"1");
@@ -155,11 +178,22 @@ async function checkHoldingEconomics(viewport) {
         const dialog=page.getByRole("dialog");
         await dialog.getByRole("region",{name:"最近瀏覽"}).getByRole("button",{name:/2330/}).waitFor();
         await dialog.getByLabel("搜尋股票與功能").fill("ETF 重複持股");
-        await dialog.getByRole("button",{name:/ETF 穿透與重複持股/}).click();
+        await dialog.locator('[data-action-id="portfolio.lookthrough"]').click();
         await page.getByRole("heading",{name:"你真正持有哪些公司？"}).waitFor();
         await topbar.getByRole("button",{name:"快速搜尋"}).click();
+        if(viewport.name==="iphone-390"){
+          const pins=dialog.getByRole("region",{name:"常用功能"});
+          await pins.getByRole("button",{name:"編輯捷徑"}).click();
+          await pins.getByRole("checkbox",{name:"資產績效",exact:true}).check();
+          assert.ok(await pins.getByRole("checkbox",{name:"公司營收",exact:true}).isDisabled());
+          await pins.getByRole("button",{name:"完成設定"}).click();
+          await pins.getByRole("button",{name:"資產績效",exact:true}).waitFor();
+          await dialog.getByRole("button",{name:"關閉",exact:true}).click();
+          await topbar.getByRole("button",{name:"快速搜尋"}).click();
+          await dialog.getByRole("region",{name:"常用功能"}).getByRole("button",{name:"資產績效",exact:true}).waitFor();
+        }
         await dialog.getByLabel("搜尋股票與功能").fill("記帳");
-        await dialog.getByRole("button",{name:/新增交易紀錄/}).click();
+        await dialog.locator('[data-action-id="records.new"]').click();
         await page.getByRole("dialog",{name:"新增交易／現金流"}).waitFor();
         await page.getByRole("dialog",{name:"新增交易／現金流"}).getByRole("button",{name:"關閉",exact:true}).click();
         await topbar.getByRole("button",{name:"快速搜尋"}).click();
@@ -522,6 +556,29 @@ try {
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
     await page.getByRole("button",{name:"收合完整走勢",exact:true}).click();
     await checkLayout(page,viewport.name,"workbench-home");
+    if(viewport.name==="iphone-390"){
+      await page.locator(".app-topbar").getByRole("button",{name:"設定與資料"}).click();
+      await page.getByText("首頁模組與排序",{exact:true}).click();
+      const prefs=page.getByRole("group",{name:"首頁模組"});
+      assert.ok(await prefs.getByRole("checkbox",{name:/風險與資料狀態/}).isDisabled());
+      await prefs.getByRole("checkbox",{name:"市場收盤",exact:true}).uncheck();
+      await prefs.getByRole("button",{name:"上移 風險與資料狀態"}).click();
+      assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),originalData);
+      await nav.getByRole("button",{name:"今日",exact:true}).click();
+      await page.getByTestId("workbench-home").waitFor();
+      assert.equal(await page.getByTestId("home-market-summary").count(),0);
+      assert.equal(await page.getByTestId("public-data-health").count(),1,"market health remains visible");
+      assert.equal(await page.locator(".workbench-home > .workbench-priority").count(),1);
+      assert.ok(await page.locator(".workbench-priority").evaluate(el=>el.getBoundingClientRect().top < document.querySelector(".workbench-drivers").getBoundingClientRect().top));
+      await page.reload({waitUntil:"domcontentloaded"});
+      await page.getByTestId("workbench-home").waitFor();
+      assert.equal(await page.getByTestId("home-market-summary").count(),0,"home preferences survive reload");
+      await page.locator(".app-topbar").getByRole("button",{name:"設定與資料"}).click();
+      await page.getByText("首頁模組與排序",{exact:true}).click();
+      await page.getByRole("button",{name:"恢復首頁預設"}).click();
+      await nav.getByRole("button",{name:"今日",exact:true}).click();
+      await page.getByTestId("home-market-summary").waitFor();
+    }
     await nav.getByRole("button",{name:"資產",exact:true}).click();
     await page.getByRole("group",{name:"資產分類"}).waitFor();
     await checkLayout(page,viewport.name,"workbench-assets");
@@ -610,9 +667,14 @@ try {
     await simpleChart.waitFor();
     await simpleChart.getByRole("button",{name:"週K",exact:true}).click();
     await simpleChart.getByRole("slider",{name:"查看圖表日期"}).fill("0");
+    assert.equal(await simpleChart.getByRole("button",{name:"週K",exact:true}).getAttribute("aria-pressed"),"true");
     await priceChart.getByRole("button",{name:"開啟專業技術分析",exact:true}).click();
     await proChart.waitFor();
+    assert.equal(await proChart.getByRole("button",{name:"收盤線",exact:true}).getAttribute("aria-pressed"),"true","pro chart mode survives switching");
     await checkLayout(page,viewport.name,"workbench-stock-restored");
+    await priceChart.getByRole("button",{name:"切換簡易圖",exact:true}).click();
+    await simpleChart.waitFor();assert.equal(await simpleChart.getByRole("button",{name:"週K",exact:true}).getAttribute("aria-pressed"),"true","simple chart period survives remount");
+    await priceChart.getByRole("button",{name:"開啟專業技術分析",exact:true}).click();
     await nav.getByRole("button",{name:"自選",exact:true}).click();
     await page.getByTestId("decision-scanner").getByLabel("掃描範圍").waitFor();
     assert.equal(await page.getByTestId("decision-scanner").getByLabel("掃描範圍").inputValue(),"watch");

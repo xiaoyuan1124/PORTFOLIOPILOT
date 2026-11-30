@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment,useMemo,useState,type ReactNode } from "react";
+import {DEFAULT_HOME,type HomePreferences,type HomeModule} from "@/lib/home-modules";
+import {MarketStatusCenter} from "./market-status-center";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, ArrowRight, ArrowUpRight, Landmark, Layers3, WalletCards } from "lucide-react";
 import type { AppState } from "@/lib/types";
@@ -34,9 +36,10 @@ const ranges: Array<{ key: SnapshotRange; label: string }> = [
 
 export function Overview({
   state,
-  onNavigate
+  onNavigate,homePrefs=DEFAULT_HOME,onOpenEvents
 }: {
   state: AppState;
+  homePrefs?:HomePreferences;onOpenEvents?:()=>void;
   onNavigate?: (section: "portfolio" | "research" | "lab", researchKey?: string, researchType?: "stock" | "etf") => void;
 }) {
   const [range, setRange] = useState<SnapshotRange>("3M");
@@ -63,8 +66,92 @@ export function Overview({
   const scale=chartScale(trend.map(p=>p.value),6,1);
   const [assetDate,setAssetDate]=useState<string|null>(null);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
+  const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
+        <CardContent className="space-y-2.5 p-3.5 md:p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold">今天先看這些</h2>
+            <span className="text-[11px] text-black/45 dark:text-white/45">持股與官方資料狀態</span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10">
+              <span className="text-black/50 dark:text-white/50">最大公司曝險</span>
+              <p className="mt-1 font-semibold">{risk.largestCompany
+                ? `${risk.largestCompany.name} · ${risk.largestCompany.portfolioPct.toFixed(1)}%`
+                : "尚無持股"}</p>
+            </div>
+            <div className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10">
+              <span className="text-black/50 dark:text-white/50">官方台股報價</span>
+              <p className="mt-1 font-semibold">{priceCoverage.total === 0 ? "尚無台股報價" :
+                `${priceCoverage.covered}/${priceCoverage.total} 檔有官方價格`}</p>
+              {priceCoverage.manualOrUnknown > 0 || (priceCoverage.covered > 0 && !priceCoverage.aligned) ?
+                <p className="mt-1 text-amber-700 dark:text-amber-300" role="status">有未確認來源或不同交易日報價，請先核對</p> : null}
+            </div>
+          </div>
+          <details className="rounded-xl border border-black/8 px-3 py-2 dark:border-white/10" data-ux-role="home-trust-details">
+            <summary className="min-h-7 cursor-pointer text-xs font-semibold">計算依據</summary>
+            <div className="mt-2 space-y-2 text-xs leading-5 text-black/55 dark:text-white/55">
+              <p>曝險包含直接持股與 ETF 已知成分股。</p>
+              <p>台股資料來源：TWSE／TPEx／MOPS。資產依輸入部位與匯率估算。</p>
+              <p>研究數據不代表買賣訊號。</p>
+            </div>
+          </details>
+        {homePrefs.hidden.includes("market")&&<MarketStatusCenter/>}
+        </CardContent>
+      </Card>),market:(<WorkbenchMarket/>),allocation:(<details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="home-allocation-details">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between px-2 text-sm font-semibold">
+          <span>展開帳戶分布、產業曝險與最大持股</span>
+          <span className="text-xs font-normal text-black/45 dark:text-white/45">進階配置</span>
+        </summary>
+        <div className="mt-2">
+      <section className="grid gap-4 xl:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div><p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">Accounts</p><h2 className="mt-1 text-lg font-semibold">帳戶分布</h2></div>
+              <Landmark size={19} className="text-black/35 dark:text-white/35" />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-4">
+            {accounts.slice(0, 6).map((item) => <div key={item.name}><div className="mb-2 flex items-center justify-between gap-3 text-sm"><span className="truncate font-medium">{item.name}</span><span className="shrink-0 tabular-nums text-black/50 dark:text-white/50">{money(item.value)} · {item.pct.toFixed(1)}%</span></div><div className="h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/8"><div className="h-full rounded-full bg-[#456b58]" style={{ width: `${Math.max(item.pct, 2)}%` }} /></div></div>)}
+            {!accounts.length ? <p className="py-6 text-center text-sm text-black/40 dark:text-white/40">尚無帳戶資料。</p> : null}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div><p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">Look-through allocation</p><h2 className="mt-1 text-lg font-semibold">真實產業曝險</h2></div>
+              <Layers3 size={19} className="text-black/35 dark:text-white/35" />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-4">
+            {sectors.slice(0, 6).map((item) => <div key={item.key}><div className="mb-2 flex items-center justify-between gap-3 text-sm"><span className="truncate font-medium">{item.label}</span><span className="shrink-0 tabular-nums text-black/50 dark:text-white/50">{item.portfolioPct.toFixed(1)}%</span></div><div className="h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/8"><div className="h-full rounded-full bg-[#456b58]" style={{ width: `${Math.max(item.portfolioPct, 2)}%` }} /></div></div>)}
+            {!sectors.length ? <p className="py-6 text-center text-sm text-black/40 dark:text-white/40">尚無配置資料。</p> : null}
+            {sectors.length ? <p className="text-[11px] leading-5 text-black/35 dark:text-white/35">已知成分覆蓋 {risk.riskCoveragePct.toFixed(1)}%</p> : null}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div><p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">Top positions</p><h2 className="mt-1 text-lg font-semibold">最大持股</h2></div>
+              <WalletCards size={19} className="text-black/35 dark:text-white/35" />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2 pt-4">
+            {topPositions.map((item, index) => {
+              const sourceMarket = item.holding.priceSource === "TWSE" || item.holding.priceSource === "TPEx" ? item.holding.priceSource : undefined;
+              const researchKey = item.holding.market === "TW" && sourceMarket ? `${sourceMarket}:${item.holding.symbol}` : undefined;
+              return <button key={item.holding.id} onClick={() => onNavigate?.(item.holding.market === "TW" ? "research" : "portfolio", researchKey, item.holding.type === "etf" ? "etf" : "stock")} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition hover:bg-black/[.03] dark:hover:bg-white/[.04]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-black/[.04] text-xs font-semibold dark:bg-white/[.06]">{index + 1}</span><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.holding.symbol} · {item.holding.name}</strong><span className="text-xs text-black/38 dark:text-white/38">{money(item.value)}</span></span><span className="text-sm font-semibold tabular-nums">{item.pct.toFixed(1)}%</span></button>;
+            })}
+            {!topPositions.length ? <p className="py-6 text-center text-sm text-black/40 dark:text-white/40">尚無投資標的。</p> : null}
+          </CardContent>
+        </Card>
+      </section>
+        </div>
+      </details>)};
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-4 md:space-y-6" data-testid="classic-home">
       {state.dataMode === "demo" ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] px-4 py-3 text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
           <div>
@@ -183,96 +270,7 @@ export function Overview({
         </Card>
       </section>
 
-      <DailyPortfolioDrivers state={state} onNavigate={onNavigate} />
-      <Card className="min-w-0" data-ux-role="home-priority">
-        <CardContent className="space-y-2.5 p-3.5 md:p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">今天先看這些</h2>
-            <span className="text-[11px] text-black/45 dark:text-white/45">持股與官方資料狀態</span>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10">
-              <span className="text-black/50 dark:text-white/50">最大公司曝險</span>
-              <p className="mt-1 font-semibold">{risk.largestCompany
-                ? `${risk.largestCompany.name} · ${risk.largestCompany.portfolioPct.toFixed(1)}%`
-                : "尚無持股"}</p>
-            </div>
-            <div className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10">
-              <span className="text-black/50 dark:text-white/50">官方台股報價</span>
-              <p className="mt-1 font-semibold">{priceCoverage.total === 0 ? "尚無台股報價" :
-                `${priceCoverage.covered}/${priceCoverage.total} 檔有官方價格`}</p>
-              {priceCoverage.manualOrUnknown > 0 || (priceCoverage.covered > 0 && !priceCoverage.aligned) ?
-                <p className="mt-1 text-amber-700 dark:text-amber-300" role="status">有未確認來源或不同交易日報價，請先核對</p> : null}
-            </div>
-          </div>
-          <details className="rounded-xl border border-black/8 px-3 py-2 dark:border-white/10" data-ux-role="home-trust-details">
-            <summary className="min-h-7 cursor-pointer text-xs font-semibold">計算依據</summary>
-            <div className="mt-2 space-y-2 text-xs leading-5 text-black/55 dark:text-white/55">
-              <p>曝險包含直接持股與 ETF 已知成分股。</p>
-              <p>台股資料來源：TWSE／TPEx／MOPS。資產依輸入部位與匯率估算。</p>
-              <p>研究數據不代表買賣訊號。</p>
-            </div>
-          </details>
-        </CardContent>
-      </Card>
-
-      <WorkbenchMarket/>
-
-      <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="home-allocation-details">
-        <summary className="flex min-h-11 cursor-pointer items-center justify-between px-2 text-sm font-semibold">
-          <span>展開帳戶分布、產業曝險與最大持股</span>
-          <span className="text-xs font-normal text-black/45 dark:text-white/45">進階配置</span>
-        </summary>
-        <div className="mt-2">
-      <section className="grid gap-4 xl:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div><p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">Accounts</p><h2 className="mt-1 text-lg font-semibold">帳戶分布</h2></div>
-              <Landmark size={19} className="text-black/35 dark:text-white/35" />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 pt-4">
-            {accounts.slice(0, 6).map((item) => <div key={item.name}><div className="mb-2 flex items-center justify-between gap-3 text-sm"><span className="truncate font-medium">{item.name}</span><span className="shrink-0 tabular-nums text-black/50 dark:text-white/50">{money(item.value)} · {item.pct.toFixed(1)}%</span></div><div className="h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/8"><div className="h-full rounded-full bg-[#456b58]" style={{ width: `${Math.max(item.pct, 2)}%` }} /></div></div>)}
-            {!accounts.length ? <p className="py-6 text-center text-sm text-black/40 dark:text-white/40">尚無帳戶資料。</p> : null}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div><p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">Look-through allocation</p><h2 className="mt-1 text-lg font-semibold">真實產業曝險</h2></div>
-              <Layers3 size={19} className="text-black/35 dark:text-white/35" />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 pt-4">
-            {sectors.slice(0, 6).map((item) => <div key={item.key}><div className="mb-2 flex items-center justify-between gap-3 text-sm"><span className="truncate font-medium">{item.label}</span><span className="shrink-0 tabular-nums text-black/50 dark:text-white/50">{item.portfolioPct.toFixed(1)}%</span></div><div className="h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/8"><div className="h-full rounded-full bg-[#456b58]" style={{ width: `${Math.max(item.portfolioPct, 2)}%` }} /></div></div>)}
-            {!sectors.length ? <p className="py-6 text-center text-sm text-black/40 dark:text-white/40">尚無配置資料。</p> : null}
-            {sectors.length ? <p className="text-[11px] leading-5 text-black/35 dark:text-white/35">已知成分覆蓋 {risk.riskCoveragePct.toFixed(1)}%</p> : null}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div><p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">Top positions</p><h2 className="mt-1 text-lg font-semibold">最大持股</h2></div>
-              <WalletCards size={19} className="text-black/35 dark:text-white/35" />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-2 pt-4">
-            {topPositions.map((item, index) => {
-              const sourceMarket = item.holding.priceSource === "TWSE" || item.holding.priceSource === "TPEx" ? item.holding.priceSource : undefined;
-              const researchKey = item.holding.market === "TW" && sourceMarket ? `${sourceMarket}:${item.holding.symbol}` : undefined;
-              return <button key={item.holding.id} onClick={() => onNavigate?.(item.holding.market === "TW" ? "research" : "portfolio", researchKey, item.holding.type === "etf" ? "etf" : "stock")} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition hover:bg-black/[.03] dark:hover:bg-white/[.04]"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-black/[.04] text-xs font-semibold dark:bg-white/[.06]">{index + 1}</span><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.holding.symbol} · {item.holding.name}</strong><span className="text-xs text-black/38 dark:text-white/38">{money(item.value)}</span></span><span className="text-sm font-semibold tabular-nums">{item.pct.toFixed(1)}%</span></button>;
-            })}
-            {!topPositions.length ? <p className="py-6 text-center text-sm text-black/40 dark:text-white/40">尚無投資標的。</p> : null}
-          </CardContent>
-        </Card>
-      </section>
-        </div>
-      </details>
-
-
+      {homePrefs.order.filter(id=>!homePrefs.hidden.includes(id)).map(id=><Fragment key={id}>{modules[id]}</Fragment>)}
     </div>
   );
 }

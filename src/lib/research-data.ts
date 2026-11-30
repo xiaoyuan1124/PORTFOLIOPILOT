@@ -1,4 +1,5 @@
 import {loadBundledTwQuotes} from "./market-data";
+import {loadBundledMaterialEvents} from "./material-events-data";
 import {loadBundledRevenue} from "./revenue-data";
 import {loadBundledValuations} from "./valuation-data";
 import {loadBundledRevenueHistory} from "./revenue-history";
@@ -16,17 +17,17 @@ import {normalizeDecisionPoints,taipeiDate} from "./stock-decision";
 import {resolveHeldTwSecurityKeys} from "./research-holdings";
 const TTL=120_000;
 export function createResearchLoader<T>(load:()=>Promise<T>,ttl=TTL){
- let entry:{at:number;promise:Promise<T>}|null=null;
+ let entry:{at:number;promise:Promise<T>;pending:boolean}|null=null;
  return (force=false):Promise<T>=>{
-  const now=Date.now();
-  if(!force&&entry&&now-entry.at<ttl)return entry.promise;
+  if(entry&&(entry.pending||(!force&&Date.now()-entry.at<ttl)))return entry.promise;
   const promise=Promise.resolve().then(load);
-  entry={at:now,promise};
-  void promise.catch(()=>{if(entry?.promise===promise)entry=null;});
+  entry={at:0,promise,pending:true};
+  void promise.then(()=>{if(entry?.promise===promise){entry.pending=false;entry.at=Date.now();}},()=>{if(entry?.promise===promise)entry=null;});
   return promise;
  };
 }
 export const researchQuotes=createResearchLoader(loadBundledTwQuotes);
+export const researchMaterialEvents=createResearchLoader(loadBundledMaterialEvents);
 export const researchRevenue=createResearchLoader(loadBundledRevenue);
 export const researchValuations=createResearchLoader(loadBundledValuations);
 export const researchRevenueHistory=createResearchLoader(loadBundledRevenueHistory);
