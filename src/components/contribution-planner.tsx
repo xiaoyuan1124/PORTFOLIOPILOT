@@ -57,7 +57,7 @@ function BudgetRow({ row }: { row: ReturnType<typeof simulateContributionOnlyPla
 export function ContributionPlanner({ state }: { state: AppState }) {
   const [budgetText, setBudgetText] = useState("10000");
   const budgetTwd = Number(budgetText);
-  const targets = state.allocationTargets ?? [];
+  const targets = useMemo(()=>state.allocationTargets ?? [],[state.allocationTargets]);
   const { plan, error } = useMemo(() => {
     if (!budgetText.trim() || !Number.isFinite(budgetTwd) || budgetTwd <= 0) {
       return { plan: null, error: "請輸入大於零的台幣投入金額。" };

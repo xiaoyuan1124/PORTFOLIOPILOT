@@ -27,6 +27,7 @@ import {
 import { syncNativeSmartAlerts } from "@/lib/native-notifications";
 import { syncNativeWidgetSnapshot } from "@/lib/native-widget-sync";
 import { Overview } from "./overview";
+import {DEFAULT_HOME,HOME_PREF_KEY,parseHomePreferences,type HomePreferences} from "@/lib/home-modules";
 import { Portfolio, type PortfolioTab } from "./portfolio";
 import { Research,type ResearchTab } from "./research";
 import { WorkbenchHome } from "./workbench-home";
@@ -54,6 +55,7 @@ export function AppShell() {
   const [state, setState] = useState<AppState>(emptyState);
   const [theme, setTheme] = useState<AppTheme>("light");
   const [layout,setLayout]=useState<AppLayout>("classic");
+  const [homePrefs,setHomePrefs]=useState<HomePreferences>(DEFAULT_HOME);
   const workbench=layout==="workbench";
   const [researchRequestedTab,setResearchRequestedTab]=useState<ResearchTab|undefined>();
   const researchOrigin=useRef<{section:Section;portfolioTab?:PortfolioTab;researchTab?:ResearchTab;scroll:number}|null>(null);
@@ -130,6 +132,7 @@ export function AppShell() {
           let storedLayout:AppLayout="classic";
           try{storedLayout=parseAppLayout(window.localStorage.getItem(APP_LAYOUT_KEY));}catch{}
           setLayout(storedLayout);
+          try{setHomePrefs(parseHomePreferences(JSON.parse(window.localStorage.getItem(HOME_PREF_KEY)??"null")));}catch{}
           try{setRecent(parseRecent(JSON.parse(window.localStorage.getItem(RECENT_KEY)??"[]")));}catch{}
           document.documentElement.classList.toggle("layout-workbench",storedLayout==="workbench");
           const classes = themeClassState(initialTheme);
@@ -349,6 +352,10 @@ export function AppShell() {
     else if(page==="watch")openResearchTab("watchlist");
     else navigatePortfolioTab("activity");
   }
+  function chooseHomePrefs(next:HomePreferences){
+    const safe=parseHomePreferences(next);setHomePrefs(safe);
+    try{window.localStorage.setItem(HOME_PREF_KEY,JSON.stringify(safe));}catch{toast.info("首頁偏好已套用，但無法記住設定。");}
+  }
   function chooseLayout(next:AppLayout){
     setLayout(next);
     document.documentElement.classList.toggle("layout-workbench",next==="workbench");
@@ -444,7 +451,7 @@ export function AppShell() {
               <h1 className="truncate text-xl font-semibold tracking-tight md:text-2xl">{displayTitle}</h1>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <button data-action-id="search" onClick={() => setSearchOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-full border border-black/6 bg-white/80 px-3 transition hover:bg-white dark:border-white/8 dark:bg-white/6 dark:hover:bg-white/10" aria-label="快速搜尋" aria-keyshortcuts="Meta+K Control+K">
+              <button data-action-id="search" onClick={() => setSearchOpen(true)} className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-black/6 bg-white/80 px-3 transition hover:bg-white dark:border-white/8 dark:bg-white/6 dark:hover:bg-white/10" aria-label="快速搜尋" aria-keyshortcuts="Meta+K Control+K">
                 <Search size={17} /><span className="hidden text-xs font-semibold text-black/50 dark:text-white/50 sm:inline">搜尋</span>
               </button>
               <Badge tone={state.dataMode === "demo" ? "warn" : "neutral"}>{state.dataMode === "demo" ? "DEMO" : "LOCAL"}</Badge>
@@ -478,7 +485,7 @@ export function AppShell() {
               <button onClick={() => setSection("settings")} className="min-h-10 rounded-xl border border-current/20 px-3 text-sm font-semibold">前往處理</button>
             </div>
           ) : null}
-          {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} />:<Overview state={state} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
+          {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview state={state} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
           {section === "portfolio" ? (
             <Portfolio
               key={portfolioRequestId}
@@ -487,7 +494,7 @@ export function AppShell() {
               onResearch={(key, type) => navigate("research", key, type)}
               requestedTab={portfolioRequestedTab}
               requestedHoldingCandidate={portfolioHoldingCandidate}
-              holdingView={holdingView} onHoldingViewChange={setHoldingView} onTabChange={tab=>{currentPortfolioTab.current=tab;}} openNewRecord={newRecord}
+              holdingView={holdingView} onHoldingViewChange={setHoldingView} onTabChange={tab=>{currentPortfolioTab.current=tab;if(tab!=="activity")setNewRecord(false);}} openNewRecord={newRecord} onNewRecordConsumed={()=>setNewRecord(false)}
               workbench={workbench}
               onOpenJournal={()=>openResearchTab("journal")}
             />
@@ -503,6 +510,7 @@ export function AppShell() {
               onThemeChange={chooseTheme}
               layout={layout}
               onLayoutChange={chooseLayout}
+              homePrefs={homePrefs} onHomePrefsChange={chooseHomePrefs}
               hasRecoveryBackup={hasRecoveryBackup}
               onRecoveryBackupCleared={() => setHasRecoveryBackup(false)}
               storageWriteBlocked={storageWriteBlocked}
@@ -519,7 +527,7 @@ export function AppShell() {
             const Icon = item.icon;
             const active = activeNavigation === item.key;
             return (
-              <button key={item.key} data-action-id={item.id} aria-current={active ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition", active ? "text-[#1f5b40] dark:text-[#a7d8b8]" : "text-black/38 dark:text-white/38")}>
+              <button key={item.key} data-action-id={item.id} aria-current={active ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition", active ? "text-[#1f5b40] dark:text-[#a7d8b8]" : "pp-readable-muted")}>
                 <Icon size={20} strokeWidth={active ? 2.4 : 2} />
                 {item.label}
               </button>

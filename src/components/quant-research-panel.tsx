@@ -77,7 +77,7 @@ function ScenarioChart({ scenario, horizon }: { scenario: GrowthScenarios; horiz
       </ResponsiveContainer>
     </div>
     <details className="rounded-xl border border-black/8 p-3 dark:border-white/10">
-      <summary className="cursor-pointer text-xs font-semibold">展開各期間價格表</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">展開各期間價格表</summary>
       <div className="mt-2 overflow-x-auto">
       <table className="w-full min-w-[320px] text-left text-xs">
         <thead className="text-black/45 dark:text-white/45"><tr><th className="py-2">交易日</th><th>P10</th><th>P50</th><th>P90</th></tr></thead>
@@ -235,7 +235,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
       {calculation.error ? <p role="alert" className={warning}>{calculation.error}</p> : null}
       {verified.window&&(verified.window.discarded>0||verified.window.retainedFailed>0)&&<p className="text-xs opacity-75">回測只使用最近連續 {verified.window.points.length} 根已保存官方收盤價；略過較早缺口 {verified.window.discarded} 個交易日，保留回補失敗但原收盤已存在 {verified.window.retainedFailed} 日。此回測僅用收盤價，不代表完整 K 棒。</p>}
       <details className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10" data-testid="pilotquant-advanced">
-        <summary className="flex min-h-7 cursor-pointer items-center justify-between font-semibold">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between font-semibold">
           <span>進階參數 <span className="font-normal text-black/45 dark:text-white/45">· 比例、手續費及策略設定</span></span>
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
@@ -276,7 +276,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
             setView(tab);
             window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
           }}
-            className={"min-h-10 rounded-lg px-1 text-xs font-semibold transition sm:text-sm " +
+            className={"min-h-11 rounded-lg px-1 text-xs font-semibold transition sm:text-sm " +
               (view === tab ? "bg-[#1f332a] text-white dark:bg-[#dce9e2] dark:text-[#122018]" : "text-black/55 dark:text-white/55")}>
             {label}
           </button>
@@ -308,7 +308,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
         </div>
         <p className="text-[11px] leading-5 text-black/50 dark:text-white/50">綠線：策略；金線：買進持有。</p>
         <details className="rounded-xl border border-black/8 p-3 dark:border-white/10" data-testid="pilotquant-full-report">
-          <summary className="cursor-pointer text-xs font-semibold">完整回測與市場比較</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">完整回測與市場比較</summary>
           <div className="mt-3 space-y-3">
             <SectionSummary heading="全期間" report={calculation.report.total} />
             <SectionSummary heading="前 70% · 樣本內" report={calculation.report.inSample} />
@@ -331,7 +331,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
           <div><h3 className="text-base font-semibold">未來價格情境</h3><p className="text-xs text-black/45 dark:text-white/45">歷史模擬 · 非目標價</p></div>
           <div className="flex gap-1" role="group" aria-label="未來情境期間">
             {tradingHorizons.map(period => <button key={period} type="button" aria-pressed={horizon === period} onClick={() => setHorizon(period)}
-              className={"min-h-9 rounded-full border px-2.5 text-xs font-semibold " + (horizon === period ? "border-[#315f49] bg-[#e7f1e9] text-[#245238] dark:bg-[#173426] dark:text-[#a9d7b7]" : "border-black/10 dark:border-white/10")}>
+              className={"min-h-11 rounded-full border px-2.5 text-xs font-semibold " + (horizon === period ? "border-[#315f49] bg-[#e7f1e9] text-[#245238] dark:bg-[#173426] dark:text-[#a9d7b7]" : "border-black/10 dark:border-white/10")}>
               {period === 21 ? "1月" : period === 63 ? "3月" : period === 126 ? "6月" : "1年"}
             </button>)}
           </div>
@@ -357,7 +357,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
     </> : null}
 
     <details className="rounded-xl border border-black/8 p-3 text-xs dark:border-white/10" data-testid="pilotquant-methodology">
-      <summary className="flex min-h-7 cursor-pointer items-center justify-between font-semibold">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between font-semibold">
         <span>資料與模型限制</span><ChevronDown size={16} aria-hidden="true" />
       </summary>
       <div className="mt-3 space-y-2 leading-5 text-black/55 dark:text-white/55">
@@ -365,7 +365,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
         <p>訊號次日收盤模擬成交；含費稅、滑價與 T+2 限制，無實際下單。</p>
         <p>價格未還原權息；70/30 非多折驗證，歷史績效不保證未來。</p>
         {calculation.scenario ? <p>情境模型：最近 {calculation.scenario.sampleDays} 日報酬、5 日區塊重抽樣、固定亂數種子、{calculation.scenario.observations} 條路徑。P10／P50／P90 非校準信賴區間。</p> : null}
-        <a href={advancedUrl} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-black/10 px-3 font-semibold dark:border-white/10">
+        <a href={advancedUrl} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-black/10 px-3 font-semibold dark:border-white/10">
           開啟進階工作台 · 多標的／CSV <ArrowUpRight size={14} />
         </a>
       </div>

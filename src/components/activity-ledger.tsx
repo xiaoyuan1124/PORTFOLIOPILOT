@@ -36,6 +36,7 @@ import {
 } from "@/lib/cash-fx";
 import { accountName } from "@/lib/local-data";
 import {suggestedTradeCash} from "@/lib/trade-prefill";
+import {readRecurringBuys,writeRecurringBuys,matchingRecurringBuy,templateIdentity,type RecurringBuyTemplate} from "@/lib/recurring-buy-template";
 import {readTradeDraft,writeTradeDraft,clearTradeDraft,canResumeTradeDraft,holdingDraftStamp,type TradeDraft} from "@/lib/trade-draft";
 import {
   applySecurityAccountTransfer,
@@ -243,7 +244,7 @@ function OpeningBuyForm({
               setCandidate(null);
             }}
           />
-          {catalogStatus === "loading" ? <p className="px-1 text-xs text-black/40 dark:text-white/40">正在載入 TWSE／TPEx 官方標的快取…</p> : null}
+          {catalogStatus === "loading" ? <p className="px-1 text-xs pp-readable-muted">正在載入 TWSE／TPEx 官方標的快取…</p> : null}
           {catalogStatus === "error" ? <p className="px-1 text-xs text-[#8b6538] dark:text-[#e0bd8c]">官方標的快取載入失敗；為避免猜測標的，台股首次買進暫不允許送出。</p> : null}
           {lookupResults.length ? (
             <div className="overflow-hidden rounded-2xl border border-black/7 bg-white dark:border-white/8 dark:bg-white/4">
@@ -259,7 +260,7 @@ function OpeningBuyForm({
                   }}
                 >
                   <span><strong>{item.code}</strong> · {item.name}</span>
-                  <span className="text-xs text-black/40 dark:text-white/40">{item.venue} · {item.date}</span>
+                  <span className="text-xs pp-readable-muted">{item.venue} · {item.date}</span>
                 </button>
               ))}
             </div>
@@ -283,7 +284,7 @@ function OpeningBuyForm({
           <input className="field" placeholder="標的名稱" value={usName} onChange={(event) => setUsName(event.target.value)} />
           <input className="field" placeholder="分類／產業，例如 ETF、半導體" value={usSector} onChange={(event) => setUsSector(event.target.value)} />
           <input className="field" type="number" min="0.000001" step="any" placeholder="目前價格（USD，手動）" value={usCurrentPrice || ""} onChange={(event) => setUsCurrentPrice(Number(event.target.value))} />
-          <p className="px-1 text-[11px] leading-5 text-black/38 dark:text-white/38">目前尚未接免費官方美股收盤來源，因此美股目前價格標記為 manual；成交價仍獨立保存。</p>
+          <p className="px-1 text-[11px] leading-5 pp-readable-muted">目前尚未接免費官方美股收盤來源，因此美股目前價格標記為 manual；成交價仍獨立保存。</p>
         </div>
       )}
 
@@ -317,7 +318,7 @@ function OpeningBuyForm({
       </div>
 
       <textarea className="field resize-none" rows={3} placeholder="備註（選填）" value={note} onChange={(event) => setNote(event.target.value)} />
-      <p className="text-xs leading-5 text-black/40 dark:text-white/40">
+      <p className="text-xs leading-5 pp-readable-muted">
         首次買進會同時建立新持股、扣現金並寫入交易。之後加碼請使用一般「買進」，避免重複建立相同部位。
       </p>
       <Button type="submit" disabled={!valid} className="w-full"><Plus size={16} />建立部位並買進</Button>
@@ -411,7 +412,7 @@ function FxConversionForm({
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <p className="text-sm leading-6 text-black/50 dark:text-white/50">
+      <p className="text-sm leading-6 pp-readable-muted">
         只記錄你實際被扣掉與實際收到的兩個金額。系統由這兩個值推導成交 TWD/USD，不猜銀行 spread、手續費或優惠匯率。
       </p>
 
@@ -496,7 +497,7 @@ function FxConversionForm({
           {fromAmount > selectedFrom.price + 1e-9 ? (
             <p className="mt-2 text-[#8b6538] dark:text-[#e0bd8c]">轉出帳戶現金不足，換匯不會寫入任何資料。</p>
           ) : null}
-          <p className="mt-2 text-black/35 dark:text-white/35">
+          <p className="mt-2 pp-readable-muted">
             上述差異只是以目前 PortfolioPilot 匯率重新估值後的差額，可能包含成交匯率、spread 或費用效果；它不是外部現金流，也不會建立 TWR 邊界。
           </p>
         </div>
@@ -598,7 +599,7 @@ function SecurityTransferForm({
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <p className="text-sm leading-6 text-black/50 dark:text-white/50">
+      <p className="text-sm leading-6 pp-readable-muted">
         用於同一檔股票／ETF 在券商或帳戶間搬移。這不是賣出再買進，不會產生現金流或已實現損益；移轉股數會帶著原本的成本基礎一起移動。
       </p>
 
@@ -674,7 +675,7 @@ function SecurityTransferForm({
             <span>目的帳戶移轉後平均成本</span>
             <strong>{destinationAverageCost === null ? "—" : destinationAverageCost.toLocaleString()}</strong>
           </div>
-          <p className="mt-2 text-black/35 dark:text-white/35">
+          <p className="mt-2 pp-readable-muted">
             目前價格、TWSE／TPEx 來源與資料日不會因帳戶移轉被改寫；若目的帳戶已有同標的，只有股數與加權平均成本會合併。
           </p>
         </div>
@@ -808,7 +809,7 @@ function HistoricalTradeForm({
       {market === "US" ? (
         <div>
           <input className="field" type="number" min="0.000001" step="any" placeholder="交易當日 USD/TWD 匯率" value={fxRate || ""} onChange={(event) => setFxRate(Number(event.target.value))} />
-          <p className="mt-2 px-1 text-[11px] leading-5 text-black/38 dark:text-white/38">
+          <p className="mt-2 px-1 text-[11px] leading-5 pp-readable-muted">
             請輸入交易當時可確認的歷史匯率；系統不會用今天匯率補猜過去資料。
           </p>
         </div>
@@ -823,7 +824,7 @@ function HistoricalTradeForm({
           <span>{type === "buy" ? "歷史總成本" : "歷史淨收入"}</span>
           <strong>{market === "TW" ? "TWD" : "USD"} {Number.isFinite(amount) ? amount.toLocaleString() : "—"}</strong>
         </div>
-        <p className="mt-2 text-black/35 dark:text-white/35">
+        <p className="mt-2 pp-readable-muted">
           這筆紀錄不會推算 realized P/L，因為單筆補登沒有完整歷史成本基礎，PortfolioPilot 會保持資料不足而不是猜測。
         </p>
       </div>
@@ -897,6 +898,9 @@ function ActivityForm({
   const closeRef = useRef<HTMLButtonElement>(null);
   const [draft,setDraft]=useState<TradeDraft|null>(()=>tradeContext?readTradeDraft():null);
   const [draftMessage,setDraftMessage]=useState("");
+  const [templates,setTemplates]=useState(()=>tradeContext?readRecurringBuys():[]);
+  const [budgetText,setBudgetText]=useState("");
+  const [templateMessage,setTemplateMessage]=useState("");
 
   const external = isExternalActivityType(type);
   const transfer = isCashTransferActivityType(type);
@@ -970,6 +974,17 @@ function ActivityForm({
             Math.abs(shareRatio - 1) > 1e-12
           : Boolean(selectedCash) && amount > 0 && cashOnlySufficient);
 
+  const savedTemplate=tradeContext?templates.find(t=>t.holdingId===tradeContext.holdingId):undefined;
+  const usableTemplate=tradeContext?matchingRecurringBuy(templates,state.holdings,tradeContext.holdingId):null;
+  const budget=Number(budgetText);
+  function saveTemplate(){
+    if(!tradeContext||type!=="buy"||!selectedHolding||!selectedTradeCash||selectedTradeCash.currency!==selectedHolding.currency||!Number.isFinite(budget)||budget<=0||budget>1e12)return;
+    const next:RecurringBuyTemplate={holdingId:selectedHolding.id,securityKey:templateIdentity(selectedHolding),cashId:selectedTradeCash.id,cashKey:templateIdentity(selectedTradeCash),budget};
+    const updated=[next,...templates.filter(t=>t.holdingId!==next.holdingId)].slice(0,50);
+    if(!writeRecurringBuys(updated)){setTemplateMessage("無法保存模板。");return;}setTemplates(updated);setTemplateMessage("已儲存計畫，不會建立交易。");
+  }
+  function applyTemplate(){if(!usableTemplate)return;setTradeCashHoldingId(usableTemplate.cashId);setBudgetText(String(usableTemplate.budget));setTemplateMessage("已帶入計畫金額及帳戶，請輸入本次實際成交資料。");}
+  function removeTemplate(){if(!tradeContext)return;const updated=templates.filter(t=>t.holdingId!==tradeContext.holdingId);if(!writeRecurringBuys(updated)){setTemplateMessage("無法移除模板。");return;}setTemplates(updated);setBudgetText("");setTemplateMessage("已移除模板。");}
   const draftMatches=!!tradeContext&&!!draft&&draft.holdingId===tradeContext.holdingId;
   const resumable=draftMatches&&(type==="buy"||type==="sell")&&canResumeTradeDraft(draft,state.holdings,today,tradeContext!.holdingId,type);
   function saveDraft(){
@@ -1247,7 +1262,7 @@ function ActivityForm({
               沒有 {selectedHolding.currency} 現金部位。請先到「持股」建立對應幣別的現金帳戶。
             </p>
           ) : null}
-          <p className="mt-2 px-1 text-[11px] leading-5 text-black/38 dark:text-white/38">
+          <p className="mt-2 px-1 text-[11px] leading-5 pp-readable-muted">
             {tradeContext&&!selectedTradeCash?"請確認本次交易使用的現金帳戶，不會自動選擇其他券商帳戶。":"現金不足時不會儲存買進紀錄。"}
           </p>
         </div>
@@ -1255,7 +1270,7 @@ function ActivityForm({
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-2 block px-1 text-[11px] font-semibold text-black/42 dark:text-white/42">轉出帳戶</label>
+              <label className="mb-2 block px-1 text-[11px] font-semibold pp-readable-muted">轉出帳戶</label>
               <select
                 className="field"
                 value={selectedTransferFrom?.id ?? ""}
@@ -1284,7 +1299,7 @@ function ActivityForm({
               </select>
             </div>
             <div>
-              <label className="mb-2 block px-1 text-[11px] font-semibold text-black/42 dark:text-white/42">轉入帳戶</label>
+              <label className="mb-2 block px-1 text-[11px] font-semibold pp-readable-muted">轉入帳戶</label>
               <select
                 className="field"
                 value={selectedTransferTo?.id ?? ""}
@@ -1304,7 +1319,7 @@ function ActivityForm({
               至少需要兩個相同幣別的現金帳戶才能內部轉帳。
             </p>
           ) : null}
-          <p className="px-1 text-[11px] leading-5 text-black/38 dark:text-white/38">
+          <p className="px-1 text-[11px] leading-5 pp-readable-muted">
             V0.59 只支援同幣別帳戶間移轉，且只從今天的目前餘額往前套用。這是內部資產搬移，不是入金／出金，不會切斷 Exact TWR，也不會進入淨投入。
           </p>
         </div>
@@ -1330,7 +1345,7 @@ function ActivityForm({
               </option>
             ))}
           </select>
-          <p className="mt-2 px-1 text-[11px] leading-5 text-black/38 dark:text-white/38">
+          <p className="mt-2 px-1 text-[11px] leading-5 pp-readable-muted">
             只用於非現金比例式調整，例如 1 拆 2、5 併 1、10% 股票股利。現金增資／認購不屬於此類。
           </p>
         </div>
@@ -1367,7 +1382,7 @@ function ActivityForm({
       {external ? (
         <div className="rounded-2xl border border-black/6 bg-black/[.018] p-3.5 dark:border-white/8 dark:bg-white/[.025]">
           <p className="text-sm font-semibold">Exact TWR 邊界</p>
-          <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">
+          <p className="mt-1 text-xs leading-5 pp-readable-muted">
             邊界是入金／出金發生前一刻的整體投資組合淨值，不是現金流金額。當下事件可由系統在寫入前自動擷取；歷史補登不可拿目前淨值代替。
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1394,10 +1409,10 @@ function ActivityForm({
           {boundaryMode === "auto" && date === today ? (
             <div className="mt-3 rounded-xl border border-black/6 bg-white/60 p-3 text-xs leading-5 dark:border-white/8 dark:bg-white/[.035]">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-black/48 dark:text-white/48">目前 PortfolioPilot 淨值</span>
+                <span className="pp-readable-muted">目前 PortfolioPilot 淨值</span>
                 <strong>{money(currentPortfolioValueTwd)}</strong>
               </div>
-              <p className="mt-1 text-black/38 dark:text-white/38">
+              <p className="mt-1 pp-readable-muted">
                 送出時會重新擷取現金變動前的淨值並自動保存事件時間；現金異動本身不會被算進 pre-flow 邊界。
               </p>
             </div>
@@ -1415,7 +1430,7 @@ function ActivityForm({
                   onChange={(event) => setPreFlowValueTwd(event.target.value === "" ? null : Number(event.target.value))}
                 />
               </div>
-              <p className="mt-2 text-[11px] leading-5 text-black/38 dark:text-white/38">
+              <p className="mt-2 text-[11px] leading-5 pp-readable-muted">
                 歷史資料只接受你能確認的當時邊界；不確定可留白，Exact TWR 會維持資料不足而不是猜值。同一天多筆入出金請填不同時間。
               </p>
             </>
@@ -1446,7 +1461,7 @@ function ActivityForm({
           {amount > selectedTransferFrom.price + 1e-9 ? (
             <p className="mt-2 text-[#8b6538] dark:text-[#e0bd8c]">轉出帳戶現金不足，這筆內部轉帳不會寫入。</p>
           ) : null}
-          <p className="mt-2 text-black/38 dark:text-white/38">總現金與總淨值不因同幣別內部轉帳改變。</p>
+          <p className="mt-2 pp-readable-muted">總現金與總淨值不因同幣別內部轉帳改變。</p>
         </div>
       ) : null}
 
@@ -1463,11 +1478,11 @@ function ActivityForm({
             onChange={(event) => setFxRate(Number(event.target.value))}
           />
           {historicalCash ? (
-            <p className="mt-2 px-1 text-[11px] leading-5 text-black/38 dark:text-white/38">
+            <p className="mt-2 px-1 text-[11px] leading-5 pp-readable-muted">
               歷史 USD 事件必須手動輸入當日匯率；系統不會把目前 USD/TWD 當成過去匯率。
             </p>
           ) : external && boundaryMode === "auto" ? (
-            <p className="mt-2 px-1 text-[11px] leading-5 text-black/38 dark:text-white/38">
+            <p className="mt-2 px-1 text-[11px] leading-5 pp-readable-muted">
               自動 TWR 邊界使用目前 PortfolioPilot USD/TWD {state.usdTwd.toFixed(2)}，確保 pre-flow、現金流與寫入後估值使用同一匯率基準。
             </p>
           ) : null}
@@ -1542,7 +1557,7 @@ function ActivityForm({
         historicalCash ? (
           <div className="rounded-2xl border border-black/6 bg-black/[.018] p-3 text-xs leading-5 text-black/48 dark:border-white/8 dark:bg-white/[.025] dark:text-white/48">
             <div className="flex justify-between gap-3"><span>目前現金餘額</span><strong>{selectedCash.currency} {selectedCash.price.toLocaleString()}</strong></div>
-            <p className="mt-2 text-black/38 dark:text-white/38">儲存後仍維持相同餘額；系統不會把過去的現金事件重新套用到今天。</p>
+            <p className="mt-2 pp-readable-muted">儲存後仍維持相同餘額；系統不會把過去的現金事件重新套用到今天。</p>
           </div>
         ) : (
           <div className="rounded-2xl border border-black/6 bg-black/[.018] p-3 text-xs leading-5 text-black/48 dark:border-white/8 dark:bg-white/[.025] dark:text-white/48">
@@ -1563,6 +1578,7 @@ function ActivityForm({
 
       {!tradeContext&&<p className="text-xs leading-5 opacity-90">歷史買賣請用補登功能，不會修改目前持股或現金。</p>}
 
+      {tradeContext&&type==="buy"&&<details className="rounded-xl border border-current/15 p-2"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">定期定額模板{savedTemplate?" · 已設定":""}</summary><p className="text-xs opacity-90">只記住每月計畫金額及指定現金帳戶。成交價、股數、費稅與匯率仍須核對；不會自動下單或記帳。</p>{savedTemplate&&!usableTemplate&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">部位或帳戶已變更，請重新設定。</p>}{usableTemplate&&<div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-xs">{selectedHolding?.currency} {usableTemplate.budget.toLocaleString()} / 月</span><GhostButton type="button" onClick={applyTemplate}>套用模板</GhostButton></div>}<label className="mt-2 block text-xs font-medium" htmlFor="recurring-buy-budget">每月計畫金額（{selectedHolding?.currency??currency}）</label><input id="recurring-buy-budget" type="number" min="0" max="1000000000000" step="any" inputMode="decimal" className="field mt-1" value={budgetText} onChange={e=>setBudgetText(e.target.value)} placeholder="例如 3000"/>{budget>0&&Number.isFinite(budget)&&quantity>0&&price>0&&<p className="mt-2 text-xs opacity-90">本次含費稅支出 {tradeNet.toLocaleString()} · 與計畫差額 {(budget-tradeNet).toLocaleString()}（正數為剩餘）</p>}<div className="mt-2 flex flex-wrap gap-2"><GhostButton type="button" disabled={!selectedHolding||!selectedTradeCash||selectedTradeCash.currency!==selectedHolding.currency||!Number.isFinite(budget)||budget<=0||budget>1e12} onClick={saveTemplate}>儲存模板</GhostButton>{savedTemplate&&<GhostButton type="button" onClick={removeTemplate}>移除模板</GhostButton>}</div>{templateMessage&&<p role="status" className="mt-2 text-xs">{templateMessage}</p>}</details>}
       {tradeContext&&<details className="rounded-xl border border-current/15 p-2" open={draftMatches?true:undefined}><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">交易草稿{draftMatches?" · 有暫存":""}</summary><p className="text-xs opacity-90">僅此分頁、同一天、同一部位及買賣方向。儲存會覆蓋上一份草稿；不會自動寫入交易。</p>{draftMatches&&!resumable&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">日期、買賣方向或部位／現金已變更，不能恢復這份草稿。</p>}<div className="mt-2 flex flex-wrap gap-2"><GhostButton type="button" disabled={!selectedHolding} onClick={saveDraft}>暫存草稿</GhostButton>{draftMatches&&<><GhostButton type="button" disabled={!resumable} onClick={resumeDraft}>恢復草稿</GhostButton><GhostButton type="button" onClick={discardDraft}>清除草稿</GhostButton></>}</div>{draftMessage&&<p role="status" className="mt-2 text-xs">{draftMessage}</p>}</details>}
       <Button type="submit" disabled={!valid} className="w-full"><Plus size={16} />{tradeContext?"確認記錄"+(type==="sell"?"賣出":"買進"):"新增紀錄"}</Button>
       <Dialog.Close asChild>
@@ -1607,7 +1623,7 @@ function BoundaryForm({ activity, onSave }: { activity: PortfolioActivity; onSav
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <p className="text-sm leading-6 text-black/50 dark:text-white/50">
+      <p className="text-sm leading-6 pp-readable-muted">
         補的是這筆{labels[activity.type]}發生前一刻的整體投資組合淨值。若同日有多筆外部現金流，請填不同時間。
       </p>
       <div className="grid grid-cols-[120px_1fr] gap-3">
@@ -1622,7 +1638,7 @@ function BoundaryForm({ activity, onSave }: { activity: PortfolioActivity; onSav
   );
 }
 
-export function ActivityLedger({ state, onChange,openNewRecord=false }: { state: AppState; onChange: (state: AppState) => boolean;openNewRecord?:boolean }) {
+export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecordConsumed }: { state: AppState; onChange: (state: AppState) => boolean;openNewRecord?:boolean;onNewRecordConsumed?:()=>void }) {
   const [newRecordOpen,setNewRecordOpen]=useState(openNewRecord);
   const [filter, setFilter] = useState<"all" | "cash" | "trade" | "income">("all");
   const [accountFilter, setAccountFilter] = useState("all");
@@ -1814,7 +1830,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false }: { state:
               ["trade", "交易/持股異動"],
               ["income", "股息/費用"]
             ].map(([key, label]) => (
-              <button key={key} onClick={() => setFilter(key as typeof filter)} className={`min-h-10 rounded-xl px-3 text-sm font-semibold transition ${filter === key ? "bg-[#1f332a] text-white dark:bg-[#dce9e2] dark:text-[#122018]" : "text-black/50 dark:text-white/50"}`}>
+              <button key={key} onClick={() => setFilter(key as typeof filter)} className={`min-h-11 rounded-xl px-3 text-sm font-semibold transition ${filter === key ? "bg-[#1f332a] text-white dark:bg-[#dce9e2] dark:text-[#122018]" : "pp-readable-muted"}`}>
                 {label}
               </button>
             ))}
@@ -1838,7 +1854,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false }: { state:
           <Modal title="持股帳戶移轉" trigger={<GhostButton><ArrowRightLeft size={16} />移轉持股</GhostButton>}>
             <SecurityTransferForm state={state} onSave={addSecurityTransfer} />
           </Modal>
-          <Modal title="新增交易／現金流" open={newRecordOpen} onOpenChange={setNewRecordOpen} trigger={<Button><Plus size={16} />新增紀錄</Button>}>
+          <Modal title="新增交易／現金流" open={newRecordOpen} onOpenChange={next=>{setNewRecordOpen(next);if(!next)onNewRecordConsumed?.();}} trigger={<Button><Plus size={16} />新增紀錄</Button>}>
             <ActivityForm state={state} onSaveCash={addCashActivity} onSaveHistoricalCash={addHistoricalCashActivity} onSaveTransfer={addCashTransfer} onSaveTrade={addManagedTrade} onSaveCorporateAction={addCorporateAction} />
           </Modal>
         </div>
@@ -1846,9 +1862,9 @@ export function ActivityLedger({ state, onChange,openNewRecord=false }: { state:
 
       {state.activities.some((activity) => activity.inventoryImpact?.kind === "trade" && activity.type === "sell") ? (
         <div className="rounded-2xl border border-black/6 bg-[#edf2ee] px-4 py-3 text-sm dark:border-white/8 dark:bg-[#17201b]">
-          <span className="text-black/48 dark:text-white/48">V0.54 持股連動交易累積已實現損益：</span>
+          <span className="pp-readable-muted">V0.54 持股連動交易累積已實現損益：</span>
           <strong className="ml-2 tabular-nums">{money(realizedPnlTwd)}</strong>
-          <span className="ml-2 text-xs text-black/38 dark:text-white/38">（平均成本法，依各筆交易保存的歷史 FX 換算）</span>
+          <span className="ml-2 text-xs pp-readable-muted">（平均成本法，依各筆交易保存的歷史 FX 換算）</span>
         </div>
       ) : null}
 
@@ -1880,7 +1896,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false }: { state:
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-semibold">{labels[activity.type]}</p>
-                      {!external && activity.symbol ? <span className="text-xs text-black/40 dark:text-white/40">{activity.symbol}</span> : null}
+                      {!external && activity.symbol ? <span className="text-xs pp-readable-muted">{activity.symbol}</span> : null}
                       <Badge>{accountName(activity.account)}</Badge>
                       {external ? <Badge tone="good">外部現金流</Badge> : (transfer || fxConversion || positionTransfer) ? <Badge>內部資產搬移</Badge> : <Badge>內部紀錄</Badge>}
                       {activity.inventoryImpact ? <Badge tone="good">已套用持股</Badge> : null}
@@ -1901,7 +1917,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false }: { state:
                         </Badge>
                       ) : <Badge tone="warn">缺 TWR 邊界</Badge>) : null}
                     </div>
-                    <p className="mt-1 text-xs text-black/40 dark:text-white/40">{activity.date}{activity.time ? ` · ${activity.time}` : ""}</p>
+                    <p className="mt-1 text-xs pp-readable-muted">{activity.date}{activity.time ? ` · ${activity.time}` : ""}</p>
                     <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       {corporate ? (
                         <p className="text-sm font-semibold">非現金股數調整</p>
@@ -1916,60 +1932,60 @@ export function ActivityLedger({ state, onChange,openNewRecord=false }: { state:
                       ) : (
                         <>
                           <p className="text-lg font-semibold tabular-nums">{activity.currency} {activity.amount.toLocaleString()}</p>
-                          {activity.currency === "USD" ? <span className="text-xs text-black/40 dark:text-white/40">≈ {money(twd)}</span> : null}
+                          {activity.currency === "USD" ? <span className="text-xs pp-readable-muted">≈ {money(twd)}</span> : null}
                         </>
                       )}
                     </div>
-                    {trade && (activity.quantity > 0 || activity.price > 0) ? <p className="mt-2 text-xs text-black/45 dark:text-white/45">數量 {activity.quantity || "—"} · 成交價 {activity.price || "—"}</p> : null}
+                    {trade && (activity.quantity > 0 || activity.price > 0) ? <p className="mt-2 text-xs pp-readable-muted">數量 {activity.quantity || "—"} · 成交價 {activity.price || "—"}</p> : null}
                     {activity.inventoryImpact?.kind === "trade" ? (
-                      <p className="mt-1 text-xs text-black/45 dark:text-white/45">
+                      <p className="mt-1 text-xs pp-readable-muted">
                         手續費 {activity.currency} {activity.inventoryImpact.fee.toLocaleString()} · 交易稅 {activity.currency} {activity.inventoryImpact.tax.toLocaleString()}
                         {activity.type === "sell" ? ` · 已實現損益 ${activity.currency} ${activity.inventoryImpact.realizedPnl.toLocaleString()}` : ""}
                       </p>
                     ) : null}
                     {activity.historicalTrade ? (
-                      <div className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">
+                      <div className="mt-1 text-xs leading-5 pp-readable-muted">
                         <p>手續費 {activity.currency} {activity.historicalTrade.fee.toLocaleString()} · 交易稅 {activity.currency} {activity.historicalTrade.tax.toLocaleString()}</p>
-                        <p className="text-black/35 dark:text-white/35">
+                        <p className="pp-readable-muted">
                           {activity.type === "buy" ? "歷史總成本" : "歷史淨收入"}已保存；未反推 realized P/L，也未修改目前持股或現金。
                         </p>
                       </div>
                     ) : null}
                     {activity.inventoryImpact?.kind === "corporate_action" ? (
-                      <p className="mt-2 text-xs text-black/45 dark:text-white/45">
+                      <p className="mt-2 text-xs pp-readable-muted">
                         股數倍率 ×{activity.inventoryImpact.ratio.toLocaleString()} · 股數 {activity.inventoryImpact.before.quantity.toLocaleString()} → {activity.inventoryImpact.after.quantity.toLocaleString()} · 平均成本 {activity.inventoryImpact.before.averageCost.toLocaleString()} → {activity.inventoryImpact.after.averageCost.toLocaleString()}
                       </p>
                     ) : null}
                     {activity.cashImpact ? (
-                      <p className="mt-1 text-xs text-black/45 dark:text-white/45">
+                      <p className="mt-1 text-xs pp-readable-muted">
                         {accountName(activity.cashImpact.before.account)} · 現金 {activity.cashImpact.delta > 0 ? "+" : ""}{activity.cashImpact.delta.toLocaleString()} · {activity.cashImpact.before.price.toLocaleString()} → {(activity.cashImpact.after?.price ?? 0).toLocaleString()}
                       </p>
                     ) : null}
                     {activity.cashTransferImpact ? (
-                      <div className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">
+                      <div className="mt-1 text-xs leading-5 pp-readable-muted">
                         <p>{accountName(activity.cashTransferImpact.fromBefore.account)} · {activity.currency} {activity.cashTransferImpact.fromBefore.price.toLocaleString()} → {activity.cashTransferImpact.fromAfter.price.toLocaleString()}</p>
                         <p>{accountName(activity.cashTransferImpact.toBefore.account)} · {activity.currency} {activity.cashTransferImpact.toBefore.price.toLocaleString()} → {activity.cashTransferImpact.toAfter.price.toLocaleString()}</p>
-                        <p className="text-black/35 dark:text-white/35">內部轉帳不計入淨投入，也不建立 TWR 外部現金流邊界。</p>
+                        <p className="pp-readable-muted">內部轉帳不計入淨投入，也不建立 TWR 外部現金流邊界。</p>
                       </div>
                     ) : null}
                     {activity.cashFxImpact ? (
-                      <div className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">
+                      <div className="mt-1 text-xs leading-5 pp-readable-muted">
                         <p>{accountName(activity.cashFxImpact.fromBefore.account)} · {activity.cashFxImpact.fromBefore.currency} {activity.cashFxImpact.fromBefore.price.toLocaleString()} → {activity.cashFxImpact.fromAfter.price.toLocaleString()}</p>
                         <p>{accountName(activity.cashFxImpact.toBefore.account)} · {activity.cashFxImpact.toBefore.currency} {activity.cashFxImpact.toBefore.price.toLocaleString()} → {activity.cashFxImpact.toAfter.price.toLocaleString()}</p>
                         <p>成交 TWD/USD {activity.cashFxImpact.executionTwdPerUsd.toFixed(4)} · 當時估值匯率 {activity.cashFxImpact.valuationTwdPerUsd.toFixed(4)}</p>
-                        <p className="text-black/35 dark:text-white/35">內部換匯不計入淨投入，也不建立 TWR 外部現金流邊界；轉出與實收金額直接保存，不猜 spread 或費用。</p>
+                        <p className="pp-readable-muted">內部換匯不計入淨投入，也不建立 TWR 外部現金流邊界；轉出與實收金額直接保存，不猜 spread 或費用。</p>
                       </div>
                     ) : null}
                     {activity.positionTransferImpact ? (
-                      <div className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">
+                      <div className="mt-1 text-xs leading-5 pp-readable-muted">
                         <p>{accountName(activity.positionTransferImpact.sourceBefore.account)} · 股數 {activity.positionTransferImpact.sourceBefore.quantity.toLocaleString()} → {(activity.positionTransferImpact.sourceAfter?.quantity ?? 0).toLocaleString()}</p>
                         <p>{accountName(activity.positionTransferImpact.destinationAfter.account)} · 股數 {(activity.positionTransferImpact.destinationBefore?.quantity ?? 0).toLocaleString()} → {activity.positionTransferImpact.destinationAfter.quantity.toLocaleString()}</p>
                         <p>移轉成本基礎 {activity.currency} {(activity.positionTransferImpact.quantity * activity.positionTransferImpact.sourceBefore.averageCost).toLocaleString()} · 目的平均成本 {activity.positionTransferImpact.destinationAfter.averageCost.toLocaleString()}</p>
-                        <p className="text-black/35 dark:text-white/35">持股移轉不視為買賣，不產生現金流或已實現損益；總成本基礎與總市值必須守恆。</p>
+                        <p className="pp-readable-muted">持股移轉不視為買賣，不產生現金流或已實現損益；總成本基礎與總市值必須守恆。</p>
                       </div>
                     ) : null}
                     {external && activity.preFlowValueTwd !== undefined ? (
-                      <p className="mt-2 text-xs text-black/45 dark:text-white/45">
+                      <p className="mt-2 text-xs pp-readable-muted">
                         現金流前淨值：{money(activity.preFlowValueTwd)}
                         {activity.preFlowValueSource === "system_current_state"
                           ? " · 系統於事件寫入前擷取"
@@ -2096,7 +2112,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false }: { state:
 
       {!activities.length ? (
         <div className="py-14 text-center">
-          <p className="text-sm text-black/40 dark:text-white/40">
+          <p className="text-sm pp-readable-muted">
             {state.activities.length ? "目前沒有符合篩選條件的交易／現金流／轉帳／換匯／持股移轉紀錄。" : "目前尚未記錄任何交易／現金流／轉帳／換匯／持股移轉。"}
           </p>
           {state.activities.length && (filter !== "all" || accountFilter !== "all") ? (

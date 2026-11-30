@@ -1,0 +1,4 @@
+import {describe,it,expect} from "vitest";import {watchlistNavigation} from "./watchlist-navigation";import type {WatchlistItem} from "./types";
+const base:WatchlistItem={id:"a",market:"TW",venue:"TWSE",symbol:"2330",name:"台積電",type:"stock",industry:"半導體",addedAt:"2026-11-30"};
+const second:WatchlistItem={...base,id:"b",venue:"TPEx",symbol:"1234",type:"etf"};
+describe("watchlist navigation",()=>{it("preserves order and boundaries",()=>{expect(watchlistNavigation([base,second],"TWSE:2330")).toMatchObject({index:0,total:2,current:base,next:second});expect(watchlistNavigation([base,second],"TWSE:2330")?.previous).toBeUndefined();expect(watchlistNavigation([base,second],"TPEx:1234")?.next).toBeUndefined();});it("never guesses venue or substitutes a removed item",()=>{expect(watchlistNavigation([second],"TWSE:1234")).toBeNull();expect(watchlistNavigation([],"TWSE:2330")).toBeNull();});});

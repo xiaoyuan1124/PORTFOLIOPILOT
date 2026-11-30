@@ -56,7 +56,7 @@ export function Portfolio({
   requestedTab,
   requestedHoldingCandidate,
   workbench=false,
-  onOpenJournal,holdingView,onHoldingViewChange,onTabChange,openNewRecord=false
+  onOpenJournal,holdingView,onHoldingViewChange,onTabChange,openNewRecord=false,onNewRecordConsumed
 }: {
   state: AppState;
   onChange: (state: AppState) => boolean;
@@ -65,7 +65,7 @@ export function Portfolio({
   requestedHoldingCandidate?: HoldingLookupCandidate;
   workbench?:boolean;
   onOpenJournal?:()=>void;
-  holdingView?:HoldingView;onHoldingViewChange?:(view:HoldingView)=>void;onTabChange?:(tab:PortfolioTab)=>void;openNewRecord?:boolean;
+  holdingView?:HoldingView;onHoldingViewChange?:(view:HoldingView)=>void;onTabChange?:(tab:PortfolioTab)=>void;openNewRecord?:boolean;onNewRecordConsumed?:()=>void;
 }) {
   const [tab, setTabState] = useState<PortfolioTab>(requestedTab ?? "holdings");
   function setTab(next:PortfolioTab){setTabState(next);onTabChange?.(next);}
@@ -118,7 +118,7 @@ export function Portfolio({
       {tab === "risk" ? <PortfolioRisk state={state} /> : null}
       {tab === "targets" ? <AllocationTargets state={state} onChange={onChange} /> : null}
       {tab === "dividends" ? <DividendCenter state={state} /> : null}
-      {tab === "activity" ? <ActivityLedger state={state} onChange={onChange} openNewRecord={openNewRecord} /> : null}
+      {tab === "activity" ? <ActivityLedger state={state} onChange={onChange} openNewRecord={openNewRecord} onNewRecordConsumed={onNewRecordConsumed} /> : null}
       {tab === "performance" ? <Performance state={state} /> : null}
       {tab === "report" ? <PortfolioReportView state={state} /> : null}
     </div>

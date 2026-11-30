@@ -46,7 +46,7 @@ export function InfoDisclosure({
 }) {
   return (
     <details className={cn("pp-disclosure group rounded-xl border border-black/6 bg-black/[.018] dark:border-white/7 dark:bg-white/[.025]", className)}>
-      <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 px-3 text-xs font-semibold text-black/55 marker:hidden dark:text-white/55">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 text-xs font-semibold text-black/55 marker:hidden dark:text-white/55">
         <span>{summary}</span>
         <ChevronDown size={15} className="shrink-0 transition group-open:rotate-180" />
       </summary>

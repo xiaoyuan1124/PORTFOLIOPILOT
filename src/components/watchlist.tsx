@@ -139,7 +139,7 @@ export function Watchlist({
                         <strong className="truncate text-sm">{candidate.code} · {candidate.name}</strong>
                         {held ? <Badge tone="good">持有</Badge> : null}
                       </span>
-                      <span className="mt-1 block truncate text-[11px] text-black/40 dark:text-white/40">
+                      <span className="mt-1 block truncate text-[11px] pp-readable-muted">
                         {candidate.venue} · {candidate.type === "etf" ? "ETF" : candidate.industry} · 收盤 {candidate.close.toLocaleString()} · {candidate.date}
                       </span>
                     </button>
@@ -155,10 +155,10 @@ export function Watchlist({
                 );
               })}
               {!results.length && catalog !== null ? (
-                <p className="px-4 py-8 text-center text-sm text-black/40 dark:text-white/40">找不到符合的官方台股／ETF 資料。</p>
+                <p className="px-4 py-8 text-center text-sm pp-readable-muted">找不到符合的官方台股／ETF 資料。</p>
               ) : null}
               {catalog === null ? (
-                <p className="px-4 py-8 text-center text-sm text-black/40 dark:text-white/40">正在載入官方清單…</p>
+                <p className="px-4 py-8 text-center text-sm pp-readable-muted">正在載入官方清單…</p>
               ) : null}
             </div>
           ) : null}
@@ -167,7 +167,7 @@ export function Watchlist({
 
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">Saved locally</p>
+          <p className="text-xs font-semibold uppercase tracking-[.14em] pp-readable-muted">Saved locally</p>
           <h3 className="mt-1 font-semibold">我的自選 · {watched.length}</h3>
         </div>
         {watched.length ? <Badge>{watched.length} 檔</Badge> : null}
@@ -199,7 +199,7 @@ export function Watchlist({
                       <Badge>{item.type === "etf" ? "ETF" : "個股"}</Badge>
                       {held ? <Badge tone="good">持有</Badge> : null}
                     </span>
-                    <span className="mt-1 block text-xs text-black/42 dark:text-white/42">
+                    <span className="mt-1 block text-xs pp-readable-muted">
                       {item.venue} · {item.industry}
                     </span>
                   </button>
@@ -223,7 +223,7 @@ export function Watchlist({
                     <strong>{current?.date ?? "暫無"}</strong>
                   </div>
                 </div>
-                <p className="mt-3 text-[11px] text-black/35 dark:text-white/35">
+                <p className="mt-3 text-[11px] pp-readable-muted">
                   加入自選 {item.addedAt}{current ? " · 點標的查看研究" : " · 官方清單目前找不到最新資料，已保留你的自選項目"}
                 </p>
                 {!held && current && onAddHolding ? (
@@ -244,7 +244,7 @@ export function Watchlist({
       {!watched.length ? (
         <div className="rounded-2xl border border-dashed border-black/10 px-5 py-12 text-center dark:border-white/10">
           <p className="text-sm font-semibold">自選清單還是空的</p>
-          <p className="mt-2 text-xs leading-5 text-black/42 dark:text-white/42">上方搜尋股票或 ETF，即可先追蹤、不必先建立持股。</p>
+          <p className="mt-2 text-xs leading-5 pp-readable-muted">上方搜尋股票或 ETF，即可先追蹤、不必先建立持股。</p>
         </div>
       ) : null}
     </div>
