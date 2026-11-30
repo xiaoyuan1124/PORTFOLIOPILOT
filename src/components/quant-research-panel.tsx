@@ -1,4 +1,5 @@
 "use client";
+import {verifiedQuantCloseWindow} from "@/lib/quant-close-window";
 import {chartScale,formatAxis} from "@/lib/chart-scale";
 
 import { useEffect, useMemo, useState } from "react";
@@ -135,27 +136,28 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
   const current = source.key === requestKey ? source : null;
   const history = current?.history ?? null;
   const index = current?.index ?? null;
-  const blockedReason = useMemo(() => {
-    if (!history || !index) return "";
-    if (history.generatedAt !== index.generatedAt) return "歷史分桶版本與官方索引不一致，請更新快取後重試。";
-    if (history.market !== request.market || history.symbol !== request.symbol) return "官方歷史資料標的識別不符。";
-    if (history.endDate && history.endDate > index.targetEndDate) return "歷史資料日期超出快取的有效範圍。";
-    const failed = index.failed.filter(item => item.market === request.market && item.date >= (history.startDate ?? "") && item.date <= (history.endDate ?? ""));
-    return failed.length ? "官方行情有 " + failed.length + " 個交易日抓取失敗，暫停量化回測避免誤判。" : "";
-  }, [history, index, request.market, request.symbol]);
+  const verified=useMemo(()=>{
+    if(!history||!index||!marketBenchmark)return {window:null,error:""};
+    if(history.market!==request.market||history.symbol!==request.symbol)return {window:null,error:"官方歷史資料標的識別不符。"};
+    const series=benchmarkById(marketBenchmark,"TWSE:TAIEX-PRICE");
+    if(!series)return {window:null,error:"官方交易日曆尚未取得"};
+    try{return {window:verifiedQuantCloseWindow(history,index,series.points.map(p=>p.date)),error:""};}
+    catch(e){return {window:null,error:e instanceof Error?e.message:"官方收盤日驗證失敗"};}
+  },[history,index,marketBenchmark,request.market,request.symbol]);
+  const blockedReason=verified.error;
   const calculation = useMemo((): { report: QuantReport | null; scenario: GrowthScenarios | null; error: string; projectionError: string } => {
-    if (!history || !index || blockedReason) return { report: null, scenario: null, error: blockedReason, projectionError: "" };
+    if (!verified.window || blockedReason) return { report: null, scenario: null, error: blockedReason, projectionError: "" };
     try {
-      const report = runQuantResearch(history.points, config);
+      const report = runQuantResearch(verified.window.points, config);
       try {
-        return { report, scenario: projectGrowthScenarios(history.points, horizon), error: "", projectionError: "" };
+        return { report, scenario: projectGrowthScenarios(verified.window.points, horizon), error: "", projectionError: "" };
       } catch (cause) {
         return { report, scenario: null, error: "", projectionError: cause instanceof Error ? cause.message : "無法產生成長情境" };
       }
     } catch (cause) {
       return { report: null, scenario: null, error: cause instanceof Error ? cause.message : "回測資料不足", projectionError: "" };
     }
-  }, [history, index, blockedReason, config, horizon]);
+  }, [verified, blockedReason, config, horizon]);
   const benchmarkComparison = useMemo(() => {
     if (!marketBenchmark || !history || !calculation.report) return null;
     const series = benchmarkById(marketBenchmark, "TWSE:TAIEX-PRICE");
@@ -231,6 +233,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
       {current?.error ? <p role="alert" className={warning}>{current.error}。請檢查標的及資料來源。</p> : null}
       {history && staleDays > 7 ? <p className={warning}>資料距今 {staleDays} 天，非即時行情。</p> : null}
       {calculation.error ? <p role="alert" className={warning}>{calculation.error}</p> : null}
+      {verified.window&&(verified.window.discarded>0||verified.window.retainedFailed>0)&&<p className="text-xs opacity-75">回測只使用最近連續 {verified.window.points.length} 根已保存官方收盤價；略過較早缺口 {verified.window.discarded} 個交易日，保留回補失敗但原收盤已存在 {verified.window.retainedFailed} 日。此回測僅用收盤價，不代表完整 K 棒。</p>}
       <details className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10" data-testid="pilotquant-advanced">
         <summary className="flex min-h-7 cursor-pointer items-center justify-between font-semibold">
           <span>進階參數 <span className="font-normal text-black/45 dark:text-white/45">· 比例、手續費及策略設定</span></span>
