@@ -478,7 +478,7 @@ export function AppShell() {
               <button onClick={() => setSection("settings")} className="min-h-10 rounded-xl border border-current/20 px-3 text-sm font-semibold">前往處理</button>
             </div>
           ) : null}
-          {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} />:<Overview state={state} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
+          {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview state={state} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
           {section === "portfolio" ? (
             <Portfolio
               key={portfolioRequestId}

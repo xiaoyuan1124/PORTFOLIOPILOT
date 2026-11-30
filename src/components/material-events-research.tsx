@@ -5,13 +5,13 @@ import { BellRing, ExternalLink, RefreshCw } from "lucide-react";
 import type { AppState } from "@/lib/types";
 import {
   latestMaterialEventDate,
-  loadBundledMaterialEvents,
   materialEventsForHoldings,
   materialEventsForSecurity,
   materialEventSource,
   type MaterialEventCache
 } from "@/lib/material-events-data";
 import { Badge, Card, CardContent, GhostButton } from "./ui";
+import {researchMaterialEvents} from "@/lib/research-data";
 
 export function MaterialEventsResearch({ state,security }: { state: AppState;security?:{market:"TWSE"|"TPEx";code:string;name:string} }) {
   const [cache, setCache] = useState<MaterialEventCache | null>(null);
@@ -22,7 +22,7 @@ export function MaterialEventsResearch({ state,security }: { state: AppState;sec
     setLoading(true);
     setError("");
     try {
-      setCache(await loadBundledMaterialEvents());
+      setCache(await researchMaterialEvents(true));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "無法載入官方重大訊息。");
     } finally {
@@ -33,7 +33,7 @@ export function MaterialEventsResearch({ state,security }: { state: AppState;sec
   useEffect(() => {
     let active = true;
 
-    void loadBundledMaterialEvents()
+    void researchMaterialEvents()
       .then((next) => {
         if (!active) return;
         setCache(next);

@@ -34,9 +34,10 @@ const ranges: Array<{ key: SnapshotRange; label: string }> = [
 
 export function Overview({
   state,
-  onNavigate
+  onNavigate,onOpenEvents
 }: {
   state: AppState;
+  onOpenEvents?:()=>void;
   onNavigate?: (section: "portfolio" | "research" | "lab", researchKey?: string, researchType?: "stock" | "etf") => void;
 }) {
   const [range, setRange] = useState<SnapshotRange>("3M");
@@ -183,7 +184,7 @@ export function Overview({
         </Card>
       </section>
 
-      <DailyPortfolioDrivers state={state} onNavigate={onNavigate} />
+      <DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>
       <Card className="min-w-0" data-ux-role="home-priority">
         <CardContent className="space-y-2.5 p-3.5 md:p-5">
           <div className="flex items-center justify-between">
