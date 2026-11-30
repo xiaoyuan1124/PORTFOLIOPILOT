@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import {
-  combineQuoteMarkets,
+  selectVerifiedQuoteVenue,
   latestQuoteDate,
   parseTpexQuoteRows,
   parseTwseMiIndexPayload,
@@ -8,8 +8,8 @@ import {
 } from "./lib/quote-data.mjs";
 
 const OUTPUT = "public/data/tw-quotes.json";
-const FETCH_ATTEMPTS = 6;
-const FETCH_TIMEOUT_MS = 30_000;
+const FETCH_ATTEMPTS = 3;
+const FETCH_TIMEOUT_MS = 15_000;
 const RETRY_DELAYS_MS = [1_500, 3_000, 6_000, 10_000, 15_000];
 const TWSE_OPENAPI = {
   name: "TWSE STOCK_DAY_ALL fallback",
@@ -47,7 +47,7 @@ function addDays(date, delta) {
 
 function isRetryable(error) {
   if (!(error instanceof HttpStatusError)) return true;
-  return error.status === 408 || error.status === 425 || error.status === 429 || error.status >= 500;
+  return error.status === 408 || error.status === 425 || error.status >= 500;
 }
 
 function errorSummary(error) {
@@ -113,7 +113,8 @@ async function fetchLatestTwseDaily() {
   for (let checked = 0; checked < 8; checked += 1) {
     const compact = cursor.replaceAll("-", "");
     const url = `https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=${compact}&type=ALLBUT0999&response=json`;
-    const payload = await fetchPayload(url, `TWSE MI_INDEX ${cursor}`);
+    let payload;
+    try{payload=await fetchPayload(url, `TWSE MI_INDEX ${cursor}`);}catch(error){console.warn("TWSE daily endpoint unavailable; try official OpenAPI fallback: "+errorSummary(error));break;}
     const rows = parseTwseMiIndexPayload(payload, cursor);
 
     if (rows.length >= 500) {
@@ -145,43 +146,28 @@ async function loadExisting() {
 
 async function main() {
   const existing = await loadExisting();
-  const [twse, tpexRows] = await Promise.all([
-    fetchLatestTwseDaily(),
-    fetchArray(TPEX_SOURCE)
-  ]);
-
-  const twseQuotes = twse.rows;
-  const tpexQuotes = parseTpexQuoteRows(tpexRows);
-
-  if (twseQuotes.length < 500) {
-    throw new Error(`Refusing suspiciously small TWSE quote set: ${twseQuotes.length}`);
-  }
-  if (tpexQuotes.length < 400) {
-    throw new Error(`Refusing suspiciously small TPEx quote set: ${tpexQuotes.length}`);
-  }
-
-  const quotes = combineQuoteMarkets(existing.quotes ?? [], twseQuotes, tpexQuotes);
+  const today=taipeiToday(),prior=existing.quotes??[];
+  const [twse,tpex]=await Promise.allSettled([fetchLatestTwseDaily(),fetchArray(TPEX_SOURCE)]);
+  const venues=[
+   {market:"TWSE",min:500,result:twse,rows:twse.status==="fulfilled"?twse.value.rows:[],source:twse.status==="fulfilled"?twse.value.source:TWSE_OPENAPI},
+   {market:"TPEx",min:400,result:tpex,rows:tpex.status==="fulfilled"?parseTpexQuoteRows(tpex.value):[],source:TPEX_SOURCE}
+  ];
+  const fetchedAt=new Date().toISOString();
+  const selected=venues.map(v=>({...v,...selectVerifiedQuoteVenue(prior,v.rows,v.market,today,v.min)}));
+  for(const v of selected)console.log(v.market,v.accepted?"verified":"retained",latestQuoteDate(v.rows),v.rows.length,v.reason,v.result.status==="rejected"?errorSummary(v.result.reason):"");
+  if(selected.some(v=>!v.rows.length))throw Error("No verified prior or fresh data for a market");
+  const quotes=selected.flatMap(v=>v.rows).sort((a,b)=>a.code.localeCompare(b.code,"en"));
+  const sources=selected.flatMap(v=>v.accepted?[{...v.source,fetchedAt}]: (existing.sources??[]).filter(s=>String(s.name).startsWith(v.market)));
+  if(!selected.some(v=>v.accepted))throw Error("Neither venue refreshed; preserving existing cache");
   const previous = JSON.stringify(existing.quotes ?? []);
   const next = JSON.stringify(quotes);
-
-  console.log(
-    `TWSE source ${twse.source.name}; TWSE latest ${latestQuoteDate(twseQuotes)}; TPEx latest ${latestQuoteDate(tpexQuotes)}; published latest ${latestQuoteDate(quotes)}`
-  );
 
   if (previous === next) {
     console.log("No closing-price changes; leaving cache untouched.");
     return;
   }
 
-  const fetchedAt = new Date().toISOString();
-  const payload = {
-    generatedAt: fetchedAt,
-    sources: [
-      { ...twse.source, fetchedAt },
-      { ...TPEX_SOURCE, fetchedAt }
-    ],
-    quotes
-  };
+  const payload={generatedAt:fetchedAt,sources,quotes};
 
   await writeFile(OUTPUT, JSON.stringify(payload, null, 2) + "\n", "utf8");
   console.log(`Updated ${OUTPUT} with ${quotes.length} official closing quotes.`);

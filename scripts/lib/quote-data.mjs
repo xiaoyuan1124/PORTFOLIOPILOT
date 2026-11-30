@@ -155,3 +155,17 @@ export function combineQuoteMarkets(existingRows, freshTwse, freshTpex) {
     ...chooseNonRegressingMarket(existingRows, freshTpex, "TPEx")
   ].sort((a, b) => a.code.localeCompare(b.code, "en"));
 }
+
+// A failed venue must never suppress another venue's verified closing update.
+// Keep previous rows AND their source timestamps, with the actual dates unchanged.
+export function selectVerifiedQuoteVenue(existing,fresh,market,today,minRows){
+ const prior=existing.filter(r=>r.market===market);
+ if(!Array.isArray(fresh)||fresh.length<minRows)return {rows:prior,accepted:false,reason:"incomplete or unavailable"};
+ const dates=new Set(fresh.map(r=>r.date)),keys=new Set(fresh.map(r=>r.code));
+ const date=latestQuoteDate(fresh);
+ if(dates.size!==1||keys.size!==fresh.length||! /^\d{4}-\d{2}-\d{2}$/.test(date)||date>today||fresh.some(r=>r.market!==market||!Number.isFinite(r.close)||r.close<0))return {rows:prior,accepted:false,reason:"invalid date, identity or price"};
+ if(date<latestQuoteDate(prior))return {rows:prior,accepted:false,reason:"older official session"};
+ // Detect major unexpectedly truncated universes relative to the last verified market.
+ if(prior.length>=minRows&&fresh.length<prior.length*.8)return {rows:prior,accepted:false,reason:"unexpected coverage drop"};
+ return {rows:fresh,accepted:true,reason:"verified"};
+}

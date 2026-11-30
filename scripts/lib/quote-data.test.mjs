@@ -115,3 +115,6 @@ describe("Taiwan quote refresh helpers", () => {
     expect(latestQuoteDate(merged)).toBe("2026-09-29");
   });
 });
+
+import {selectVerifiedQuoteVenue} from "./quote-data.mjs";
+it("preserves a venue independently when another fails and rejects stale, mixed and truncated data",()=>{const old=[{market:"TWSE",code:"2330",date:"2026-11-27",close:100},{market:"TPEx",code:"00411A",date:"2026-11-27",close:10}];const fresh=[{...old[0],date:"2026-11-30",close:101}];expect(selectVerifiedQuoteVenue(old,fresh,"TWSE","2026-11-30",1).accepted).toBe(true);expect(selectVerifiedQuoteVenue(old,[],"TPEx","2026-11-30",1)).toMatchObject({rows:[old[1]],accepted:false});expect(selectVerifiedQuoteVenue(old,[{...fresh[0],date:"2026-12-01"}],"TWSE","2026-11-30",1).accepted).toBe(false);expect(selectVerifiedQuoteVenue(old,[fresh[0],fresh[0]],"TWSE","2026-11-30",1).accepted).toBe(false);});
