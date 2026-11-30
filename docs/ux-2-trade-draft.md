@@ -1,0 +1,2 @@
+# Transaction drafts
+Stacked on contextual holding trades. Explicit save/resume/discard, one sessionStorage draft per tab, valid on same date/holding/side and unchanged position basis and cash balance. Never automatically restores or commits; live validation remains authoritative. Draft is cleared on successful contextual write. No financial backup migration, telemetry, or cloud storage. No claim to survive tab closure or native process termination. Unit and populated browser fixture pending.

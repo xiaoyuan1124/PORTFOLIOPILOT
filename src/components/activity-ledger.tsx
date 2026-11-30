@@ -36,6 +36,7 @@ import {
 } from "@/lib/cash-fx";
 import { accountName } from "@/lib/local-data";
 import {suggestedTradeCash} from "@/lib/trade-prefill";
+import {readTradeDraft,writeTradeDraft,clearTradeDraft,canResumeTradeDraft,holdingDraftStamp,type TradeDraft} from "@/lib/trade-draft";
 import {
   applySecurityAccountTransfer,
   revertSecurityAccountTransfer,
@@ -894,6 +895,8 @@ function ActivityForm({
   const [preFlowValueTwd, setPreFlowValueTwd] = useState<number | null>(null);
   const [boundaryMode, setBoundaryMode] = useState<"auto" | "manual">("auto");
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [draft,setDraft]=useState<TradeDraft|null>(()=>tradeContext?readTradeDraft():null);
+  const [draftMessage,setDraftMessage]=useState("");
 
   const external = isExternalActivityType(type);
   const transfer = isCashTransferActivityType(type);
@@ -967,6 +970,24 @@ function ActivityForm({
             Math.abs(shareRatio - 1) > 1e-12
           : Boolean(selectedCash) && amount > 0 && cashOnlySufficient);
 
+  const draftMatches=!!tradeContext&&!!draft&&draft.holdingId===tradeContext.holdingId;
+  const resumable=draftMatches&&(type==="buy"||type==="sell")&&canResumeTradeDraft(draft,state.holdings,today,tradeContext!.holdingId,type);
+  function saveDraft(){
+    if(!tradeContext||!selectedHolding||(type!=="buy"&&type!=="sell"))return;
+    const next:TradeDraft={date:today,type,holdingId:selectedHolding.id,securityStamp:holdingDraftStamp(selectedHolding),cashId:selectedTradeCash?.id??"",cashStamp:selectedTradeCash?holdingDraftStamp(selectedTradeCash):"",quantity,price,fee,tax,fxRate,note};
+    if(!writeTradeDraft(next)){setDraftMessage("無法保存草稿，請保留目前表單。");return;}
+    setDraft(next);setDraftMessage("已暫存於此分頁，未寫入交易紀錄。");
+  }
+  function resumeDraft(){
+    if(!resumable||!draft)return;
+    setTradeCashHoldingId(draft.cashId);setQuantity(draft.quantity);setPrice(draft.price);setFee(draft.fee);setTax(draft.tax);setFxRate(draft.fxRate);setNote(draft.note);
+    setDraftMessage("已恢復草稿，請重新核對並確認記錄。");
+  }
+  function discardDraft(){
+    if(!tradeContext)return;
+    if(!clearTradeDraft(tradeContext.holdingId)){setDraftMessage("無法清除草稿。");return;}
+    setDraft(null);setDraftMessage("草稿已清除，未修改任何交易紀錄。");
+  }
   function changeType(nextType: ActivityType) {
     if(tradeContext){if(nextType==="buy"||nextType==="sell")setType(nextType);return;}
     setType(nextType);
@@ -1064,6 +1085,7 @@ function ActivityForm({
         note
       });
       if (!saved) return;
+      if(tradeContext)clearTradeDraft(tradeContext.holdingId);
       closeRef.current?.click();
       return;
     }
@@ -1537,10 +1559,11 @@ function ActivityForm({
         )
       ) : null}
 
-      <textarea className="field resize-none" rows={3} placeholder="備註（選填）" value={note} onChange={(event) => setNote(event.target.value)} />
+      <textarea className="field resize-none" rows={3} placeholder="備註（選填）" value={note} maxLength={tradeContext?1000:undefined} onChange={(event) => setNote(event.target.value)} />
 
       {!tradeContext&&<p className="text-xs leading-5 opacity-90">歷史買賣請用補登功能，不會修改目前持股或現金。</p>}
 
+      {tradeContext&&<details className="rounded-xl border border-current/15 p-2" open={draftMatches?true:undefined}><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">交易草稿{draftMatches?" · 有暫存":""}</summary><p className="text-xs opacity-90">僅此分頁、同一天、同一部位及買賣方向。儲存會覆蓋上一份草稿；不會自動寫入交易。</p>{draftMatches&&!resumable&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">日期、買賣方向或部位／現金已變更，不能恢復這份草稿。</p>}<div className="mt-2 flex flex-wrap gap-2"><GhostButton type="button" disabled={!selectedHolding} onClick={saveDraft}>暫存草稿</GhostButton>{draftMatches&&<><GhostButton type="button" disabled={!resumable} onClick={resumeDraft}>恢復草稿</GhostButton><GhostButton type="button" onClick={discardDraft}>清除草稿</GhostButton></>}</div>{draftMessage&&<p role="status" className="mt-2 text-xs">{draftMessage}</p>}</details>}
       <Button type="submit" disabled={!valid} className="w-full"><Plus size={16} />{tradeContext?"確認記錄"+(type==="sell"?"賣出":"買進"):"新增紀錄"}</Button>
       <Dialog.Close asChild>
         <button ref={closeRef} type="button" className="hidden" aria-hidden="true" tabIndex={-1} />
