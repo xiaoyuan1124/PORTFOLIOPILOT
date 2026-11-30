@@ -69,7 +69,7 @@ function DataSummary({ report, onReset }: { report: BacktestReport; onReset: () 
             </div>
           </div>
           <details className="rounded-xl border border-black/8 p-3 dark:border-white/10">
-            <summary className="cursor-pointer text-sm font-semibold">逐筆交易與觸發日期（{report.trades.length} 筆）</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">逐筆交易與觸發日期（{report.trades.length} 筆）</summary>
             <div className="mt-3 max-h-[380px] space-y-2 overflow-y-auto text-xs">
               {report.trades.map((trade, index) => (
                 <div key={trade.entryDate + ":" + index} className="rounded-lg bg-black/[.03] p-3 dark:bg-white/[.04]">
@@ -84,7 +84,7 @@ function DataSummary({ report, onReset }: { report: BacktestReport; onReset: () 
         </>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button className="min-h-10 rounded-xl border border-black/10 px-3 text-xs dark:border-white/10" onClick={onReset}>還原台股實驗成本</button>
+        <button className="min-h-11 rounded-xl border border-black/10 px-3 text-xs dark:border-white/10" onClick={onReset}>還原台股實驗成本</button>
       </div>
     </div>
   );

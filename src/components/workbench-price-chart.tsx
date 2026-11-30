@@ -20,10 +20,10 @@ function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
  const [cursor,setCursor]=useState<string|null>(null);
  const asOf=taipeiDate();
  const bars=useMemo(()=>buildWorkbenchBars(history.points,history.candles??[],asOf,period),[history,asOf,period]);
- const rows=bars.slice(-count);
+ const rows=useMemo(()=>bars.slice(-count),[bars,count]);
  const candleCount=rows.filter(b=>b.open!==null).length;
  const selected=rows.find(b=>b.date===cursor)??rows.at(-1);
- const values=rows.flatMap(b=>[b.close,...(mode==="candle"&&b.open!==null?[b.low!,b.high!]:[]),...mas.flatMap(k=>b[k]===null?[]:[b[k]])]);
+ const values=useMemo(()=>rows.flatMap(b=>[b.close,...(mode==="candle"&&b.open!==null?[b.low!,b.high!]:[]),...mas.flatMap(k=>b[k]===null?[]:[b[k]])]),[rows,mode,mas]);
  const lo=Math.min(...values),hi=Math.max(...values),pad=Math.max((hi-lo)*.08,Math.abs(hi)*.001,.01);
  const min=lo-pad,max=hi+pad;
  const x=(i:number)=>15+(i+.5)*490/Math.max(1,rows.length);
@@ -50,7 +50,7 @@ function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
    {selectedIndex>=0?<line x1={x(selectedIndex)} x2={x(selectedIndex)} y1={12} y2={216} stroke="currentColor" strokeDasharray="3 3" opacity=".55"/>:null}
    <text x="15" y="237" fontSize="13" fill="currentColor">{rows[0]?.date.slice(5)}</text><text x="505" y="237" fontSize="13" textAnchor="end" fill="currentColor">{rows.at(-1)?.date.slice(5)}</text><text x="514" y="208" fontSize="11" fill="currentColor">量（股）</text>
   </svg>
-  <label className="block text-xs">查看日期：{selected?.date}<input type="range" min={0} max={Math.max(0,rows.length-1)} value={Math.max(0,selectedIndex)} onChange={e=>setCursor(rows[Number(e.target.value)]?.date??null)} className="block min-h-10 w-full" aria-label="查看圖表日期"/></label>
+  <label className="block text-xs">查看日期：{selected?.date}<input type="range" min={0} max={Math.max(0,rows.length-1)} value={Math.max(0,selectedIndex)} onChange={e=>setCursor(rows[Number(e.target.value)]?.date??null)} className="block min-h-11 w-full" aria-label="查看圖表日期"/></label>
   {selected?<div className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-5">{[["開",selected.open],["高",selected.high],["低",selected.low],["收",selected.close],["成交股數",selected.volume]].map(([label,value])=><div key={String(label)} className="mini-metric"><span>{label}</span><strong>{fmt(value as number|null)}</strong></div>)}</div>:null}
   <p className="text-xs opacity-65">未還原權息；均線按日收盤計算，在週／月圖顯示區間末日數值。缺值不補猜，資料來源為既有官方歷史行情快取。</p>
  </section>;

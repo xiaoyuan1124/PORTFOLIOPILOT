@@ -32,7 +32,7 @@ function TargetEditor({
   const [draft, setDraft] = useState(target);
   return (
     <details className="mt-3 rounded-xl border border-black/8 p-3 dark:border-white/10">
-      <summary className="cursor-pointer text-xs font-semibold">編輯觀察價</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">編輯觀察價</summary>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <label className={fieldLabel}>第一階段（TWD）
           <input className="field" type="number" min="0.01" step="0.01" value={draft.firstPrice} onChange={(e) => setDraft({ ...draft, firstPrice: Number(e.target.value) })} />
@@ -224,7 +224,7 @@ export function StrategyLab({
       <Card className="mt-2"><CardContent className="space-y-3 p-4 md:p-5">
         <div className="flex flex-wrap justify-between gap-2">
           <div><h3 className="font-semibold">策略 B · 超跌反彈</h3><p className="mt-1 text-xs text-black/45 dark:text-white/45">僅供策略研究，績效無保證</p></div>
-          <button className="min-h-10 rounded-xl border border-black/10 px-3 text-xs dark:border-white/10" onClick={() => setRefreshIndex((v) => v + 1)}>重新讀取官方快取</button>
+          <button className="min-h-11 rounded-xl border border-black/10 px-3 text-xs dark:border-white/10" onClick={() => setRefreshIndex((v) => v + 1)}>重新讀取官方快取</button>
         </div>
         <label className={fieldLabel}>儲存的策略版本
           <select className="field" value={config.activeProfileId} onChange={(e) => save({ ...config, activeProfileId: e.target.value })}>
@@ -232,11 +232,11 @@ export function StrategyLab({
           </select>
         </label>
         <div className="flex flex-wrap gap-2">
-          <button className="min-h-10 rounded-xl border border-black/10 px-3 text-xs dark:border-white/10" onClick={() => {
+          <button className="min-h-11 rounded-xl border border-black/10 px-3 text-xs dark:border-white/10" onClick={() => {
             const id = "profile-" + Date.now();
             save({ ...config, profiles: [...config.profiles, { ...profile, id, name: "策略實驗 " + (config.profiles.length + 1) }], activeProfileId: id });
           }}>複製為新策略</button>
-          {config.profiles.length > 1 && <button className="min-h-10 rounded-xl border border-black/10 px-3 text-xs dark:border-white/10" onClick={() => {
+          {config.profiles.length > 1 && <button className="min-h-11 rounded-xl border border-black/10 px-3 text-xs dark:border-white/10" onClick={() => {
             const profiles = config.profiles.filter((item) => item.id !== profile.id);
             save({ ...config, profiles, activeProfileId: profiles[0]!.id });
           }}>刪除目前策略</button>}
@@ -291,11 +291,11 @@ export function StrategyLab({
               官方日 K 缺漏 {missingMonths.join("、")}，策略訊號暫停
             </p> : null}
             <button type="button" onClick={() => { setQuantKey(key); switchQuantTab(true); }}
-              className="mt-2 min-h-10 rounded-xl border border-[#315f49]/25 bg-[#e7f1e9] px-3 text-xs font-semibold text-[#245238] dark:bg-[#173426] dark:text-[#a9d7b7]">
+              className="mt-2 min-h-11 rounded-xl border border-[#315f49]/25 bg-[#e7f1e9] px-3 text-xs font-semibold text-[#245238] dark:bg-[#173426] dark:text-[#a9d7b7]">
               回測 {target.symbol} <span aria-hidden="true">→</span>
             </button>
             <details className="mt-2 rounded-xl border border-black/8 px-3 py-2 text-xs dark:border-white/10" data-testid="watch-target-details">
-              <summary className="min-h-7 cursor-pointer font-semibold">指標與編輯</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold">指標與編輯</summary>
               <div className="mt-3 space-y-2">
                 <p className="text-black/50 dark:text-white/50">市場 {target.venue} · 建立 {target.createdAt} · {isQuote ? "TWSE／TPEx 官方收盤快取" : "歷史收盤快取"} · {completeOhlcv ? "完整未還原權息日 K" : "僅收盤資料／日 K 不足"}</p>
                 <p>RSI {number(metrics?.rsi)} · KD-K {number(metrics?.kdK)} · KD-D {number(metrics?.kdD)} · MACD {number(metrics?.macdHistogram, 3)} · SMA20 {number(metrics?.sma20)} · EMA20 {number(metrics?.ema20)}</p>

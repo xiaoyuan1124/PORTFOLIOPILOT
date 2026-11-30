@@ -1,5 +1,6 @@
 "use client";
-import {useMemo,useState,useRef,type PointerEvent} from "react";
+import {useEffect,useMemo,useState,useRef,type PointerEvent} from "react";
+import {createFrameCoalescer} from "@/lib/frame-coalescer";
 import {CHART_KEYS,DEFAULT_INDICATORS,parseProPreferences} from "@/lib/chart-preferences";
 import {useChartPreference} from "./use-chart-preference";
 import {PatternResearch} from "./pattern-research";
@@ -18,7 +19,7 @@ const defaults:Record<string,number>={rsi:14,kd:9,stochrsi:14,atr:14,adx:14,mfi:
 const fixed=new Set(["vol","macd","sar","obv","pvt"]);
 const palette=["#c08a34","#7999d8","#a98bc9","#289b8a","#db6670"];
 const fmt=(n:number|null|undefined)=>typeof n==="number"&&Number.isFinite(n)?n.toLocaleString("zh-TW",{maximumFractionDigits:2}):"—";
-const btn="min-h-10 rounded-md border border-current/15 px-2 text-xs font-medium";
+const btn="min-h-11 rounded-md border border-current/15 px-2 text-xs font-medium";
 const onButton=(active:boolean)=>btn+(active?" bg-current/10 ring-1 ring-current/35":"");
 const isNumber=(v:number|null|undefined):v is number=>typeof v==="number"&&Number.isFinite(v);
 function loadDrawings(key:string):Drawing[]{try{const raw:unknown=JSON.parse(localStorage.getItem(key)??"[]");if(!Array.isArray(raw))return [];return raw.filter((v):v is Drawing=>v&&["horizontal","trend","fib","box"].includes(v.kind)&&Array.isArray(v.anchors)&&v.anchors.length===(v.kind==="horizontal"?1:2)&&v.anchors.every((a:Anchor)=>typeof a.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(a.date)&&isNumber(a.price)&&a.price>0)).slice(0,100);}catch{return [];}}
@@ -34,22 +35,27 @@ export function TechnicalAnalysis({history}:{history:TwPriceHistorySeries}){
  const [drawings,setDrawings]=useState<Drawing[]|null>(null),[pending,setPending]=useState<Anchor[]>([]);
  const [hidden,setHidden]=useState(false);
  const drag=useRef<{x:number;offset:number;id:number}|null>(null);
+ const pointerUpdates=useMemo(()=>createFrameCoalescer<{offset?:number;cursor:string|null}>(
+   callback=>requestAnimationFrame(callback),id=>cancelAnimationFrame(id),
+   update=>{if(update.offset!==undefined)setOffset(update.offset);setCursor(update.cursor);}
+ ),[]);
+ useEffect(()=>()=>pointerUpdates.cancel(),[pointerUpdates]);
  const bars=useMemo(()=>buildWorkbenchBars(history.points,history.candles??[],taipeiDate(),period),[history,period]);
  const visible=useMemo(()=>replay===null?bars:bars.slice(0,Math.max(1,Math.min(bars.length,replay))),[bars,replay]);
  const items=useMemo(()=>settings.map(s=>{const r=indicator(visible,s.id,s.n);return {...r,key:s.key,n:s.n,plots:r.plots.map(p=>({...p,color:r.main&&r.plots.length===1?palette[(s.key-1)%palette.length]!:p.color, label:p.label}))};}),[visible,settings]);
  const levels=useMemo(()=>supportResistance(visible),[visible]);
  const end=Math.max(0,visible.length-offset),start=Math.max(0,end-count);
- const rows=visible.slice(start,end);
- const main=items.filter(s=>s.main).flatMap(s=>s.plots);
- const sub=items.filter(s=>!s.main);
+ const rows=useMemo(()=>visible.slice(start,end),[visible,start,end]);
+ const main=useMemo(()=>items.filter(s=>s.main).flatMap(s=>s.plots),[items]);
+ const sub=useMemo(()=>items.filter(s=>!s.main),[items]);
  const cursorIndex=cursor?rows.findIndex(r=>r.date===cursor):-1;
  const selectedIndex=cursorIndex>=0?cursorIndex:Math.max(0,rows.length-1);
  const selected=rows[selectedIndex];
- const values=rows.flatMap((r,i)=>[r.close,...[r.high,r.low].filter(isNumber),...main.map(p=>p.values[start+i]).filter(isNumber)]).filter(isNumber);
+ const values=useMemo(()=>rows.flatMap((r,i)=>[r.close,...[r.high,r.low].filter(isNumber),...main.map(p=>p.values[start+i]).filter(isNumber)]).filter(isNumber),[rows,main,start]);
  const useLog=log&&values.every(x=>x>0);
  const transform=(v:number)=>useLog?Math.log(v):v,untransform=(v:number)=>useLog?Math.exp(v):v;
  const min=Math.min(...values.map(transform)),max=Math.max(...values.map(transform)),pad=Math.max((max-min)*.07,Math.abs(max)*.0005,.001);
- const scale=chartScale(values,6);
+ const scale=useMemo(()=>chartScale(values,6),[values]);
  const lower=useLog?min-pad:scale.domain[0],upper=useLog?max+pad:scale.domain[1];
  const ticks=useLog?Array.from({length:7},(_,i)=>untransform(upper-i*(upper-lower)/6)):scale.ticks;
  const W=800,H=350,left=10,right=690,top=12,bottom=310;
@@ -61,27 +67,27 @@ export function TechnicalAnalysis({history}:{history:TwPriceHistorySeries}){
  const currentDrawings=drawings??[];
  function saveDrawings(next:Drawing[]){setDrawings(next);try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{/* chart remains available in memory */}}
  function ensureDrawings(){if(drawings===null)setDrawings(loadDrawings(storageKey));}
- function resetPeriod(p:ChartPeriod){setPrefs({...prefs,period:p});setOffset(0);setCursor(null);setReplay(null);setPending([]);}
+ function resetPeriod(p:ChartPeriod){pointerUpdates.cancel();setPrefs({...prefs,period:p});setOffset(0);setCursor(null);setReplay(null);setPending([]);}
  function coord(e:PointerEvent<SVGSVGElement>){const matrix=e.currentTarget.getScreenCTM();if(matrix){const point=e.currentTarget.createSVGPoint();point.x=e.clientX;point.y=e.clientY;const local=point.matrixTransform(matrix.inverse());return {px:local.x,py:local.y};}const r=e.currentTarget.getBoundingClientRect();return {px:(e.clientX-r.left)*W/r.width,py:(e.clientY-r.top)*H/r.height};}
  function indexAt(px:number){return Math.min(rows.length-1,Math.max(0,Math.floor((px-left)/(right-left)*rows.length)));}
- function down(e:PointerEvent<SVGSVGElement>){if(!rows.length)return;const {px,py}=coord(e);if(px<left||px>right||py<top||py>bottom)return;const i=indexAt(px);setCursor(rows[i]!.date);
+ function down(e:PointerEvent<SVGSVGElement>){pointerUpdates.cancel();if(!rows.length)return;const {px,py}=coord(e);if(px<left||px>right||py<top||py>bottom)return;const i=indexAt(px);setCursor(rows[i]!.date);
   if(tool!=="none"){const price=fromY(py);if(!Number.isFinite(price)||price<=0)return;const a={date:rows[i]!.date,price};const anchors=[...pending,a];if(anchors.length===(tool==="horizontal"?1:2)){saveDrawings([...(drawings??loadDrawings(storageKey)),{kind:tool,anchors}].slice(-100));setPending([]);setTool("none");}else setPending(anchors);return;}
   drag.current={x:e.clientX,offset,id:e.pointerId};e.currentTarget.setPointerCapture(e.pointerId);
  }
- function move(e:PointerEvent<SVGSVGElement>){if(!rows.length)return;const {px}=coord(e);if(drag.current?.id===e.pointerId&&Math.abs(e.clientX-drag.current.x)>6){const width=e.currentTarget.getBoundingClientRect().width;setOffset(Math.min(Math.max(0,visible.length-1),Math.max(0,drag.current.offset+Math.round((e.clientX-drag.current.x)/width*rows.length))));setCursor(null);}else setCursor(rows[indexAt(px)]!.date);}
+ function move(e:PointerEvent<SVGSVGElement>){if(!rows.length)return;const {px}=coord(e);if(drag.current?.id===e.pointerId&&Math.abs(e.clientX-drag.current.x)>6){const width=e.currentTarget.getBoundingClientRect().width;if(width>0)pointerUpdates.push({offset:Math.min(Math.max(0,visible.length-1),Math.max(0,drag.current.offset+Math.round((e.clientX-drag.current.x)/width*rows.length))),cursor:null});}else pointerUpdates.push({cursor:rows[indexAt(px)]!.date});}
  const dateX=(date:string)=>{const i=rows.findIndex(r=>r.start<=date&&r.date>=date);return i<0?null:x(i);};
  const cap=Math.max(20,Math.min(500,visible.length));
  if(!rows.length)return <p role="status">沒有可驗證的歷史價格，無法顯示專業分析。</p>;
  return <section aria-label="專業技術分析" data-testid="technical-analysis" className={(full?"fixed inset-0 z-50 overflow-auto bg-white p-3 dark:bg-neutral-950 ":"")+"space-y-3"}>
   <div className="flex flex-wrap items-center gap-2"><strong>{history.symbol} {history.name}｜技術分析</strong><button className={btn} onClick={()=>setFull(v=>!v)}>{full?"退出全螢幕":"全螢幕"}</button><button className={onButton(log)} aria-pressed={log} onClick={()=>setPrefs({...prefs,log:!log})}>對數軸</button><button className={onButton(showLevels)} aria-pressed={showLevels} onClick={()=>setPrefs({...prefs,showLevels:!showLevels})}>支撐壓力</button></div>
-  <div className="flex flex-wrap gap-1">{periods.map(([p,l])=><button key={p} className={onButton(period===p)} aria-pressed={period===p} onClick={()=>resetPeriod(p)}>{l}</button>)}{(["candle","close","bar"] as const).map(m=><button key={m} className={onButton(mode===m)} aria-pressed={mode===m} onClick={()=>setPrefs({...prefs,mode:m})}>{m==="candle"?"蠟燭":m==="close"?"收盤線":"OHLC線"}</button>)}<button className={btn} onClick={()=>setPrefs({...prefs,count:Math.max(10,Math.floor(count*.7))})}>放大</button><button className={btn} onClick={()=>setPrefs({...prefs,count:Math.min(cap,Math.ceil(count*1.4))})}>縮小</button><button className={btn} onClick={()=>{setOffset(0);setCursor(null);}}>最新</button></div>
+  <div className="flex flex-wrap gap-1">{periods.map(([p,l])=><button key={p} className={onButton(period===p)} aria-pressed={period===p} onClick={()=>resetPeriod(p)}>{l}</button>)}{(["candle","close","bar"] as const).map(m=><button key={m} className={onButton(mode===m)} aria-pressed={mode===m} onClick={()=>setPrefs({...prefs,mode:m})}>{m==="candle"?"蠟燭":m==="close"?"收盤線":"OHLC線"}</button>)}<button className={btn} onClick={()=>setPrefs({...prefs,count:Math.max(10,Math.floor(count*.7))})}>放大</button><button className={btn} onClick={()=>setPrefs({...prefs,count:Math.min(cap,Math.ceil(count*1.4))})}>縮小</button><button className={btn} onClick={()=>{pointerUpdates.cancel();setOffset(0);setCursor(null);}}>最新</button></div>
   <div className="flex flex-wrap gap-2 text-xs"><label>指標 <select className="max-w-44 rounded border p-2 bg-transparent" value={pick} onChange={e=>{setPick(e.target.value);setParam(defaults[e.target.value]??20);}}>{Object.entries(INDICATOR_NAMES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>{!fixed.has(pick)&&<label>週期 <input aria-label="指標週期" className="w-20 rounded border p-2 bg-transparent" type="number" min={2} max={500} value={param} onChange={e=>setParam(Number(e.target.value))}/></label>}<button className={btn} disabled={settings.length>=16||!Number.isInteger(param)||param<2||param>500} onClick={()=>{const used=new Set(settings.map(s=>s.key));let key=1;while(used.has(key))key++;setPrefs({...prefs,settings:[...settings,{id:pick,n:param,key}]});}}>新增指標</button><button className={btn} onClick={()=>setPrefs({...prefs,settings:DEFAULT_INDICATORS})}>重設</button></div>
   <div className="flex flex-wrap gap-1">{items.map(s=><button title="移除指標" className={btn} key={s.key} onClick={()=>setPrefs({...prefs,settings:settings.filter(t=>t.key!==s.key)})}>{s.name}{fixed.has(s.id)?"":" "+s.n} ×</button>)}</div>
   <div className="flex flex-wrap gap-1"><button className={btn} onClick={ensureDrawings}>讀取畫線</button>{(["horizontal","trend","fib","box"] as const).map(t=><button key={t} className={onButton(tool===t)} onClick={()=>{ensureDrawings();setTool(t);setPending([]);}}>{t==="horizontal"?"水平線":t==="trend"?"趨勢線":t==="fib"?"斐波那契":"區域框"}</button>)}<button className={btn} onClick={()=>{setTool("none");setPending([]);}}>取消畫線</button><button className={btn} onClick={()=>saveDrawings((drawings??loadDrawings(storageKey)).slice(0,-1))}>撤銷最後一筆</button><button className={btn} onClick={()=>setHidden(v=>!v)}>{hidden?"顯示畫線":"隱藏畫線"}</button></div>
   {tool!=="none"&&<p className="text-xs" role="status">在價格圖上選取{tool==="horizontal"?"一個價位":pending.length?"第二個位置":"第一個位置"}。</p>}
   <p className="text-xs opacity-75">{rows[0]?.start}～{rows.at(-1)?.date}｜原始未還原價格｜{rows.filter(r=>r.open!==null).length}/{rows.length} 筆完整OHLCV；週／月使用該週期實際收盤計算指標，首尾可能不完整。</p>
   <div className="flex flex-wrap gap-3 text-xs">{main.map((p,i)=><span key={i} style={{color:p.color}}>{p.label} {fmt(p.values[start+selectedIndex])}</span>)}</div>
-  <svg role="img" aria-label="互動歷史價格主圖" viewBox="0 0 800 350" className="w-full max-h-[65vh] select-none" style={{touchAction:"pan-y"}} onPointerDown={down} onPointerMove={move} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}>
+  <svg role="img" aria-label="互動歷史價格主圖" viewBox="0 0 800 350" className="w-full max-h-[65vh] select-none" style={{touchAction:"pan-y"}} onPointerDown={down} onPointerMove={move} onPointerUp={()=>{pointerUpdates.flush();drag.current=null;}} onPointerCancel={()=>{pointerUpdates.cancel();drag.current=null;}}>
    {ticks.map((v,i)=>{return <g key={i}><line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke="currentColor" opacity=".15"/><text x={right+7} y={y(v)+4} fontSize="20" fill="currentColor">{useLog?fmt(v):formatAxis(v,scale.step)}</text></g>;})}
    {mode==="close"?<path d={path({label:"收盤",color:"currentColor",values:visible.map(r=>r.close)})} stroke="currentColor" strokeWidth="2" fill="none"/>:rows.map((r,i)=>{if(!isNumber(r.open)||!isNumber(r.high)||!isNumber(r.low))return <circle key={r.date} cx={x(i)} cy={y(r.close)} r="2" fill="currentColor"/>;return <g key={r.date} className={r.close>r.open?"wb-price-up":r.close<r.open?"wb-price-down":"wb-price-flat"}><line x1={x(i)} x2={x(i)} y1={y(r.high)} y2={y(r.low)} stroke="currentColor"/>{mode==="candle"?<rect x={x(i)-barWidth/2} y={Math.min(y(r.open),y(r.close))} width={barWidth} height={Math.max(1,Math.abs(y(r.open)-y(r.close)))} fill="currentColor"/>:<path d={"M"+(x(i)-barWidth/2)+" "+y(r.open)+" H"+x(i)+" M"+x(i)+" "+y(r.close)+" H"+(x(i)+barWidth/2)} stroke="currentColor" fill="none"/>}</g>;})}
    {main.map((p,i)=>p.kind==="point"?<g key={i}>{rows.map((_,j)=>isNumber(p.values[start+j])&&(!useLog||p.values[start+j]!>0)?<circle key={j} cx={x(j)} cy={y(p.values[start+j]!)} r="2" fill={p.color}/>:null)}</g>:<path key={i} d={path(p)} stroke={p.color} strokeWidth="1.8" fill="none"/>)}
@@ -90,10 +96,10 @@ export function TechnicalAnalysis({history}:{history:TwPriceHistorySeries}){
    {selected&&<g><line x1={x(selectedIndex)} x2={x(selectedIndex)} y1={top} y2={bottom} stroke="currentColor" opacity=".55" strokeDasharray="4 4"/><line x1={left} x2={right} y1={y(selected.close)} y2={y(selected.close)} stroke="currentColor" opacity=".45" strokeDasharray="4 4"/></g>}
    {Array.from(new Set([0,Math.floor(rows.length/3),Math.floor(rows.length*2/3),rows.length-1])).map(i=><text key={i} x={x(i)} y="337" textAnchor={i===0?"start":i===rows.length-1?"end":"middle"} fontSize="12" fill="currentColor">{rows[i]?.date.slice(5)}</text>)}
   </svg>
-  <label className="block text-xs">歷史位置 <input type="range" aria-label="移動歷史視窗" className="min-h-10 w-full" min={0} max={Math.max(0,visible.length-1)} value={offset} onChange={e=>{setOffset(Number(e.target.value));setCursor(null);}}/></label>
-  <label className="block text-xs">查看日期：{selected?.date}<input type="range" aria-label="查看圖表日期" className="block min-h-10 w-full" min={0} max={Math.max(0,rows.length-1)} value={selectedIndex} onChange={e=>setCursor(rows[Number(e.target.value)]?.date??null)}/></label>
+  <label className="block text-xs">歷史位置 <input type="range" aria-label="移動歷史視窗" className="min-h-11 w-full" min={0} max={Math.max(0,visible.length-1)} value={offset} onChange={e=>{pointerUpdates.cancel();setOffset(Number(e.target.value));setCursor(null);}}/></label>
+  <label className="block text-xs">查看日期：{selected?.date}<input type="range" aria-label="查看圖表日期" className="block min-h-11 w-full" min={0} max={Math.max(0,rows.length-1)} value={selectedIndex} onChange={e=>{pointerUpdates.cancel();setCursor(rows[Number(e.target.value)]?.date??null);}}/></label>
   {selected&&<div className="text-xs flex flex-wrap gap-3"><strong data-testid="technical-selected-date">{selected.date}</strong><span>開 {fmt(selected.open)}</span><span>高 {fmt(selected.high)}</span><span>低 {fmt(selected.low)}</span><span>收 {fmt(selected.close)}</span><span>量（股）{fmt(selected.volume)}</span></div>}
-  {sub.map(s=>{const vals=s.plots.flatMap(p=>p.values.slice(start,end).filter(isNumber));const all=[...vals,...(s.levels??[]),...(s.plots.some(p=>p.kind==="bar")?[0]:[])];if(!vals.length)return <p key={s.key} className="text-xs opacity-75">{s.name}：資料或暖機期間不足，未繪圖。</p>;const subScale=chartScale(all,4);const yy=(v:number)=>10+(subScale.domain[1]-v)/(subScale.domain[1]-subScale.domain[0])*90;return <div className="border-t border-current/15 pt-2" key={s.key}><div className="flex flex-wrap gap-3 text-xs"><strong>{s.name} {fixed.has(s.id)?"":s.n}</strong>{s.plots.map((p,i)=><span key={i} style={{color:p.color}}>{p.label} {fmt(p.values[start+selectedIndex])}</span>)}</div><svg viewBox="0 0 800 115" role="img" aria-label={s.name+"歷史曲線"} className="w-full" onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();setCursor(rows[indexAt((e.clientX-r.left)*800/r.width)]!.date);}}>
+  {sub.map(s=>{const vals=s.plots.flatMap(p=>p.values.slice(start,end).filter(isNumber));const all=[...vals,...(s.levels??[]),...(s.plots.some(p=>p.kind==="bar")?[0]:[])];if(!vals.length)return <p key={s.key} className="text-xs opacity-75">{s.name}：資料或暖機期間不足，未繪圖。</p>;const subScale=chartScale(all,4);const yy=(v:number)=>10+(subScale.domain[1]-v)/(subScale.domain[1]-subScale.domain[0])*90;return <div className="border-t border-current/15 pt-2" key={s.key}><div className="flex flex-wrap gap-3 text-xs"><strong>{s.name} {fixed.has(s.id)?"":s.n}</strong>{s.plots.map((p,i)=><span key={i} style={{color:p.color}}>{p.label} {fmt(p.values[start+selectedIndex])}</span>)}</div><svg viewBox="0 0 800 115" role="img" aria-label={s.name+"歷史曲線"} className="w-full" onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();if(r.width>0)pointerUpdates.push({cursor:rows[indexAt((e.clientX-r.left)*800/r.width)]!.date});}}>
     {subScale.ticks.map(v=><g key={"tick"+v}><line x1={left} x2={right} y1={yy(v)} y2={yy(v)} stroke="currentColor" opacity=".12"/><text x={right+5} y={yy(v)+4} fontSize="18" fill="currentColor">{formatAxis(v,subScale.step)}</text></g>)}
     {(s.levels??[]).filter(v=>!subScale.ticks.includes(v)).map(v=><g key={v}><line x1={left} x2={right} y1={yy(v)} y2={yy(v)} stroke="currentColor" strokeDasharray="4 4" opacity=".3"/><text x={right+5} y={yy(v)+4} fontSize="12" fill="currentColor">{fmt(v)}</text></g>)}
     {s.plots.map((p,i)=>p.kind==="bar"?<g key={i}>{rows.map((r,j)=>{const v=p.values[start+j];if(!isNumber(v))return null;return <rect key={r.date} x={x(j)-barWidth/2} y={Math.min(yy(v),yy(0))} width={barWidth} height={Math.max(.5,Math.abs(yy(v)-yy(0)))} fill={s.id==="vol"?(r.open===null?p.color:r.close>=r.open?"#db6670":"#289b8a"):v>=0?"#db6670":"#289b8a"} opacity=".75"/>;})}</g>:<path key={i} d={(()=>{let d="",prev=false;rows.forEach((_,j)=>{const v=p.values[start+j];if(!isNumber(v)){prev=false;return;}d+=(prev?" L":" M")+x(j)+" "+yy(v);prev=true;});return d;})()} stroke={p.color} strokeWidth="1.8" fill="none"/>)}
