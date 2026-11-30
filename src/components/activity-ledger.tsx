@@ -35,6 +35,8 @@ import {
   type CashFxConversionInput
 } from "@/lib/cash-fx";
 import { accountName } from "@/lib/local-data";
+import {suggestedTradeCash} from "@/lib/trade-prefill";
+import {readTradeDraft,writeTradeDraft,clearTradeDraft,canResumeTradeDraft,holdingDraftStamp,type TradeDraft} from "@/lib/trade-draft";
 import {
   applySecurityAccountTransfer,
   revertSecurityAccountTransfer,
@@ -841,16 +843,17 @@ function ActivityForm({
   onSaveHistoricalCash,
   onSaveTransfer,
   onSaveTrade,
-  onSaveCorporateAction
+  onSaveCorporateAction,tradeContext
 }: {
   state: AppState;
+  tradeContext?:{holdingId:string;type:"buy"|"sell"};
   onSaveCash: (input: CashLinkedActivityInput) => boolean;
   onSaveHistoricalCash: (input: HistoricalCashActivityInput) => boolean;
   onSaveTransfer: (input: CashTransferInput) => boolean;
   onSaveTrade: (input: ManagedTradeInput) => boolean;
   onSaveCorporateAction: (input: ShareAdjustmentInput) => boolean;
 }) {
-  const [type, setType] = useState<ActivityType>("deposit");
+  const [type, setType] = useState<ActivityType>(tradeContext?.type??"deposit");
   const today = localDateKey();
   const [date, setDate] = useState(today);
   const [time, setTime] = useState("");
@@ -862,12 +865,12 @@ function ActivityForm({
     () => state.holdings.filter((holding) => holding.type === "cash"),
     [state.holdings]
   );
-  const defaultTradeHolding = tradeHoldings[0];
+  const defaultTradeHolding = tradeContext?tradeHoldings.find(h=>h.id===tradeContext.holdingId):tradeHoldings[0];
   const defaultCashHolding = cashHoldings.find((holding) =>
     holding.currency === defaultTradeHolding?.currency &&
     accountName(holding.account) === accountName(defaultTradeHolding?.account)
   ) ?? cashHoldings.find((holding) => holding.currency === defaultTradeHolding?.currency) ?? cashHoldings[0];
-  const initialCashCurrency: Currency = defaultCashHolding?.currency ?? defaultTradeHolding?.currency ?? "TWD";
+  const initialCashCurrency: Currency = tradeContext?(defaultTradeHolding?.currency??"TWD"):(defaultCashHolding?.currency ?? defaultTradeHolding?.currency ?? "TWD");
   const [symbol, setSymbol] = useState("");
   const [amount, setAmount] = useState(0);
   const [currency, setCurrency] = useState<Currency>(initialCashCurrency);
@@ -877,7 +880,7 @@ function ActivityForm({
   const [fee, setFee] = useState(0);
   const [tax, setTax] = useState(0);
   const [tradeHoldingId, setTradeHoldingId] = useState(defaultTradeHolding?.id ?? "");
-  const [tradeCashHoldingId, setTradeCashHoldingId] = useState(defaultCashHolding?.id ?? "");
+  const [tradeCashHoldingId, setTradeCashHoldingId] = useState(tradeContext?suggestedTradeCash(cashHoldings,defaultTradeHolding):(defaultCashHolding?.id??""));
   const [cashHoldingId, setCashHoldingId] = useState(defaultCashHolding?.id ?? "");
   const [transferFromCashHoldingId, setTransferFromCashHoldingId] = useState(cashHoldings[0]?.id ?? "");
   const [transferToCashHoldingId, setTransferToCashHoldingId] = useState(
@@ -892,6 +895,8 @@ function ActivityForm({
   const [preFlowValueTwd, setPreFlowValueTwd] = useState<number | null>(null);
   const [boundaryMode, setBoundaryMode] = useState<"auto" | "manual">("auto");
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [draft,setDraft]=useState<TradeDraft|null>(()=>tradeContext?readTradeDraft():null);
+  const [draftMessage,setDraftMessage]=useState("");
 
   const external = isExternalActivityType(type);
   const transfer = isCashTransferActivityType(type);
@@ -965,7 +970,26 @@ function ActivityForm({
             Math.abs(shareRatio - 1) > 1e-12
           : Boolean(selectedCash) && amount > 0 && cashOnlySufficient);
 
+  const draftMatches=!!tradeContext&&!!draft&&draft.holdingId===tradeContext.holdingId;
+  const resumable=draftMatches&&(type==="buy"||type==="sell")&&canResumeTradeDraft(draft,state.holdings,today,tradeContext!.holdingId,type);
+  function saveDraft(){
+    if(!tradeContext||!selectedHolding||(type!=="buy"&&type!=="sell"))return;
+    const next:TradeDraft={date:today,type,holdingId:selectedHolding.id,securityStamp:holdingDraftStamp(selectedHolding),cashId:selectedTradeCash?.id??"",cashStamp:selectedTradeCash?holdingDraftStamp(selectedTradeCash):"",quantity,price,fee,tax,fxRate,note};
+    if(!writeTradeDraft(next)){setDraftMessage("無法保存草稿，請保留目前表單。");return;}
+    setDraft(next);setDraftMessage("已暫存於此分頁，未寫入交易紀錄。");
+  }
+  function resumeDraft(){
+    if(!resumable||!draft)return;
+    setTradeCashHoldingId(draft.cashId);setQuantity(draft.quantity);setPrice(draft.price);setFee(draft.fee);setTax(draft.tax);setFxRate(draft.fxRate);setNote(draft.note);
+    setDraftMessage("已恢復草稿，請重新核對並確認記錄。");
+  }
+  function discardDraft(){
+    if(!tradeContext)return;
+    if(!clearTradeDraft(tradeContext.holdingId)){setDraftMessage("無法清除草稿。");return;}
+    setDraft(null);setDraftMessage("草稿已清除，未修改任何交易紀錄。");
+  }
   function changeType(nextType: ActivityType) {
+    if(tradeContext){if(nextType==="buy"||nextType==="sell")setType(nextType);return;}
     setType(nextType);
 
     if (isExternalActivityType(nextType)) {
@@ -1061,6 +1085,7 @@ function ActivityForm({
         note
       });
       if (!saved) return;
+      if(tradeContext)clearTradeDraft(tradeContext.holdingId);
       closeRef.current?.click();
       return;
     }
@@ -1140,8 +1165,8 @@ function ActivityForm({
   return (
     <form onSubmit={submit} className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
-        <select className="field" value={type} onChange={(event) => changeType(event.target.value as ActivityType)}>
-          {Object.entries(labels).filter(([value]) => value !== "fx_conversion" && value !== "position_transfer").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        <select aria-label="交易類型" className="field" value={type} onChange={(event) => changeType(event.target.value as ActivityType)}>
+          {Object.entries(labels).filter(([value]) => tradeContext?(value==="buy"||value==="sell"):(value !== "fx_conversion" && value !== "position_transfer")).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <input
           className="field"
@@ -1164,9 +1189,7 @@ function ActivityForm({
 
       {date > today ? <p className="px-1 text-xs text-[#8b6538] dark:text-[#e0bd8c]">不能新增未來日期的交易／現金流；請改成實際發生日。</p> : null}
       {trade || corporate ? (
-        <div className="rounded-2xl border border-black/6 bg-black/[.018] px-4 py-3 text-xs leading-5 text-black/48 dark:border-white/8 dark:bg-white/[.025] dark:text-white/48">
-          <strong>目前狀態連動模式：</strong>買進、賣出與股數調整只接受今天實際發生且要立刻反映到目前持股的事件。歷史交易不會被重播到今天的庫存或現金。
-        </div>
+        <div className="rounded-xl border border-current/10 px-3 py-2 text-xs leading-5 opacity-90">{tradeContext?"僅記錄今日已成交的買賣，儲存後同步更新本機持股與現金；不會向券商下單。":"買進、賣出及股數調整僅限今日；歷史交易請使用補登功能。"}</div>
       ) : null}
       {historicalCash ? (
         <div className="rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] px-4 py-3 text-xs leading-5 text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
@@ -1176,7 +1199,8 @@ function ActivityForm({
 
       {trade ? (
         <div>
-          <select
+          {tradeContext?<div className="rounded-xl border border-current/10 p-3" data-testid="trade-prefilled-security"><strong className="block">{selectedHolding?selectedHolding.symbol+" · "+selectedHolding.name:"原部位已不存在"}</strong><span className="text-xs opacity-90">{selectedHolding?accountName(selectedHolding.account)+" · "+selectedHolding.currency+" · 持有 "+selectedHolding.quantity+" 股":"請關閉後重新選擇部位"}</span></div>:<select
+            aria-label="交易標的"
             className="field"
             value={tradeHoldingId}
             onChange={(event) => {
@@ -1201,11 +1225,12 @@ function ActivityForm({
                 {holding.symbol} · {holding.name} · {accountName(holding.account)} · 持有 {holding.quantity}
               </option>
             ))}
-          </select>
+          </select>}
           {!tradeHoldings.length ? (
             <p className="mt-2 px-1 text-xs text-[#8b6538] dark:text-[#e0bd8c]">目前沒有可連動的投資部位。請先到「持股」建立部位，再記錄新式連動交易。</p>
           ) : null}
           <select
+            aria-label="交易現金帳戶"
             className="field mt-3"
             value={tradeCashHoldingId}
             onChange={(event) => setTradeCashHoldingId(event.target.value)}
@@ -1223,7 +1248,7 @@ function ActivityForm({
             </p>
           ) : null}
           <p className="mt-2 px-1 text-[11px] leading-5 text-black/38 dark:text-white/38">
-            V0.56 會讓證券與現金在同一次操作中一起更新；買進現金不足時直接拒絕。舊交易不會被回溯重播。
+            {tradeContext&&!selectedTradeCash?"請確認本次交易使用的現金帳戶，不會自動選擇其他券商帳戶。":"現金不足時不會儲存買進紀錄。"}
           </p>
         </div>
       ) : transfer ? (
@@ -1461,12 +1486,12 @@ function ActivityForm({
       {trade ? (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <input className="field" type="number" min="0" step="any" placeholder="成交數量" value={quantity || ""} onChange={(event) => setQuantity(Number(event.target.value))} />
-            <input className="field" type="number" min="0" step="any" placeholder="成交價" value={price || ""} onChange={(event) => setPrice(Number(event.target.value))} />
+            <input className="field" type="number" min="0" step="any" aria-label="成交股數" placeholder="成交股數" value={quantity || ""} onChange={(event) => setQuantity(Number(event.target.value))} />
+            <input className="field" type="number" min="0" step="any" aria-label="實際成交價" placeholder="實際成交價" value={price || ""} onChange={(event) => setPrice(Number(event.target.value))} />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <input className="field" type="number" min="0" step="any" placeholder="手續費" value={fee || ""} onChange={(event) => setFee(Number(event.target.value))} />
-            <input className="field" type="number" min="0" step="any" placeholder="交易稅／其他交易稅費" value={tax || ""} onChange={(event) => setTax(Number(event.target.value))} />
+            <input className="field" type="number" min="0" step="any" aria-label="手續費" placeholder="手續費（0 如無）" value={fee || ""} onChange={(event) => setFee(Number(event.target.value))} />
+            <input className="field" type="number" min="0" step="any" aria-label="交易稅及其他費用" placeholder="交易稅／其他費用" value={tax || ""} onChange={(event) => setTax(Number(event.target.value))} />
           </div>
           <div className="rounded-2xl border border-black/6 bg-black/[.018] p-3 text-xs leading-5 text-black/48 dark:border-white/8 dark:bg-white/[.025] dark:text-white/48">
             <div className="flex justify-between gap-3"><span>成交總額</span><strong>{selectedHolding?.currency ?? currency} {Number.isFinite(tradeGross) ? tradeGross.toLocaleString() : "—"}</strong></div>
@@ -1534,18 +1559,31 @@ function ActivityForm({
         )
       ) : null}
 
-      <textarea className="field resize-none" rows={3} placeholder="備註（選填）" value={note} onChange={(event) => setNote(event.target.value)} />
+      <textarea className="field resize-none" rows={3} placeholder="備註（選填）" value={note} maxLength={tradeContext?1000:undefined} onChange={(event) => setNote(event.target.value)} />
 
-      <p className="text-xs leading-5 text-black/40 dark:text-white/40">
-        V0.65 起，過去日期的買進／賣出可用 Ledger-only 模式補登：只保存成交資料與明確輸入的 fee / tax，不修改今天持股或現金，也不反推 realized P/L。今天的持股連動交易與持股移轉仍維持 forward-only。
-      </p>
+      {!tradeContext&&<p className="text-xs leading-5 opacity-90">歷史買賣請用補登功能，不會修改目前持股或現金。</p>}
 
-      <Button type="submit" disabled={!valid} className="w-full"><Plus size={16} />新增紀錄</Button>
+      {tradeContext&&<details className="rounded-xl border border-current/15 p-2" open={draftMatches?true:undefined}><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">交易草稿{draftMatches?" · 有暫存":""}</summary><p className="text-xs opacity-90">僅此分頁、同一天、同一部位及買賣方向。儲存會覆蓋上一份草稿；不會自動寫入交易。</p>{draftMatches&&!resumable&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">日期、買賣方向或部位／現金已變更，不能恢復這份草稿。</p>}<div className="mt-2 flex flex-wrap gap-2"><GhostButton type="button" disabled={!selectedHolding} onClick={saveDraft}>暫存草稿</GhostButton>{draftMatches&&<><GhostButton type="button" disabled={!resumable} onClick={resumeDraft}>恢復草稿</GhostButton><GhostButton type="button" onClick={discardDraft}>清除草稿</GhostButton></>}</div>{draftMessage&&<p role="status" className="mt-2 text-xs">{draftMessage}</p>}</details>}
+      <Button type="submit" disabled={!valid} className="w-full"><Plus size={16} />{tradeContext?"確認記錄"+(type==="sell"?"賣出":"買進"):"新增紀錄"}</Button>
       <Dialog.Close asChild>
         <button ref={closeRef} type="button" className="hidden" aria-hidden="true" tabIndex={-1} />
       </Dialog.Close>
     </form>
   );
+}
+
+/** Reuse the existing managed-trade form and inventory transaction path. */
+export function HoldingTradeForm({state,onChange,holdingId,type}:{state:AppState;onChange:(next:AppState)=>boolean;holdingId:string;type:"buy"|"sell"}){
+ function save(input:ManagedTradeInput){
+  try{
+   if(input.holdingId!==holdingId)throw new Error("交易標的已變更，請重新選擇部位。");
+   const next=applyManagedTrade(state,input);
+   if(!onChange(next))return false;
+   toast.success(input.type==="buy"?"買進已記錄並更新持股":"賣出已記錄並更新持股");
+   return true;
+  }catch(error){toast.error(error instanceof Error?error.message:"無法安全套用交易");return false;}
+ }
+ return <ActivityForm state={state} tradeContext={{holdingId,type}} onSaveTrade={save} onSaveCash={()=>false} onSaveHistoricalCash={()=>false} onSaveTransfer={()=>false} onSaveCorporateAction={()=>false}/>;
 }
 
 function BoundaryForm({ activity, onSave }: { activity: PortfolioActivity; onSave: (activity: PortfolioActivity) => boolean }) {
