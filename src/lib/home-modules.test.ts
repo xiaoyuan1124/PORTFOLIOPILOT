@@ -1,0 +1,7 @@
+import {describe,it,expect} from "vitest";import {DEFAULT_HOME,parseHomePreferences,moveHomeModule,toggleHomeModule,defaultHomeLayout} from "./home-modules";
+describe("home presentation preferences",()=>{
+ it("keeps all defaults on invalid or missing state",()=>{expect(parseHomePreferences(null)).toEqual(DEFAULT_HOME);expect(parseHomePreferences({order:"bad",hidden:3})).toEqual(DEFAULT_HOME);});
+ it("deduplicates unknown ids and restores new modules, never hides risk",()=>{expect(parseHomePreferences({order:["market","market","bad"],hidden:["priority","drivers","drivers","bad"]})).toEqual({order:["market","drivers","priority","allocation"],hidden:["drivers"]});});
+ it("moves one module with boundaries and does not mutate originals",()=>{expect(moveHomeModule(DEFAULT_HOME,"market",-1).order).toEqual(["drivers","market","priority","allocation"]);expect(moveHomeModule(DEFAULT_HOME,"drivers",-1)).toEqual(DEFAULT_HOME);expect(DEFAULT_HOME.order[0]).toBe("drivers");});
+ it("hides only optional modules and restores defaults",()=>{expect(toggleHomeModule(DEFAULT_HOME,"priority")).toEqual(DEFAULT_HOME);const p=toggleHomeModule(DEFAULT_HOME,"market");expect(p.hidden).toEqual(["market"]);expect(defaultHomeLayout(p)).toBe(false);expect(defaultHomeLayout(toggleHomeModule(p,"market"))).toBe(true);});
+});

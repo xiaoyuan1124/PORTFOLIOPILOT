@@ -452,6 +452,29 @@ try {
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
     await page.getByRole("button",{name:"收合完整走勢",exact:true}).click();
     await checkLayout(page,viewport.name,"workbench-home");
+    if(viewport.name==="iphone-390"){
+      await page.locator(".app-topbar").getByRole("button",{name:"設定與資料"}).click();
+      await page.getByText("首頁模組與排序",{exact:true}).click();
+      const prefs=page.getByRole("group",{name:"首頁模組"});
+      assert.ok(await prefs.getByRole("checkbox",{name:/風險與資料狀態/}).isDisabled());
+      await prefs.getByRole("checkbox",{name:"市場收盤",exact:true}).uncheck();
+      await prefs.getByRole("button",{name:"上移 風險與資料狀態"}).click();
+      assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),originalData);
+      await nav.getByRole("button",{name:"今日",exact:true}).click();
+      await page.getByTestId("workbench-home").waitFor();
+      assert.equal(await page.getByTestId("home-market-summary").count(),0);
+      assert.equal(await page.getByTestId("public-data-health").count(),1,"market health remains visible");
+      assert.equal(await page.locator(".workbench-home > .workbench-priority").count(),1);
+      assert.ok(await page.locator(".workbench-priority").evaluate(el=>el.getBoundingClientRect().top < document.querySelector(".workbench-drivers").getBoundingClientRect().top));
+      await page.reload({waitUntil:"domcontentloaded"});
+      await page.getByTestId("workbench-home").waitFor();
+      assert.equal(await page.getByTestId("home-market-summary").count(),0,"home preferences survive reload");
+      await page.locator(".app-topbar").getByRole("button",{name:"設定與資料"}).click();
+      await page.getByText("首頁模組與排序",{exact:true}).click();
+      await page.getByRole("button",{name:"恢復首頁預設"}).click();
+      await nav.getByRole("button",{name:"今日",exact:true}).click();
+      await page.getByTestId("home-market-summary").waitFor();
+    }
     await nav.getByRole("button",{name:"資產",exact:true}).click();
     await page.getByRole("group",{name:"資產分類"}).waitFor();
     await checkLayout(page,viewport.name,"workbench-assets");
