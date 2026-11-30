@@ -22,9 +22,7 @@ import { calculatePortfolioRisk } from "@/lib/portfolio-risk";
 import { Badge, Card, CardContent, CardHeader, GhostButton, Metric } from "./ui";
 import { DailyPortfolioDrivers } from "./daily-portfolio-drivers";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
-import {TaiexChart} from "./taiex-chart";
-import {TxFuturesChart} from "./tx-futures-chart";
-import { MarketStatusCenter } from "./market-status-center";
+import {WorkbenchMarket} from "./workbench-market";
 
 const ranges: Array<{ key: SnapshotRange; label: string }> = [
   { key: "1M", label: "1月" },
@@ -99,19 +97,19 @@ export function Overview({
         </Card>
       ) : null}
 
-      <section className="grid gap-4 md:grid-cols-4">
-        <Card className="md:col-span-2">
+      <section className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <Card className="col-span-2">
           <CardContent>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <Metric label="總資產淨值" value={money(summary.total)} helper={daily ? `最近一日淨值變動 ${percent(daily.pct)}` : "依目前輸入價格估算"} />
               <Badge tone={state.dataMode === "demo" ? "warn" : "good"}><ArrowUpRight size={13} /> {state.dataMode === "demo" ? "DEMO" : "本機資料"}</Badge>
             </div>
 
-            <div className="mt-5 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-black/[.025] p-1 dark:bg-white/[.035]">
+            <div className={trend.length>1?"mt-3 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-black/[.025] p-1 dark:bg-white/[.035]":"hidden"}>
               {ranges.map((item) => <button key={item.key} onClick={() => setRange(item.key)} className={`min-h-8 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${range === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "text-black/40 dark:text-white/40"}`}>{item.label}</button>)}
             </div>
 
-            <div className="mt-4 h-40">
+            <div className={trend.length>1?"mt-3 h-40":"mt-2 py-1"}>
               {trend.length > 1 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={trend} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
@@ -136,11 +134,11 @@ export function Overview({
                       labelStyle={{ color: "#78817b", fontWeight: 500 }}
                       itemStyle={{ color: "#456b58" }}
                     />
-                    <Area type="monotone" dataKey="value" stroke="#456b58" strokeWidth={2.5} fill="url(#networth)" />
+                    <Area isAnimationActive={false} type="linear" dataKey="value" stroke="#456b58" strokeWidth={2.5} fill="url(#networth)" />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="grid h-full place-items-center rounded-2xl border border-dashed border-black/10 px-5 text-center text-sm text-black/35 dark:border-white/10 dark:text-white/35">
+                <div className="rounded-xl border border-dashed border-current/15 px-3 py-2 text-xs">
                   每日會自動保留一筆真實淨值；累積兩天後即可比較趨勢。
                 </div>
               )}
@@ -172,7 +170,7 @@ export function Overview({
 
         <Card>
           <CardContent>
-            <Metric label="未實現損益" value={money(summary.gain)} helper={percent(summary.gainPct)} />
+            <div className="space-y-1"><p className="text-xs">未實現損益</p><p className={"text-xl font-semibold tabular-nums break-words "+(summary.gain>0?"wb-price-up":summary.gain<0?"wb-price-down":"")}>{money(summary.gain)}</p><p className={"text-xs tabular-nums "+(summary.gain>0?"wb-price-up":summary.gain<0?"wb-price-down":"")}>{percent(summary.gainPct)}</p></div>
             <div className="mt-6 flex items-center gap-2 text-xs text-black/50 dark:text-white/50">
               <WalletCards size={15} />
               {state.holdings.filter((h) => h.type !== "cash").length} 個投資標的
@@ -185,6 +183,7 @@ export function Overview({
         </Card>
       </section>
 
+      <DailyPortfolioDrivers state={state} onNavigate={onNavigate} />
       <Card className="min-w-0" data-ux-role="home-priority">
         <CardContent className="space-y-2.5 p-3.5 md:p-5">
           <div className="flex items-center justify-between">
@@ -217,10 +216,7 @@ export function Overview({
         </CardContent>
       </Card>
 
-      <Card><CardContent className="space-y-3"><h2 className="text-sm font-semibold">市場收盤</h2><TaiexChart/><TxFuturesChart/></CardContent></Card>
-      <MarketStatusCenter />
-
-      <DailyPortfolioDrivers state={state} onNavigate={onNavigate} />
+      <WorkbenchMarket/>
 
       <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="home-allocation-details">
         <summary className="flex min-h-11 cursor-pointer items-center justify-between px-2 text-sm font-semibold">

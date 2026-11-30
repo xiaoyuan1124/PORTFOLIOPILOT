@@ -9,12 +9,14 @@ import {verifiedIndexPoints,indexWindow} from "@/lib/home-market-history";
 import {useResumeRefreshKey} from "./use-resume-refresh-key";
 type Point={date:string;value:number};
 const exact=(v:number)=>v.toLocaleString("zh-TW",{minimumFractionDigits:2,maximumFractionDigits:2});
-export function TaiexChart(){
+import {MarketMiniChart} from "./market-mini-chart";
+export function TaiexChart({compact=false}:{compact?:boolean}){
  const [rows,setRows]=useState<Point[]>([]),[range,setRange]=useState(60),[selectedDate,setSelectedDate]=useState<string|null>(null),[error,setError]=useState("");
  const resume=useResumeRefreshKey();
  useEffect(()=>{let active=true;void researchBenchmarks().then(cache=>verifiedIndexPoints(benchmarkById(cache,"TWSE:TAIEX-PRICE"),taipeiDate())).then(points=>{if(active){setRows(points);setError("");}}).catch(e=>{if(active)setError(e instanceof Error?e.message:"指數讀取失敗");});return()=>{active=false;};},[resume]);
  const points=indexWindow(rows,range),last=rows.at(-1),prev=rows.at(-2),selected=points.find(p=>p.date===selectedDate)??points.at(-1),scale=chartScale(points.map(p=>p.value),6,1);
  const pct=last&&prev?(last.value/prev.value-1)*100:null;
+ if(compact)return <MarketMiniChart title="加權指數（現貨）" value={last?exact(last.value):"—"} date={last?.date??"尚未取得"} change={pct} values={rows.slice(-20).map(p=>p.value)} note={error?error:"TWSE 官方收盤 · 點"}/>;
  return <section className="space-y-2 min-w-0" data-testid="taiex-chart"><div className="flex flex-wrap items-end justify-between gap-2"><div><h3 className="text-sm font-semibold">台股加權指數 TAIEX（現貨）</h3><strong className="text-xl tabular-nums">{last?exact(last.value):"—"} 點</strong></div>{pct!==null&&<strong className={"text-sm tabular-nums "+(pct>0?"wb-price-up":pct<0?"wb-price-down":"")}>{pct>=0?"+":""}{pct.toFixed(2)}%</strong>}</div>
  <p className="text-xs opacity-75">{last?last.date+" · TWSE 官方收盤 · 共 "+rows.length+" 交易日":error||"讀取官方加權指數"} · 非即時行情</p>{error&&last&&<p className="text-xs text-amber-700 dark:text-amber-300">更新失敗，保留 {last.date} 資料。</p>}
  {points.length>1&&<><div className="flex flex-wrap gap-1">{[20,60,120,240,480,0].map(n=><button key={n} type="button" className="min-h-9 rounded border px-2 text-xs" aria-pressed={range===n} onClick={()=>{setRange(n);setSelectedDate(null);}}>{n===0?"全部":n+"日"}</button>)}</div><p className="text-xs opacity-70">顯示 {points.length} 日：{points[0]?.date} ～ {points.at(-1)?.date}{range>0&&points.length<range?"（歷史不足）":""}</p>

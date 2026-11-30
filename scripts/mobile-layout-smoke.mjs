@@ -70,6 +70,7 @@ try {
     await page.getByRole("heading", { name: "投資總覽" }).waitFor({ timeout: 20000 });
     const nav = page.locator(".app-mobile-nav");
 
+    await page.getByRole("button",{name:"展開完整走勢",exact:true}).click();
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
     await page.getByTestId("taiex-chart").getByRole("button",{name:"全部",exact:true}).click();
     const selectedIndex=page.getByTestId("taiex-selected-value");
@@ -398,7 +399,9 @@ try {
     await page.getByRole("button",{name:"隱藏資產金額"}).click();
     assert.equal(await page.getByTestId("workbench-networth").innerText(),"••••••");
     await page.getByRole("button",{name:"顯示資產金額"}).click();
+    await page.getByRole("button",{name:"展開完整走勢",exact:true}).click();
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
+    await page.getByRole("button",{name:"收合完整走勢",exact:true}).click();
     await checkLayout(page,viewport.name,"workbench-home");
     await nav.getByRole("button",{name:"資產",exact:true}).click();
     await page.getByRole("group",{name:"資產分類"}).waitFor();

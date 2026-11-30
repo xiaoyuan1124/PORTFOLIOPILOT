@@ -6,18 +6,19 @@ import type { AppState } from "@/lib/types";
 import { localDateKey } from "@/lib/calc";
 import { money, percent } from "@/lib/utils";
 import { buildDailyHoldingDrivers, externalCashFlowForDate, summarizeDailyHoldingDrivers } from "@/lib/daily-drivers";
-import { loadBundledTwQuotes, type TwQuoteCache } from "@/lib/market-data";
+import { researchQuotes,researchRevenue } from "@/lib/research-data";
+import { type TwQuoteCache } from "@/lib/market-data";
 import { loadBundledMaterialEvents, materialEventsForHoldings, type MaterialEventCache } from "@/lib/material-events-data";
-import { loadBundledRevenue, type RevenueCache } from "@/lib/revenue-data";
+import { type RevenueCache } from "@/lib/revenue-data";
 import { buildMarketSectorPulse, heldMarketIndustries } from "@/lib/market-sector-pulse";
 import { Badge, Card, CardContent, CardHeader, GhostButton, InfoDisclosure } from "./ui";
 import { PortfolioContributionChart } from "./portfolio-contribution-chart";
 
 export function DailyPortfolioDrivers({
-  state
+  state,onNavigate
 }: {
   state: AppState;
-  onNavigate?: (section: "portfolio" | "research", researchKey?: string) => void;
+  onNavigate?: (section: "portfolio" | "research", researchKey?: string,type?: "stock"|"etf") => void;
 }) {
   const [quotes, setQuotes] = useState<TwQuoteCache | null>(null);
   const [events, setEvents] = useState<MaterialEventCache | null>(null);
@@ -30,9 +31,9 @@ export function DailyPortfolioDrivers({
     setQuoteError("");
 
     const [quoteResult, eventResult, revenueResult] = await Promise.allSettled([
-      loadBundledTwQuotes(),
+      researchQuotes(true),
       loadBundledMaterialEvents(),
-      loadBundledRevenue()
+      researchRevenue(true)
     ]);
 
     if (quoteResult.status === "fulfilled") setQuotes(quoteResult.value);
@@ -50,9 +51,9 @@ export function DailyPortfolioDrivers({
     let active = true;
 
     void Promise.allSettled([
-      loadBundledTwQuotes(),
+      researchQuotes(),
       loadBundledMaterialEvents(),
-      loadBundledRevenue()
+      researchRevenue()
     ]).then(([quoteResult, eventResult, revenueResult]) => {
       if (!active) return;
 
@@ -125,7 +126,7 @@ export function DailyPortfolioDrivers({
         <div className="grid grid-cols-2 gap-2" data-ux-role="daily-key-metrics">
           <div className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10">
             <span className="text-black/50 dark:text-white/50">當日持倉影響估算</span>
-            <strong className="mt-1 block text-base tabular-nums">{drivers?.latestDate ? money(drivers.totalImpactTwd) : "—"}</strong>
+            <strong className={"mt-1 block text-base tabular-nums "+((drivers?.totalImpactTwd??0)>0?"wb-price-up":(drivers?.totalImpactTwd??0)<0?"wb-price-down":"")}>{drivers?.latestDate ? money(drivers.totalImpactTwd) : "—"}</strong>
             <span className="mt-1 block text-[11px] text-black/40 dark:text-white/40">{drivers?.latestDate ?? "等待官方收盤資料"} · 非實際損益</span>
           </div>
           <div className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10">
@@ -148,6 +149,7 @@ export function DailyPortfolioDrivers({
         ) : null}
 
 
+        {!!drivers?.rows.length&&<div className="divide-y divide-current/10" data-testid="home-holding-drivers">{drivers.rows.slice(0,3).map(r=><button key={r.holdingId} type="button" onClick={()=>onNavigate?.("research",r.venue+":"+r.symbol,r.holdingType)} className="flex w-full min-h-11 items-center gap-2 text-left text-sm"><span className="min-w-0 flex-1 break-words">{r.symbol} {r.name}</span><span className={"shrink-0 tabular-nums "+(r.impactTwd>0?"wb-price-up":r.impactTwd<0?"wb-price-down":"")}>{r.impactTwd>0?"+":""}{money(r.impactTwd)}</span></button>)}</div>}
         <details className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10" data-ux-role="daily-drivers-details">
           <summary className="min-h-8 cursor-pointer font-semibold">查看變動明細與計算依據</summary>
           <div className="mt-3 space-y-4">

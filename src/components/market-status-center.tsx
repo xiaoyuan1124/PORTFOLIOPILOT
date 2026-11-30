@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Clock3, RefreshCw } from "lucide-react";
-import { loadBundledTwQuotes, type TwQuoteCache } from "@/lib/market-data";
+import {researchQuotes} from "@/lib/research-data";
+import { type TwQuoteCache } from "@/lib/market-data";
 import { taiwanMarketStatus } from "@/lib/market-session";
 import { Badge, Card, CardContent, GhostButton } from "./ui";
 
@@ -22,7 +23,7 @@ export function MarketStatusCenter() {
     setLoading(true);
     setError("");
     try {
-      setCache(await loadBundledTwQuotes());
+      setCache(await researchQuotes(true));
       setNow(new Date());
     } catch (cause) {
       setCache(null);
@@ -34,7 +35,7 @@ export function MarketStatusCenter() {
 
   useEffect(() => {
     let active = true;
-    void loadBundledTwQuotes()
+    void researchQuotes()
       .then((value) => {
         if (!active) return;
         setCache(value);
