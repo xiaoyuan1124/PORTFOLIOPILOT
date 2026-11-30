@@ -40,3 +40,28 @@ export function mergeTx(oldRows,newRows,limit=260){
  for(const row of [...oldRows,...newRows]){if(!isoDate(row.date)||!/^\d{6}$/.test(row.contract)||!Number.isFinite(row.close)||row.close<=0)throw Error("Invalid TX cached observation");m.set(row.date,row);}
  return [...m.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-limit);
 }
+
+// The daily report is a second official source when the monthly CSV gateway
+// is unavailable. Do not parse a night report, a spread table, or a date
+// silently substituted by the site.
+export const DAILY="https://www.taifex.com.tw/cht/3/futDailyMarketExcel";
+function cellText(html){return html.replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/\s+/g," ").trim();}
+export function parseTxDailyHtml(html,date){
+ if(!isoDate(date))throw Error("Invalid requested TX date");
+ const text=cellText(html);
+ const header=text.match(/日期\s*[:：]\s*(\d{4}\/\d{1,2}\/\d{1,2})/);
+ const normalizeSlash=s=>s.split("/").map((v,i)=>i?v.padStart(2,"0"):v).join("-");
+ if(!header||normalizeSlash(header[1])!==date||!text.includes("一般交易時段行情表")||/盤後交易時段行情表/.test(text))throw Error("TX daily date/session mismatch");
+ const rows=[];
+ for(const table of html.matchAll(/<table\b[^>]*>[\s\S]*?<\/table>/gi)){
+  const trs=[...table[0].matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)].map(row=>[...row[0].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(c=>cellText(c[1])));
+  const h=trs.find(r=>r.some(c=>c.replace(/\s/g,"")==="契約")&&r.some(c=>c.replace(/\s/g,"")==="最後成交價")&&r.some(c=>c.includes("結算價")));
+  if(!h)continue;
+  const contract=h.findIndex(c=>c.replace(/\s/g,"")==="契約"),month=h.findIndex(c=>c.replace(/\s/g,"").includes("到期月份")),close=h.findIndex(c=>c.replace(/\s/g,"")==="最後成交價");
+  if(Math.min(contract,month,close)<0)continue;
+  for(const r of trs){if(r[contract]==="TX")rows.push({Date:date,Contract:"TX","ContractMonth(Week)":r[month],TradingSession:"一般",Last:r[close]});}
+ }
+ const points=parseTx(rows,date);
+ if(points.length!==1)throw Error("TX daily report contains no verified monthly close");
+ return points;
+}

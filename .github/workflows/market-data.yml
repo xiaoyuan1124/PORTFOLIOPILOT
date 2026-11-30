@@ -101,7 +101,7 @@ jobs:
           echo "::warning::Official history refresh failed; previous history retained. Six-factor analysis will report dates and fail closed where not verified."
       - name: Refresh TAIFEX near-month TX daily prices
         continue-on-error: true
-        run: timeout 90s node scripts/update-tx-futures.mjs
+        run: timeout 110s node scripts/update-tx-futures.mjs
       - name: Commit changed caches
         run: |
           if test -f public/data/tw-institutional-history.json; then git add public/data/tw-institutional-history.json; fi
