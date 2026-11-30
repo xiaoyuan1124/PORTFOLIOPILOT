@@ -68,7 +68,7 @@ async function checkHoldingEconomics(viewport) {
       await ctx.addInitScript(({layout,holdings})=>{
         localStorage.setItem("portfoliopilot:layout",layout);
         localStorage.setItem("portfoliopilot:theme","light");
-        localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings,etfCompositions:[],watchlist:[],journal:[],activities:[],snapshots:[],allocationTargets:[]}));
+        localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings,etfCompositions:[],watchlist:[{id:"watch-twse-2330",market:"TW",venue:"TWSE",symbol:"2330",name:"台積電",type:"stock",industry:"半導體",addedAt:"2026-11-27"},{id:"watch-twse-2317",market:"TW",venue:"TWSE",symbol:"2317",name:"鴻海",type:"stock",industry:"電子",addedAt:"2026-11-27"}],journal:[],activities:[],snapshots:[],allocationTargets:[]}));
       },{layout,holdings});
       const page=await ctx.newPage();
       await page.goto(url,{waitUntil:"domcontentloaded"});
@@ -93,6 +93,16 @@ async function checkHoldingEconomics(viewport) {
         await row.getByRole("button",{name:"研究 台積電",exact:true}).click();
         await page.getByRole("heading",{name:"探索市場",exact:true}).waitFor();
         await page.getByTestId("stock-decision-panel").waitFor({timeout:30000});
+        if(viewport.name==="iphone-390"){
+          const browse=page.getByTestId("watchlist-browse");
+          await browse.waitFor();
+          assert.ok(await browse.getByRole("button",{name:"上一檔自選股"}).isDisabled());
+          await browse.getByRole("button",{name:"下一檔自選股"}).click();
+          await page.getByRole("heading",{name:"鴻海",exact:true}).waitFor({timeout:30000});
+          assert.ok(await browse.getByRole("button",{name:"下一檔自選股"}).isDisabled());
+          await browse.getByRole("button",{name:"上一檔自選股"}).click();
+          await page.getByRole("heading",{name:"台積電",exact:true}).waitFor({timeout:30000});
+        }
         await page.getByRole("button",{name:/返回上一區/}).click();
         await page.getByTestId("holding-average-cost").first().waitFor();
         assert.equal(await page.getByLabel("持股排序").inputValue(),"return","research return preserves sort");
