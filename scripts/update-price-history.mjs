@@ -1,4 +1,4 @@
-import {historyRepairDates} from "./lib/history-repair.mjs";
+import {historyRepairDates,historyExtensionDates} from "./lib/history-repair.mjs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isTpexWarrantCode, parseTwseMiIndexPayload } from "./lib/quote-data.mjs";
@@ -140,10 +140,13 @@ async function main() {
 
   const repairBuckets=[];
   for(const file of existingFiles){const bucket=await readJson(join(OUTPUT_DIR,file),null);if(bucket)repairBuckets.push(bucket);}
-  const repairDates=historyRepairDates(repairBuckets,[...knownTradingDates],cutoffDate,targetEndDate,previousIndex?.repairAttempts??{},REPAIR_LIMIT);
+  const extendLimit=hasExistingHistory?Math.floor(REPAIR_LIMIT/3):0;
+  const extensionDates=historyExtensionDates(repairBuckets,[...knownTradingDates],cutoffDate,targetEndDate,previousIndex?.repairAttempts??{},extendLimit);
+  const repairDates=historyRepairDates(repairBuckets,[...knownTradingDates],cutoffDate,targetEndDate,previousIndex?.repairAttempts??{},REPAIR_LIMIT-extensionDates.length);
+  console.log(`Official history extension selected ${extensionDates.length} dates: ${extensionDates.join(", ")}`);
   console.log(`Official historical repair selected ${repairDates.length} dates: ${repairDates.join(", ")}`);
   repairBuckets.length=0;
-  if (!repairDates.length && !needsPriceHistoryRefresh(previousIndex, targetEndDate, hasExistingHistory)) {
+  if (!repairDates.length && !extensionDates.length && !needsPriceHistoryRefresh(previousIndex, targetEndDate, hasExistingHistory)) {
     console.log(`Taiwan price history already current through ${targetEndDate}; skipping fetch and cache rewrite.`);
     return;
   }
@@ -162,7 +165,7 @@ async function main() {
   // No per-symbol requests. Later runs accumulate complete candles incrementally.
   const migrationDates=hasExistingHistory && previousIndex?.universeVersion !== PRICE_HISTORY_UNIVERSE_VERSION
     ? weekdayDates(calendarDateAdd(targetEndDate,-45),targetEndDate) : [];
-  const dates = [...new Set([...normalDates, ...retryDates, ...migrationDates,...repairDates])].sort();
+  const dates = [...new Set([...normalDates, ...retryDates, ...migrationDates,...repairDates,...extensionDates])].sort();
 
   const allowed = allowedUniverse(quotes);
   const incoming = [];
@@ -357,8 +360,9 @@ async function main() {
       }
     ],
     markets: stats,
-    repairCandidates:repairDates.length,
-    repairAttempts:Object.fromEntries(Object.entries({...previousIndex?.repairAttempts,...Object.fromEntries(repairDates.map(d=>[d,generatedAt]))}).filter(([d])=>d>=cutoffDate)),
+    repairCandidates:repairDates.length+extensionDates.length,
+    extensionCandidates:extensionDates.length,
+    repairAttempts:Object.fromEntries(Object.entries({...previousIndex?.repairAttempts,...Object.fromEntries([...repairDates,...extensionDates].map(d=>[d,generatedAt]))}).filter(([d])=>d>=cutoffDate)),
     failed: unresolved
   };
 

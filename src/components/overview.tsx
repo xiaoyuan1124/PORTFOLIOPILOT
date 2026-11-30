@@ -22,6 +22,7 @@ import { calculatePortfolioRisk } from "@/lib/portfolio-risk";
 import { Badge, Card, CardContent, CardHeader, GhostButton, Metric } from "./ui";
 import { DailyPortfolioDrivers } from "./daily-portfolio-drivers";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
+import {TaiexChart} from "./taiex-chart";
 import {TxFuturesChart} from "./tx-futures-chart";
 import { MarketStatusCenter } from "./market-status-center";
 
@@ -216,7 +217,7 @@ export function Overview({
         </CardContent>
       </Card>
 
-      <Card><CardContent><TxFuturesChart/></CardContent></Card>
+      <Card><CardContent className="space-y-3"><h2 className="text-sm font-semibold">市場收盤</h2><TaiexChart/><TxFuturesChart/></CardContent></Card>
       <MarketStatusCenter />
 
       <DailyPortfolioDrivers state={state} onNavigate={onNavigate} />

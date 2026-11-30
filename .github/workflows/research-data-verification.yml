@@ -27,22 +27,25 @@ jobs:
       - name: Verify live TAIFEX close history
         id: tx
         continue-on-error: true
+        env:
+          TX_BACKFILL_LIMIT: 12
         run: |
-          timeout 100s node scripts/update-tx-futures.mjs
-          node --input-type=module -e 'import fs from "node:fs"; const d=JSON.parse(fs.readFileSync("public/data/tw-tx-futures.json")); if(d.points.length<2)throw Error("TX historical data did not return two sessions"); console.log("TX coverage",d.points.length,d.points[0].date,d.asOf);'
+          cp public/data/tw-tx-futures.json /tmp/pp-tx-before.json
+          timeout 180s node scripts/update-tx-futures.mjs
+          node --input-type=module -e 'import fs from "node:fs"; const d=JSON.parse(fs.readFileSync("public/data/tw-tx-futures.json")); const b=JSON.parse(fs.readFileSync("/tmp/pp-tx-before.json"));if(d.points.length<2||d.points.length<b.points.length|| (b.points.length<240&&d.points[0].date>=b.points[0].date))throw Error("TX historical range did not extend"); console.log("TX coverage",d.points.length,d.points[0].date,d.asOf);'
       - name: Measure baseline official OHLCV coverage
         run: cp public/data/tw-price-history/index.json /tmp/pp-before.json
       - name: Verify bounded live historical repair
         id: history
         continue-on-error: true
         env:
-          PRICE_HISTORY_REPAIR_LIMIT: 2
+          PRICE_HISTORY_REPAIR_LIMIT: 3
         run: timeout 240s node scripts/update-price-history.mjs
       - name: Check actual data coverage and report
         env:
           TX_OUTCOME: ${{ steps.tx.outcome }}
           HISTORY_OUTCOME: ${{ steps.history.outcome }}
         run: |
-          node --input-type=module -e 'import fs from "node:fs"; const before=JSON.parse(fs.readFileSync("/tmp/pp-before.json")); const after=JSON.parse(fs.readFileSync("public/data/tw-price-history/index.json")); const total=x=>Object.values(x.markets).reduce((s,m)=>s+(m.candles??0),0); const b=total(before),a=total(after); console.log("Verified candle rows",b,"->",a,"delta",a-b); console.log("Unresolved dates",after.failed.length); if(a<b)throw Error("Coverage regressed"); if(after.repairCandidates>0 && a===b)throw Error("No new complete candles from repair sample");'
+          node --input-type=module -e 'import fs from "node:fs"; const before=JSON.parse(fs.readFileSync("/tmp/pp-before.json")); const after=JSON.parse(fs.readFileSync("public/data/tw-price-history/index.json")); const total=x=>Object.values(x.markets).reduce((s,m)=>s+(m.candles??0),0); const b=total(before),a=total(after); console.log("Verified candle rows",b,"->",a,"delta",a-b); console.log("Unresolved dates",after.failed.length); console.log("Verified stock history start",before.startDate,"->",after.startDate); if(after.extensionCandidates>0&&after.startDate>=before.startDate)throw Error("Historical date range did not extend"); if(a<b)throw Error("Coverage regressed"); if(after.repairCandidates>0 && a===b)throw Error("No new complete candles from repair sample");'
           test "$TX_OUTCOME" = success
           test "$HISTORY_OUTCOME" = success

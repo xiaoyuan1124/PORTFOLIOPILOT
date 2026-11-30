@@ -2,7 +2,7 @@ import { cleanQuoteNumber, isTpexWarrantCode } from "./quote-data.mjs";
 
 export const PRICE_HISTORY_VERSION = 1;
 export const PRICE_HISTORY_UNIVERSE_VERSION = 3;
-export const DEFAULT_HISTORY_CALENDAR_DAYS = 400;
+export const DEFAULT_HISTORY_CALENDAR_DAYS = 700;
 
 export function needsPriceHistoryRefresh(previousIndex, targetEndDate, hasExistingHistory = true) {
   if (!hasExistingHistory) return true;
