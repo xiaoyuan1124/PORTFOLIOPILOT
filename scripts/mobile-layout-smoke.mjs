@@ -196,6 +196,17 @@ async function checkHoldingEconomics(viewport) {
         await dialog.locator('[data-action-id="records.new"]').click();
         await page.getByRole("dialog",{name:"新增交易／現金流"}).waitFor();
         await page.getByRole("dialog",{name:"新增交易／現金流"}).getByRole("button",{name:"關閉",exact:true}).click();
+        if(viewport.name==="iphone-390"){
+          await page.getByRole("button",{name:"股息",exact:true}).click();
+          await page.getByRole("button",{name:"交易／現金流",exact:true}).click();
+          assert.equal(await page.getByRole("dialog",{name:"新增交易／現金流"}).count(),0,"closed quick record must not reopen when switching tabs");
+          const started=performance.now();
+          await topbar.getByRole("button",{name:"快速搜尋"}).click();
+          await dialog.getByRole("region",{name:"常用功能"}).locator('[data-action-id="records.new"]').click();
+          await page.getByRole("dialog",{name:"新增交易／現金流"}).waitFor();
+          console.log("UX task pinned new record: 2 clicks, synthetic ms",Math.round(performance.now()-started));
+          await page.getByRole("dialog",{name:"新增交易／現金流"}).getByRole("button",{name:"關閉",exact:true}).click();
+        }
         await topbar.getByRole("button",{name:"快速搜尋"}).click();
         await dialog.getByRole("button",{name:"清除紀錄"}).click();
         assert.equal(await dialog.getByRole("region",{name:"最近瀏覽"}).count(),0);

@@ -105,7 +105,7 @@ export function QuickSearch({
           <Dialog.Title className="sr-only">快速搜尋與前往</Dialog.Title>
           <Dialog.Description className="sr-only">搜尋持股、官方個股或 ETF，也可快速前往主要功能。</Dialog.Description>
           <div className="flex items-center gap-3 border-b border-black/6 px-4 dark:border-white/8">
-            <Search size={19} className="shrink-0 text-black/35 dark:text-white/35" />
+            <Search size={19} className="shrink-0 pp-readable-muted" />
             <input
               autoFocus
               aria-label="搜尋股票與功能"
@@ -129,14 +129,14 @@ export function QuickSearch({
             {!!taskResults.length&&<section className="mb-3" aria-label="功能搜尋結果"><p className="px-2 pb-1 text-xs font-semibold">功能</p>{taskResults.map(task=><div key={task.id} className="flex items-center gap-1"><button type="button" data-action-id={task.id} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 text-left hover:bg-current/5" onClick={()=>{setOpen(false);onTask?.(task.target);}}><span className="min-w-0 flex-1"><strong className="block text-sm">{task.label}</strong><span className="block text-xs opacity-90">{task.detail}</span></span><ArrowRight size={16}/></button><button type="button" aria-label={(shortcuts.includes(task.id)?"取消捷徑 ":"加入捷徑 ")+task.label} aria-pressed={shortcuts.includes(task.id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-current/15" onClick={()=>toggleShortcut(task.id)}>{shortcuts.includes(task.id)?<PinOff size={16}/>:<Pin size={16}/>}</button></div>)}{shortcutFeedback&&<p role="status" className="px-2 text-xs">{shortcutFeedback}</p>}</section>}
             {!query.trim() ? (
               <div>
-                <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[.14em] text-black/35 dark:text-white/35">快速前往</p>
+                <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[.14em] pp-readable-muted">快速前往</p>
                 <div className="grid gap-1 sm:grid-cols-2">
                   {quickRoutes(workbench&&!!onWorkspace).map(item=>{
                     const Icon=item.icon;
                     return <button key={item.id} data-action-id={item.id} onClick={()=>{if(item.kind==="workspace"){setOpen(false);onWorkspace?.(item.key);}else go(item.key);}} className="flex min-h-14 items-center gap-3 rounded-xl px-3 text-left transition hover:bg-black/[.04] dark:hover:bg-white/[.05]"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black/[.04] dark:bg-white/[.06]"><Icon size={18}/></span><span className="min-w-0"><strong className="block text-sm">{item.heading}</strong><span className="text-xs opacity-75">{item.detail}</span></span></button>;
                   })}
                 </div>
-                <p className="mt-3 px-2 text-xs leading-5 text-black/38 dark:text-white/38">快捷鍵：⌘K / Ctrl+K。輸入台股或 ETF 代號可直接打開官方研究頁。</p>
+                <p className="mt-3 px-2 text-xs leading-5 pp-readable-muted">快捷鍵：⌘K / Ctrl+K。輸入台股或 ETF 代號可直接打開官方研究頁。</p>
                 {loadError ? (
                   <div className="mx-2 mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#b98b57]/20 bg-[#f5ece1] px-3 py-2 text-xs text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
                     <span>{loadError}</span>
@@ -148,31 +148,31 @@ export function QuickSearch({
 
             {holdingResults.length ? (
               <div className="mb-3">
-                <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[.14em] text-black/35 dark:text-white/35">我的持股</p>
+                <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[.14em] pp-readable-muted">我的持股</p>
                 {holdingResults.map((holding) => <button key={holding.id} onClick={() => {
                   const target=holdingSearchDestination(holding,catalog??[]);
                   if(target)return go("research",target.key,target.type);
                   go("portfolio");
-                }} className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-black/[.04] dark:hover:bg-white/[.05]"><span className="min-w-0"><strong className="block truncate text-sm">{holding.symbol} · {holding.name}</strong><span className="mt-0.5 block truncate text-xs text-black/40 dark:text-white/40">{holding.sector} · {accountName(holding.account)}</span></span><Badge>持有</Badge></button>)}
+                }} className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-black/[.04] dark:hover:bg-white/[.05]"><span className="min-w-0"><strong className="block truncate text-sm">{holding.symbol} · {holding.name}</strong><span className="mt-0.5 block truncate text-xs pp-readable-muted">{holding.sector} · {accountName(holding.account)}</span></span><Badge>持有</Badge></button>)}
               </div>
             ) : null}
 
             {visibleSecurityResults.length ? (
               <div>
-                <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[.14em] text-black/35 dark:text-white/35">官方台股／ETF 研究</p>
-                {visibleSecurityResults.map((row) => <button key={`${row.venue}:${row.code}`} onClick={() => {const target=securityDestination(row);go("research",target.key,target.type);}} className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-black/[.04] dark:hover:bg-white/[.05]"><span className="min-w-0"><strong className="block truncate text-sm">{row.code} · {row.name}</strong><span className="mt-0.5 block truncate text-xs text-black/40 dark:text-white/40">{row.industry} · {row.type === "etf" ? "ETF" : "個股"} · 收盤 {row.close.toLocaleString()}</span></span><span className="shrink-0 text-right text-xs text-black/35 dark:text-white/35">{row.venue}<span className="mt-0.5 block text-[10px]">{row.date}</span></span></button>)}
+                <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[.14em] pp-readable-muted">官方台股／ETF 研究</p>
+                {visibleSecurityResults.map((row) => <button key={`${row.venue}:${row.code}`} onClick={() => {const target=securityDestination(row);go("research",target.key,target.type);}} className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-black/[.04] dark:hover:bg-white/[.05]"><span className="min-w-0"><strong className="block truncate text-sm">{row.code} · {row.name}</strong><span className="mt-0.5 block truncate text-xs pp-readable-muted">{row.industry} · {row.type === "etf" ? "ETF" : "個股"} · 收盤 {row.close.toLocaleString()}</span></span><span className="shrink-0 text-right text-xs pp-readable-muted">{row.venue}<span className="mt-0.5 block text-[10px]">{row.date}</span></span></button>)}
               </div>
             ) : null}
 
             {query.trim() && loadError ? (
               <div className="px-3 py-8 text-center">
                 <p className="text-sm font-semibold text-[#7d5729] dark:text-[#e5bd86]">官方搜尋資料目前無法載入</p>
-                <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-black/45 dark:text-white/45">{loadError}</p>
+                <p className="mx-auto mt-2 max-w-md text-xs leading-5 pp-readable-muted">{loadError}</p>
                 <button type="button" onClick={retryCatalog} className="mt-4 min-h-10 rounded-xl border border-black/8 px-4 text-sm font-semibold dark:border-white/10">重新載入</button>
               </div>
             ) : null}
-            {query.trim() && !loadError && !holdingResults.length && !visibleSecurityResults.length && !taskResults.length && !loading ? <p className="px-3 py-10 text-center text-sm text-black/40 dark:text-white/40">找不到符合的功能、持股、個股或 ETF 官方資料。</p> : null}
-            {query.trim() && loading ? <p className="px-3 py-10 text-center text-sm text-black/40 dark:text-white/40">正在載入官方台股／ETF 清單…</p> : null}
+            {query.trim() && !loadError && !holdingResults.length && !visibleSecurityResults.length && !taskResults.length && !loading ? <p className="px-3 py-10 text-center text-sm pp-readable-muted">找不到符合的功能、持股、個股或 ETF 官方資料。</p> : null}
+            {query.trim() && loading ? <p className="px-3 py-10 text-center text-sm pp-readable-muted">正在載入官方台股／ETF 清單…</p> : null}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

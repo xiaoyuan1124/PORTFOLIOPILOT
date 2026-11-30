@@ -387,7 +387,7 @@ export function Settings({
                     <span className="ml-auto h-1.5 w-2 rounded-full" style={{ backgroundColor: swatch.positive }} />
                   </span>
                   <span className="mt-2 block truncate text-xs font-semibold sm:text-sm">{APP_THEME_LABELS[mode]}</span>
-                  <span className="mt-1 block text-[10px] text-black/45 dark:text-white/45">{active ? "✓ 使用中" : mode === "tradescope" ? "黑金 / 漲綠跌紅" : mode === "dark" ? "墨綠深色" : "柔和淺色"}</span>
+                  <span className="mt-1 block text-[10px] pp-readable-muted">{active ? "✓ 使用中" : mode === "tradescope" ? "黑金 / 漲綠跌紅" : mode === "dark" ? "墨綠深色" : "柔和淺色"}</span>
                 </button>
               );
             })}
@@ -426,7 +426,7 @@ export function Settings({
                       ? "Native 耐久儲存需要注意"
                       : "本機資料復原備份"}
                 </h3>
-                <p className="mt-2 text-sm leading-6 text-black/50 dark:text-white/50">
+                <p className="mt-2 text-sm leading-6 pp-readable-muted">
                   {storageWriteBlocked
                     ? "目前本機快取無法安全寫入，因此 PortfolioPilot 已停止套用新變更，避免覆蓋原始資料。"
                     : nativeStorageDegraded
@@ -479,7 +479,7 @@ export function Settings({
                   </span>
                 ) : null}
               </div>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-black/50 dark:text-white/50">
+              <p className="mt-2 max-w-3xl text-sm leading-6 pp-readable-muted">
                 檢查資料完整性與來源。
               </p>
 
@@ -502,8 +502,8 @@ export function Settings({
                         </div>
                         <div className="min-w-0">
                           <p className="text-sm font-semibold">{item.title}</p>
-                          <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">{item.detail}</p>
-                          <p className="mt-1 text-[11px] font-semibold text-black/35 dark:text-white/35">
+                          <p className="mt-1 text-xs leading-5 pp-readable-muted">{item.detail}</p>
+                          <p className="mt-1 text-[11px] font-semibold pp-readable-muted">
                             影響 {item.count.toLocaleString()} 筆
                           </p>
                           {item.examples.length ? (
@@ -552,7 +552,7 @@ export function Settings({
             </div>
             <div>
               <h3 className="font-semibold">零成本本機模式</h3>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-black/50 dark:text-white/50">
+              <p className="mt-2 max-w-2xl text-sm leading-6 pp-readable-muted">
                 持股、交易、筆記與快照只儲存在本機。
               </p>
             </div>
@@ -596,18 +596,18 @@ export function Settings({
 
       <div className="lg:col-span-2 grid gap-2" data-ux-role="settings-backup-entry">
         <Button onClick={exportJson}><Download size={16} />匯出完整 JSON 備份</Button>
-        <p className="text-xs text-black/45 dark:text-white/45">換手機或匯入前請備份；資料僅存於本機。</p>
+        <p className="text-xs pp-readable-muted">換手機或匯入前請備份；資料僅存於本機。</p>
       </div>
       <details className="lg:col-span-2 rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-data-tools"
         open={pendingHoldingsCsv || pendingTradeCsv || holdingsImportUndo ? true : undefined}>
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2 text-sm font-semibold">
           <span>資料匯入／匯出與 CSV 工具</span>
-          <span className="text-xs font-normal text-black/45 dark:text-white/45">JSON · 持股 · 券商 · 交易</span>
+          <span className="text-xs font-normal pp-readable-muted">JSON · 持股 · 券商 · 交易</span>
         </summary>
         <div className="mt-2 grid gap-3 lg:grid-cols-2">
           <Card className="lg:col-span-2"><CardContent>
           <h3 className="font-semibold">完整備份</h3>
-          <p className="mt-2 text-sm leading-6 text-black/50 dark:text-white/50">
+          <p className="mt-2 text-sm leading-6 pp-readable-muted">
             完整備份包含持股、交易、設定及歷史快照；匯入時驗證格式。
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -620,7 +620,7 @@ export function Settings({
       <Card>
         <CardContent>
           <h3 className="font-semibold">持股 CSV</h3>
-          <p className="mt-2 text-sm leading-6 text-black/50 dark:text-white/50">
+          <p className="mt-2 text-sm leading-6 pp-readable-muted">
             可用試算表編輯；依市場、代號及帳戶合併持股。
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -639,20 +639,20 @@ export function Settings({
       <Card>
         <CardContent>
           <h3 className="font-semibold">台灣券商庫存 CSV</h3>
-          <p className="mt-2 text-sm leading-6 text-black/50 dark:text-white/50">
+          <p className="mt-2 text-sm leading-6 pp-readable-muted">
             支援券商庫存 CSV，需包含證券代號、股數與平均成本；其餘資料以官方快取補齊。
           </p>
           <div className="mt-4 rounded-2xl border border-black/6 bg-black/[.018] p-3.5 text-xs leading-5 text-black/45 dark:border-white/8 dark:bg-white/[.025] dark:text-white/45">
             若同一代號在不同市場出現、官方標的找不到、數值無效或檔案內有重複庫存，整份匯入會停止，不會猜測或寫入部分資料。成交明細 CSV 因沒有平均成本也會被拒絕。
           </div>
-          <label className="mt-4 block text-xs font-semibold text-black/45 dark:text-white/45">預設匯入帳戶名稱</label>
+          <label className="mt-4 block text-xs font-semibold pp-readable-muted">預設匯入帳戶名稱</label>
           <input
             className="field mt-2"
             value={brokerAccount}
             onChange={(event) => { setBrokerAccount(event.target.value); setPendingHoldingsCsv(null); }}
             placeholder="例如：永豐證券、國泰證券-A"
           />
-          <p className="mt-2 text-xs leading-5 text-black/35 dark:text-white/35">
+          <p className="mt-2 text-xs leading-5 pp-readable-muted">
             若 CSV 本身有帳戶／帳號欄位，會優先使用檔案中的值；否則套用這個名稱。
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -673,11 +673,11 @@ export function Settings({
       {pendingHoldingsCsv ? (
         <Card className="lg:col-span-2" id="holding-csv-import-preview">
           <CardContent>
-            <p className="text-xs font-semibold uppercase tracking-[.12em] text-black/45 dark:text-white/45">CSV import preview · 匯入前預覽</p>
+            <p className="text-xs font-semibold uppercase tracking-[.12em] pp-readable-muted">CSV import preview · 匯入前預覽</p>
             <h3 className="mt-1 break-all text-lg font-semibold">
               {pendingHoldingsCsv.preview.fileName} · {pendingHoldingsCsv.preview.source === "broker" ? "券商庫存" : "一般持股"}
             </h3>
-            <p className="mt-2 text-xs leading-5 text-black/50 dark:text-white/50">
+            <p className="mt-2 text-xs leading-5 pp-readable-muted">
               以下為在本機驗證後的預估變動，目前尚未寫入。以「市場＋代號＋帳戶」合併；既有交易／現金流不會被改動。
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -688,7 +688,7 @@ export function Settings({
                 ["匯入後總筆數", pendingHoldingsCsv.preview.afterCount]
               ] as const).map(([label, count]) => (
                 <div key={label} className="rounded-xl bg-black/[.025] p-3 dark:bg-white/[.035]">
-                  <p className="text-xs text-black/45 dark:text-white/45">{label}</p>
+                  <p className="text-xs pp-readable-muted">{label}</p>
                   <strong className="mt-1 block text-lg tabular-nums">{count}</strong>
                 </div>
               ))}
@@ -703,7 +703,7 @@ export function Settings({
                       {row.kind === "replace" ? "覆蓋" : row.kind === "new" ? "新增" : "相同"}
                     </Badge>
                   </div>
-                  <p className="mt-2 break-words leading-5 text-black/50 dark:text-white/50">
+                  <p className="mt-2 break-words leading-5 pp-readable-muted">
                     股數 {row.beforeQuantity === null ? "—" : row.beforeQuantity} → {row.afterQuantity}
                     {" · "}價格 {row.beforePrice === null ? "—" : row.beforePrice} → {row.afterPrice}
                     {" · "}均價 {row.beforeAverageCost === null ? "—" : row.beforeAverageCost} → {row.afterAverageCost}
@@ -731,7 +731,7 @@ export function Settings({
                 </div>
               </details>
             ) : null}
-            <p className="mt-3 text-xs leading-5 text-black/50 dark:text-white/50">
+            <p className="mt-3 text-xs leading-5 pp-readable-muted">
               注意：覆蓋會取代該部位的名稱、類別、價格、成本和價格來源；CSV 不會自動還原交易造成的庫存差異。
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -749,7 +749,7 @@ export function Settings({
         <Card className="lg:col-span-2">
           <CardContent>
             <h3 className="font-semibold">最近一次持股 CSV 匯入 · 一步撤銷</h3>
-            <p className="mt-2 text-xs leading-5 text-black/50 dark:text-white/50">
+            <p className="mt-2 text-xs leading-5 pp-readable-muted">
               {holdingsImportUndo.fileName}，共 {holdingsImportUndo.importedCount} 筆。
               這是目前頁面保留的一次性復原點；離開或重新整理頁面後，請使用下載的 JSON 備份還原。
               若匯入後有其他持股、交易或設定異動，為保護新資料將拒絕撤銷。
@@ -778,7 +778,7 @@ export function Settings({
       <Card id="historical-trade-csv" className="scroll-mt-24 lg:col-span-2">
         <CardContent>
           <h3 className="font-semibold">歷史買賣 CSV</h3>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-black/50 dark:text-white/50">
+          <p className="mt-2 max-w-3xl text-sm leading-6 pp-readable-muted">
             批次補登過去的股票／ETF 成交明細。所有列都走 V0.65 Ledger-only：不修改今天持股、不修改今天現金，也不推算已實現損益；只有 CSV 明確提供的 fee / tax 會進成本透明化。
           </p>
           <div className="mt-4 rounded-2xl border border-black/6 bg-black/[.018] p-3.5 text-xs leading-5 text-black/45 dark:border-white/8 dark:bg-white/[.025] dark:text-white/45">
@@ -786,7 +786,7 @@ export function Settings({
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-black/45 dark:text-white/45">預設市場（CSV 有市場／幣別時會覆蓋）</label>
+              <label className="block text-xs font-semibold pp-readable-muted">預設市場（CSV 有市場／幣別時會覆蓋）</label>
               <select className="field mt-2" value={tradeMarket} onChange={(event) => {
                 setTradeMarket(event.target.value as "" | Market);
                 setPendingTradeCsv(null);
@@ -797,7 +797,7 @@ export function Settings({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-black/45 dark:text-white/45">預設帳戶（CSV 有帳戶時會優先使用）</label>
+              <label className="block text-xs font-semibold pp-readable-muted">預設帳戶（CSV 有帳戶時會優先使用）</label>
               <input
                 className="field mt-2"
                 value={tradeAccount}
@@ -809,7 +809,7 @@ export function Settings({
               />
             </div>
           </div>
-          <p className="mt-3 text-xs leading-5 text-black/35 dark:text-white/35">
+          <p className="mt-3 text-xs leading-5 pp-readable-muted">
             若券商檔有成交序號，系統會用「市場＋帳戶＋成交序號」建立穩定 fingerprint；沒有成交序號時則用完整成交內容與同內容出現次序建立 fingerprint。再次匯入同一批資料會 fail closed，避免重複計入。
           </p>
           {tradeCsvBatches.length ? (
@@ -817,10 +817,10 @@ export function Settings({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold">CSV 匯入批次歷史</p>
-                  <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">
+                  <p className="mt-1 text-xs leading-5 pp-readable-muted">
                     目前有 {tradeCsvBatches.length} 批可辨識的 V0.68+ 歷史成交匯入；任一批都可獨立撤銷。
                   </p>
-                  <p className="mt-1 text-[11px] leading-5 text-black/35 dark:text-white/35">
+                  <p className="mt-1 text-[11px] leading-5 pp-readable-muted">
                     撤銷只刪除該 batch 剩餘的 Ledger-only 歷史交易，不碰今天持股、現金或 managed trade 的已實現損益。
                   </p>
                 </div>
@@ -848,11 +848,11 @@ export function Settings({
                             {batch.remainingCount} 筆
                           </span>
                         </div>
-                        <p className="mt-1 text-xs leading-5 text-black/48 dark:text-white/48">
+                        <p className="mt-1 text-xs leading-5 pp-readable-muted">
                           {batch.firstDate} → {batch.lastDate} · 買 {batch.buyCount} / 賣 {batch.sellCount}
                           {" · "}台股 {batch.twCount} / 美股 {batch.usCount}
                         </p>
-                        <p className="mt-1 text-[11px] leading-5 text-black/35 dark:text-white/35">
+                        <p className="mt-1 text-[11px] leading-5 pp-readable-muted">
                           {batch.accounts.join("、")}
                           {" · "}fee 約 TWD {batch.feesTwd.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                           {" · "}tax 約 TWD {batch.taxesTwd.toLocaleString(undefined, { maximumFractionDigits: 2 })}
@@ -877,7 +877,7 @@ export function Settings({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold">匯入前預覽 · {pendingTradeCsv.fileName}</p>
-                  <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">
+                  <p className="mt-1 text-xs leading-5 pp-readable-muted">
                     尚未寫入任何資料。來源檔名會保存為 provenance；確認時會再用當下 Portfolio state 完整驗證一次。
                   </p>
                 </div>
@@ -888,19 +888,19 @@ export function Settings({
 
               <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
                 <div className="rounded-xl bg-white/65 p-3 dark:bg-white/[.045]">
-                  <p className="text-[11px] text-black/38 dark:text-white/38">買 / 賣</p>
+                  <p className="text-[11px] pp-readable-muted">買 / 賣</p>
                   <p className="mt-1 text-sm font-semibold tabular-nums">{pendingTradeCsv.preview.buyCount} / {pendingTradeCsv.preview.sellCount}</p>
                 </div>
                 <div className="rounded-xl bg-white/65 p-3 dark:bg-white/[.045]">
-                  <p className="text-[11px] text-black/38 dark:text-white/38">台股 / 美股</p>
+                  <p className="text-[11px] pp-readable-muted">台股 / 美股</p>
                   <p className="mt-1 text-sm font-semibold tabular-nums">{pendingTradeCsv.preview.twCount} / {pendingTradeCsv.preview.usCount}</p>
                 </div>
                 <div className="rounded-xl bg-white/65 p-3 dark:bg-white/[.045]">
-                  <p className="text-[11px] text-black/38 dark:text-white/38">日期範圍</p>
+                  <p className="text-[11px] pp-readable-muted">日期範圍</p>
                   <p className="mt-1 text-sm font-semibold">{pendingTradeCsv.preview.firstDate} → {pendingTradeCsv.preview.lastDate}</p>
                 </div>
                 <div className="rounded-xl bg-white/65 p-3 dark:bg-white/[.045]">
-                  <p className="text-[11px] text-black/38 dark:text-white/38">帳戶數</p>
+                  <p className="text-[11px] pp-readable-muted">帳戶數</p>
                   <p className="mt-1 text-sm font-semibold tabular-nums">{pendingTradeCsv.preview.accounts.length}</p>
                 </div>
               </div>
@@ -912,7 +912,7 @@ export function Settings({
                   {" · "}
                   明確交易稅約 TWD {pendingTradeCsv.preview.taxesTwd.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </p>
-                <p className="mt-1 text-black/35 dark:text-white/35">
+                <p className="mt-1 pp-readable-muted">
                   美股費用僅依各列保存的歷史 USD/TWD 換算供預覽；不會使用今天匯率。
                 </p>
               </div>
@@ -921,13 +921,13 @@ export function Settings({
                 {pendingTradeCsv.preview.sampleRows.map((row, index) => (
                   <div key={`${row.date}-${row.market}-${row.symbol}-${index}`} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-black/5 bg-white/55 px-3 py-2 text-xs dark:border-white/6 dark:bg-white/[.035]">
                     <span className="font-semibold">{row.date} · {row.type === "buy" ? "買進" : "賣出"} · {row.market}:{row.symbol}</span>
-                    <span className="text-black/45 dark:text-white/45">
+                    <span className="pp-readable-muted">
                       {row.quantity.toLocaleString()} × {row.price.toLocaleString()} · {row.account}
                     </span>
                   </div>
                 ))}
                 {pendingTradeCsv.preview.importedCount > pendingTradeCsv.preview.sampleRows.length ? (
-                  <p className="px-1 text-[11px] text-black/35 dark:text-white/35">
+                  <p className="px-1 text-[11px] pp-readable-muted">
                     另有 {pendingTradeCsv.preview.importedCount - pendingTradeCsv.preview.sampleRows.length} 筆已通過相同驗證，為避免手機畫面過長未逐列展開。
                   </p>
                 ) : null}
@@ -968,8 +968,8 @@ export function Settings({
         <div className="mt-2">
           <Card><CardContent>
           <h3 className="font-semibold">匯率設定</h3>
-          <p className="mt-2 text-sm leading-6 text-black/50 dark:text-white/50">美股資產依手動設定的匯率換算。</p>
-          <label className="mt-5 block text-xs font-semibold text-black/45 dark:text-white/45">USD / TWD</label>
+          <p className="mt-2 text-sm leading-6 pp-readable-muted">美股資產依手動設定的匯率換算。</p>
+          <label className="mt-5 block text-xs font-semibold pp-readable-muted">USD / TWD</label>
           <input
             className="field mt-2 max-w-[220px]"
             type="number"
@@ -998,7 +998,7 @@ export function Settings({
               }
             }}
           />
-          <p className="mt-2 text-xs text-black/35 dark:text-white/35">離開欄位或按 Enter 儲存。</p>
+          <p className="mt-2 text-xs pp-readable-muted">離開欄位或按 Enter 儲存。</p>
         </CardContent>
       </Card>
 
@@ -1010,7 +1010,7 @@ export function Settings({
         <div className="mt-2">
           <Card><CardContent>
           <h3 className="font-semibold">資料重設</h3>
-          <p className="mt-2 text-sm leading-6 text-black/50 dark:text-white/50">清空會刪除本機資料；載入示範資料將覆蓋現有內容。</p>
+          <p className="mt-2 text-sm leading-6 pp-readable-muted">清空會刪除本機資料；載入示範資料將覆蓋現有內容。</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <GhostButton onClick={() => {
               if (!window.confirm("確定要清空本機的持股、ETF 成分來源、交易／現金流、筆記與淨值歷史嗎？建議先匯出 JSON。")) return;
