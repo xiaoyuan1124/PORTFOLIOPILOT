@@ -25,6 +25,7 @@ const INDEX_PATH = join(OUTPUT_DIR, "index.json");
 const HISTORY_DAYS = Number(process.env.PRICE_HISTORY_CALENDAR_DAYS || DEFAULT_HISTORY_CALENDAR_DAYS);
 const TWSE_MIN_ROWS = 500;
 const TPEX_MIN_ROWS = 300;
+const REPAIR_LIMIT = Number(process.env.PRICE_HISTORY_REPAIR_LIMIT ?? 8);
 const FETCH_TIMEOUT_MS = 12_000;
 const FETCH_ATTEMPTS = 3;
 const TWSE_DATE_CONCURRENCY = 1;
@@ -120,6 +121,7 @@ async function main() {
     throw new Error(`PRICE_HISTORY_CALENDAR_DAYS must be an integer between 365 and 800; got ${HISTORY_DAYS}`);
   }
 
+  if(!Number.isInteger(REPAIR_LIMIT)||REPAIR_LIMIT<1||REPAIR_LIMIT>24)throw new Error("PRICE_HISTORY_REPAIR_LIMIT must be 1–24");
   const quoteCache = await readJson("public/data/tw-quotes.json", null);
   const quotes = Array.isArray(quoteCache?.quotes) ? quoteCache.quotes : [];
   if (quotes.length < 500) throw new Error("Cannot seed price history without a valid tw-quotes.json cache.");
@@ -138,7 +140,8 @@ async function main() {
 
   const repairBuckets=[];
   for(const file of existingFiles){const bucket=await readJson(join(OUTPUT_DIR,file),null);if(bucket)repairBuckets.push(bucket);}
-  const repairDates=historyRepairDates(repairBuckets,[...knownTradingDates],cutoffDate,targetEndDate,previousIndex?.repairAttempts??{},8);
+  const repairDates=historyRepairDates(repairBuckets,[...knownTradingDates],cutoffDate,targetEndDate,previousIndex?.repairAttempts??{},REPAIR_LIMIT);
+  console.log(`Official historical repair selected ${repairDates.length} dates: ${repairDates.join(", ")}`);
   repairBuckets.length=0;
   if (!repairDates.length && !needsPriceHistoryRefresh(previousIndex, targetEndDate, hasExistingHistory)) {
     console.log(`Taiwan price history already current through ${targetEndDate}; skipping fetch and cache rewrite.`);
@@ -354,6 +357,7 @@ async function main() {
       }
     ],
     markets: stats,
+    repairCandidates:repairDates.length,
     repairAttempts:Object.fromEntries(Object.entries({...previousIndex?.repairAttempts,...Object.fromEntries(repairDates.map(d=>[d,generatedAt]))}).filter(([d])=>d>=cutoffDate)),
     failed: unresolved
   };

@@ -17,3 +17,5 @@
 
 - [x] Visible scales for ETF history, constituent weights, portfolio impact, institutional flows, and quant scenario/backtest charts (pending CI); audit remaining non-Cartesian/specialized charts separately.
 - [x] Market breadth by exchange and sector return heatmap with same-session filtering (pending CI). Multi-session rotation and actual institutional flows remain pending.
+
+- [x] Fix nullable quant report axis calculation (pending CI). Add read-only PR live official data gate, with bounded 2-session history repair and TX verification, no production writes. Live tests must prove candle coverage improves and TX series includes at least two verified dates.

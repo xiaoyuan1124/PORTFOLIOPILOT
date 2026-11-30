@@ -169,6 +169,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
     const stockReturn = (end[1] / start[1] - 1) * 100;
     return { stockReturn, benchmarkReturn: result.returnPct, relative: relativePerformancePct(stockReturn, result.returnPct), dates: [result.actualStart, result.actualEnd] };
   }, [marketBenchmark, history, calculation.report]);
+  const equityScale=chartScale(calculation.report?.outOfSample.equity.flatMap(p=>[p.equity,p.buyHold])??[]);
   const staleDays = current?.ageDays ?? 0;
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
   const advancedUrl = basePath + "/quant-lab/";
@@ -295,7 +296,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
             <LineChart data={calculation.report.outOfSample.equity}>
               <CartesianGrid strokeOpacity={0.09} vertical={false} />
               <XAxis dataKey="date" tick={{ fontSize: 10 }} minTickGap={30} tickFormatter={value => String(value).slice(5)} />
-              <YAxis width={76} domain={chartScale(calculation.report.outOfSample.equity.flatMap(p=>[p.equity,p.buyHold])).domain} ticks={chartScale(calculation.report.outOfSample.equity.flatMap(p=>[p.equity,p.buyHold])).ticks} tickFormatter={v=>formatAxis(Number(v),chartScale(calculation.report.outOfSample.equity.flatMap(p=>[p.equity,p.buyHold])).step)} tick={{fontSize:11}}/>
+              <YAxis width={76} domain={equityScale.domain} ticks={equityScale.ticks} tickFormatter={v=>formatAxis(Number(v),equityScale.step)} tick={{fontSize:11}}/>
               <Tooltip labelFormatter={value => String(value)} formatter={(value, name) => [formatMoney(Number(value)), String(name)]} contentStyle={{ borderRadius: 12, fontSize: 12 }} />
               <Line type="monotone" dataKey="equity" name="策略淨值" stroke="#2fb98a" strokeWidth={2.3} dot={false} />
               <Line type="monotone" dataKey="buyHold" name="買進持有" stroke="#c39a55" strokeDasharray="5 3" strokeWidth={1.7} dot={false} />
