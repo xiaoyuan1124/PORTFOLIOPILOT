@@ -703,7 +703,7 @@ function HoldingActions({ holding, state, onChange, onSave, onResearch, compact=
         </GhostButton>
       ) : null}
       <Modal
-        title={trade?`記錄${trade==="buy"?"買進":"賣出"} · ${holding.name}`:editing ? `編輯 ${holding.name}` : `管理 ${holding.name}`}
+        title={trade?`記錄交易 · ${holding.name}`:editing ? `編輯 ${holding.name}` : `管理 ${holding.name}`}
         open={open}
         onOpenChange={(next) => {
           setOpen(next);

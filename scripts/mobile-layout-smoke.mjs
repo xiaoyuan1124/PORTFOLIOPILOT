@@ -123,6 +123,17 @@ async function checkHoldingEconomics(viewport) {
         assert.equal(await trade.getByLabel("實際成交價").inputValue(),"","previous price must not be reused");
         await trade.getByRole("button",{name:"關閉",exact:true}).click();
         assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").activities.length),1,"cancel never writes");
+        await page.getByRole("button",{name:"更多操作：台積電",exact:true}).click();
+        await page.getByRole("dialog").getByRole("button",{name:"記錄賣出",exact:true}).click();
+        await trade.getByLabel("交易現金帳戶").selectOption("fixture-cash");
+        await trade.getByLabel("成交股數").fill("4");
+        await trade.getByLabel("實際成交價").fill("1000");
+        assert.ok(await trade.getByRole("button",{name:"確認記錄賣出"}).isDisabled(),"cannot sell more than held");
+        await trade.getByLabel("成交股數").fill("1");
+        await trade.getByRole("button",{name:"確認記錄賣出"}).click();
+        await trade.waitFor({state:"hidden"});
+        await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}");return d.holdings?.find(h=>h.id==="fixture-tw")?.quantity===2&&d.holdings?.find(h=>h.id==="fixture-cash")?.price===10100&&d.activities?.length===2;});
+
       }
     }finally{await ctx.close();}
   }
