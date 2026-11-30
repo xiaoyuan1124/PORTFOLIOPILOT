@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, ExternalLink, RefreshCw, Search } from "lucide-react";
 import type { AppState } from "@/lib/types";
 import { cacheMarketFreshness, loadBundledTwQuotes, type TwQuoteCache } from "@/lib/market-data";
@@ -14,18 +14,23 @@ import {SectorRotationPanel} from "./sector-rotation-panel";
 import {marketBreadth} from "@/lib/market-breadth";
 import { percent } from "@/lib/utils";
 import { Badge, Card, CardContent, GhostButton } from "./ui";
+import { CompactSectorList, sectorHighlights } from "./compact-sector-list";
 
 function share(value: number) {
   return `${value.toFixed(1)}%`;
 }
 
-export function MarketSectorPulseResearch({ state }: { state: AppState }) {
+export function MarketSectorPulseResearch({ state,compact=false }: { state: AppState;compact?:boolean }) {
   const [quotes, setQuotes] = useState<TwQuoteCache | null>(null);
   const [revenue, setRevenue] = useState<RevenueCache | null>(null);
   const [query, setQuery] = useState("");
   const [heldOnly, setHeldOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const resultsRef=useRef<HTMLDivElement>(null);
+  const [rotationOpen,setRotationOpen]=useState(false);
+  const [heatmapOpen,setHeatmapOpen]=useState(false);
+  function selectIndustry(industry:string){setQuery(industry);setHeldOnly(false);requestAnimationFrame(()=>resultsRef.current?.scrollIntoView({block:"start",behavior:"auto"}));}
 
   async function reload() {
     setLoading(true);
@@ -77,6 +82,19 @@ export function MarketSectorPulseResearch({ state }: { state: AppState }) {
   );
   const freshness = quotes ? cacheMarketFreshness(quotes) : { TWSE: null, TPEx: null };
   const breadth=quotes&&revenue?marketBreadth(quotes,revenue):null;
+
+  if(compact){
+    const heatRows=heatmapOpen?allRows:sectorHighlights(allRows);
+    return <div className="space-y-3" data-testid="compact-market-sector">
+      <div className="flex items-start justify-between gap-2"><div><h3 className="text-lg font-semibold">市場族群脈動</h3><p className="text-xs opacity-90">上市 {freshness.TWSE??"—"} · 上櫃 {freshness.TPEx??"—"}</p><p className="text-xs opacity-90">{allRows.length} 個產業 · 官方收盤，非即時</p></div><GhostButton type="button" disabled={loading} onClick={()=>void reload()} className="shrink-0 text-xs">{loading?"讀取中":"重新讀取"}</GhostButton></div>
+      {error&&<p role="status" className="text-sm text-amber-700 dark:text-amber-300">{error}</p>}
+      {breadth&&<Card><CardContent className="space-y-2 p-3" data-testid="market-breadth"><h3 className="text-sm font-semibold">市場廣度 · 漲跌家數</h3>{breadth.markets.map(x=><div key={x.market} className="space-y-1 text-xs"><p>{x.market} · {x.date??"—"} · 覆蓋 {x.sample}/{x.expected}</p><div className="flex h-2 overflow-hidden rounded" aria-hidden="true">{x.sample>0&&<><div style={{width:x.up/x.sample*100+"%",background:"#d65a5a"}}/><div style={{width:x.flat/x.sample*100+"%",background:"#9ca3af"}}/><div style={{width:x.down/x.sample*100+"%",background:"#269c76"}}/></>}</div><p>上漲 {x.up} · 平盤 {x.flat} · 下跌 {x.down}</p></div>)}{!breadth.aligned&&<p>上市與上櫃日期不同，不合計。</p>}{breadth.offline&&<p>離線快取，非最新市場資料。</p>}</CardContent></Card>}
+      {!!allRows.length&&<Card><CardContent className="space-y-2 p-3" data-testid="sector-heatmap"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">產業熱力圖</h3><GhostButton type="button" className="text-xs" aria-expanded={heatmapOpen} onClick={()=>setHeatmapOpen(v=>!v)}>{heatmapOpen?"收合":"全部 "+allRows.length+" 個"}</GhostButton></div><p className="text-xs opacity-90">{heatmapOpen?"全產業":"日漲跌中位數最高／最低各三個"} · 不等同法人資金流入</p><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{heatRows.map(row=><button type="button" key={row.industry} data-testid="sector-heat-tile" className="min-h-11 min-w-0 rounded-lg border border-current/15 p-2 text-left text-xs" onClick={()=>selectIndustry(row.industry)} style={{background:row.medianChangePct>0?"rgba(214,90,90,.10)":row.medianChangePct<0?"rgba(38,156,118,.10)":"rgba(128,128,128,.06)"}}><strong className="block break-words">{row.industry}</strong><span className={"tabular-nums "+(row.medianChangePct>0?"wb-price-up":row.medianChangePct<0?"wb-price-down":"")}>{percent(row.medianChangePct,2)} · {row.sampleCount} 家</span></button>)}</div></CardContent></Card>}
+      <div ref={resultsRef} className="scroll-mt-28"><CompactSectorList title="產業日漲跌排行" rows={rows} query={query} setQuery={setQuery} heldOnly={heldOnly} setHeldOnly={setHeldOnly} loading={loading} primaryLabel="日漲跌中位數" primary={row=>row.medianChangePct} held={row=>heldIndustries.has(row.industry)} secondary={row=>`上漲 ${share(row.upSharePct)} · ${row.sampleCount} 家`} detail={row=><><p>下跌 {share(row.downSharePct)} · 平盤 {share(row.flatSharePct)}</p><p>上市 {row.twseCount}／上櫃 {row.tpexCount}</p><p>上市日期 {row.twseDate??"—"} · 上櫃日期 {row.tpexDate??"—"}</p></>}/></div>
+      <details className="rounded-lg border border-current/15 px-3" data-testid="compact-sector-rotation" onToggle={e=>setRotationOpen(e.currentTarget.open)}><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">產業輪動與法人資金流</summary>{rotationOpen&&<div className="pb-3"><SectorRotationPanel expectedDate={freshness.TWSE===freshness.TPEx?freshness.TWSE:null} onSelect={selectIndustry}/></div>}</details>
+      <details className="rounded-lg border border-current/15 px-3"><summary className="flex min-h-11 cursor-pointer items-center text-sm">統計口徑與資料來源</summary><div className="space-y-2 pb-3 text-xs opacity-90"><p>至少五家可比較公司，以官方當日漲跌與最新營收產業分類聚合；排除除權息／不比價、缺值與重複列，不推估未知行情。市場廣度僅計公司營收名單，不含 ETF。收盤價未還原權值，非未來報酬預測。</p>{quotes?.sources.map(source=><a className="block min-h-11 underline" key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.name}</a>)}<p>快取產生：{quotes?.generatedAt.slice(0,10)??"—"}</p></div></details>
+    </div>;
+  }
 
   return (
     <div className="space-y-4">

@@ -12,12 +12,13 @@ import {
 import { percent } from "@/lib/utils";
 import { Badge, Card, CardContent, GhostButton } from "./ui";
 import { MarketSectorPulseResearch } from "./market-sector-pulse-research";
+import { CompactSectorList } from "./compact-sector-list";
 
 function share(value: number) {
   return `${value.toFixed(1)}%`;
 }
 
-function RevenueSectorPulseResearch({ state }: { state: AppState }) {
+function RevenueSectorPulseResearch({ state,compact=false }: { state: AppState;compact?:boolean }) {
   const [cache, setCache] = useState<RevenueCache | null>(null);
   const [query, setQuery] = useState("");
   const [heldOnly, setHeldOnly] = useState(false);
@@ -70,6 +71,13 @@ function RevenueSectorPulseResearch({ state }: { state: AppState }) {
     () => filterRevenueSectorPulse(allRows, query, heldIndustries, heldOnly),
     [allRows, heldIndustries, heldOnly, query]
   );
+
+  if(compact)return <div className="space-y-3" data-testid="compact-revenue-sector">
+    <div className="flex items-start justify-between gap-2"><div><h3 className="text-lg font-semibold">營收族群脈動</h3><p className="text-xs opacity-90">{period??"尚未取得月份"} · {allRows.length} 個產業</p></div><GhostButton type="button" disabled={loading} onClick={()=>void reload()} className="shrink-0 text-xs">{loading?"讀取中":"重新讀取"}</GhostButton></div>
+    {error&&<p role="status" className="text-sm text-amber-700 dark:text-amber-300">{error}</p>}
+    <details className="rounded-lg border border-current/15 px-3"><summary className="flex min-h-11 cursor-pointer items-center text-sm">統計口徑與資料來源</summary><div className="space-y-2 pb-3 text-xs opacity-90"><p>最新月營收，至少五家有效 YoY；排除未分類。數值不是價格動能或未來報酬。</p>{cache?.sources.map(source=><a className="block min-h-11 underline" key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.name}</a>)}<p>快取產生：{cache?.generatedAt.slice(0,10)??"—"}</p></div></details>
+    <CompactSectorList title="營收產業比較" rows={rows} query={query} setQuery={setQuery} heldOnly={heldOnly} setHeldOnly={setHeldOnly} loading={loading} primaryLabel="YoY 中位數" primary={row=>row.medianYoyPct} held={row=>heldIndustries.has(row.industry)} secondary={row=>`正成長 ${share(row.positiveYoySharePct)} · ${row.yoyCount} 家`} detail={row=><><p>MoM 中位數 {row.medianMomPct===null?"—":percent(row.medianMomPct,1)}</p><p>YoY 超過 20%：{share(row.over20YoySharePct)}</p><p>公司 {row.companyCount} 家 · 上市 {row.twseCount}／上櫃 {row.tpexCount}</p><p>統計月份 {row.period}</p></>}/>
+  </div>;
 
   return (
     <div className="space-y-4">
@@ -226,7 +234,7 @@ function RevenueSectorPulseResearch({ state }: { state: AppState }) {
 }
 
 
-export function SectorPulseResearch({ state }: { state: AppState }) {
+export function SectorPulseResearch({ state,compact=false }: { state: AppState;compact?:boolean }) {
   const [view, setView] = useState<"market" | "revenue">("market");
 
   return (
@@ -234,23 +242,25 @@ export function SectorPulseResearch({ state }: { state: AppState }) {
       <div className="inline-flex max-w-full overflow-x-auto rounded-2xl border border-black/6 bg-white/70 p-1 dark:border-white/8 dark:bg-white/4">
         <button
           type="button"
+          aria-pressed={view==="market"}
           onClick={() => setView("market")}
-          className={`min-h-10 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition ${view === "market" ? "bg-[#1f332a] text-white shadow-sm dark:bg-[#dce9e2] dark:text-[#122018]" : "text-black/50 hover:text-black dark:text-white/50 dark:hover:text-white"}`}
+          className={`min-h-11 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition ${view === "market" ? "bg-[#1f332a] text-white shadow-sm dark:bg-[#dce9e2] dark:text-[#122018]" : "text-black/50 hover:text-black dark:text-white/50 dark:hover:text-white"}`}
         >
           市場日行情
         </button>
         <button
           type="button"
+          aria-pressed={view==="revenue"}
           onClick={() => setView("revenue")}
-          className={`min-h-10 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition ${view === "revenue" ? "bg-[#1f332a] text-white shadow-sm dark:bg-[#dce9e2] dark:text-[#122018]" : "text-black/50 hover:text-black dark:text-white/50 dark:hover:text-white"}`}
+          className={`min-h-11 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition ${view === "revenue" ? "bg-[#1f332a] text-white shadow-sm dark:bg-[#dce9e2] dark:text-[#122018]" : "text-black/50 hover:text-black dark:text-white/50 dark:hover:text-white"}`}
         >
           月營收基本面
         </button>
       </div>
 
       {view === "market"
-        ? <MarketSectorPulseResearch state={state} />
-        : <RevenueSectorPulseResearch state={state} />}
+        ? <MarketSectorPulseResearch state={state} compact={compact} />
+        : <RevenueSectorPulseResearch state={state} compact={compact} />}
     </div>
   );
 }
