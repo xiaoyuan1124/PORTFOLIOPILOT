@@ -1,0 +1,4 @@
+# Post-integration regression
+#223 passed 660 tests, all four mobile viewports, simulator build and unsigned archive, and was merged. Follow-up corrects observed holdings text contrast, 16px alert disclosure and benchmark source links. The research audit reported two small source links; their exact component mapping is not yet fully confirmed and must be rechecked.
+Draft/template stamps now include verified venue/source and reject duplicate holding/cash IDs; old stamps conservatively require recreating the draft/template (only presentation metadata, never financial records). Draft writes validate before reporting success. Additional regression tests cover venue change and duplicate IDs. Audit expands from light subpages and three home themes to all subpages in all three themes, remains report-only for axe findings.
+No added service, no real-device claim. Verify complete new CI and mobile run before merge.

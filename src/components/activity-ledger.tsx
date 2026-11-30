@@ -990,7 +990,7 @@ function ActivityForm({
   function saveDraft(){
     if(!tradeContext||!selectedHolding||(type!=="buy"&&type!=="sell"))return;
     const next:TradeDraft={date:today,type,holdingId:selectedHolding.id,securityStamp:holdingDraftStamp(selectedHolding),cashId:selectedTradeCash?.id??"",cashStamp:selectedTradeCash?holdingDraftStamp(selectedTradeCash):"",quantity,price,fee,tax,fxRate,note};
-    if(!writeTradeDraft(next)){setDraftMessage("無法保存草稿，請保留目前表單。");return;}
+    if(!writeTradeDraft(next)){setDraftMessage("無法保存草稿，請確認數字非負且有限、備註長度符合限制，或檢查本機儲存。");return;}
     setDraft(next);setDraftMessage("已暫存於此分頁，未寫入交易紀錄。");
   }
   function resumeDraft(){

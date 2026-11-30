@@ -36,7 +36,6 @@ try{
     if(theme!=="light")await page.waitForFunction(()=>document.documentElement.classList.contains("dark"));
     if(theme==="tradescope")await page.waitForFunction(()=>document.documentElement.classList.contains("theme-tradescope"));
     await measure(page,layout,theme,"home");
-    if(theme!=="light")continue;
     const nav=page.locator(".app-mobile-nav");
     for(const name of layout==="classic"?["投資組合","研究","策略","我的"]:["資產","探索","自選","紀錄"]){
      await nav.getByRole("button",{name,exact:true}).click();
