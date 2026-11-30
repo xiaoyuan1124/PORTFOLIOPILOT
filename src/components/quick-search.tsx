@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Search, X } from "lucide-react";
+import { Search, X, ArrowRight, History } from "lucide-react";
+import {findTasks,type TaskTarget,type RecentSecurity} from "@/lib/task-navigation";
 import type { AppState } from "@/lib/types";
 import type {WorkbenchPage} from "@/lib/app-layout";
 import {quickRoutes,type AppSection} from "./navigation-registry";
@@ -20,7 +21,7 @@ export function QuickSearch({
   onOpenChange,
   onNavigate,
   workbench=false,
-  onWorkspace
+  onWorkspace,onTask,recent=[],onClearRecent
 }: {
   state: AppState;
   open: boolean;
@@ -28,6 +29,7 @@ export function QuickSearch({
   onNavigate: (section: AppSection, researchKey?: string, researchType?: "stock" | "etf") => void;
   workbench?:boolean;
   onWorkspace?:(page:WorkbenchPage)=>void;
+  onTask?:(target:TaskTarget)=>void;recent?:RecentSecurity[];onClearRecent?:()=>void;
 }) {
   const [query, setQuery] = useState("");
   const [catalog, setCatalog] = useState<HoldingLookupCandidate[] | null>(null);
@@ -53,6 +55,7 @@ export function QuickSearch({
   }, [catalog, open]);
 
   const loading = open && catalog === null;
+  const taskResults=useMemo(()=>onTask?findTasks(query):[],[query,onTask]);
 
   const securityResults = useMemo(
     () => query.trim() ? searchHoldingLookupCatalog(catalog ?? [], query, 10) : [],
@@ -112,6 +115,8 @@ export function QuickSearch({
           </div>
 
           <div className="max-h-[68vh] overflow-y-auto p-3">
+            {!query.trim()&&recent.length>0&&<section className="mb-3 border-b border-current/10 pb-2" aria-label="最近瀏覽"><div className="flex items-center justify-between px-2"><p className="text-xs font-semibold">最近瀏覽</p><button type="button" className="min-h-11 text-xs underline" onClick={onClearRecent}>清除紀錄</button></div>{recent.map(item=>{const row=catalog?.find(r=>r.venue+":"+r.code===item.key);return <button key={item.key} type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-current/5" onClick={()=>go("research",item.key,item.type)}><History size={16}/><strong>{item.key.split(":")[1]} {row?.name??""}</strong><span className="ml-auto text-xs opacity-90">{item.key.split(":")[0]}</span></button>;})}</section>}
+            {!!taskResults.length&&<section className="mb-3" aria-label="功能搜尋結果"><p className="px-2 pb-1 text-xs font-semibold">功能</p>{taskResults.map(task=><button type="button" key={task.id} data-action-id={task.id} className="flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-current/5" onClick={()=>{setOpen(false);onTask?.(task.target);}}><span className="min-w-0 flex-1"><strong className="block text-sm">{task.label}</strong><span className="block text-xs opacity-90">{task.detail}</span></span><ArrowRight size={16}/></button>)}</section>}
             {!query.trim() ? (
               <div>
                 <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[.14em] text-black/35 dark:text-white/35">快速前往</p>
@@ -156,7 +161,7 @@ export function QuickSearch({
                 <button type="button" onClick={retryCatalog} className="mt-4 min-h-10 rounded-xl border border-black/8 px-4 text-sm font-semibold dark:border-white/10">重新載入</button>
               </div>
             ) : null}
-            {query.trim() && !loadError && !holdingResults.length && !visibleSecurityResults.length && !loading ? <p className="px-3 py-10 text-center text-sm text-black/40 dark:text-white/40">找不到符合的持股、個股或 ETF 官方資料。</p> : null}
+            {query.trim() && !loadError && !holdingResults.length && !visibleSecurityResults.length && !taskResults.length && !loading ? <p className="px-3 py-10 text-center text-sm text-black/40 dark:text-white/40">找不到符合的功能、持股、個股或 ETF 官方資料。</p> : null}
             {query.trim() && loading ? <p className="px-3 py-10 text-center text-sm text-black/40 dark:text-white/40">正在載入官方台股／ETF 清單…</p> : null}
           </div>
         </Dialog.Content>

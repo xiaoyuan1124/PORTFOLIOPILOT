@@ -5,8 +5,7 @@ import { Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { AppState } from "@/lib/types";
 import { localDateKey } from "@/lib/calc";
-import { loadBundledRevenue } from "@/lib/revenue-data";
-import { loadBundledTwQuotes } from "@/lib/market-data";
+import {researchQuotes,researchRevenue} from "@/lib/research-data";
 import {
   buildHoldingLookupCatalog,
   searchHoldingLookupCatalog,
@@ -24,22 +23,24 @@ export function Watchlist({
   onChange,
   onOpenResearch,
   onAddHolding,
-  workbench=false
+  workbench=false,savedQuery,onQueryChange
 }: {
   state: AppState;
   onChange: (state: AppState) => boolean;
   onOpenResearch?: (researchKey: string, researchType: "stock" | "etf") => void;
   onAddHolding?: (candidate: HoldingLookupCandidate) => void;
-  workbench?:boolean;
+  workbench?:boolean;savedQuery?:string;onQueryChange?:(query:string)=>void;
 }) {
   const watched = state.watchlist ?? [];
   const [catalog, setCatalog] = useState<HoldingLookupCandidate[] | null>(null);
-  const [query, setQuery] = useState("");
+  const [localQuery,setLocalQuery]=useState("");
+  const query=savedQuery??localQuery;
+  function setQuery(q:string){if(onQueryChange)onQueryChange(q);else setLocalQuery(q);}
   const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let active = true;
-    void Promise.all([loadBundledTwQuotes(), loadBundledRevenue()])
+    void Promise.all([researchQuotes(), researchRevenue()])
       .then(([quotes, revenue]) => {
         if (!active) return;
         setCatalog(buildHoldingLookupCatalog(quotes, revenue));

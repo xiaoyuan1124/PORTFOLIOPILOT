@@ -91,7 +91,7 @@ function SectionHeader({ title, detail }: { title: string; detail: string }) {
   return <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold">{title}</h4><span className="text-[11px] text-black/40 dark:text-white/40">{detail}</span></div>;
 }
 
-export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, onChange,workbench=false }: { state: AppState; requestedKey?: string; onQuantResearch?: (key: string) => void; onChange?: (state: AppState) => boolean; workbench?:boolean }) {
+export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, onChange,workbench=false,onRecentSecurity }: { state: AppState; requestedKey?: string; onQuantResearch?: (key: string) => void; onChange?: (state: AppState) => boolean; workbench?:boolean;onRecentSecurity?:(key:string,type:"stock"|"etf")=>void }) {
   const [caches, setCaches] = useState<Caches | null>(null);
   const [query, setQuery] = useState("");
   const [securityTab,setSecurityTab]=useState<"overview"|"financial"|"flow"|"events">("overview");
@@ -221,7 +221,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
       {visible.slice(0, 16).map((row) => {
         const rowKey = `${row.market}:${row.code}`;
         const active = selected ? `${selected.market}:${selected.code}` === rowKey : false;
-        return <button key={rowKey} onClick={() => {setSelectedKey(rowKey);setSecurityTab("overview");}} className={`min-w-[150px] rounded-2xl border p-3 text-left transition ${active ? "border-[#315f49]/35 bg-[#e7f1e9] dark:border-[#8ec7a3]/30 dark:bg-[#173426]" : "border-black/6 bg-white/60 hover:bg-white dark:border-white/8 dark:bg-white/4 dark:hover:bg-white/7"}`}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{row.code}</strong>{isHeldCompanySnapshot(row, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 truncate text-sm">{row.name}</p><p className="mt-1 truncate text-[11px] text-black/40 dark:text-white/40">{row.industry || row.market}</p></button>;
+        return <button key={rowKey} onClick={() => {setSelectedKey(rowKey);setSecurityTab("overview");onRecentSecurity?.(rowKey,row.type);}} className={`min-w-[150px] rounded-2xl border p-3 text-left transition ${active ? "border-[#315f49]/35 bg-[#e7f1e9] dark:border-[#8ec7a3]/30 dark:bg-[#173426]" : "border-black/6 bg-white/60 hover:bg-white dark:border-white/8 dark:bg-white/4 dark:hover:bg-white/7"}`}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{row.code}</strong>{isHeldCompanySnapshot(row, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 truncate text-sm">{row.name}</p><p className="mt-1 truncate text-[11px] text-black/40 dark:text-white/40">{row.industry || row.market}</p></button>;
       })}
     </div> : null}
 
