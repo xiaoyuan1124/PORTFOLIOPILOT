@@ -87,7 +87,7 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
       - name: Build site with refreshed price history
-        run: npm run lint && npm run typecheck && npm test && npm run build
+        run: node scripts/web-dependency-audit.mjs && npm run lint && npm run typecheck && npm test && npm run build
       - name: Stamp verified website release
         id: release
         run: |

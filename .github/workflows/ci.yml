@@ -38,6 +38,11 @@ jobs:
           node scripts/release-preflight.mjs
           node --test scripts/release-preflight.check.mjs
       - run: npm install --legacy-peer-deps
+      # Temporary read-only lockfile handoff; remove after committing the resolved lock.
+      - name: Export public npm lockfile for review
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 225 && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          node -e 'const fs=require("node:fs"),crypto=require("node:crypto");const b=fs.readFileSync("package-lock.json");const j=JSON.parse(b);for(const p of Object.values(j.packages))if(p.resolved&&!p.resolved.startsWith("https://registry.npmjs.org/"))throw Error("Unexpected registry URL");console.log("PP_LOCK_SHA256 "+crypto.createHash("sha256").update(b).digest("hex"));const s=b.toString("base64");for(let i=0;i<s.length;i+=6000)console.log("PP_LOCK_CHUNK "+String(i/6000).padStart(4,"0")+" "+s.slice(i,i+6000));'
       - name: Audit resolved production and development dependencies
         run: node scripts/web-dependency-audit.mjs
       - name: Preserve dependency audit evidence and resolved lockfile

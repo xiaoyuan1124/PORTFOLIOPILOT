@@ -17,4 +17,4 @@ for(const scope of ["all","production"]){
 }
 const p=reports.production;
 if(p.high>0||p.critical>0){console.error("Production high/critical dependencies block web release review.");process.exitCode=1;}
-if(reports.all.high>0||reports.all.critical>0)console.warn("Development/build dependency exposure still requires review; do not assume static hosting removes supply-chain risk.");
+if(reports.all.high>0||reports.all.critical>0){console.error("High/critical build or development dependency findings block publication.");process.exitCode=1;}

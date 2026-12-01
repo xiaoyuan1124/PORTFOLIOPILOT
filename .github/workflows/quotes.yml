@@ -91,7 +91,7 @@ jobs:
         run: npm install --legacy-peer-deps
       - name: Build site with refreshed closing quotes
         if: steps.quote_commit.outputs.changed == 'true'
-        run: npm run lint && npm run typecheck && npm test && npm run build
+        run: node scripts/web-dependency-audit.mjs && npm run lint && npm run typecheck && npm test && npm run build
       - name: Stamp verified website release
         id: release
         if: steps.quote_commit.outputs.changed == 'true'
