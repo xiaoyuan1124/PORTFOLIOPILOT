@@ -451,7 +451,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh text-[#1b241f] dark:text-[#e7eee9]" data-app-layout={layout}>
+    <div className="min-h-dvh text-[#1b241f] dark:text-[#e7eee9]" data-app-layout={layout} data-storage-ready={storageReady}>
       <Toaster
         theme={theme === "light" ? "light" : "dark"}
         position="top-center"
@@ -556,6 +556,7 @@ export function AppShell() {
               onNavigatePortfolio={navigatePortfolioTab}
             />
           ) : null}
+          <span hidden data-workspace-ready={section}/>
           </Suspense></PageLoadBoundary>
         </div>
       </main>

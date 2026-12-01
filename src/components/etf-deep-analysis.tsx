@@ -95,7 +95,7 @@ function coverageLabel(value: number) {
 
 function NumberCard({ label, value, helper }: { label: string; value: string; helper: string }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-black/6 p-4 dark:border-white/8">
+    <div className="min-w-0 rounded-xl border border-black/6 p-2.5 md:p-4 dark:border-white/8">
       <p className="text-xs text-black/42 dark:text-white/42">{label}</p>
       <p className="mt-1 break-words text-lg font-semibold tabular-nums">{value}</p>
       <p className="mt-1 break-words text-[11px] leading-5 pp-readable-muted">{helper}</p>
@@ -408,7 +408,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
 
                   {changedRows.length > 8 ? (
                     <details className="mt-3 text-xs">
-                      <summary className="cursor-pointer font-semibold">查看全部 {changedRows.length} 筆成份變化</summary>
+                      <summary className="flex min-h-11 cursor-pointer items-center font-semibold">查看全部 {changedRows.length} 筆成份變化</summary>
                       <div className="mt-2 space-y-1">
                         {changedRows.map((row) => (
                           <div key={row.market + ":" + row.symbol} className="flex min-w-0 flex-col gap-1 border-b border-black/5 py-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3 dark:border-white/7">
@@ -435,8 +435,8 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
         </Card>
 
         <Card className="min-w-0 max-w-full">
-          <CardContent>
-            <SectionTitle number={2} title="集中度" status="available" />
+          <CardContent className="p-3 md:p-5"><details data-testid="etf-secondary-2"><summary className="min-h-11 cursor-pointer list-none py-2 [&::-webkit-details-marker]:hidden">
+            <SectionTitle number={2} title="集中度" status="available" /><span className="mt-1 block text-xs pp-readable-muted">展開完整分析</span></summary>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <NumberCard label="HHI" value={analysis.hhi.toFixed(0)} helper="權重平方和，越高越集中" />
               <NumberCard label="有效持股數" value={analysis.effectiveHoldingCount.toFixed(1)} helper="10000 / HHI" />
@@ -448,12 +448,12 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
             <InfoDisclosure summary="集中度門檻" className="mt-3">
               Top 10 &lt;40% 描述為較分散；40–60% 為中度集中；&gt;60% 為高集中。HHI 與有效持股數用來補充觀察整體權重分布。
             </InfoDisclosure>
-          </CardContent>
+          </details></CardContent>
         </Card>
 
         <Card className="min-w-0 max-w-full">
-          <CardContent>
-            <SectionTitle number={3} title="產業曝險" status="available" />
+          <CardContent className="p-3 md:p-5"><details data-testid="etf-secondary-3"><summary className="min-h-11 cursor-pointer list-none py-2 [&::-webkit-details-marker]:hidden">
+            <SectionTitle number={3} title="產業曝險" status="available" /><span className="mt-1 block text-xs pp-readable-muted">展開完整分析</span></summary>
             <div className="mt-4 space-y-3">
               {analysis.sectorWeights.slice(0, 8).map((row) => (
                 <div key={row.sector}>
@@ -469,12 +469,12 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
             <InfoDisclosure summary="產業集中門檻" className="mt-3">
               單一產業權重超過 50% 時描述為高產業集中。這是結構描述，不代表該產業未來表現。
             </InfoDisclosure>
-          </CardContent>
+          </details></CardContent>
         </Card>
 
         <Card className="min-w-0 max-w-full">
-          <CardContent>
-            <SectionTitle number={4} title="單一公司風險" status="available" />
+          <CardContent className="p-3 md:p-5"><details data-testid="etf-secondary-4"><summary className="min-h-11 cursor-pointer list-none py-2 [&::-webkit-details-marker]:hidden">
+            <SectionTitle number={4} title="單一公司風險" status="available" /><span className="mt-1 block text-xs pp-readable-muted">展開完整分析</span></summary>
             <p className="mt-4 text-xl font-semibold">{analysis.topHolding ? analysis.topHolding.symbol + " · " + analysis.topHolding.name : "—"}</p>
             <p className="mt-1 text-sm">{analysis.top1WeightPct.toFixed(1)}% 權重</p>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
@@ -483,24 +483,24 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
             <InfoDisclosure summary="單一公司集中門檻" className="mt-3">
               &lt;10% 描述為低；10–20% 為中；20–30% 為高；&gt;30% 為非常集中。
             </InfoDisclosure>
-          </CardContent>
+          </details></CardContent>
         </Card>
 
         <Card className="min-w-0 max-w-full">
-          <CardContent>
-            <SectionTitle number={5} title="成份股品質" status="partial" />
+          <CardContent className="p-3 md:p-5"><details data-testid="etf-secondary-5"><summary className="min-h-11 cursor-pointer list-none py-2 [&::-webkit-details-marker]:hidden">
+            <SectionTitle number={5} title="成份股品質" status="partial" /><span className="mt-1 block text-xs pp-readable-muted">展開完整分析</span></summary>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <NumberCard label="加權營收 YoY" value={pct(analysis.revenueYoY.value)} helper={"覆蓋 " + analysis.revenueYoY.coveredWeightPct.toFixed(1) + "% · " + (analysis.revenueYoY.asOf ?? "unavailable")} />
               <NumberCard label="加權毛利率" value={pct(analysis.grossMargin.value)} helper={"覆蓋 " + analysis.grossMargin.coveredWeightPct.toFixed(1) + "% · " + (analysis.grossMargin.asOf ?? "unavailable")} />
               <NumberCard label="毛利率改善占比" value={pct(analysis.grossMarginImprovingSharePct)} helper={"可比較權重 " + analysis.grossMarginTrendCoveredWeightPct.toFixed(1) + "%"} />
               <NumberCard label="資料邊界" value={loaded ? "partial" : "loading"} helper="EPS / ROE / 自由現金流 / 負債：目前 bundled 官方資料不足" />
             </div>
-          </CardContent>
+          </details></CardContent>
         </Card>
 
         <Card className="min-w-0 max-w-full">
-          <CardContent>
-            <SectionTitle number={6} title="估值" status="partial" />
+          <CardContent className="p-3 md:p-5"><details data-testid="etf-secondary-6"><summary className="min-h-11 cursor-pointer list-none py-2 [&::-webkit-details-marker]:hidden">
+            <SectionTitle number={6} title="估值" status="partial" /><span className="mt-1 block text-xs pp-readable-muted">展開完整分析</span></summary>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <NumberCard label="加權 P/E" value={plain(analysis.weightedPe.value)} helper={"覆蓋 " + analysis.weightedPe.coveredWeightPct.toFixed(1) + "%"} />
               <NumberCard label="加權 P/B" value={plain(analysis.weightedPb.value)} helper={"覆蓋 " + analysis.weightedPb.coveredWeightPct.toFixed(1) + "%"} />
@@ -510,10 +510,10 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
             <InfoDisclosure summary="估值怎麼計算" className="mt-3">
               只聚合可唯一匹配的官方台股估值資料；沒有資料的成份不進分母，並保留實際覆蓋權重。
             </InfoDisclosure>
-          </CardContent>
+          </details></CardContent>
         </Card>
 
-        <Card className="min-w-0 max-w-full">
+        <Card id="etf-history-price" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-4 focus:outline-none" data-testid="etf-history-price">
           <CardContent>
             <SectionTitle
               number={7}
@@ -587,8 +587,8 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
         </Card>
 
         <Card className="min-w-0 max-w-full">
-          <CardContent>
-            <SectionTitle number={8} title="ETF ↔ 成份股今日漲跌貢獻" status="available" />
+          <CardContent className="p-3 md:p-5"><details data-testid="etf-secondary-8"><summary className="min-h-11 cursor-pointer list-none py-2 [&::-webkit-details-marker]:hidden">
+            <SectionTitle number={8} title="ETF ↔ 成份股今日漲跌貢獻" status="available" /><span className="mt-1 block text-xs pp-readable-muted">展開完整分析</span></summary>
             <InfoDisclosure summary="今日歸因計算方式" className="mt-3">
               依 {composition.asOf} 成份權重估算；Contribution ≈ weight × constituent daily return。這是 PortfolioPilot 的透明估算，不是基金公司正式 attribution。
             </InfoDisclosure>
@@ -659,12 +659,12 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                 </div>
               </div>
             ) : null}
-          </CardContent>
+          </details></CardContent>
         </Card>
 
         <Card className="min-w-0 max-w-full">
-          <CardContent>
-            <SectionTitle number={9} title="成份股相關性／ETF 重疊" status={analysis.overlapComparisons.length ? "available" : "unavailable"} />
+          <CardContent className="p-3 md:p-5"><details data-testid="etf-secondary-9"><summary className="min-h-11 cursor-pointer list-none py-2 [&::-webkit-details-marker]:hidden">
+            <SectionTitle number={9} title="成份股相關性／ETF 重疊" status={analysis.overlapComparisons.length ? "available" : "unavailable"} /><span className="mt-1 block text-xs pp-readable-muted">展開完整分析</span></summary>
             {analysis.overlapComparisons.length ? (
               <div className="mt-4 space-y-3">
                 {analysis.overlapComparisons.slice(0, 6).map((row) => {
@@ -686,16 +686,16 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
             ) : (
               <p className="mt-4 text-xs text-black/42 dark:text-white/42">unavailable：至少需要另一檔 ETF 的 composition 才能比較。</p>
             )}
-          </CardContent>
+          </details></CardContent>
         </Card>
 
         <Card className="min-w-0 max-w-full">
-          <CardContent>
-            <SectionTitle number={10} title="ETF 結構與追蹤品質" status="partial" />
+          <CardContent className="p-3 md:p-5"><details data-testid="etf-secondary-10"><summary className="min-h-11 cursor-pointer list-none py-2 [&::-webkit-details-marker]:hidden">
+            <SectionTitle number={10} title="ETF 結構與追蹤品質" status="partial" /><span className="mt-1 block text-xs pp-readable-muted">展開完整分析</span></summary>
             <div className="mt-4 space-y-2 text-xs">
               <div className="flex justify-between gap-3"><span>Composition as-of</span><strong>{composition.asOf}</strong></div>
               <div className="flex justify-between gap-3"><span>成份來源類型</span><strong>{composition.sourceType}</strong></div>
-              <div className="flex items-center justify-between gap-3"><span>來源</span><a className="inline-flex items-center gap-1 font-semibold underline underline-offset-2" href={composition.sourceUrl} target="_blank" rel="noreferrer">{composition.sourceName}<ExternalLink size={12} /></a></div>
+              <div className="flex items-center justify-between gap-3"><span>來源</span><a className="inline-flex min-h-11 min-w-11 items-center gap-1 font-semibold underline underline-offset-2" href={composition.sourceUrl} target="_blank" rel="noreferrer">{composition.sourceName}<ExternalLink size={12} /></a></div>
               {["費用率", "基金規模 AUM", "成交量／買賣價差", "折溢價", "追蹤誤差", "指數規則", "換股頻率", "配息／累積型態"].map((label) => (
                 <div key={label} className="flex justify-between gap-3 border-t border-black/5 pt-2 dark:border-white/6"><span>{label}</span><strong className="text-black/35 dark:text-white/35">unavailable</strong></div>
               ))}
@@ -703,7 +703,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
             <InfoDisclosure summary="為什麼部分欄位 unavailable" className="mt-3">
               目前 repo 沒有可追溯且穩定更新的免費官方欄位，因此不猜數字；只有找到可驗證公開來源才會接入。
             </InfoDisclosure>
-          </CardContent>
+          </details></CardContent>
         </Card>
       </section>
     </div>

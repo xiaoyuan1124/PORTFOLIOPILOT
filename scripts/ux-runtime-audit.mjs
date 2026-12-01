@@ -8,6 +8,10 @@ const report={kind:"synthetic-mobile-audit",notes:["Repeated action IDs are revi
 async function measure(page,layout,theme,screen){
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.locator(".app-page-content").waitFor();
+ await page.locator("[data-storage-ready=true]").waitFor();
+ const expected=screen==="home"?"home":screen==="快速搜尋"?null:["投資組合","資產","紀錄"].includes(screen)?"portfolio":["研究","探索","自選"].includes(screen)?"research":screen==="策略"?"lab":"settings";
+ if(expected)await page.locator(`[data-workspace-ready="${expected}"]`).waitFor({state:"attached",timeout:30000});
+ if(await page.getByTestId("workspace-loading").isVisible())throw Error("Measured loading placeholder: "+screen);
  const company=page.getByTestId("company-snapshot-research");
  if(await company.count())await company.locator("xpath=self::*[@aria-busy='false']").waitFor({timeout:30000});
  const metrics=await page.evaluate(()=>{
@@ -17,7 +21,7 @@ async function measure(page,layout,theme,screen){
   const els=[...document.querySelectorAll("button,summary,a[href],input:not([type=hidden]),select,textarea,[role=button]")].filter(visible);
   const controls=els.map(el=>{const r=el.getBoundingClientRect();const label=el.matches("input[type=checkbox],input[type=radio]")?Array.from(el.labels??[]).find(visible):null;const hit=label?.getBoundingClientRect()??r;return {tag:el.tagName.toLowerCase(),label:el.getAttribute("aria-label")||el.innerText?.trim().slice(0,100)||el.getAttribute("placeholder")||el.getAttribute("title")||"",id:el.getAttribute("data-action-id"),width:Math.round(r.width),height:Math.round(r.height),hitWidth:Math.round(hit.width),hitHeight:Math.round(hit.height),first:r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0,disabled:el.matches(":disabled,[aria-disabled=true]"),region:el.closest(".app-mobile-nav")?"bottom-nav":el.closest(".app-topbar")?"header":el.closest(".app-desktop-sidebar")?"sidebar":el.closest("[role=dialog]")?"dialog":"content"};});
   const counts={};for(const c of controls)if(c.id)(counts[c.id]??=[]).push(c.region);
-  return {height:document.documentElement.scrollHeight,width:document.documentElement.scrollWidth,viewport:innerWidth,controlCount:controls.length,firstScreen:controls.filter(c=>c.first).length,smallTargets:controls.filter(c=>!c.disabled&&(c.hitWidth<44||c.hitHeight<44)),duplicateIds:Object.entries(counts).filter(([,regions])=>regions.length>1),controls};
+  return {height:document.documentElement.scrollHeight,width:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,controlCount:controls.length,firstScreen:controls.filter(c=>c.first).length,smallTargets:controls.filter(c=>!c.disabled&&(c.hitWidth<44||c.hitHeight<44)),duplicateIds:Object.entries(counts).filter(([,regions])=>regions.length>1),controls};
  });
  await page.addScriptTag({content:axe.source});
  const a11y=await page.evaluate(async()=>{const r=await window.axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,targets:v.nodes.map(n=>n.target),elements:v.nodes.map(n=>({target:n.target,html:n.html.slice(0,240),summary:n.failureSummary?.slice(0,500)}))})),incomplete:r.incomplete.map(v=>({id:v.id,count:v.nodes.length}))};});
