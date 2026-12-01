@@ -75,7 +75,7 @@ function SourceLinks({ sources }: { sources: SourceRef[] }) {
           href={source.url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 underline decoration-black/20 underline-offset-2 hover:decoration-current dark:decoration-white/20"
+          className="inline-flex min-h-11 min-w-11 items-center gap-1 underline decoration-black/20 underline-offset-2 hover:decoration-current dark:decoration-white/20"
         >
           {source.name}<ExternalLink size={10} />
         </a>
@@ -107,7 +107,7 @@ function GateDetail({
       </div>
       {children ? <div className="mt-3">{children}</div> : null}
       <p className="mt-3 text-xs leading-5 text-black/55 dark:text-white/55">{reason}</p>
-      <div className="mt-2 space-y-1 text-[11px] leading-5 text-black/40 dark:text-white/40">
+      <div className="mt-2 space-y-1 text-[11px] leading-5 pp-readable-muted">
         <p>資料期別：{dataAsOf}</p>
         <p><SourceLinks sources={sources} /></p>
       </div>
@@ -235,7 +235,7 @@ export function Scanner({ state, onOpenStock }: { state: AppState; onOpenStock?:
       <DecisionScanner state={state} onOpenStock={onOpenStock} />
       <MarketResearchScanner onOpenStock={onOpenStock}/>
       <div className="grid gap-2 md:grid-cols-[1fr_180px_auto]">
-        <div className="relative"><Search className="absolute left-4 top-1/2 -translate-y-1/2 text-black/35 dark:text-white/35" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋代號、名稱或產業" className="field pl-11" /></div>
+        <div className="relative"><Search className="absolute left-4 top-1/2 -translate-y-1/2 pp-readable-muted" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋代號、名稱或產業" className="field pl-11" /></div>
         <select className="field" value={view} onChange={(event) => setView(event.target.value as "pass" | "near" | "all")}>
           <option value="pass">只看正式通過</option>
           <option value="near">只看差一關</option>
@@ -249,12 +249,12 @@ export function Scanner({ state, onOpenStock }: { state: AppState; onOpenStock?:
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-sm font-semibold">自訂 Scanner 門檻</p>
-              <p className="mt-1 text-xs leading-5 text-black/42 dark:text-white/42">僅調整篩選條件，重新整理會還原預設。</p>
+              <p className="mt-1 text-xs leading-5 pp-readable-muted">僅調整篩選條件，重新整理會還原預設。</p>
             </div>
             <GhostButton className="min-h-9 rounded-full px-3 text-xs" onClick={() => setThresholds({ ...defaultStrategyGateConfig })}>還原預設</GhostButton>
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-3">
-            <label className="text-xs font-semibold text-black/50 dark:text-white/50">
+            <label className="text-xs font-semibold pp-readable-muted">
               近 3 月營收 YoY 每月都大於
               <div className="relative mt-2">
                 <input
@@ -266,10 +266,10 @@ export function Scanner({ state, onOpenStock }: { state: AppState; onOpenStock?:
                   onChange={(event) => setThresholds((current) => ({ ...current, revenueYoyMinPct: Number(event.target.value) }))}
                   className="field pr-9"
                 />
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-black/35 dark:text-white/35">%</span>
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs pp-readable-muted">%</span>
               </div>
             </label>
-            <label className="text-xs font-semibold text-black/50 dark:text-white/50">
+            <label className="text-xs font-semibold pp-readable-muted">
               外資近 10 日淨買超大於
               <input
                 type="number"
@@ -280,7 +280,7 @@ export function Scanner({ state, onOpenStock }: { state: AppState; onOpenStock?:
                 className="field mt-2"
               />
             </label>
-            <label className="text-xs font-semibold text-black/50 dark:text-white/50">
+            <label className="text-xs font-semibold pp-readable-muted">
               投信近 10 日淨買超大於
               <input
                 type="number"
@@ -311,8 +311,8 @@ export function Scanner({ state, onOpenStock }: { state: AppState; onOpenStock?:
           <Card key={`${item.market}:${item.code}`}><CardContent className="p-4 md:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{item.name}</p><span className="text-xs text-black/40 dark:text-white/40">{item.code}</span>{isHeldTwSecurity(heldKeys, item.market, item.code) ? <Badge tone="good">持有</Badge> : null}</div>
-                <p className="mt-1 text-sm text-black/45 dark:text-white/45">{item.industry || "官方產業分類未帶入"} · {item.market}</p>
+                <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{item.name}</p><span className="text-xs pp-readable-muted">{item.code}</span>{isHeldTwSecurity(heldKeys, item.market, item.code) ? <Badge tone="good">持有</Badge> : null}</div>
+                <p className="mt-1 text-sm pp-readable-muted">{item.industry || "官方產業分類未帶入"} · {item.market}</p>
               </div>
               <StatusBadge status={item.overallStatus} />
             </div>
@@ -336,8 +336,8 @@ export function Scanner({ state, onOpenStock }: { state: AppState; onOpenStock?:
 
                 <GateDetail title="季度毛利率連續改善" status={item.grossMarginGate.status} reason={item.grossMarginGate.reason} dataAsOf={item.grossMarginGate.dataAsOf} sources={item.grossMarginGate.sources}>
                   {item.grossMarginGate.values.length ? <div className="grid gap-2 sm:grid-cols-3">
-                    {item.grossMarginGate.values.map((value) => <div key={value.period} className="mini-metric"><span>{value.period} 毛利率</span><strong>{percent(value.grossMarginPct, 2)}</strong><small className="mt-1 block font-normal leading-4 text-black/40 dark:text-white/40">營收 {number(value.revenue)}<br />成本 {number(value.operatingCost)}<br />毛利 {number(value.grossProfit)}</small></div>)}
-                  </div> : <p className="text-xs text-black/40 dark:text-white/40">沒有可套用的一般產業季度毛利資料。</p>}
+                    {item.grossMarginGate.values.map((value) => <div key={value.period} className="mini-metric"><span>{value.period} 毛利率</span><strong>{percent(value.grossMarginPct, 2)}</strong><small className="mt-1 block font-normal leading-4 pp-readable-muted">營收 {number(value.revenue)}<br />成本 {number(value.operatingCost)}<br />毛利 {number(value.grossProfit)}</small></div>)}
+                  </div> : <p className="text-xs pp-readable-muted">沒有可套用的一般產業季度毛利資料。</p>}
                 </GateDetail>
 
                 <GateDetail title={`外資最近 10 個交易日淨買超 > ${number(thresholds.foreignNet10dMin)} 股`} status={item.foreignGate.status} reason={item.foreignGate.reason} dataAsOf={item.foreignGate.dataAsOf} sources={item.foreignGate.sources}>
@@ -353,7 +353,7 @@ export function Scanner({ state, onOpenStock }: { state: AppState; onOpenStock?:
         ))}
       </div>
 
-      {!loading && !error && !visible.length ? <p className="py-14 text-center text-sm text-black/40 dark:text-white/40">目前沒有符合條件的公司。可調整篩選。</p> : null}
+      {!loading && !error && !visible.length ? <p className="py-14 text-center text-sm pp-readable-muted">目前沒有符合條件的公司。可調整篩選。</p> : null}
     </div>
   );
 }

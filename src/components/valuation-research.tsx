@@ -87,12 +87,12 @@ export function ValuationResearch({ state }: { state: AppState }) {
               <p className="mt-2 max-w-3xl text-sm leading-6 text-black/55 dark:text-white/55">交易所官方數據；缺值顯示「—」，不推估。</p>
             </div>
           </div>
-          <div className="text-right text-sm text-black/45 dark:text-white/45"><p>上市 {counts.twse}</p><p>上櫃 {counts.tpex}</p><p>持有可對應 {counts.held}</p></div>
+          <div className="text-right text-sm pp-readable-muted"><p>上市 {counts.twse}</p><p>上櫃 {counts.tpex}</p><p>持有可對應 {counts.held}</p></div>
         </div>
       </div>
 
       <div className="grid gap-2 md:grid-cols-[1fr_auto_auto]">
-        <div className="relative"><Search className="absolute left-4 top-1/2 -translate-y-1/2 text-black/35 dark:text-white/35" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋代號、名稱或市場" className="field pl-11" /></div>
+        <div className="relative"><Search className="absolute left-4 top-1/2 -translate-y-1/2 pp-readable-muted" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋代號、名稱或市場" className="field pl-11" /></div>
         <GhostButton onClick={() => setHeldOnly((value) => !value)}>{heldOnly ? "顯示全部" : "只看持有"}</GhostButton>
         <GhostButton disabled={loading} onClick={() => void reload()}><RefreshCw size={16} className={loading ? "animate-spin" : ""} />{loading ? "讀取中" : "重新讀取"}</GhostButton>
       </div>
@@ -106,7 +106,7 @@ export function ValuationResearch({ state }: { state: AppState }) {
           const held = isHeldTwSecurity(heldKeys, row.market, row.code);
           return <Card key={`${row.market}:${row.code}`}><CardContent className="p-4 md:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{row.name}</p><span className="text-xs text-black/40 dark:text-white/40">{row.code}</span>{held ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 text-sm text-black/45 dark:text-white/45">{row.market}</p></div>
+              <div><div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{row.name}</p><span className="text-xs pp-readable-muted">{row.code}</span>{held ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 text-sm pp-readable-muted">{row.market}</p></div>
               <Badge>{row.date}</Badge>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
@@ -114,15 +114,15 @@ export function ValuationResearch({ state }: { state: AppState }) {
               <div className="mini-metric"><span>股價淨值比 PB</span><strong>{ratio(row.pb)}</strong></div>
               <div className="mini-metric"><span>殖利率</span><strong>{yieldPercent(row.dividendYield)}</strong></div>
             </div>
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-black/40 dark:text-white/40">
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 pp-readable-muted">
               <span>官方資料日期 {row.date}</span>
-              {source ? <a className="inline-flex items-center gap-1 underline underline-offset-2" href={source.url} target="_blank" rel="noreferrer">{source.name} 官方 OpenAPI<ExternalLink size={10} /></a> : <span>來源 metadata 不完整</span>}
+              {source ? <a className="inline-flex min-h-11 min-w-11 items-center gap-1 underline underline-offset-2" href={source.url} target="_blank" rel="noreferrer">{source.name} 官方 OpenAPI<ExternalLink size={10} /></a> : <span>來源 metadata 不完整</span>}
             </div>
           </CardContent></Card>;
         })}
       </div>
 
-      {!loading && !error && cache && cache.rows.length > 0 && visible.length === 0 ? <p className="py-14 text-center text-sm text-black/40 dark:text-white/40">目前沒有符合篩選條件的官方估值資料。</p> : null}
+      {!loading && !error && cache && cache.rows.length > 0 && visible.length === 0 ? <p className="py-14 text-center text-sm pp-readable-muted">目前沒有符合篩選條件的官方估值資料。</p> : null}
     </div>
   );
 }

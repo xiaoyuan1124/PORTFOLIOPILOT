@@ -206,7 +206,7 @@ export function StrategyLab({
         <button type="button" className="min-h-11 rounded-full border border-black/10 px-4 text-xs font-semibold dark:border-white/10" onClick={() => switchQuantTab(true)}>PilotQuant 量化研究</button>
       </div>
       <div className="rounded-[24px] bg-[#1f332a] p-5 text-white dark:bg-[#dce9e2] dark:text-[#122018]">
-        <p className="text-xs font-semibold tracking-[.14em] opacity-60">STRATEGY LAB · V0.92</p>
+        <p className="text-xs font-semibold tracking-[.14em]">STRATEGY LAB · V0.92</p>
         <h2 className="mt-2 text-2xl font-semibold">投資策略實驗室</h2>
         <p className="mt-2 text-sm leading-6 opacity-75">觀察價非買進建議；資料不足時不產生訊號。</p>
         <div className="mt-4 grid grid-cols-3 gap-2">
@@ -219,11 +219,11 @@ export function StrategyLab({
       <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-section="strategy-parameters">
         <summary className="flex min-h-11 cursor-pointer items-center justify-between px-2 text-sm font-semibold">
           <span>策略參數與延伸工具</span>
-          <span className="text-xs font-normal text-black/45 dark:text-white/45">調整 RSI、KD、停損停利</span>
+          <span className="text-xs font-normal pp-readable-muted">調整 RSI、KD、停損停利</span>
         </summary>
       <Card className="mt-2"><CardContent className="space-y-3 p-4 md:p-5">
         <div className="flex flex-wrap justify-between gap-2">
-          <div><h3 className="font-semibold">策略 B · 超跌反彈</h3><p className="mt-1 text-xs text-black/45 dark:text-white/45">僅供策略研究，績效無保證</p></div>
+          <div><h3 className="font-semibold">策略 B · 超跌反彈</h3><p className="mt-1 text-xs pp-readable-muted">僅供策略研究，績效無保證</p></div>
           <button className="min-h-11 rounded-xl border border-black/10 px-3 text-xs dark:border-white/10" onClick={() => setRefreshIndex((v) => v + 1)}>重新讀取官方快取</button>
         </div>
         <label className={fieldLabel}>儲存的策略版本
@@ -262,7 +262,7 @@ export function StrategyLab({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-semibold">自訂股票研究清單</h3>
-        <span className="text-xs text-black/45 dark:text-white/45">台股盤後快取 · 非即時推播</span>
+        <span className="text-xs pp-readable-muted">台股盤後快取 · 非即時推播</span>
       </div>
       {quotesError && <p className="rounded-xl border border-amber-400/30 p-3 text-xs">官方收盤資料不可用：{quotesError}。歷史快取若存在仍會標示資料日期。</p>}
       {quoteCache?.offlineFallback && <p className="rounded-xl border border-amber-400/30 p-3 text-xs">目前使用離線快取，行情日期可能落後。</p>}
@@ -297,7 +297,7 @@ export function StrategyLab({
             <details className="mt-2 rounded-xl border border-black/8 px-3 py-2 text-xs dark:border-white/10" data-testid="watch-target-details">
               <summary className="flex min-h-11 cursor-pointer items-center font-semibold">指標與編輯</summary>
               <div className="mt-3 space-y-2">
-                <p className="text-black/50 dark:text-white/50">市場 {target.venue} · 建立 {target.createdAt} · {isQuote ? "TWSE／TPEx 官方收盤快取" : "歷史收盤快取"} · {completeOhlcv ? "完整未還原權息日 K" : "僅收盤資料／日 K 不足"}</p>
+                <p className="pp-readable-muted">市場 {target.venue} · 建立 {target.createdAt} · {isQuote ? "TWSE／TPEx 官方收盤快取" : "歷史收盤快取"} · {completeOhlcv ? "完整未還原權息日 K" : "僅收盤資料／日 K 不足"}</p>
                 <p>RSI {number(metrics?.rsi)} · KD-K {number(metrics?.kdK)} · KD-D {number(metrics?.kdD)} · MACD {number(metrics?.macdHistogram, 3)} · SMA20 {number(metrics?.sma20)} · EMA20 {number(metrics?.ema20)}</p>
                 <p className="text-black/55 dark:text-white/55">訊號資料日 {signal?.asOf ?? "—"} · 來源 {signal?.source ?? "—"}</p>
                 {historyErrors[key] && !history ? <p className="text-amber-700 dark:text-amber-300">{historyErrors[key]}</p> : null}
@@ -336,7 +336,7 @@ export function StrategyLab({
           </label>
           <div className="flex items-end"><button className="min-h-[46px] w-full rounded-xl bg-[#1f332a] px-3 text-sm font-semibold text-white" onClick={addTarget}>加入研究清單</button></div>
         </div>
-        <p className="text-xs text-black/45 dark:text-white/45">新增標的需有官方歷史資料才能計算指標。</p>
+        <p className="text-xs pp-readable-muted">新增標的需有官方歷史資料才能計算指標。</p>
       </CardContent></Card>
       </details>
       <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-section="legacy-backtest">
