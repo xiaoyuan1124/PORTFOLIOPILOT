@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - run: npm install --legacy-peer-deps
+      - run: npm ci --legacy-peer-deps
       - run: node scripts/web-dependency-audit.mjs && npm run lint && npm run typecheck && npm test && npm run build
       - name: Stamp verified website release
         id: release
