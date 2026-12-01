@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-11-30T23:36:12.794Z",
+  "generatedAt": "2026-12-01T04:48:13.761Z",
   "sources": [
     {
-      "name": "TWSE",
-      "url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
-      "fetchedAt": "2026-11-30T23:36:12.794Z"
+      "name": "TWSE MI_INDEX",
+      "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261130&type=ALLBUT0999&response=json",
+      "fetchedAt": "2026-12-01T04:48:13.761Z"
     },
     {
       "name": "TPEx",
       "url": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
-      "fetchedAt": "2026-11-30T23:36:12.794Z"
+      "fetchedAt": "2026-12-01T04:48:13.761Z"
     }
   ],
   "quotes": [
@@ -3367,8 +3367,8 @@
       "market": "TWSE",
       "close": 15.87,
       "date": "2026-11-30",
-      "change": 0,
-      "changePct": 0
+      "change": null,
+      "changePct": null
     },
     {
       "code": "020030",
@@ -3376,8 +3376,8 @@
       "market": "TWSE",
       "close": 16.01,
       "date": "2026-11-30",
-      "change": 0,
-      "changePct": 0
+      "change": null,
+      "changePct": null
     },
     {
       "code": "020031",
@@ -3817,8 +3817,8 @@
       "market": "TWSE",
       "close": 20,
       "date": "2026-11-30",
-      "change": 0,
-      "changePct": 0
+      "change": null,
+      "changePct": null
     },
     {
       "code": "1313",
@@ -7570,8 +7570,8 @@
       "market": "TWSE",
       "close": 25.7,
       "date": "2026-11-30",
-      "change": 0,
-      "changePct": 0
+      "change": null,
+      "changePct": null
     },
     {
       "code": "2545",
@@ -8326,8 +8326,8 @@
       "market": "TWSE",
       "close": 60.5,
       "date": "2026-11-30",
-      "change": 0,
-      "changePct": 0
+      "change": null,
+      "changePct": null
     },
     {
       "code": "2881C",
@@ -16957,8 +16957,8 @@
       "market": "TWSE",
       "close": 97,
       "date": "2026-11-30",
-      "change": 0,
-      "changePct": 0
+      "change": null,
+      "changePct": null
     },
     {
       "code": "6592B",
