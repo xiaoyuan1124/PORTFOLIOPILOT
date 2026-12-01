@@ -76,6 +76,28 @@ async function checkColdSearchBudget(){
 }
 await checkColdSearchBudget();
 
+// Report actual first-use JavaScript request counts, not an assumed speedup.
+async function measureWorkspaceScripts(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{
+  const page=await ctx.newPage(),seen=new Set();
+  page.on("request",r=>{if(r.resourceType()==="script")seen.add(new URL(r.url()).pathname);});
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"投資總覽",exact:true}).waitFor();
+  await page.waitForLoadState("networkidle");
+  const home=seen.size;
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"投資組合",exact:true}).click();
+  await page.getByRole("button",{name:"持股",exact:true}).waitFor();
+  await page.getByRole("button",{name:"績效",exact:true}).first().click();
+  await page.getByTestId("historical-nav-preview").waitFor();
+  await page.getByTestId("historical-nav-preview").locator("summary").click();
+  assert.ok(await page.getByRole("button",{name:"計算歷史淨值"}).isDisabled(),"historical estimation requires explicit confirmation");
+  await page.waitForLoadState("networkidle");
+  console.log("Workspace script request counts home="+home+" after portfolio="+seen.size+" delta="+(seen.size-home));
+ }finally{await ctx.close();}
+}
+await measureWorkspaceScripts();
+
 async function checkHoldingEconomics(viewport) {
   const holdings=[
     {id:"fixture-tw",symbol:"2330",name:"台積電",market:"TW",type:"stock",quantity:2,price:1000,averageCost:900,currency:"TWD",sector:"半導體",account:"測試台股",priceSource:"TWSE",priceAsOf:"2026-11-27"},

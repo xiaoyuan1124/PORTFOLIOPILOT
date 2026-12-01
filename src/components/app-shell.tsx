@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { PageLoadBoundary, PageLoading } from "./page-load-boundary";
 import {scheduleScroll} from "@/lib/navigation-scroll";
 import {DEFAULT_HOLDING_VIEW,RECENT_KEY,parseRecent,rememberSecurity,type HoldingView,type RecentSecurity,type TaskTarget} from "@/lib/task-navigation";
 import { Capacitor } from "@capacitor/core";
@@ -28,11 +29,10 @@ import { syncNativeSmartAlerts } from "@/lib/native-notifications";
 import { syncNativeWidgetSnapshot } from "@/lib/native-widget-sync";
 import { Overview } from "./overview";
 import {DEFAULT_HOME,HOME_PREF_KEY,parseHomePreferences,type HomePreferences} from "@/lib/home-modules";
-import { Portfolio, type PortfolioTab } from "./portfolio";
-import { Research,type ResearchTab } from "./research";
+import type { PortfolioTab } from "./portfolio";
+import type { ResearchTab } from "./research";
 import { WorkbenchHome } from "./workbench-home";
-import { StrategyLab } from "./strategy-lab";
-import { Settings } from "./settings";
+
 import { QuickSearch } from "./quick-search";
 import {classicNav,workspaceNav,workspaceTitles,type AppSection} from "./navigation-registry";
 import { NATIVE_RESUME_EVENT } from "./native-runtime-bridge";
@@ -40,6 +40,11 @@ import { Badge } from "./ui";
 import {prewarmTrackedResearch} from "@/lib/research-data";
 import {useResumeRefreshKey} from "./use-resume-refresh-key";
 
+// Keep the two home layouts eager. Large workspaces load on first entry.
+const Portfolio=lazy(()=>import("./portfolio").then(m=>({default:m.Portfolio})));
+const Research=lazy(()=>import("./research").then(m=>({default:m.Research})));
+const StrategyLab=lazy(()=>import("./strategy-lab").then(m=>({default:m.StrategyLab})));
+const Settings=lazy(()=>import("./settings").then(m=>({default:m.Settings})));
 type Section = AppSection;
 
 const titles: Record<Section, { title: string; eyebrow: string }> = {
@@ -498,6 +503,7 @@ export function AppShell() {
             </div>
           ) : null}
           {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview state={state} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
+          <PageLoadBoundary key={section}><Suspense fallback={<PageLoading/>}>
           {section === "portfolio" ? (
             <Portfolio
               key={portfolioRequestId}
@@ -530,6 +536,7 @@ export function AppShell() {
               onNavigatePortfolio={navigatePortfolioTab}
             />
           ) : null}
+          </Suspense></PageLoadBoundary>
         </div>
       </main>
 

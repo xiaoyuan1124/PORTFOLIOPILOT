@@ -13,6 +13,7 @@ import {
 import { money, percent } from "@/lib/utils";
 import { BenchmarkComparison } from "./benchmark-comparison";
 import { LatestPortfolioContribution } from "./latest-portfolio-contribution";
+import { HistoricalNavPreview } from "./historical-nav-preview";
 import { Badge, Card, CardContent, CardHeader, InfoDisclosure, Metric } from "./ui";
 
 export function Performance({ state }: { state: AppState }) {
@@ -63,6 +64,7 @@ export function Performance({ state }: { state: AppState }) {
       <BenchmarkComparison exactTwr={exactTwr} proxyReturn={dietz} snapshots={currentSnapshots} />
 
       <LatestPortfolioContribution state={state} />
+      <HistoricalNavPreview state={state}/>
 
       <section className="grid gap-4 lg:grid-cols-2">
         <Card>
