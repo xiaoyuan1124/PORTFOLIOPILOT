@@ -118,7 +118,7 @@ export function Research({
 
   const tools=[{key:"sectorPulse",label:"產業強弱",icon:TrendingUp},{key:"scanner",label:"選股 Scanner",icon:ScanSearch},{key:"snapshot",label:"個股研究",icon:Search},{key:"etf",label:"ETF 深度",icon:Layers3},{key:"materialEvents",label:"持股重訊",icon:FileText},{key:"revenue",label:"公司營收",icon:ChartNoAxesCombined},{key:"valuation",label:"市場估值",icon:Scale}] as const;
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 max-w-full space-y-4">
       {workbench&&requestedTab==="watchlist"?<div className="flex items-center gap-2 text-sm opacity-75"><Star size={16}/>管理自選股票與 ETF，或批次檢查買進條件。</div>:null}
       {workbench&&requestedTab==="journal"?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenRecords}>← 返回交易紀錄</button>:null}
       {researchKey&&onOpenExplore?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenExplore}>← 返回上一區</button>:null}

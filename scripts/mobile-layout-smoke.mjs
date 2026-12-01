@@ -25,10 +25,19 @@ async function checkLayout(page, screen, section) {
     return {
       width: window.innerWidth,
       documentWidth: root.scrollWidth,
+      layoutWidth: root.clientWidth,
+      visualScale: window.visualViewport?.scale ?? 1,
+      visualWidth: window.visualViewport?.width ?? window.innerWidth,
+      deep: document.querySelector("[data-testid=etf-deep-analysis]")?.getBoundingClientRect().toJSON() ?? null,
       nav: navRect ? { left: navRect.left, right: navRect.right, bottom: navRect.bottom } : null,
       header: headerRect ? { left: headerRect.left, right: headerRect.right } : null
     };
   });
+  assert.ok(geometry.documentWidth <= geometry.layoutWidth + 2, `${screen}/${section}: root overflow ${JSON.stringify(geometry)}`);
+  if(section.startsWith("etf-")){
+    assert.ok(geometry.visualScale >= .98 && geometry.visualScale <= 1.02, `${screen}/${section}: unexpected viewport zoom ${JSON.stringify(geometry)}`);
+    if(geometry.deep)assert.ok(geometry.deep.left>=-2&&geometry.deep.right<=geometry.layoutWidth+2,`${screen}/${section}: ETF analysis exceeds viewport ${JSON.stringify(geometry)}`);
+  }
   assert.ok(geometry.nav, `${screen}/${section}: missing mobile navigation`);
   assert.ok(geometry.header, `${screen}/${section}: missing header`);
   assert.ok(
@@ -445,6 +454,10 @@ try {
     // dates and does not introduce horizontal overflow.
     const chartRanges = page.getByRole("group", { name: "ETF 歷史價格圖表期間" });
     await chartRanges.waitFor({ timeout: 20000 });
+    const geometry=await chartRanges.evaluate(el=>({group:el.getBoundingClientRect().toJSON(),layoutWidth:document.documentElement.clientWidth,visual:window.visualViewport?.width,scale:window.visualViewport?.scale,buttons:[...el.querySelectorAll("button")].map(b=>({label:b.textContent,rect:b.getBoundingClientRect().toJSON()}))}));
+    console.log("ETF range geometry "+JSON.stringify(geometry));
+    assert.ok(geometry.group.left>=-2&&geometry.group.right<=geometry.layoutWidth+2,"ETF range group must fit viewport");
+    assert.ok(geometry.buttons.every(b=>b.rect.width>=44&&b.rect.height>=44),"ETF range controls must be at least 44px");
     const chartSummary = page.getByRole("status", { name: "歷史價格區間摘要" });
     assert.match(await chartSummary.innerText(), /^全部 · /);
     const oneMonth = chartRanges.getByRole("button", { name: "1M", exact: true });
