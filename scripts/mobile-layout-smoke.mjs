@@ -76,6 +76,48 @@ async function checkColdSearchBudget(){
 }
 await checkColdSearchBudget();
 
+async function checkSnapshotRecoveryAndTabs(){
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{
+  await context.addInitScript(()=>{
+   if(localStorage.getItem("portfoliopilot:v1")!==null)return;
+   const key=(offset)=>{const d=new Date();d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
+   localStorage.setItem("portfoliopilot:layout","classic");
+   localStorage.setItem("portfoliopilot:theme","light");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[],journal:[],activities:[],snapshots:[{date:key(-3),total:100,cost:90,gain:10,usdTwd:32},{date:key(-1),total:120,cost:90,gain:30,usdTwd:32}]}));
+  });
+  const first=await context.newPage();
+  await first.goto(url,{waitUntil:"domcontentloaded"});
+  await first.getByTestId("snapshot-gap-notice").waitFor();
+  assert.match(await first.getByTestId("snapshot-gap-notice").innerText(),/缺 1 個曆日/);
+  const second=await context.newPage();
+  await second.goto(url,{waitUntil:"domcontentloaded"});
+  await second.getByTestId("snapshot-gap-notice").waitFor();
+  const prior=await first.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  const missingDate=await first.evaluate(()=>{const d=new Date();d.setDate(d.getDate()-2);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");});
+  await first.locator(".app-mobile-nav").getByRole("button",{name:"我的",exact:true}).click();
+  const tools=first.locator('[data-ux-role="settings-data-tools"]');await tools.locator(":scope > summary").click();
+  await first.getByRole("button",{name:"僅補回歷史淨值"}).waitFor();
+  first.once("dialog",d=>d.accept());
+  await tools.locator('input[type="file"][accept="application/json,.json"]').first().setInputFiles({name:"old-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({...prior,usdTwd:99,snapshots:[{date:missingDate,total:110,cost:90,gain:20,usdTwd:31}]}))});
+  await first.waitForFunction(d=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(s=>s.date===d&&s.total===110),missingDate);
+  const saved=await first.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(saved.usdTwd,32,"snapshot-only restore must retain current FX");
+  assert.deepEqual(saved.holdings,prior.holdings);assert.deepEqual(saved.activities,prior.activities);
+  await second.getByText("另一個分頁已更新資料",{exact:true}).waitFor();
+  await second.locator(".app-mobile-nav").getByRole("button",{name:"我的",exact:true}).click();
+  const fx=second.locator('[data-ux-role="settings-fx"]');await fx.locator("summary").click();
+  await fx.locator('input[type="number"]').fill("35");await fx.locator('input[type="number"]').press("Enter");
+  assert.equal(await second.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).usdTwd),32,"stale page must not overwrite");
+  await second.getByRole("button",{name:"重新整理",exact:true}).click();
+  await second.getByRole("heading",{name:"投資總覽",exact:true}).waitFor();
+  assert.equal(await second.getByTestId("snapshot-gap-notice").count(),0,"recovered date closes chart gap");
+  console.log("Historical snapshot recovery and two-tab conflict PASS");
+ }finally{await context.close();}
+}
+await checkSnapshotRecoveryAndTabs();
+
+
 async function checkHoldingEconomics(viewport) {
   const holdings=[
     {id:"fixture-tw",symbol:"2330",name:"台積電",market:"TW",type:"stock",quantity:2,price:1000,averageCost:900,currency:"TWD",sector:"半導體",account:"測試台股",priceSource:"TWSE",priceAsOf:"2026-11-27"},

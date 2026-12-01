@@ -10,3 +10,5 @@ describe("historical NAV integrity",()=>{
  it("rejects demo mixing",()=>expect(()=>recoverMissingSnapshots(emptyState,{...emptyState,dataMode:"demo"},"2026-12-01")).toThrow());
  it("rejects inconsistent arithmetic",()=>expect(()=>recoverMissingSnapshots(emptyState,{...emptyState,snapshots:[{...row("2026-11-27"),gain:99}]},"2026-12-01")).toThrow());
 });
+
+ it("leaves current snapshots intact when capacity would overflow",()=>{const snapshots=Array.from({length:1825},(_,i)=>row(new Date(Date.UTC(2020,0,1+i)).toISOString().slice(0,10)));const current={...emptyState,snapshots};expect(()=>recoverMissingSnapshots(current,{...emptyState,snapshots:[row("2019-12-31")]},"2026-12-01")).toThrow();expect(current.snapshots).toHaveLength(1825);});
