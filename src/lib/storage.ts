@@ -4,6 +4,7 @@ import { appStateSchema } from "./schema";
 
 const KEY = "portfoliopilot:v1";
 const RECOVERY_KEY = "portfoliopilot:recovery:v1";
+const CHECKPOINT_KEY = "portfoliopilot:before-replace:v1";
 
 export type InitialStateLoad = {
   state: AppState;
@@ -12,19 +13,28 @@ export type InitialStateLoad = {
 };
 
 function migrateLegacyState(value: unknown): AppState {
-  if (!value || typeof value !== "object") return emptyState;
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Stored portfolio must be an object.");
+  }
   const record = value as Record<string, unknown>;
+  // A valid legacy portfolio always has a holdings array. Only missing
+  // legacy fields may be defaulted; present malformed fields are rejected.
+  if (!Array.isArray(record.holdings)) throw new Error("Stored holdings are missing or malformed.");
+  const allowed = new Set(["holdings", "etfCompositions", "watchlist", "strategyLab", "journal", "activities", "snapshots", "allocationTargets", "usdTwd", "dataMode"]);
+  if (Object.keys(record).some(key => !allowed.has(key))) {
+    throw new Error("Unrecognized stored portfolio fields; preserve the original before migration.");
+  }
   return appStateSchema.parse({
-    holdings: Array.isArray(record.holdings) ? record.holdings : [],
-    etfCompositions: Array.isArray(record.etfCompositions) ? record.etfCompositions : [],
-    watchlist: Array.isArray(record.watchlist) ? record.watchlist : [],
+    holdings: record.holdings === undefined ? [] : record.holdings,
+    etfCompositions: record.etfCompositions === undefined ? [] : record.etfCompositions,
+    watchlist: record.watchlist === undefined ? [] : record.watchlist,
     ...(record.strategyLab !== undefined ? { strategyLab: record.strategyLab } : {}),
-    journal: Array.isArray(record.journal) ? record.journal : [],
-    activities: Array.isArray(record.activities) ? record.activities : [],
-    snapshots: Array.isArray(record.snapshots) ? record.snapshots : [],
-    allocationTargets: Array.isArray(record.allocationTargets) ? record.allocationTargets : [],
-    usdTwd: record.usdTwd ?? 31.8,
-    dataMode: record.dataMode ?? "personal"
+    journal: record.journal === undefined ? [] : record.journal,
+    activities: record.activities === undefined ? [] : record.activities,
+    snapshots: record.snapshots === undefined ? [] : record.snapshots,
+    allocationTargets: record.allocationTargets === undefined ? [] : record.allocationTargets,
+    usdTwd: record.usdTwd === undefined ? 31.8 : record.usdTwd,
+    dataMode: record.dataMode === undefined ? "personal" : record.dataMode
   });
 }
 
@@ -39,10 +49,10 @@ export function serializeStoredState(state: AppState) {
 export function preserveRecoveryBackupRaw(raw: string) {
   if (typeof window === "undefined") return false;
   try {
-    if (!window.localStorage.getItem(RECOVERY_KEY)) {
-      window.localStorage.setItem(RECOVERY_KEY, raw);
-    }
-    return true;
+    const existing = window.localStorage.getItem(RECOVERY_KEY);
+    if (existing !== null) return existing === raw;
+    window.localStorage.setItem(RECOVERY_KEY, raw);
+    return window.localStorage.getItem(RECOVERY_KEY) === raw;
   } catch {
     return false;
   }
@@ -60,7 +70,7 @@ export function loadInitialState(): InitialStateLoad {
     return { state: emptyState, invalidStoredState: true, recoveryPreserved: false };
   }
 
-  if (!raw) {
+  if (raw === null) {
     return { state: emptyState, invalidStoredState: false, recoveryPreserved: false };
   }
 
@@ -68,7 +78,7 @@ export function loadInitialState(): InitialStateLoad {
     return {
       state: parseStoredStateRaw(raw),
       invalidStoredState: false,
-      recoveryPreserved: Boolean(window.localStorage.getItem(RECOVERY_KEY))
+      recoveryPreserved: window.localStorage.getItem(RECOVERY_KEY) !== null
     };
   } catch {
     return {
@@ -110,4 +120,23 @@ export function clearRecoveryBackup() {
 export function resetState() {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(KEY);
+}
+
+// Before a destructive replacement, save the currently persisted portfolio
+// to a separate local slot. Reject stale tabs and failed/quota-limited writes.
+export function preserveBeforeReplacement(expected: AppState): void {
+  if (typeof window === "undefined") throw new Error("本機儲存不可用");
+  const storage = window.localStorage;
+  const raw = storage.getItem(KEY);
+  if (raw === null) throw new Error("找不到目前儲存資料，請重新整理後再試。");
+  if (serializeStoredState(parseStoredStateRaw(raw)) !== serializeStoredState(expected)) {
+    throw new Error("本機資料已變更，請重新整理後再執行覆蓋。");
+  }
+  storage.setItem(CHECKPOINT_KEY, raw);
+  if (storage.getItem(CHECKPOINT_KEY) !== raw) throw new Error("無法驗證覆蓋前備份，已取消操作。");
+}
+export function getBeforeReplacementState(): AppState | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(CHECKPOINT_KEY);
+  return raw === null ? null : parseStoredStateRaw(raw);
 }

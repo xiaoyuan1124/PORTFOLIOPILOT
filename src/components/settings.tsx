@@ -33,7 +33,7 @@ import {
   parseHoldingsCsv,
   serializeBackup
 } from "@/lib/local-data";
-import { clearRecoveryBackup, getRecoveryBackupRaw } from "@/lib/storage";
+import { clearRecoveryBackup, getBeforeReplacementState, getRecoveryBackupRaw, preserveBeforeReplacement } from "@/lib/storage";
 import {
   commitHoldingsImport,
   createHoldingsImportUndo,
@@ -122,7 +122,7 @@ export function Settings({
 
   function exportRecoveryBackup() {
     const raw = getRecoveryBackupRaw();
-    if (!raw) {
+    if (raw === null) {
       toast.error("目前找不到復原備份。");
       return;
     }
@@ -162,6 +162,27 @@ export function Settings({
     toast.success("JSON 備份已匯出");
   }
 
+  function checkpointBeforeReplacement() {
+    try {
+      preserveBeforeReplacement(state);
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "無法建立覆蓋前本機備份，已取消操作。");
+      return false;
+    }
+  }
+
+  function exportBeforeReplacement() {
+    try {
+      const previous = getBeforeReplacementState();
+      if (!previous) { toast.info("尚未建立覆蓋前備份。"); return; }
+      downloadText(`portfoliopilot-before-replace-${localDateKey()}.json`, serializeBackup(previous), "application/json;charset=utf-8");
+      toast.success("已匯出上一次覆蓋前的資料");
+    } catch {
+      toast.error("無法讀取覆蓋前備份。");
+    }
+  }
+
   async function importJson(file?: File) {
     if (!file) return;
     try {
@@ -177,7 +198,7 @@ export function Settings({
         `淨值快照：${parsed.snapshots.length} 筆`
       ].join("\n");
       if (!window.confirm(`確定要以這份 JSON 備份覆蓋目前所有本機資料嗎？\n\n${details}\n\n建議先匯出目前的 JSON 備份再執行還原。`)) return;
-      if (!onChange(parsed)) return;
+      if (!checkpointBeforeReplacement() || !onChange(parsed)) return;
       toast.success("JSON 備份已匯入");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "JSON 格式不正確");
@@ -608,10 +629,11 @@ export function Settings({
           <Card className="lg:col-span-2"><CardContent>
           <h3 className="font-semibold">完整備份</h3>
           <p className="mt-2 text-sm leading-6 pp-readable-muted">
-            完整備份包含持股、交易、設定及歷史快照；匯入時驗證格式。
+            完整備份包含持股、交易、設定及歷史快照；匯入時驗證格式。覆蓋、清空或載入示範資料前會保留一份本機副本；清除瀏覽器資料仍會一併刪除，請另行下載。
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <GhostButton onClick={() => jsonRef.current?.click()}><Upload size={16} />匯入 JSON</GhostButton>
+            <GhostButton onClick={exportBeforeReplacement}><DatabaseBackup size={16} />匯出上次覆蓋前備份</GhostButton>
             <input ref={jsonRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => importJson(e.target.files?.[0])} />
           </div>
         </CardContent>
@@ -1014,12 +1036,12 @@ export function Settings({
           <div className="mt-5 flex flex-wrap gap-2">
             <GhostButton onClick={() => {
               if (!window.confirm("確定要清空本機的持股、ETF 成分來源、交易／現金流、筆記與淨值歷史嗎？建議先匯出 JSON。")) return;
-              if (!onChange(emptyState)) return;
+              if (!checkpointBeforeReplacement() || !onChange(emptyState)) return;
               toast.success("本機資料已清空");
             }}><Trash2 size={16} />清空資料</GhostButton>
             <GhostButton onClick={() => {
               if (!window.confirm("確定要恢復示範資料嗎？目前本機資料會被覆蓋。")) return;
-              if (!onChange(demoState)) return;
+              if (!checkpointBeforeReplacement() || !onChange(demoState)) return;
               toast.success("已恢復示範資料");
             }}><RotateCcw size={16} />示範資料</GhostButton>
           </div>

@@ -8,3 +8,6 @@ Current scope: GitHub Pages and browser-installed PWA; Apple distribution, signi
 
 ## Publication evidence
 All five Pages publishing workflows run lint, typecheck, tests and build before publishing. Each stamps the exact built main SHA and hash of the public quote payload in `release.json`. A shared deployment queue rejects superseded build SHAs; after publishing, verify both the public release stamp and byte-exact quote payload with retry for CDN propagation. A failed publication verification requires investigation/manual refresh, not an assumed success. This check does not independently validate the exchange source values or guarantee browser service-worker freshness.
+
+## Local data protection
+Reject non-object, missing holdings, unknown fields, and malformed present legacy fields rather than silently replacing them with defaults. An occupied recovery slot is not evidence that a second distinct damaged payload was preserved. Before JSON replacement, reset, or demo load, require a verified local checkpoint and reject a stale saved-state mismatch. Keep one latest pre-replacement checkpoint; export it in Settings. This is not a cloud backup or a multi-tab atomic transaction guarantee. If local storage is full or inaccessible, replacement is blocked. Older unknown schemas require manual recovery instead of destructive migration.
