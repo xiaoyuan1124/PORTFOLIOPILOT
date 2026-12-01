@@ -144,10 +144,10 @@ export function EtfResearch({
 
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 md:space-y-6">
-      <div className="rounded-[24px] border border-black/6 bg-[#1f332a] p-5 text-white shadow-sm dark:border-white/8 dark:bg-[#dce9e2] dark:text-[#122018]">
+      <div className="rounded-[24px] border border-black/6 bg-[#1f332a] p-3.5 md:p-5 text-white shadow-sm dark:border-white/8 dark:bg-[#dce9e2] dark:text-[#122018]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h3 className="mt-2 text-xl font-semibold">ETF 成分與績效</h3>
+            <h3 className="text-lg font-semibold">ETF 成分與績效</h3>
             <InfoDisclosure summary="資料來源與同步方式" className="mt-3 border-white/15 bg-white/[.06] dark:border-black/10 dark:bg-black/[.04]">
               成份權重使用目前保存的可追溯資料；支援的持有台灣 ETF 會在「同步最新資料」時同步官方發行人成份。當日歸因只使用同一最新交易日、可唯一匹配的官方台股收盤漲跌，缺資料不補猜。
             </InfoDisclosure>
@@ -183,7 +183,7 @@ export function EtfResearch({
 
       <EtfDirectorySelect entries={directory} value={selectedKey} onChange={selectEtf}/>
       {selectedEntry?.ambiguous&&<p role="status" className="text-xs text-amber-700 dark:text-amber-300">同代號存在市場身分衝突，暫不顯示成本、報價或成分分析。請核對持股及自選市場。</p>}{selectedEntry&&!selectedEntry.ambiguous&&<><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
-      <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
+      {compositions.length>0&&<details className="rounded-xl border border-current/10 px-2" data-testid="etf-quick-switch"><summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">快速切換成份目錄（{compositions.length} 檔）</summary><div className="flex max-w-full gap-2 overflow-x-auto pb-2">
         {compositions.map((composition) => {
           const key = compositionKey(composition);
           const active = selected ? compositionKey(selected) === key : false;
@@ -214,7 +214,7 @@ export function EtfResearch({
             </button>
           );
         })}
-      </div>
+      </div></details>}
 
       {!selected ? (
         <Card className="min-w-0 max-w-full">
@@ -227,6 +227,15 @@ export function EtfResearch({
         </Card>
       ) : null}
 
+      {selected&&result&&<Card className="min-w-0 max-w-full" data-testid="etf-summary"><CardContent className="p-3 md:p-5">
+        <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+          <div className="min-w-0"><p className="text-xs pp-readable-muted">成份權重覆蓋</p><strong className="block text-lg tabular-nums">{result.compositionCoveragePct.toFixed(1)}%</strong><p className="text-xs pp-readable-muted">{result.constituentCount} 檔成份</p></div>
+          <div className="min-w-0"><p className="text-xs pp-readable-muted">Top 10 集中度</p><strong className="block text-lg tabular-nums">{result.top10WeightPct.toFixed(1)}%</strong><p className="text-xs pp-readable-muted">Top 1 {result.top1WeightPct.toFixed(1)}%</p></div>
+          <div className="min-w-0"><p className="text-xs pp-readable-muted">最大產業</p><strong className="block break-words text-sm">{result.topSector?.sector??"—"}</strong><p className="text-xs pp-readable-muted">{result.topSector?result.topSector.weightPct.toFixed(1)+"% 權重":"無產業資料"}</p></div>
+          <div className="min-w-0"><p className="text-xs pp-readable-muted">直接持股重疊</p><strong className="block text-lg tabular-nums">{result.directPortfolioOverlapWeightPct.toFixed(1)}%</strong><p className="break-words text-xs pp-readable-muted">{result.directPortfolioOverlapSymbols.length?result.directPortfolioOverlapSymbols.join("、"):"沒有直接持股重疊"}</p></div>
+        </div>
+        {quotes&&<button type="button" className="mt-2 flex min-h-11 w-full items-center justify-between rounded-xl border border-current/15 px-3 text-sm font-semibold" onClick={()=>{const target=document.getElementById("etf-history-price");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start",behavior:"instant"});}}>查看歷史價格走勢 <ArrowDownRight size={16}/></button>}
+      </CardContent></Card>}
       {selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&["00411A","00412A","00418A"].includes(selectedEntry.symbol)&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol}/>}
       {!selected&&selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">跨市場成分請見官方揭露區；<a className="inline-flex min-h-11 min-w-11 items-center underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
       {!selected&&selectedEntry?.venue&&<SecurityPriceHistoryCard market={selectedEntry.venue} symbol={selectedEntry.symbol}/>}
@@ -241,12 +250,7 @@ export function EtfResearch({
 
       {selected && result ? (
         <>
-          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="min-w-0 max-w-full"><CardContent><p className="text-xs text-black/40 dark:text-white/40">成份權重覆蓋</p><p className="mt-2 text-xl font-semibold">{result.compositionCoveragePct.toFixed(1)}%</p><p className="mt-1 text-xs text-black/35 dark:text-white/35">{result.constituentCount} 檔已匯入成份</p></CardContent></Card>
-            <Card className="min-w-0 max-w-full"><CardContent><p className="text-xs text-black/40 dark:text-white/40">Top 10 集中度</p><p className="mt-2 text-xl font-semibold">{result.top10WeightPct.toFixed(1)}%</p><p className="mt-1 text-xs text-black/35 dark:text-white/35">Top 1 {result.top1WeightPct.toFixed(1)}% · 有效持股約 {result.effectiveHoldingCount.toFixed(1)} 檔</p></CardContent></Card>
-            <Card className="min-w-0 max-w-full"><CardContent><p className="text-xs text-black/40 dark:text-white/40">最大產業</p><p className="mt-2 truncate text-xl font-semibold">{result.topSector?.sector ?? "—"}</p><p className="mt-1 text-xs text-black/35 dark:text-white/35">{result.topSector ? `${result.topSector.weightPct.toFixed(1)}% 權重` : "無產業資料"}</p></CardContent></Card>
-            <Card className="min-w-0 max-w-full"><CardContent><p className="text-xs text-black/40 dark:text-white/40">與直接持股重疊</p><p className="mt-2 text-xl font-semibold">{result.directPortfolioOverlapWeightPct.toFixed(1)}%</p><p className="mt-1 truncate text-xs text-black/35 dark:text-white/35">{result.directPortfolioOverlapSymbols.length ? result.directPortfolioOverlapSymbols.join("、") : "沒有直接持股重疊"}</p></CardContent></Card>
-          </section>
+
 
           {quotes ? (
           <Card className="min-w-0 max-w-full">

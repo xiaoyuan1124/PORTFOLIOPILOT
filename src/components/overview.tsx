@@ -164,38 +164,16 @@ export function Overview({
         </div>
       ) : null}
 
-      {!state.holdings.length ? (
-        <Card data-ux-role="home-first-run">
-          <CardContent className="space-y-3 p-4 md:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <h2 className="text-base font-semibold">先建立第一筆持股</h2>
-                <p className="mt-1 text-xs leading-5 pp-readable-muted">輸入代號、股數與成本即可開始。</p>
-              </div>
-              <GhostButton onClick={() => onNavigate?.("portfolio")} className="shrink-0">新增持股 <ArrowRight size={15} /></GhostButton>
-            </div>
-            <details className="rounded-xl border border-black/8 px-3 py-2 text-xs dark:border-white/10" data-ux-role="home-first-run-help">
-              <summary className="flex min-h-11 cursor-pointer items-center font-semibold">查看完整建立步驟（3 步）</summary>
-              <ol className="mt-2 list-decimal space-y-1 pl-4 leading-5 text-black/55 dark:text-white/55">
-                <li>輸入證券代號</li>
-                <li>填入股數、成本及帳戶</li>
-                <li>更新價格並查看績效</li>
-              </ol>
-            </details>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <section className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        <Card className="col-span-2">
-          <CardContent>
+      <section className="grid min-w-0 gap-2" data-testid="classic-asset-summary">
+        <Card className="min-w-0">
+          <CardContent className="p-4 md:p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <Metric label="總資產淨值" value={money(summary.total)} helper={daily ? `${snapshotComparisonLabel(currentSnapshots)} ${percent(daily.pct)}` : "依目前輸入價格估算"} />
               <Badge tone={state.dataMode === "demo" ? "warn" : "good"}><ArrowUpRight size={13} /> {state.dataMode === "demo" ? "DEMO" : "本機資料"}</Badge>
             </div>
 
             <div className={trend.length>1?"mt-3 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-black/[.025] p-1 dark:bg-white/[.035]":"hidden"}>
-              {ranges.map((item) => <button key={item.key} onClick={() => setRange(item.key)} className={`min-h-8 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${range === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "pp-readable-muted"}`}>{item.label}</button>)}
+              {ranges.map((item) => <button key={item.key} onClick={() => setRange(item.key)} className={`min-h-11 min-w-11 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${range === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "pp-readable-muted"}`}>{item.label}</button>)}
             </div>
 
             <div className={trend.length>1?"mt-3 h-40":"mt-2 py-1"}>
@@ -232,7 +210,7 @@ export function Overview({
                 </div>
               )}
             </div>
-            {selectedAsset&&<div className="mt-2 text-xs" data-testid="asset-selected-value"><p>資產日期 {selectedAsset.date} · <strong>{exactMoney(selectedAsset.value)}</strong></p>{trend.length>1&&<input aria-label="查看資產日期" type="range" className="w-full min-h-10" min={0} max={trend.length-1} value={trend.indexOf(selectedAsset)} onChange={e=>setAssetDate(trend[Number(e.target.value)]?.date??null)}/>}</div>}
+            {selectedAsset&&<div className="mt-2 text-xs" data-testid="asset-selected-value"><p>資產日期 {selectedAsset.date} · <strong>{exactMoney(selectedAsset.value)}</strong></p>{trend.length>1&&<input aria-label="查看資產日期" type="range" className="w-full min-h-11" min={0} max={trend.length-1} value={trend.indexOf(selectedAsset)} onChange={e=>setAssetDate(trend[Number(e.target.value)]?.date??null)}/>}</div>}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs pp-readable-muted">
               <span>{snapshots.length} 筆快照 · {range === "ALL" ? "全部期間" : ranges.find((item) => item.key === range)?.label}</span>
               {period ? <span className="tabular-nums">{period.firstDate} 起淨值變動：{percent(period.pct)}</span> : null}
@@ -245,33 +223,38 @@ export function Overview({
                 已排除 {futureSnapshotCount} 筆晚於今天（{today}）的未來淨值快照，避免污染目前趨勢與變動數字。
               </p>
             ) : null}
+            <div className="mt-3 grid min-w-0 grid-cols-3 gap-2 border-t border-current/10 pt-3" data-testid="asset-key-metrics">
+              <div className="min-w-0"><p className="text-xs pp-readable-muted">現金水位</p><strong className="block break-words text-sm tabular-nums">{money(cash.cash)}</strong><p className="text-xs pp-readable-muted">{cash.cashPct.toFixed(1)}%</p></div>
+              <div className="min-w-0"><p className="text-xs pp-readable-muted">目前成本</p><strong className="block break-words text-sm tabular-nums">{money(summary.cost)}</strong><p className="text-xs pp-readable-muted">投入 {cash.investedPct.toFixed(1)}%</p></div>
+              <div className="min-w-0"><p className="text-xs pp-readable-muted">未實現損益</p><strong className={"block break-words text-sm tabular-nums "+(summary.gain>0?"wb-price-up":summary.gain<0?"wb-price-down":"")}>{money(summary.gain)}</strong><p className="text-xs tabular-nums">{percent(summary.gainPct)}</p></div>
+            </div>
+            <p className="mt-2 text-xs pp-readable-muted">{state.holdings.filter(h=>h.type!=="cash").length} 個投資標的 · {accounts.length} 個帳戶 · USD/TWD {state.usdTwd.toFixed(2)}</p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent>
-            <Metric label="現金水位" value={money(cash.cash)} helper={`占總資產 ${cash.cashPct.toFixed(1)}%`} />
-            <div className="mt-5 h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/8">
-              <div className="h-full rounded-full bg-[#456b58]" style={{ width: `${Math.min(100, cash.cashPct)}%` }} />
-            </div>
-            <p className="mt-3 text-xs pp-readable-muted">已投入資產 {cash.investedPct.toFixed(1)}%</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent>
-            <div className="space-y-1"><p className="text-xs">未實現損益</p><p className={"text-xl font-semibold tabular-nums break-words "+(summary.gain>0?"wb-price-up":summary.gain<0?"wb-price-down":"")}>{money(summary.gain)}</p><p className={"text-xs tabular-nums "+(summary.gain>0?"wb-price-up":summary.gain<0?"wb-price-down":"")}>{percent(summary.gainPct)}</p></div>
-            <div className="mt-6 flex items-center gap-2 text-xs pp-readable-muted">
-              <WalletCards size={15} />
-              {state.holdings.filter((h) => h.type !== "cash").length} 個投資標的
-            </div>
-            <div className="mt-2 flex items-center gap-2 text-xs pp-readable-muted">
-              <Landmark size={15} />
-              {accounts.length} 個帳戶 · USD/TWD {state.usdTwd.toFixed(2)}
-            </div>
-          </CardContent>
-        </Card>
       </section>
+
+      {!state.holdings.length ? (
+        <Card data-ux-role="home-first-run">
+          <CardContent className="space-y-3 p-4 md:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base font-semibold">先建立第一筆持股</h2>
+                <p className="mt-1 text-xs leading-5 pp-readable-muted">輸入代號、股數與成本即可開始。</p>
+              </div>
+              <GhostButton onClick={() => onNavigate?.("portfolio")} className="shrink-0">新增持股 <ArrowRight size={15} /></GhostButton>
+            </div>
+            <details className="rounded-xl border border-black/8 px-3 py-2 text-xs dark:border-white/10" data-ux-role="home-first-run-help">
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold">查看完整建立步驟（3 步）</summary>
+              <ol className="mt-2 list-decimal space-y-1 pl-4 leading-5 text-black/55 dark:text-white/55">
+                <li>輸入證券代號</li>
+                <li>填入股數、成本及帳戶</li>
+                <li>更新價格並查看績效</li>
+              </ol>
+            </details>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {homePrefs.order.filter(id=>!homePrefs.hidden.includes(id)).map(id=><Fragment key={id}>{modules[id]}</Fragment>)}
     </div>

@@ -343,7 +343,9 @@ try {
     await page.getByRole("slider",{name:"查看加權指數日期",exact:true}).press("Home");
     assert.notEqual(await selectedIndex.innerText(),lastIndex,"index history date and value must change");
     await checkLayout(page, viewport.name, "home");
+    const assetSummary=page.getByTestId("classic-asset-summary");await assetSummary.getByTestId("asset-key-metrics").waitFor();
     const onboarding = page.locator('[data-ux-role="home-first-run"]');
+    if(await onboarding.count())assert.ok(await onboarding.evaluate(el=>el.getBoundingClientRect().top>document.querySelector("[data-testid=classic-asset-summary]").getBoundingClientRect().top),"asset summary precedes onboarding");
     if (await onboarding.count()) {
       assert.equal(await onboarding.locator('[data-ux-role="home-first-run-help"]').getAttribute("open"), null,
         "first-run instructions are optional details");
@@ -459,6 +461,13 @@ try {
     const etfPicker=page.getByRole("combobox",{name:"選擇 ETF",exact:true});
     await etfPicker.waitFor();
     await etfPicker.selectOption("TW:00935");
+    const summary=page.getByTestId("etf-summary");await summary.waitFor();
+    assert.equal(await page.getByTestId("etf-quick-switch").getAttribute("open"),null,"duplicate directory chips collapsed");
+    await clickWithinContent(page,summary.getByRole("button",{name:"查看歷史價格走勢"}));
+    const priceCard=page.getByTestId("etf-history-price");await priceCard.waitFor();
+    assert.ok(await priceCard.evaluate(el=>{const r=el.getBoundingClientRect(),h=document.querySelector(".app-topbar")?.getBoundingClientRect().bottom??0;return r.top>=h-4&&r.top<innerHeight;}),"one-tap price jump must reach actual visible chart card");
+    assert.equal(await page.locator("[data-testid^=etf-secondary-][open]").count(),0,"secondary ETF detail cards default collapsed");
+    const quality=page.getByTestId("etf-secondary-5");await clickWithinContent(page,quality.locator("summary"));await quality.getByText("加權營收 YoY",{exact:true}).waitFor();await clickWithinContent(page,quality.locator("summary"));
     const historySummary = page.getByText("展開進階歷史成份異動圖表", { exact: true });
     await historySummary.waitFor({ timeout: 20000 });
     // Use the visible content region, excluding fixed navigation, just as a
