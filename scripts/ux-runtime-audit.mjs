@@ -61,5 +61,5 @@ try{
  await mkdir("mobile-artifacts",{recursive:true});
  await writeFile("mobile-artifacts/ux-runtime-audit.json",JSON.stringify(report,null,2)+"\n");
 }
-const blocking=report.screens.flatMap(s=>[...s.smallTargets.map(c=>({layout:s.layout,theme:s.theme,screen:s.screen,kind:"touch-target",label:c.label||c.id||c.tag})),...s.a11y.violations.filter(v=>v.impact==="serious"||v.impact==="critical").map(v=>({layout:s.layout,theme:s.theme,screen:s.screen,kind:v.id,targets:v.targets}))]);
+const blocking=report.screens.flatMap(s=>[...(s.layout==="classic"&&s.screen==="策略"&&s.height>2100?[{layout:s.layout,theme:s.theme,screen:s.screen,kind:"strategy-height-budget",height:s.height,limit:2100}]:[]),...s.smallTargets.map(c=>({layout:s.layout,theme:s.theme,screen:s.screen,kind:"touch-target",label:c.label||c.id||c.tag})),...s.a11y.violations.filter(v=>v.impact==="serious"||v.impact==="critical").map(v=>({layout:s.layout,theme:s.theme,screen:s.screen,kind:v.id,targets:v.targets}))]);
 if(report.errors.length||blocking.length){console.error("Web release UX gate",JSON.stringify({errors:report.errors,blocking}));process.exitCode=1;}

@@ -405,6 +405,8 @@ try {
     assert.equal(await strategyConfig.getAttribute("open"), null, "strategy configuration defaults to collapsed");
     const watchCards = page.locator('[data-testid="watch-target-card"]');
     assert.equal(await watchCards.count(), 6, "default watchlist must retain all six research stocks");
+    assert.equal(await page.getByTestId("watch-target-actions").count(),6,"one compact action row per stock");
+    assert.ok(await page.locator('[data-ux-section="add-watch"]').evaluate(el=>el.getBoundingClientRect().top < document.querySelector('[data-testid="watch-target-card"]').getBoundingClientRect().top),"add stock must be reachable before the list");
     assert.equal(await page.locator('[data-testid="watch-target-details"][open]').count(), 0, "detailed indicators must not all be expanded");
     await watchCards.first().locator('[data-testid="watch-target-details"] > summary').click();
     await watchCards.first().locator('[data-testid="watch-target-details"] > div > p').filter({ hasText: "MACD" }).waitFor();
@@ -684,7 +686,10 @@ try {
     const simpleChart=priceChart.getByTestId("simple-workbench-price-chart");
     await simpleChart.waitFor();
     await simpleChart.getByRole("button",{name:"週K",exact:true}).click();
+    const plot= simpleChart.getByTestId("static-price-plot");
+    const plotBefore=await plot.innerHTML();
     await simpleChart.getByRole("slider",{name:"查看圖表日期"}).fill("0");
+    assert.equal(await plot.innerHTML(),plotBefore,"changing the cursor must not change candle/MA/volume geometry");
     assert.equal(await simpleChart.getByRole("button",{name:"週K",exact:true}).getAttribute("aria-pressed"),"true");
     await priceChart.getByRole("button",{name:"開啟專業技術分析",exact:true}).click();
     await proChart.waitFor();

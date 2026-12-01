@@ -7,7 +7,7 @@ import { loadBundledTwQuotes, type TwQuoteCache } from "@/lib/market-data";
 import { loadTwPriceHistory, type TwPriceHistorySeries } from "@/lib/price-history-data";
 import { loadBundledStrategyOhlcv, strategyCandlesFromCache, strategyOhlcvMissingMonths, type StrategyOhlcvCache } from "@/lib/strategy-ohlcv-data";
 import {
-  closeOnlyCandles, computeStrategyIndicators, DEFAULT_STRATEGY_LAB,
+  closeOnlyCandles, DEFAULT_STRATEGY_LAB,
   evaluateOversoldStrategy, evaluateWatchZone, newestVerifiedClose, strategyLabStateSchema,
   type StrategyLabState, type StrategyLabTarget, type StrategyProfile
 } from "@/lib/strategy-lab";
@@ -24,7 +24,7 @@ function taipeiToday() {
   return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 const fieldLabel = "block space-y-1 text-xs font-medium text-black/55 dark:text-white/55";
-type Save = (next: StrategyLabState) => void;
+type Save = (next: StrategyLabState) => boolean;
 
 function TargetEditor({
   target, onSave, onRemove
@@ -127,7 +127,8 @@ export function StrategyLab({
   const quotes = useMemo(() => new Map(
     (quoteCache?.quotes ?? []).map((item) => [item.market + ":" + item.code, item])
   ), [quoteCache]);
-  const watched = config.targets.map((target) => {
+  const today = taipeiToday();
+  const watched = useMemo(() => config.targets.map((target) => {
     const key = target.venue + ":" + target.symbol;
     const quote = quotes.get(key);
     const history = histories[key];
@@ -139,7 +140,7 @@ export function StrategyLab({
     const latest = newestVerifiedClose([
       ...(quote ? [{ date: quote.date, close: quote.close, source: "quote" as const }] : []),
       ...(latestHistory ? [{ date: latestHistory[0], close: latestHistory[1], source: "history" as const }] : [])
-    ], taipeiToday());
+    ], today);
     const close = latest?.close ?? null;
     const asOf = latest?.date ?? null;
     const evaluated = candles.length ? evaluateOversoldStrategy(candles, profile, completeOhlcv ? "TWSE · STOCK_DAY 官方日 K OHLCV（未還原權息）" : "TWSE／TPEx · 歷史收盤價快取") : null;
@@ -150,35 +151,33 @@ export function StrategyLab({
       : evaluated && asOf && evaluated.asOf && evaluated.asOf < asOf
         ? { ...evaluated, status: "insufficient" as const, source: evaluated.source + " · 落後於最新官方收盤資料，訊號暫停" }
         : evaluated;
-    const metrics = candles.length ? computeStrategyIndicators(candles, profile) : null;
+    const metrics = evaluated?.indicators ?? null;
     return { target, close, asOf, history, signal, metrics, key, isQuote: latest?.source === "quote", completeOhlcv, missingMonths, zone: evaluateWatchZone(close, target.firstPrice, target.secondPrice) };
-  });
+  }), [config.targets, quotes, histories, ohlcv, profile, today]);
   const inZone = watched.filter((item) => item.zone === "first" || item.zone === "second").length;
 
   const save: Save = (next) => {
     const parsed = strategyLabStateSchema.safeParse(next);
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "策略設定格式不正確");
-      return;
+      return false;
     }
-    if (onChange({ ...state, strategyLab: parsed.data })) toast.success("策略研究設定已存入 PortfolioPilot 本機備份資料");
+    if (!onChange({ ...state, strategyLab: parsed.data })) return false;
+    toast.success("策略研究設定已存入 PortfolioPilot 本機備份資料");
+    return true;
   };
   function updateProfile(next: StrategyProfile) {
     save({ ...config, profiles: config.profiles.map((p) => p.id === next.id ? next : p) });
   }
   function addTarget() {
     const code = symbol.trim().toUpperCase(), key = venue + ":" + code;
-    save({ ...config, targets: [...config.targets, {
+    const saved = save({ ...config, targets: [...config.targets, {
       id: key, venue, symbol: code, name: name.trim(),
       firstPrice: Number(firstPrice), secondPrice: Number(secondPrice),
       createdAt: taipeiToday(), note: "研究觀察，非下單指示。"
     }] });
-    // Clear only after a valid write; validation protects existing holdings.
-    const valid = strategyLabStateSchema.safeParse({ ...config, targets: [...config.targets, {
-      id: key, venue, symbol: code, name: name.trim(), firstPrice: Number(firstPrice),
-      secondPrice: Number(secondPrice), createdAt: taipeiToday(), note: "研究觀察，非下單指示。"
-    }] });
-    if (valid.success) { setSymbol(""); setName(""); setFirstPrice(""); setSecondPrice(""); }
+    // Retain the draft if validation or local persistence fails.
+    if (saved) { setSymbol(""); setName(""); setFirstPrice(""); setSecondPrice(""); }
   }
 
   function switchQuantTab(next: boolean) {
@@ -205,14 +204,13 @@ export function StrategyLab({
         <button type="button" aria-pressed className="min-h-11 rounded-full bg-[#1f332a] px-4 text-xs font-semibold text-white dark:bg-[#dce9e2] dark:text-[#122018]">觀察價與舊策略</button>
         <button type="button" className="min-h-11 rounded-full border border-black/10 px-4 text-xs font-semibold dark:border-white/10" onClick={() => switchQuantTab(true)}>PilotQuant 量化研究</button>
       </div>
-      <div className="rounded-[24px] bg-[#1f332a] p-5 text-white dark:bg-[#dce9e2] dark:text-[#122018]">
-        <p className="text-xs font-semibold tracking-[.14em]">STRATEGY LAB · V0.92</p>
-        <h2 className="mt-2 text-2xl font-semibold">投資策略實驗室</h2>
-        <p className="mt-2 text-sm leading-6 opacity-75">觀察價非買進建議；資料不足時不產生訊號。</p>
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <div><p className="text-2xl font-bold">{config.targets.length}</p><p className="text-xs opacity-65">觀察標的</p></div>
-          <div><p className="text-2xl font-bold">{inZone}</p><p className="text-xs opacity-65">進入觀察價區</p></div>
-          <div><p className="text-2xl font-bold">{watched.filter((item) => item.signal?.status === "triggered").length}</p><p className="text-xs opacity-65">完整策略訊號</p></div>
+      <div className="rounded-[24px] bg-[#1f332a] p-3 text-white dark:bg-[#dce9e2] dark:text-[#122018] sm:p-5">
+        <h2 className="text-lg font-semibold sm:text-2xl">投資策略實驗室</h2>
+        <p className="mt-1 text-xs leading-5">觀察價非買進建議；資料不足不產生訊號。</p>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          <div><p className="text-xl font-bold">{config.targets.length}</p><p className="text-xs">觀察標的</p></div>
+          <div><p className="text-xl font-bold">{inZone}</p><p className="text-xs">進入觀察價區</p></div>
+          <div><p className="text-xl font-bold">{watched.filter((item) => item.signal?.status === "triggered").length}</p><p className="text-xs">完整策略訊號</p></div>
         </div>
       </div>
 
@@ -269,55 +267,9 @@ export function StrategyLab({
       {ohlcvError && <p className="rounded-xl border border-amber-400/30 p-3 text-xs">官方 OHLCV 尚未取得：{ohlcvError}；KD 與量能規則將維持資料不足。</p>}
       {ohlcv?.failed.length ? <p className="rounded-xl border border-amber-400/30 p-3 text-xs">日 K 資料缺漏（{ohlcv.failed.length} 筆）：缺漏期間不產生訊號。</p> : null}
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        {watched.map(({ target, key, close, asOf, zone, history, signal, metrics, isQuote, completeOhlcv, missingMonths }) => (
-          <Card key={key}><CardContent className="p-3 md:p-4" data-testid="watch-target-card">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0"><h4 className="truncate text-sm font-semibold">{target.symbol} · {target.name}</h4></div>
-              <Badge tone={zone === "second" || zone === "first" ? "warn" : "neutral"}>
-                {zone === "second" ? "第二階段觀察" : zone === "first" ? "第一階段觀察" : zone === "outside" ? "未進入觀察價" : "行情不足"}
-              </Badge>
-            </div>
-            <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-black/65 dark:text-white/65">
-              <span>收盤 <strong className="tabular-nums">{number(close)}</strong></span>
-              <span>一階 {number(target.firstPrice)}</span><span>二階 {number(target.secondPrice)}</span>
-              <span>資料日 {asOf ?? "不足"}</span>
-            </p>
-            <p className="mt-1 text-xs font-semibold">
-              {signal?.status === "triggered" ? "符合實驗條件 · 非買進訊號"
-                : signal?.status === "not_triggered" ? "目前未觸發策略" : "資料不足 · 暫不產生策略訊號"}
-            </p>
-            {missingMonths.length ? <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-              官方日 K 缺漏 {missingMonths.join("、")}，策略訊號暫停
-            </p> : null}
-            <button type="button" onClick={() => { setQuantKey(key); switchQuantTab(true); }}
-              className="mt-2 min-h-11 rounded-xl border border-[#315f49]/25 bg-[#e7f1e9] px-3 text-xs font-semibold text-[#245238] dark:bg-[#173426] dark:text-[#a9d7b7]">
-              回測 {target.symbol} <span aria-hidden="true">→</span>
-            </button>
-            <details className="mt-2 rounded-xl border border-black/8 px-3 py-2 text-xs dark:border-white/10" data-testid="watch-target-details">
-              <summary className="flex min-h-11 cursor-pointer items-center font-semibold">指標與編輯</summary>
-              <div className="mt-3 space-y-2">
-                <p className="pp-readable-muted">市場 {target.venue} · 建立 {target.createdAt} · {isQuote ? "TWSE／TPEx 官方收盤快取" : "歷史收盤快取"} · {completeOhlcv ? "完整未還原權息日 K" : "僅收盤資料／日 K 不足"}</p>
-                <p>RSI {number(metrics?.rsi)} · KD-K {number(metrics?.kdK)} · KD-D {number(metrics?.kdD)} · MACD {number(metrics?.macdHistogram, 3)} · SMA20 {number(metrics?.sma20)} · EMA20 {number(metrics?.ema20)}</p>
-                <p className="text-black/55 dark:text-white/55">訊號資料日 {signal?.asOf ?? "—"} · 來源 {signal?.source ?? "—"}</p>
-                {historyErrors[key] && !history ? <p className="text-amber-700 dark:text-amber-300">{historyErrors[key]}</p> : null}
-                {signal ? <ul className="list-disc space-y-1 pl-4 text-black/65 dark:text-white/65">
-                  <li>RSI：{signal.rules.rsi.status} · {signal.rules.rsi.reason}</li>
-                  <li>成交量：{signal.rules.volume.status} · {signal.rules.volume.reason}</li>
-                  <li>KD：{signal.rules.kd.status} · {signal.rules.kd.reason}</li>
-                </ul> : null}
-                {target.note ? <p>研究註記：{target.note}</p> : null}
-                <TargetEditor key={key} target={target} onSave={(changed) => save({ ...config, targets: config.targets.map((row) => row.id === target.id ? changed : row) })} onRemove={() => save({ ...config, targets: config.targets.filter((row) => row.id !== target.id) })} />
-              </div>
-            </details>
-          </CardContent></Card>
-        ))}
-      </div>
-
       <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-section="add-watch">
         <summary className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold">＋ 新增觀察股票</summary>
         <Card className="mt-2"><CardContent className="space-y-3 p-4 md:p-5">
-        <h3 className="font-semibold">新增觀察股票</h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <label className={fieldLabel}>股票代號
             <input className="field" placeholder="例：2330" value={symbol} onChange={(e) => setSymbol(e.target.value)} />
@@ -339,6 +291,54 @@ export function StrategyLab({
         <p className="text-xs pp-readable-muted">新增標的需有官方歷史資料才能計算指標。</p>
       </CardContent></Card>
       </details>
+
+      <div className="grid gap-2 lg:grid-cols-2">
+        {watched.map(({ target, key, close, asOf, zone, history, signal, metrics, isQuote, completeOhlcv, missingMonths }) => (
+          <Card key={key}><CardContent className="p-2.5 md:p-4" data-testid="watch-target-card">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0"><h4 className="truncate text-sm font-semibold">{target.symbol} · {target.name}</h4></div>
+              <Badge tone={zone === "second" || zone === "first" ? "warn" : "neutral"}>
+                {zone === "second" ? "第二階段觀察" : zone === "first" ? "第一階段觀察" : zone === "outside" ? "未進入觀察價" : "行情不足"}
+              </Badge>
+            </div>
+            <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-black/65 dark:text-white/65">
+              <span>收盤 <strong className="tabular-nums">{number(close)}</strong></span>
+              <span>一階 {number(target.firstPrice)}</span><span>二階 {number(target.secondPrice)}</span>
+              <span>資料日 {asOf ?? "不足"}</span>
+            </p>
+            <p className="mt-1 text-xs font-semibold">
+              {signal?.status === "triggered" ? "符合實驗條件 · 非買進訊號"
+                : signal?.status === "not_triggered" ? "目前未觸發策略" : "資料不足 · 暫不產生策略訊號"}
+            </p>
+            {missingMonths.length ? <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+              官方日 K 缺漏 {missingMonths.join("、")}，策略訊號暫停
+            </p> : null}
+            <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 [&:has(details[open])]:grid-cols-1" data-testid="watch-target-actions">
+            <button type="button" onClick={() => { setQuantKey(key); switchQuantTab(true); }}
+              className="min-h-11 rounded-xl border border-[#315f49]/25 bg-[#e7f1e9] px-3 text-xs font-semibold text-[#245238] dark:bg-[#173426] dark:text-[#a9d7b7]">
+              回測 {target.symbol} <span aria-hidden="true">→</span>
+            </button>
+            <details className="min-w-0 rounded-xl border border-black/8 px-2 text-xs dark:border-white/10" data-testid="watch-target-details">
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold">指標與編輯</summary>
+              <div className="mt-2 space-y-2 pb-2">
+                <p className="pp-readable-muted">市場 {target.venue} · 建立 {target.createdAt} · {isQuote ? "TWSE／TPEx 官方收盤快取" : "歷史收盤快取"} · {completeOhlcv ? "完整未還原權息日 K" : "僅收盤資料／日 K 不足"}</p>
+                <p>RSI {number(metrics?.rsi)} · KD-K {number(metrics?.kdK)} · KD-D {number(metrics?.kdD)} · MACD {number(metrics?.macdHistogram, 3)} · SMA20 {number(metrics?.sma20)} · EMA20 {number(metrics?.ema20)}</p>
+                <p className="text-black/55 dark:text-white/55">訊號資料日 {signal?.asOf ?? "—"} · 來源 {signal?.source ?? "—"}</p>
+                {historyErrors[key] && !history ? <p className="text-amber-700 dark:text-amber-300">{historyErrors[key]}</p> : null}
+                {signal ? <ul className="list-disc space-y-1 pl-4 text-black/65 dark:text-white/65">
+                  <li>RSI：{signal.rules.rsi.status} · {signal.rules.rsi.reason}</li>
+                  <li>成交量：{signal.rules.volume.status} · {signal.rules.volume.reason}</li>
+                  <li>KD：{signal.rules.kd.status} · {signal.rules.kd.reason}</li>
+                </ul> : null}
+                {target.note ? <p>研究註記：{target.note}</p> : null}
+                <TargetEditor key={key} target={target} onSave={(changed) => save({ ...config, targets: config.targets.map((row) => row.id === target.id ? changed : row) })} onRemove={() => save({ ...config, targets: config.targets.filter((row) => row.id !== target.id) })} />
+              </div>
+            </details>
+            </div>
+          </CardContent></Card>
+        ))}
+      </div>
+
       <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-section="legacy-backtest">
         <summary className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold">策略 B 回測明細</summary>
         <div className="mt-2"><StrategyBacktest targets={config.targets} profile={profile} ohlcv={ohlcv} /></div>
