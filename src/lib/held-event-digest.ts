@@ -8,7 +8,7 @@ function taipeiDay(value:string):string|null{
 }
 export function heldEventDigest(cache:MaterialEventCache|null,holdings:readonly Holding[],today:string){
  const known=new Set<string>(),markets=new Set<"TWSE"|"TPEx">();let unknown=0;
- for(const h of holdings){if(h.market!=="TW"||h.type==="cash"||h.quantity<=0)continue;
+ for(const h of holdings){if(h.market!=="TW"||h.type==="cash"||!Number.isFinite(h.quantity)||h.quantity<=0)continue;
   if(h.priceSource==="TWSE"||h.priceSource==="TPEx"){known.add(twSecurityKey(h.priceSource,h.symbol));markets.add(h.priceSource);}else unknown++;
  }
  const seeded=!cache||cache.generatedAt.startsWith("1970-01-01");
@@ -19,6 +19,6 @@ export function heldEventDigest(cache:MaterialEventCache|null,holdings:readonly 
  }
  rows.sort((a,b)=>b.publishedDate.localeCompare(a.publishedDate)||b.publishedTime.localeCompare(a.publishedTime)||a.code.localeCompare(b.code));
  const todayRows=rows.filter(r=>r.publishedDate===today);
- const complete=!seeded&&unknown===0&&known.size>0&&sourceDates.every(x=>x.day===today);
+ const complete=!seeded&&!cache?.offlineFallback&&unknown===0&&known.size>0&&sourceDates.every(x=>x.day===today);
  return {todayRows,preview:(todayRows.length?todayRows:rows).slice(0,3),knownCount:known.size,unknown,sourceDates,complete,seeded,latestDate:rows[0]?.publishedDate??null};
 }

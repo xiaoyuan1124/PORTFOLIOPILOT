@@ -1,0 +1,2 @@
+# Second regression pass
+Preserve daily official caches when integrating #224. ETF directory considers explicit holding/watchlist/quote venues together and fails closed on conflicts; full requested key is kept, unknown or ambiguous venue never produces combined holding cost or composition analysis. US/TW bare-symbol collision rejected. Professional chart gesture scale is fixed at pointer-down, zoom-out cannot accidentally decrease configured window, pattern navigation cancels queued pointer updates. No private financial writes; new unit tests pending.

@@ -334,7 +334,7 @@ function HoldingForm({
         <div className="space-y-2">
           {manualIdentity ? (
             <div className="flex items-start justify-between gap-3 rounded-xl border border-black/6 bg-black/[.018] px-3 py-2.5 dark:border-white/8 dark:bg-white/[.025]">
-              <p className="text-xs leading-5 text-black/45 dark:text-white/45">
+              <p className="text-xs leading-5 pp-readable-muted">
                 {lookupUnavailable
                   ? "官方 TWSE／TPEx 清單目前無法載入，已切換手動輸入；代號與名稱不會互相清除。"
                   : "目前是手動輸入模式；代號與名稱可分別修改，系統不會猜測或覆寫公開市場資料。"}
@@ -344,7 +344,7 @@ function HoldingForm({
               </button>
             </div>
           ) : catalog === null ? (
-            <p className="px-1 text-xs text-black/40 dark:text-white/40">正在載入 TWSE／TPEx 官方清單…</p>
+            <p className="px-1 text-xs pp-readable-muted">正在載入 TWSE／TPEx 官方清單…</p>
           ) : lookupQuery.trim() && lookupResults.length ? (
             <div className="overflow-hidden rounded-2xl border border-black/8 bg-black/[.02] dark:border-white/10 dark:bg-white/[.03]">
               {lookupResults.map((candidate) => (
@@ -356,23 +356,23 @@ function HoldingForm({
                 >
                   <span className="min-w-0">
                     <strong className="block truncate text-sm">{candidate.code} · {candidate.name}</strong>
-                    <span className="mt-0.5 block truncate text-xs text-black/40 dark:text-white/40">{candidate.venue} · {candidate.industry} · {candidate.type === "etf" ? "ETF" : "個股"}</span>
+                    <span className="mt-0.5 block truncate text-xs pp-readable-muted">{candidate.venue} · {candidate.industry} · {candidate.type === "etf" ? "ETF" : "個股"}</span>
                   </span>
                   <span className="shrink-0 text-right">
                     <strong className="block text-sm">{candidate.close.toLocaleString()}</strong>
-                    <span className="text-[11px] text-black/35 dark:text-white/35">{candidate.date}</span>
+                    <span className="text-[11px] pp-readable-muted">{candidate.date}</span>
                   </span>
                 </button>
               ))}
             </div>
           ) : lookupQuery.trim() && catalog.length ? (
             <div className="flex items-center justify-between gap-3 px-1">
-              <p className="text-xs text-black/40 dark:text-white/40">找不到相符的官方台股資料。</p>
+              <p className="text-xs pp-readable-muted">找不到相符的官方台股資料。</p>
               <button type="button" onClick={useManualIdentity} className="shrink-0 text-xs font-semibold underline underline-offset-2">改用手動輸入</button>
             </div>
           ) : (
             <div className="flex items-start justify-between gap-3 px-1">
-              <p className="text-xs leading-5 text-black/40 dark:text-white/40">
+              <p className="text-xs leading-5 pp-readable-muted">
                 {initial
                   ? "修改代號或名稱時會重新比對官方清單；選中結果後才會更新公司名稱、產業、收盤價與來源。"
                   : "代號或名稱只要輸入其中一邊；完整吻合時會自動帶入另一欄與公開市場資料。"}
@@ -383,14 +383,14 @@ function HoldingForm({
         </div>
       ) : null}
       {form.market === "US" ? (
-        <p className="px-1 text-xs leading-5 text-black/40 dark:text-white/40">
+        <p className="px-1 text-xs leading-5 pp-readable-muted">
           美股目前不使用付費或授權不明的即時資料源；請手動填代號、名稱、目前價格與實際平均成本，兩個文字欄位不會互相清除。
         </p>
       ) : null}
       </> : (
         <div className="rounded-2xl border border-black/6 bg-black/[.018] p-3.5 dark:border-white/8 dark:bg-white/[.025]">
           <p className="text-sm font-semibold">現金部位只需要餘額</p>
-          <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">
+          <p className="mt-1 text-xs leading-5 pp-readable-muted">
             不需要代號、股數、價格或平均成本。選擇幣別並填目前現金餘額即可；底層會以 1 × 餘額保存，不會產生未實現損益。
           </p>
         </div>
@@ -424,7 +424,7 @@ function HoldingForm({
       )}
       {form.type === "cash" ? (
         <>
-          <label className="block text-xs font-semibold text-black/45 dark:text-white/45">目前現金餘額（{form.currency}）</label>
+          <label className="block text-xs font-semibold pp-readable-muted">目前現金餘額（{form.currency}）</label>
           <input
             className="field"
             type="number"
@@ -446,7 +446,7 @@ function HoldingForm({
               });
             }}
           />
-          <p className="px-1 text-xs leading-5 text-black/35 dark:text-white/35">
+          <p className="px-1 text-xs leading-5 pp-readable-muted">
             PortfolioPilot 會把這筆餘額視為現金，不計算未實現損益；USD 現金會依目前 USD/TWD 匯率換算總淨值。
           </p>
         </>
@@ -464,11 +464,11 @@ function HoldingForm({
             <input className="field" type="number" step="any" min="0" placeholder="平均成本" value={form.averageCost || ""} onChange={(e) => setForm({ ...form, averageCost: Number(e.target.value) })} />
           </div>
           {form.priceSource && form.priceSource !== "manual" && form.priceAsOf ? (
-            <p className="px-1 text-xs text-black/40 dark:text-white/40">目前價格已由 {form.priceSource} 官方資料自動帶入 · 資料日 {form.priceAsOf}。平均成本屬於你的實際交易資料，不會用市價假造。</p>
+            <p className="px-1 text-xs pp-readable-muted">目前價格已由 {form.priceSource} 官方資料自動帶入 · 資料日 {form.priceAsOf}。平均成本屬於你的實際交易資料，不會用市價假造。</p>
           ) : (
-            <p className="px-1 text-xs text-black/35 dark:text-white/35">目前價格若不是官方帶入，請在儲存前確認數值與標的身分。</p>
+            <p className="px-1 text-xs pp-readable-muted">目前價格若不是官方帶入，請在儲存前確認數值與標的身分。</p>
           )}
-          <p className="px-1 text-xs text-black/35 dark:text-white/35">股數與平均成本都必須大於 0，避免產生錯誤的未實現損益。</p>
+          <p className="px-1 text-xs pp-readable-muted">股數與平均成本都必須大於 0，避免產生錯誤的未實現損益。</p>
           <input className="field" placeholder="產業 / 類別" value={form.sector} onChange={(e) => setForm({ ...form, sector: e.target.value })} />
         </>
       )}
@@ -568,7 +568,7 @@ function QuickCorrectionForm({
     <form onSubmit={persist} className="space-y-4">
       <div className="rounded-2xl border border-black/6 bg-black/[.018] p-4 dark:border-white/8 dark:bg-white/[.025]">
         <p className="text-sm font-semibold">依券商目前庫存一次校正</p>
-        <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">
+        <p className="mt-1 text-xs leading-5 pp-readable-muted">
           這裡只更新數量、目前價格、平均成本與現金餘額；標的、帳戶、市場與幣別不會改動。手動修改目前價格時，舊的官方價格來源日期會自動清除，避免把手動數值誤標成 TWSE／TPEx 官方價。
         </p>
       </div>
@@ -583,7 +583,7 @@ function QuickCorrectionForm({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-semibold">{isCash ? `${holding.currency} 現金` : holding.name}</p>
-                  <p className="mt-1 text-xs text-black/40 dark:text-white/40">
+                  <p className="mt-1 text-xs pp-readable-muted">
                     {isCash ? accountName(holding.account) : `${holding.symbol} · ${accountName(holding.account)} · ${holding.market}`}
                   </p>
                 </div>
@@ -594,7 +594,7 @@ function QuickCorrectionForm({
 
               {isCash ? (
                 <div className="mt-4">
-                  <label className="block text-xs font-semibold text-black/45 dark:text-white/45">目前現金餘額（{holding.currency}）</label>
+                  <label className="block text-xs font-semibold pp-readable-muted">目前現金餘額（{holding.currency}）</label>
                   <input
                     className="field mt-2"
                     type="number"
@@ -608,7 +608,7 @@ function QuickCorrectionForm({
               ) : (
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
                   <label className="block">
-                    <span className="text-xs font-semibold text-black/45 dark:text-white/45">數量</span>
+                    <span className="text-xs font-semibold pp-readable-muted">數量</span>
                     <input
                       className="field mt-2"
                       type="number"
@@ -620,7 +620,7 @@ function QuickCorrectionForm({
                     />
                   </label>
                   <label className="block">
-                    <span className="text-xs font-semibold text-black/45 dark:text-white/45">目前價格（{holding.currency}）</span>
+                    <span className="text-xs font-semibold pp-readable-muted">目前價格（{holding.currency}）</span>
                     <input
                       className="field mt-2"
                       type="number"
@@ -632,7 +632,7 @@ function QuickCorrectionForm({
                     />
                   </label>
                   <label className="block">
-                    <span className="text-xs font-semibold text-black/45 dark:text-white/45">平均成本（{holding.currency}）</span>
+                    <span className="text-xs font-semibold pp-readable-muted">平均成本（{holding.currency}）</span>
                     <input
                       className="field mt-2"
                       type="number"
@@ -739,7 +739,7 @@ function HoldingActions({ holding, state, onChange, onSave, onResearch, compact=
             >
               <Trash2 size={17} />刪除部位
             </GhostButton>
-            <p className="text-xs leading-5 text-black/45 dark:text-white/45">
+            <p className="text-xs leading-5 pp-readable-muted">
               刪除前會再次確認；保留原始交易紀錄，避免誤以為刪除部位即撤銷交易。
             </p>
           </div>
@@ -1029,9 +1029,9 @@ export function HoldingsPanel({
     <div className="space-y-4 md:space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-sm text-black/45 dark:text-white/45">目前總淨值</p>
+          <p className="text-sm pp-readable-muted">目前總淨值</p>
           <p className="mt-1 text-3xl font-semibold tracking-tight">{money(summary.total)}</p>
-          {accounts.length ? <p className="mt-1 text-xs text-black/38 dark:text-white/38">{accounts.length} 個帳戶 · 可分帳戶檢視</p> : null}
+          {accounts.length ? <p className="mt-1 text-xs pp-readable-muted">{accounts.length} 個帳戶 · 可分帳戶檢視</p> : null}
         </div>
 
         <div className="grid w-full grid-cols-2 items-start gap-2 sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:justify-end">
@@ -1052,7 +1052,7 @@ export function HoldingsPanel({
               {refreshing ? "同步中" : "同步資料"}
             </GhostButton>
             {latestOfficialPriceDate ? (
-              <span className="px-1 text-center text-[11px] text-black/38 dark:text-white/38">
+              <span className="px-1 text-center text-[11px] pp-readable-muted">
                 {closingPriceStatusLabel(latestOfficialPriceDate)}
               </span>
             ) : null}
@@ -1152,15 +1152,15 @@ export function HoldingsPanel({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <p className="min-w-0 break-words font-semibold">{isCash ? `${holding.currency} 現金` : holding.name}</p>
-                      {!isCash ? <span className="text-xs text-black/40 dark:text-white/40">{holding.symbol}</span> : null}
+                      {!isCash ? <span className="text-xs pp-readable-muted">{holding.symbol}</span> : null}
                       <Badge>{accountName(holding.account)}</Badge>
                       {isCash ? <Badge tone="good">現金</Badge> : null}
                     </div>
-                    <p className="mt-1 text-sm text-black/45 dark:text-white/45">
+                    <p className="mt-1 text-sm pp-readable-muted">
                       {isCash ? `${holding.currency} 餘額 · 不計未實現損益` : `${holding.sector} · ${holding.market} · ${holding.currency}`}
                     </p>
                     {!isCash && holding.priceSource && holding.priceAsOf ? (
-                      <p className="mt-1 text-[11px] text-black/35 dark:text-white/35">
+                      <p className="mt-1 text-[11px] pp-readable-muted">
                         價格來源 {holding.priceSource} · {closingPriceStatusLabel(holding.priceAsOf)}
                       </p>
                     ) : null}
@@ -1192,7 +1192,7 @@ export function HoldingsPanel({
       </div>
       {!sorted.length ? (
         <div className="py-8 text-center">
-          <p className="text-sm text-black/40 dark:text-white/40">{state.holdings.length ? "沒有符合搜尋或帳戶條件的部位。" : "目前沒有持股，新增第一個部位開始追蹤。"}</p>
+          <p className="text-sm pp-readable-muted">{state.holdings.length ? "沒有符合搜尋或帳戶條件的部位。" : "目前沒有持股，新增第一個部位開始追蹤。"}</p>
           {state.holdings.length && (query || account !== "all") ? (
             <GhostButton className="mt-4" onClick={clearFilters}>清除搜尋與帳戶篩選</GhostButton>
           ) : null}

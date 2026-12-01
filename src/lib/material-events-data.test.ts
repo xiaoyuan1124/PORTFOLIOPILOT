@@ -86,3 +86,5 @@ describe("held material events", () => {
     expect(seeminglyUniqueRows).toEqual([]);
   });
 });
+
+it("omits exited and nonfinite positions from held event list",()=>{expect(materialEventsForHoldings(cache,[holding({symbol:"2330",priceSource:"TWSE",quantity:0}),holding({symbol:"2330",priceSource:"TWSE",quantity:NaN})])).toEqual([]);});

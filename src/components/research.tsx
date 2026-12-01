@@ -87,8 +87,8 @@ export function Research({
   function setTab(next:ResearchTab){setTabState(next);setBrowseKey(undefined);onTabChange?.(next);}
   const [snapshotKey, setSnapshotKey] = useState(researchKey);
   const [snapshotRequestId, setSnapshotRequestId] = useState(0);
-  const [etfRequestedSymbol, setEtfRequestedSymbol] = useState<string | undefined>(
-    researchType === "etf" && researchKey ? researchKey.split(":").at(-1) : undefined
+  const [etfRequestedKey, setEtfRequestedKey] = useState<string | undefined>(
+    researchType === "etf" ? researchKey : undefined
   );
   const area = useMemo(() => areaForTab(tab), [tab]);
   const [advanced,setAdvanced]=useState(false);
@@ -107,7 +107,7 @@ export function Research({
   function openFromWatchlist(key: string, type: "stock" | "etf") {
     if(onOpenSecurity){onOpenSecurity(key,type);return;}
     if (type === "etf") {
-      setEtfRequestedSymbol(key.split(":").at(-1));
+      setEtfRequestedKey(key);
       setTab("etf");
       return;
     }
@@ -161,7 +161,7 @@ export function Research({
 
       {!researchKey&&["snapshot","watchlist","scanner"].includes(tab)&&<TrackedResearchPanel state={state} onOpen={openFromWatchlist}/>}
       {tab === "snapshot" ? <CompanySnapshotResearch key={snapshotRequestId} state={state} requestedKey={snapshotKey} onQuantResearch={onQuantResearch} onChange={onChange} workbench={workbench} onRecentSecurity={selectedSecurity} onClearSelection={clearBrowse} /> : null}
-      {tab === "etf" ? <EtfResearch key={etfRequestedSymbol ?? "default"} state={state} onOpenStock={openStockFromEtf} requestedSymbol={etfRequestedSymbol} requestedVenue={researchType==="etf"&&researchKey?.startsWith("TWSE:")?"TWSE":researchType==="etf"&&researchKey?.startsWith("TPEx:")?"TPEx":undefined} onRecentSecurity={selectedSecurity} onClearSelection={clearBrowse} /> : null}
+      {tab === "etf" ? <EtfResearch key={etfRequestedKey ?? "default"} state={state} onOpenStock={openStockFromEtf} requestedKey={etfRequestedKey} onRecentSecurity={selectedSecurity} onClearSelection={clearBrowse} /> : null}
       {tab === "materialEvents" ? <MaterialEventsResearch state={state} /> : null}
       {tab === "sectorPulse" ? <SectorPulseResearch state={state} /> : null}
       {tab === "revenue" ? <RevenueResearch state={state} /> : null}

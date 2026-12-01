@@ -896,6 +896,8 @@ function ActivityForm({
   const [preFlowValueTwd, setPreFlowValueTwd] = useState<number | null>(null);
   const [boundaryMode, setBoundaryMode] = useState<"auto" | "manual">("auto");
   const closeRef = useRef<HTMLButtonElement>(null);
+  const submitted=useRef(false);
+  const [openedDate]=useState(today);
   const [draft,setDraft]=useState<TradeDraft|null>(()=>tradeContext?readTradeDraft():null);
   const [draftMessage,setDraftMessage]=useState("");
   const [templates,setTemplates]=useState(()=>tradeContext?readRecurringBuys():[]);
@@ -989,12 +991,14 @@ function ActivityForm({
   const resumable=draftMatches&&(type==="buy"||type==="sell")&&canResumeTradeDraft(draft,state.holdings,today,tradeContext!.holdingId,type);
   function saveDraft(){
     if(!tradeContext||!selectedHolding||(type!=="buy"&&type!=="sell"))return;
+    if(localDateKey()!==openedDate){setDraftMessage("日期已變更，請重新開啟表單後確認；尚未儲存。");return;}
     const next:TradeDraft={date:today,type,holdingId:selectedHolding.id,securityStamp:holdingDraftStamp(selectedHolding),cashId:selectedTradeCash?.id??"",cashStamp:selectedTradeCash?holdingDraftStamp(selectedTradeCash):"",quantity,price,fee,tax,fxRate,note};
-    if(!writeTradeDraft(next)){setDraftMessage("無法保存草稿，請保留目前表單。");return;}
+    if(!writeTradeDraft(next)){setDraftMessage("無法保存草稿，請確認數字非負且有限、備註長度符合限制，或檢查本機儲存。");return;}
     setDraft(next);setDraftMessage("已暫存於此分頁，未寫入交易紀錄。");
   }
   function resumeDraft(){
     if(!resumable||!draft)return;
+    if(!canResumeTradeDraft(draft,state.holdings,localDateKey(),tradeContext!.holdingId,type==="sell"?"sell":"buy")){setDraftMessage("日期或帳戶已變更，無法恢復。");return;}
     setTradeCashHoldingId(draft.cashId);setQuantity(draft.quantity);setPrice(draft.price);setFee(draft.fee);setTax(draft.tax);setFxRate(draft.fxRate);setNote(draft.note);
     setDraftMessage("已恢復草稿，請重新核對並確認記錄。");
   }
@@ -1082,7 +1086,8 @@ function ActivityForm({
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!valid) return;
+    if (submitted.current||!valid) return;
+    if(localDateKey()!==openedDate){toast.error("日期已變更，請關閉並重新開啟表單，確認實際交易日期後再儲存。");return;}
 
     if (trade) {
       if (!selectedHolding) return;
@@ -1100,6 +1105,7 @@ function ActivityForm({
         note
       });
       if (!saved) return;
+      submitted.current=true;
       if(tradeContext)clearTradeDraft(tradeContext.holdingId);
       closeRef.current?.click();
       return;
@@ -1116,6 +1122,7 @@ function ActivityForm({
         note
       });
       if (!saved) return;
+      submitted.current=true;
       closeRef.current?.click();
       return;
     }
@@ -1130,6 +1137,7 @@ function ActivityForm({
         note
       });
       if (!saved) return;
+      submitted.current=true;
       closeRef.current?.click();
       return;
     }
@@ -1150,6 +1158,7 @@ function ActivityForm({
         ...(external && preFlowValueTwd !== null ? { preFlowValueTwd } : {})
       });
       if (!saved) return;
+      submitted.current=true;
       closeRef.current?.click();
       return;
     }
@@ -1174,6 +1183,7 @@ function ActivityForm({
           })
     });
     if (!saved) return;
+      submitted.current=true;
     closeRef.current?.click();
   }
 

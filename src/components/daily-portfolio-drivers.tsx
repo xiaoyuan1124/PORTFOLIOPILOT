@@ -86,7 +86,7 @@ export function DailyPortfolioDrivers({
   );
   const digest=useMemo(()=>heldEventDigest(events,state.holdings,today),[events,state.holdings,today]);
   const eventCount=digest.seeded?"—":digest.todayRows.length.toString();
-  const eventStatus=digest.seeded?"官方資料暫不可用":digest.complete?"已取得今日快取，非即時":digest.unknown?"部分持股市場未確認":"來源日期待核對";
+  const eventStatus=digest.seeded?"官方資料暫不可用":events?.offlineFallback?"離線舊快取，未確認最新公告":digest.complete?"已取得今日快取，非即時":digest.unknown?"部分持股市場未確認":"來源日期待核對";
   const visibleCount=digest.complete?eventCount:digest.todayRows.length?eventCount+"（部分）":"—";
   const heldSectorRows = useMemo(() => {
     if (!quotes || !revenue) return [];

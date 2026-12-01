@@ -154,7 +154,7 @@ export function BenchmarkComparison({ exactTwr, proxyReturn, snapshots }: Props)
               <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                 <span>Benchmark 資料截至 {benchmark.asOf}</span>
                 <span>·</span>
-                <a className="inline-flex items-center gap-1 underline underline-offset-2" href={benchmark.sourceUrl} target="_blank" rel="noreferrer">
+                <a className="inline-flex min-h-11 min-w-11 items-center gap-1 underline underline-offset-2" href={benchmark.sourceUrl} target="_blank" rel="noreferrer">
                   {benchmark.sourceName}<ExternalLink size={10} />
                 </a>
               </div>
