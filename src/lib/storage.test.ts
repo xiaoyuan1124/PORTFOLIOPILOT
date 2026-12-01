@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { emptyState } from "./demo-data";
-import { getBeforeReplacementState, getCurrentStoredRaw, getRecoveryBackupRaw, loadInitialState, preserveBeforeReplacement, saveState } from "./storage";
+import { getBeforeReplacementState, getCurrentStoredRaw, getRecoveryBackupRaw, loadInitialState, preserveBeforeReplacement, saveState, saveStateIfUnchanged, StalePortfolioError } from "./storage";
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -146,4 +146,15 @@ describe("local storage safety", () => {
     expect(getRecoveryBackupRaw()).toBe("{first");
   });
 
+});
+
+describe("optimistic web storage guard",()=>{
+ let storage:MemoryStorage;
+ beforeEach(()=>{storage=new MemoryStorage();Object.defineProperty(globalThis,"window",{configurable:true,value:{localStorage:storage}});});
+ afterEach(()=>{Reflect.deleteProperty(globalThis,"window");});
+ it("refuses stale writes",()=>{saveState(emptyState);const raw=loadInitialState().raw;saveState({...emptyState,usdTwd:33});expect(()=>saveStateIfUnchanged({...emptyState,usdTwd:34},raw)).toThrow(StalePortfolioError);expect(loadInitialState().state.usdTwd).toBe(33);});
+ it("allows consecutive edits with the new baseline",()=>{const raw=saveStateIfUnchanged(emptyState,null);const next=saveStateIfUnchanged({...emptyState,usdTwd:33},raw);expect(next).toBe(getCurrentStoredRaw());expect(()=>saveStateIfUnchanged({...emptyState,usdTwd:34},next)).not.toThrow();});
+ it("rejects unreadable baseline",()=>{expect(()=>saveStateIfUnchanged(emptyState,undefined)).toThrow();expect(getCurrentStoredRaw()).toBeNull();});
+ it("detects deletion",()=>{saveState(emptyState);const raw=getCurrentStoredRaw();storage.removeItem("portfoliopilot:v1");expect(()=>saveStateIfUnchanged(emptyState,raw)).toThrow(StalePortfolioError);});
+ it("accepts exact legacy raw",()=>{const raw='{"holdings":[]}';storage.setItem("portfoliopilot:v1",raw);expect(saveStateIfUnchanged(loadInitialState().state,raw)).toBe(getCurrentStoredRaw());});
 });

@@ -1,0 +1,23 @@
+import {describe,it,expect} from "vitest";
+import {emptyState} from "./demo-data";
+import type {Holding,PortfolioActivity} from "./types";
+import {reverseInventoryAtClose,historicalIdentities,valueHistoricalInventory} from "./historical-nav-preview";
+import type {TwPriceHistorySeries} from "./price-history-data";
+const date="2026-11-27",today="2026-12-01";
+const stock:Holding={id:"s",symbol:"2330",name:"台積電",market:"TW",type:"stock",currency:"TWD",sector:"半導體",quantity:2,averageCost:100,price:999,priceSource:"TWSE"};
+const cash:Holding={id:"c",symbol:"CASH",name:"現金",market:"TW",type:"cash",currency:"TWD",sector:"現金",quantity:1,price:1000,averageCost:1000};
+const after={...cash,price:800};
+const activity:PortfolioActivity={id:"b",date:"2026-11-30",type:"buy",symbol:"2330",quantity:2,price:100,amount:200,currency:"TWD",fxRate:1,note:"",inventoryImpact:{kind:"trade",holdingId:"s",before:null,after:stock,fee:0,tax:0,realizedPnl:0,method:"average_cost"},cashImpact:{cashHoldingId:"c",before:cash,after,delta:-200,reason:"trade"}};
+const state={...emptyState,holdings:[stock,after],activities:[activity],snapshots:[{date,total:1000,cost:1000,gain:0,usdTwd:32}]};
+const series:TwPriceHistorySeries={market:"TWSE",symbol:"2330",name:"台積電",generatedAt:"g",startDate:date,endDate:today,points:[[date,120],[today,999]]};
+const index={generatedAt:"g",failed:[]};
+describe("historical NAV preview",()=>{
+ it("reverses a recorded buy and associated cash without mutating state",()=>{const r=reverseInventoryAtClose(state,date,today);expect(r.holdings).toEqual([cash]);expect(r.reversed).toBe(1);expect(state.holdings).toEqual([stock,after]);});
+ it("rejects current quantity mismatch",()=>expect(()=>reverseInventoryAtClose({...state,holdings:[{...stock,quantity:3},after]},date,today)).toThrow(/異動鏈/));
+ it("rejects untracked cash impact",()=>expect(()=>reverseInventoryAtClose({...state,activities:[{...activity,cashImpact:undefined}]},date,today)).toThrow(/現金/));
+ it("rejects future and pre-evidence dates",()=>{expect(()=>reverseInventoryAtClose(state,today,today)).toThrow();expect(()=>reverseInventoryAtClose(state,"2026-11-26",today)).toThrow();});
+ it("uses exact historical close not current price",()=>{const r=valueHistoricalInventory([stock,cash],date,index,new Map([["TWSE:2330",series]]));expect(r.total).toBe(1240);expect(r.cost).toBe(1200);expect(r.gain).toBe(40);});
+ it("never carries forward a missing close",()=>expect(()=>valueHistoricalInventory([stock],"2026-11-28",index,new Map([["TWSE:2330",series]]))).toThrow(/收盤價/));
+ it("rejects conflicting same-date closes and wrong generation",()=>{expect(()=>valueHistoricalInventory([stock],date,index,new Map([["TWSE:2330",{...series,points:[[date,120],[date,130]]}]]))).toThrow();expect(()=>valueHistoricalInventory([stock],date,{...index,generatedAt:"other"},new Map([["TWSE:2330",series]]))).toThrow();});
+ it("blocks USD and unverified venue instead of returning partial NAV",()=>{expect(()=>historicalIdentities([{...stock,market:"US",currency:"USD"}])).toThrow(/台幣/);expect(()=>historicalIdentities([{...stock,priceSource:"manual"}])).toThrow(/官方市場/);});
+});

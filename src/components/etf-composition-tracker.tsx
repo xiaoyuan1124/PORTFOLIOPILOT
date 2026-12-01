@@ -99,7 +99,7 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
   }
 
   return (
-    <Card>
+    <Card className="min-w-0 max-w-full">
       <CardContent>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
