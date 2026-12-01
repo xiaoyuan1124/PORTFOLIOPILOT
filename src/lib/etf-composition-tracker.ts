@@ -1,5 +1,6 @@
 import type { EtfComposition } from "./types";
 import { compareEtfCompositionSnapshots } from "./etf-advanced-analysis";
+import { validDate } from "./stock-decision";
 
 export type EtfCompositionTimelineEntry = ReturnType<typeof compareEtfCompositionSnapshots> & {
   latest: EtfComposition;
@@ -20,13 +21,13 @@ function official(composition: EtfComposition) {
 // an issuer snapshot can produce false "added/removed" signals for partial CSVs.
 // Duplicate same-day snapshots are resolved in favor of the current validated
 // composition, then the latest cached official snapshot.
-export function buildEtfCompositionTimeline(
+export function officialEtfSnapshotDates(
   selected: EtfComposition,
   snapshots: EtfComposition[]
-): EtfCompositionTimelineEntry[] {
+): EtfComposition[] {
   const sameFundSnapshots = [selected, ...snapshots]
     .filter((item) => sameFund(item, selected) && official(item))
-    .filter((item) => /^\d{4}-\d{2}-\d{2}$/.test(item.asOf) && item.constituents.length > 0);
+    .filter((item) => validDate(item.asOf) && item.constituents.length > 0);
 
   const byDate = new Map<string, EtfComposition>();
   // Selected is first; historical cache entries with the same date cannot
@@ -35,7 +36,19 @@ export function buildEtfCompositionTimeline(
     if (!byDate.has(item.asOf)) byDate.set(item.asOf, item);
   }
 
-  const sorted = [...byDate.values()].sort((a, b) => b.asOf.localeCompare(a.asOf));
+  return [...byDate.values()].sort((a, b) => b.asOf.localeCompare(a.asOf));
+}
+
+export function compareOfficialEtfDates(dates: readonly EtfComposition[], from:string, to:string): EtfCompositionTimelineEntry|null {
+  if(!validDate(from)||!validDate(to)||from>=to)return null;
+  const previous=dates.find(x=>x.asOf===from),latest=dates.find(x=>x.asOf===to);
+  if(!previous||!latest||!official(previous)||!official(latest)||!sameFund(previous,latest))return null;
+  const compared=compareEtfCompositionSnapshots(previous,latest);
+  return {...compared,previous,latest,changedCount:compared.summary.added+compared.summary.removed+compared.summary.increased+compared.summary.decreased};
+}
+
+export function buildEtfCompositionTimeline(selected: EtfComposition,snapshots: EtfComposition[]): EtfCompositionTimelineEntry[] {
+  const sorted=officialEtfSnapshotDates(selected,snapshots);
   const result: EtfCompositionTimelineEntry[] = [];
   for (let index = 0; index + 1 < sorted.length; index += 1) {
     const latest = sorted[index]!;
@@ -65,4 +78,12 @@ export function etfTimelineFingerprint(entry: EtfCompositionTimelineEntry): stri
       row.changeType
     ]);
   return JSON.stringify([entry.previousAsOf, entry.currentAsOf, changes]);
+}
+
+// An absent disclosed row is not a measured zero position.
+export function etfWeightObservation(dates: readonly EtfComposition[], market:string,symbol:string,from:string,to:string){
+  return dates.filter(s=>s.asOf>=from&&s.asOf<=to).map(s=>{
+    const matches=s.constituents.filter(r=>r.market===market&&r.symbol.trim().toUpperCase()===symbol.trim().toUpperCase());
+    return {date:s.asOf,weight:matches.length?matches.reduce((sum,r)=>sum+r.weightPct,0):null};
+  }).sort((a,b)=>a.date.localeCompare(b.date));
 }

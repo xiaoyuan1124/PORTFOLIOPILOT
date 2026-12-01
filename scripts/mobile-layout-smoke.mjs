@@ -468,6 +468,19 @@ try {
     assert.ok(await priceCard.evaluate(el=>{const r=el.getBoundingClientRect(),h=document.querySelector(".app-topbar")?.getBoundingClientRect().bottom??0;return r.top>=h-4&&r.top<innerHeight;}),"one-tap price jump must reach actual visible chart card");
     assert.equal(await page.locator("[data-testid^=etf-secondary-][open]").count(),0,"secondary ETF detail cards default collapsed");
     const quality=page.getByTestId("etf-secondary-5");await clickWithinContent(page,quality.locator("summary"));await quality.getByText("加權營收 YoY",{exact:true}).waitFor();await clickWithinContent(page,quality.locator("summary"));
+    const tracker=page.getByTestId("etf-composition-compare");await tracker.waitFor();
+    const customButton=tracker.getByRole("button",{name:"自選兩個日期"});
+    if(await customButton.count()){
+      await clickWithinContent(page,customButton);
+      const start=tracker.getByLabel("起始資料日"),end=tracker.getByLabel("結束資料日");
+      const choices=await start.locator("option").allTextContents();
+      if(choices.length>1)await start.selectOption(choices.at(-1));
+      assert.ok((await start.inputValue())<(await end.inputValue()),"comparison dates must increase");
+      assert.match(await tracker.getByRole("status",{name:"ETF 比較摘要"}).innerText(),/\d{4}-\d{2}-\d{2} → \d{4}-\d{2}-\d{2}/);
+      const search=tracker.getByRole("searchbox",{name:"搜尋異動成份"});await search.fill("ZZZ-not-a-constituent");await tracker.getByText("這段期間沒有符合篩選條件的成份變動。").waitFor();await search.fill("");
+      const observations=tracker.getByTestId("etf-weight-observations");await clickWithinContent(page,observations.locator("summary"));await observations.getByLabel("選擇權重歷史成份").selectOption({index:1});await observations.getByTestId("etf-observation-rows").waitFor();
+      await clickWithinContent(page,observations.locator("summary"));await clickWithinContent(page,tracker.getByRole("button",{name:"相鄰快照"}));
+    }
     const historySummary = page.getByText("展開進階歷史成份異動圖表", { exact: true });
     await historySummary.waitFor({ timeout: 20000 });
     // Use the visible content region, excluding fixed navigation, just as a

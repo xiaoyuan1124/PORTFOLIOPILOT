@@ -41,3 +41,6 @@ Integrated both PRs using a two-parent merge commit; retain original branch hist
 
 ## Mobile hierarchy v3
 Single compact home asset card (cash/cost/unrealized gain), onboarding below NAV, 44px chart controls. Workbench performance action after core numbers. ETF 2×2 overview above historical detail, redundant directory chips and eight advanced panels collapsed; one-tap jump to price chart. Keep all disclosed calculations and content. Runtime audit waits for storage and mounted lazy workspace marker; no false placeholder measurements. Mobile tests check summary ordering, actual jump geometry and disclosure expansion. Exact-head verification pending.
+
+## Arbitrary ETF snapshot comparisons
+Keep adjacent dates and unread fingerprint. Select arbitrary official endpoints and compare directly, not summing movements. Search changed rows; inspect selected constituent disclosed weights across actual dates, missing is null/未列入. Preserve market identity, reset on fund switch. Five new tests and mobile interactions when official snapshots exist. No new data providers/cost. Await exact-head validation.
