@@ -89,7 +89,7 @@ export function MaterialEventsResearch({ state,security }: { state: AppState;sec
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/6 p-4 dark:border-white/8">
         <p className="text-xs leading-5 text-black/42 dark:text-white/42">
-          快取保留最近 {cache?.retentionDays ?? 45} 個日曆日；資料由 GitHub Actions 從官方 OpenAPI 更新，因此不是盤中逐秒推播。
+          {cache?.offlineFallback?"目前顯示離線快取，無法確認最新公告。":""}快取保留最近 {cache?.retentionDays ?? 45} 個日曆日；資料由 GitHub Actions 從官方 OpenAPI 更新，因此不是盤中逐秒推播。
         </p>
         <GhostButton disabled={loading} onClick={() => void reload()}>
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} />

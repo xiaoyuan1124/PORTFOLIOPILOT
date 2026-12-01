@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Holding } from "./types";
 import { twSecurityKey } from "./research-holdings";
+import {isOfflineBundleResponse} from "./bundled-data-status";
 
 const materialEventRowSchema = z.object({
   market: z.enum(["TWSE", "TPEx"]),
@@ -28,7 +29,7 @@ const materialEventCacheSchema = z.object({
 });
 
 export type MaterialEventRow = z.infer<typeof materialEventRowSchema>;
-export type MaterialEventCache = z.infer<typeof materialEventCacheSchema>;
+export type MaterialEventCache = z.infer<typeof materialEventCacheSchema> & {offlineFallback?:boolean};
 
 export async function loadBundledMaterialEvents(): Promise<MaterialEventCache> {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -40,7 +41,8 @@ export async function loadBundledMaterialEvents(): Promise<MaterialEventCache> {
     throw new Error("尚未取得官方重大訊息資料快取。");
   }
 
-  return materialEventCacheSchema.parse(await response.json());
+  const parsed=materialEventCacheSchema.parse(await response.json());
+  return isOfflineBundleResponse(response.headers)?{...parsed,offlineFallback:true}:parsed;
 }
 
 export function materialEventsForHoldings(
@@ -52,7 +54,7 @@ export function materialEventsForHoldings(
     holdings.flatMap((holding) => {
       if (
         holding.market !== "TW" ||
-        holding.type === "cash" ||
+        holding.type === "cash" || !Number.isFinite(holding.quantity) || holding.quantity<=0 ||
         (holding.priceSource !== "TWSE" && holding.priceSource !== "TPEx")
       ) return [];
       return [twSecurityKey(holding.priceSource, holding.symbol)];
