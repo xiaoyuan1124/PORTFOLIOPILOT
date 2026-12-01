@@ -98,7 +98,7 @@ function NumberCard({ label, value, helper }: { label: string; value: string; he
     <div className="min-w-0 rounded-2xl border border-black/6 p-4 dark:border-white/8">
       <p className="text-xs text-black/42 dark:text-white/42">{label}</p>
       <p className="mt-1 break-words text-lg font-semibold tabular-nums">{value}</p>
-      <p className="mt-1 break-words text-[11px] leading-5 text-black/38 dark:text-white/38">{helper}</p>
+      <p className="mt-1 break-words text-[11px] leading-5 pp-readable-muted">{helper}</p>
     </div>
   );
 }
@@ -319,8 +319,8 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
   );
 
   return (
-    <div className="space-y-4">
-      <Card>
+    <div className="w-full min-w-0 max-w-full space-y-4" data-testid="etf-deep-analysis">
+      <Card className="min-w-0 max-w-full">
         <CardContent>
           <p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">ETF Analysis V0.80</p>
           <h3 className="mt-1 text-lg font-semibold">先看結構，再深入細節</h3>
@@ -331,8 +331,8 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
         </CardContent>
       </Card>
 
-      <section className="grid gap-4 xl:grid-cols-2">
-        <Card>
+      <section className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+        <Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={1} title="成份股結構" status="available" />
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -381,7 +381,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                               <span className="min-w-0 break-words">{row.symbol} · {row.name}</span>
                               <strong className="shrink-0 tabular-nums">{row.currentWeightPct.toFixed(2)}%</strong>
                             </div>
-                          )) : <p className="text-[11px] text-black/38 dark:text-white/38">本期沒有新增成份。</p>}
+                          )) : <p className="text-[11px] pp-readable-muted">本期沒有新增成份。</p>}
                         </div>
                       </div>
                       <div className="rounded-xl bg-black/[.025] p-3 dark:bg-white/[.035]">
@@ -392,7 +392,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                               <span className="min-w-0 break-words">{row.symbol} · {row.name}</span>
                               <strong className="shrink-0 tabular-nums">{row.previousWeightPct.toFixed(2)}% → 0%</strong>
                             </div>
-                          )) : <p className="text-[11px] text-black/38 dark:text-white/38">本期沒有刪除成份。</p>}
+                          )) : <p className="text-[11px] pp-readable-muted">本期沒有刪除成份。</p>}
                         </div>
                       </div>
                     </div>
@@ -403,7 +403,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                       <p className="text-xs font-semibold">權重變化最大</p>
                       <span className="text-[10px] text-black/35 dark:text-white/35">百分點</span>
                     </div>
-                    {weightMovementRows.length ? <WeightChangeChart rows={weightMovementRows} /> : <p className="mt-2 text-[11px] text-black/38 dark:text-white/38">兩期共同成份的權重沒有變化。</p>}
+                    {weightMovementRows.length ? <WeightChangeChart rows={weightMovementRows} /> : <p className="mt-2 text-[11px] pp-readable-muted">兩期共同成份的權重沒有變化。</p>}
                   </div>
 
                   {changedRows.length > 8 ? (
@@ -425,7 +425,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                   </InfoDisclosure>
                 </>
               ) : (
-                <p className="mt-3 text-xs leading-5 text-black/38 dark:text-white/38">
+                <p className="mt-3 text-xs leading-5 pp-readable-muted">
                   已開始保存官方歷史快照；目前只有一個資料日，等下一個不同 as-of 的官方快照出現後，就會自動顯示新增、刪除與權重變化。
                 </p>
               )}
@@ -434,7 +434,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={2} title="集中度" status="available" />
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -451,7 +451,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={3} title="產業曝險" status="available" />
             <div className="mt-4 space-y-3">
@@ -472,7 +472,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={4} title="單一公司風險" status="available" />
             <p className="mt-4 text-xl font-semibold">{analysis.topHolding ? analysis.topHolding.symbol + " · " + analysis.topHolding.name : "—"}</p>
@@ -486,7 +486,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={5} title="成份股品質" status="partial" />
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -498,7 +498,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={6} title="估值" status="partial" />
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -513,7 +513,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle
               number={7}
@@ -522,7 +522,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
             />
             {historyMetrics && priceHistory ? (
               <>
-                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="mt-4 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
                   <NumberCard label="1M 價格報酬" value={pct(historyMetrics.oneMonth?.returnPct ?? null)} helper={historyMetrics.oneMonth ? "相對加權 " + pct(relativeHistory?.oneMonth ?? null) + " · " + historyMetrics.oneMonth.startDate + " → " + historyMetrics.oneMonth.endDate : "資料不足"} />
                   <NumberCard label="3M 價格報酬" value={pct(historyMetrics.threeMonth?.returnPct ?? null)} helper={historyMetrics.threeMonth ? "相對加權 " + pct(relativeHistory?.threeMonth ?? null) + " · " + historyMetrics.threeMonth.startDate + " → " + historyMetrics.threeMonth.endDate : "資料不足"} />
                   <NumberCard label="6M 價格報酬" value={pct(historyMetrics.sixMonth?.returnPct ?? null)} helper={historyMetrics.sixMonth ? "相對加權 " + pct(relativeHistory?.sixMonth ?? null) + " · " + historyMetrics.sixMonth.startDate + " → " + historyMetrics.sixMonth.endDate : "資料不足"} />
@@ -530,7 +530,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                   <NumberCard label="最大回撤" value={pct(historyMetrics.maxDrawdownPct)} helper="目前快取區間 raw close" />
                   <NumberCard label="年化波動度" value={pct(historyMetrics.annualizedVolatilityPct)} helper="日對數報酬 × √252" />
                 </div>
-                <div role="group" aria-label="ETF 歷史價格圖表期間" className="mt-4 grid grid-cols-5 gap-1.5">
+                <div role="group" aria-label="ETF 歷史價格圖表期間" className="relative mt-4 grid w-full min-w-0 grid-cols-5 gap-1.5">
                   {CHART_RANGES.map((range) => (
                     <button
                       key={range.key}
@@ -538,7 +538,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                       aria-pressed={activeChartRange === range.key}
                       disabled={range.key !== "all" && !historyMetrics[range.key]}
                       onClick={() => setChartRange(range.key)}
-                      className={`min-h-11 rounded-xl border px-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-35 ${
+                      className={`min-h-11 min-w-0 rounded-xl border px-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-35 ${
                         activeChartRange === range.key
                           ? "border-[#315f49]/30 bg-[#e7f1e9] text-[#245238] dark:border-[#8ec7a3]/25 dark:bg-[#173426] dark:text-[#a9d7b7]"
                           : "border-black/7 bg-white/60 text-black/55 dark:border-white/8 dark:bg-white/4 dark:text-white/55"
@@ -548,7 +548,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                     </button>
                   ))}
                 </div>
-                <p role="status" aria-label="歷史價格區間摘要" className="mt-2 break-words text-xs leading-5 text-black/50 dark:text-white/50">
+                <p role="status" aria-label="歷史價格區間摘要" className="mt-2 break-words text-xs leading-5 pp-readable-muted">
                   {selectedChartWindow
                     ? `${chartRangeLabel} · ${selectedChartWindow.startDate} → ${selectedChartWindow.endDate} · 價格報酬 ${pct(selectedChartWindow.returnPct)} · ${chartPoints.length} 個交易日`
                     : `全部 · ${historyMetrics.firstDate ?? "—"} → ${historyMetrics.latestDate ?? "—"} · ${chartPoints.length} 個交易日`}
@@ -567,7 +567,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
-                <p className="mt-2 text-[11px] text-black/38 dark:text-white/38">
+                <p className="mt-2 text-[11px] pp-readable-muted">
                   官方收盤歷史：{historyMetrics.firstDate ?? "—"} → {historyMetrics.latestDate ?? "—"} · {historyMetrics.points.length} 個交易日
                 </p>
                 <InfoDisclosure summary="價格報酬與風險指標怎麼解讀" className="mt-3">
@@ -586,7 +586,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={8} title="ETF ↔ 成份股今日漲跌貢獻" status="available" />
             <InfoDisclosure summary="今日歸因計算方式" className="mt-3">
@@ -600,7 +600,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
             </div>
 
             {analysis.attributionRows.length ? (
-              <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
                 <div className="rounded-2xl border border-[#6c8c79]/20 bg-[#edf2ee]/60 p-3.5 dark:border-[#6c8c79]/18 dark:bg-[#17201b]/65">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-semibold">主要推升成份</p>
@@ -662,7 +662,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={9} title="成份股相關性／ETF 重疊" status={analysis.overlapComparisons.length ? "available" : "unavailable"} />
             {analysis.overlapComparisons.length ? (
@@ -672,7 +672,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                   return (
                     <div key={row.etfMarket + ":" + row.etfSymbol} className="rounded-2xl border border-black/6 p-3 dark:border-white/8">
                       <div className="flex items-start justify-between gap-3">
-                        <span><strong className="block text-sm">{row.etfSymbol} · {row.etfName}</strong><span className="text-[11px] text-black/38 dark:text-white/38">成份日 {row.asOf} · 共同 {row.sharedCount} 檔</span></span>
+                        <span><strong className="block text-sm">{row.etfSymbol} · {row.etfName}</strong><span className="text-[11px] pp-readable-muted">成份日 {row.asOf} · 共同 {row.sharedCount} 檔</span></span>
                         <span className="text-right"><strong className="block">{row.overlapWeightPct.toFixed(1)}%</strong><Badge tone={ruleTone(band)}>{bandLabel(band, "overlap")}</Badge></span>
                       </div>
                       {row.topShared.length ? <p className="mt-2 text-[11px] text-black/40 dark:text-white/40">主要重疊：{row.topShared.slice(0, 5).map((item) => item.symbol + " " + item.overlapWeightPct.toFixed(1) + "%").join(" · ")}</p> : null}
@@ -689,7 +689,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={10} title="ETF 結構與追蹤品質" status="partial" />
             <div className="mt-4 space-y-2 text-xs">

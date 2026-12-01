@@ -13,7 +13,7 @@ import { APP_THEME_LABELS, nextAppTheme, parseAppTheme, themeClassState, type Ap
 import type { HoldingLookupCandidate } from "@/lib/holding-autofill";
 import { emptyState } from "@/lib/demo-data";
 import { withTodaySnapshot } from "@/lib/calc";
-import { loadInitialState } from "@/lib/storage";
+import { loadInitialState, getCurrentStoredRaw, PORTFOLIO_STORAGE_KEY, saveStateIfUnchanged, StalePortfolioError } from "@/lib/storage";
 import {
   loadDurableInitialState,
   NativeDurabilityError,
@@ -40,7 +40,7 @@ import { Badge } from "./ui";
 import {prewarmTrackedResearch} from "@/lib/research-data";
 import {useResumeRefreshKey} from "./use-resume-refresh-key";
 
-// Keep the two home layouts eager. Large workspaces load on first entry.
+// Keep both home layouts eager; defer the larger workspaces.
 const Portfolio=lazy(()=>import("./portfolio").then(m=>({default:m.Portfolio})));
 const Research=lazy(()=>import("./research").then(m=>({default:m.Research})));
 const StrategyLab=lazy(()=>import("./strategy-lab").then(m=>({default:m.StrategyLab})));
@@ -58,6 +58,9 @@ const titles: Record<Section, { title: string; eyebrow: string }> = {
 export function AppShell() {
   const [section, setSection] = useState<Section>("home");
   const [state, setState] = useState<AppState>(emptyState);
+  const stateRef=useRef<AppState>(emptyState);
+  const webBaseline=useRef<string|null|undefined>(undefined);
+  const [staleTab,setStaleTab]=useState(false);
   const [theme, setTheme] = useState<AppTheme>("light");
   const [layout,setLayout]=useState<AppLayout>("classic");
   const [homePrefs,setHomePrefs]=useState<HomePreferences>(DEFAULT_HOME);
@@ -110,18 +113,22 @@ export function AppShell() {
           if (cancelled) return;
 
           const initial = withTodaySnapshot(loaded.state);
+          stateRef.current=initial;
           setState(initial);
+          if(!Capacitor.isNativePlatform())webBaseline.current=loaded.raw;
           setHasRecoveryBackup(loaded.recoveryPreserved);
           setStorageWriteBlocked(loaded.invalidStoredState && !loaded.recoveryPreserved);
           setNativeStorageDegraded(loaded.nativeDurabilityDegraded);
 
           if (!loaded.invalidStoredState) {
             try {
-              await saveDurableState(initial);
+              if(Capacitor.isNativePlatform())await saveDurableState(initial);
+              else webBaseline.current=saveStateIfUnchanged(initial,webBaseline.current);
             } catch (error) {
               if (error instanceof NativeDurabilityError) {
                 setNativeStorageDegraded(true);
               } else {
+                if(error instanceof StalePortfolioError)setStaleTab(true);
                 setStorageWriteBlocked(true);
               }
             }
@@ -269,7 +276,18 @@ export function AppShell() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  useEffect(()=>{
+    if(!storageReady||Capacitor.isNativePlatform())return;
+    const check=()=>{try{if(webBaseline.current!==undefined&&getCurrentStoredRaw()!==webBaseline.current){setStaleTab(true);setStorageWriteBlocked(true);}}catch{setStorageWriteBlocked(true);}};
+    const onStorage=(event:StorageEvent)=>{if(event.key===PORTFOLIO_STORAGE_KEY||event.key===null)check();};
+    window.addEventListener("storage",onStorage);
+    window.addEventListener("focus",check);
+    check();
+    return()=>{window.removeEventListener("storage",onStorage);window.removeEventListener("focus",check);};
+  },[storageReady]);
+
   function updateState(next: AppState) {
+    if(stateRef.current!==state){toast.error("資料已變更，請依最新畫面重新操作。");return false;}
     if (storageWriteBlocked) {
       toast.error("本機儲存目前不可安全寫入；請先到「我的」處理資料復原提示。");
       setSection("settings");
@@ -278,7 +296,8 @@ export function AppShell() {
 
     const prepared = withTodaySnapshot(next);
     try {
-      const durableWrite = saveDurableState(prepared);
+      const durableWrite = Capacitor.isNativePlatform()?saveDurableState(prepared):Promise.resolve(webBaseline.current=saveStateIfUnchanged(prepared,webBaseline.current));
+      stateRef.current=prepared;
       setState(prepared);
 
       void durableWrite
@@ -295,8 +314,9 @@ export function AppShell() {
         });
 
       return true;
-    } catch {
+    } catch (error) {
       setStorageWriteBlocked(true);
+      if(error instanceof StalePortfolioError){setStaleTab(true);toast.error(error.message);return false;}
       toast.error("本機儲存失敗，這次變更沒有套用。請先匯出備份並檢查裝置儲存空間。");
       return false;
     }
@@ -486,20 +506,20 @@ export function AppShell() {
               <div>
                 <p className="text-sm font-semibold">
                   {storageWriteBlocked
-                    ? "本機儲存暫停寫入"
+                    ? staleTab?"另一個分頁已更新資料":"本機儲存暫停寫入"
                     : nativeStorageDegraded
                       ? "Native 耐久儲存需要注意"
                       : "已保留一份本機資料復原備份"}
                 </p>
                 <p className="mt-0.5 text-xs opacity-80">
                   {storageWriteBlocked
-                    ? "偵測到資料異常且無法安全建立復原副本，為避免覆蓋原始資料，已停止儲存新變更。"
+                    ? staleTab?"此頁已停止寫入。若有尚未儲存的輸入，請先自行保留，再重新整理讀取最新資料。":"偵測到資料異常且無法安全建立復原副本，為避免覆蓋原始資料，已停止儲存新變更。"
                     : nativeStorageDegraded
                       ? "目前畫面仍保有本機快取，但 Preferences 耐久副本暫時無法確認寫入；建議先匯出 JSON 備份。"
                       : "曾有一次本機資料無法通過驗證；原始內容沒有直接丟棄，可到「我的」匯出復原檔。"}
                 </p>
               </div>
-              <button onClick={() => setSection("settings")} className="min-h-11 rounded-xl border border-current/20 px-3 text-sm font-semibold">前往處理</button>
+              <button onClick={() => staleTab?window.location.reload():setSection("settings")} className="min-h-11 rounded-xl border border-current/20 px-3 text-sm font-semibold">{staleTab?"重新整理":"前往處理"}</button>
             </div>
           ) : null}
           {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview state={state} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}

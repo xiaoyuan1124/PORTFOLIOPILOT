@@ -11,6 +11,7 @@ import {
   portfolioXirr
 } from "@/lib/performance";
 import { money, percent } from "@/lib/utils";
+import { snapshotCoverage } from "@/lib/snapshot-history";
 import { BenchmarkComparison } from "./benchmark-comparison";
 import { LatestPortfolioContribution } from "./latest-portfolio-contribution";
 import { HistoricalNavPreview } from "./historical-nav-preview";
@@ -24,6 +25,7 @@ export function Performance({ state }: { state: AppState }) {
   const xirr = portfolioXirr(state, valuationDate);
   const exactTwr = exactTimeWeightedReturn(state, valuationDate);
   const currentSnapshots = state.snapshots.filter((snapshot) => snapshot.date <= valuationDate);
+  const historyCoverage=snapshotCoverage(currentSnapshots);
   const dietz = modifiedDietzReturn(state, valuationDate);
   const externalCount = state.activities.filter((activity) => (activity.type === "deposit" || activity.type === "withdrawal") && activity.date <= valuationDate).length;
   const futureActivityCount = state.activities.filter((activity) => activity.date > valuationDate).length;
@@ -94,6 +96,7 @@ export function Performance({ state }: { state: AppState }) {
             </div>
           </CardHeader>
           <CardContent className="grid gap-3 pt-4 sm:grid-cols-2">
+            {historyCoverage.missing>0&&<div className="col-span-full text-xs pp-readable-muted" data-testid="snapshot-coverage">已記錄日期間缺 {historyCoverage.missing} 個曆日（含休市日），不等同缺少交易日。可於設定從同一組合舊 JSON 備份補回；不推估缺值。</div>}
             <div className="mini-metric"><span>目前可用快照</span><strong>{currentSnapshots.length.toLocaleString()} 筆</strong></div>
             <div className="mini-metric"><span>交易／現金流</span><strong>{state.activities.length.toLocaleString()} 筆</strong></div>
             <div className="mini-metric"><span>TWR 邊界</span><strong>{exactTwr.boundedFlowCount}/{exactTwr.externalFlowCount}</strong></div>

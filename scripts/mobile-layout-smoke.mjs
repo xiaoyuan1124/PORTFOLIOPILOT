@@ -25,10 +25,19 @@ async function checkLayout(page, screen, section) {
     return {
       width: window.innerWidth,
       documentWidth: root.scrollWidth,
+      layoutWidth: root.clientWidth,
+      visualScale: window.visualViewport?.scale ?? 1,
+      visualWidth: window.visualViewport?.width ?? window.innerWidth,
+      deep: document.querySelector("[data-testid=etf-deep-analysis]")?.getBoundingClientRect().toJSON() ?? null,
       nav: navRect ? { left: navRect.left, right: navRect.right, bottom: navRect.bottom } : null,
       header: headerRect ? { left: headerRect.left, right: headerRect.right } : null
     };
   });
+  assert.ok(geometry.documentWidth <= geometry.layoutWidth + 2, `${screen}/${section}: root overflow ${JSON.stringify(geometry)}`);
+  if(section.startsWith("etf-")){
+    assert.ok(geometry.visualScale >= .98 && geometry.visualScale <= 1.02, `${screen}/${section}: unexpected viewport zoom ${JSON.stringify(geometry)}`);
+    if(geometry.deep)assert.ok(geometry.deep.left>=-2&&geometry.deep.right<=geometry.layoutWidth+2,`${screen}/${section}: ETF analysis exceeds viewport ${JSON.stringify(geometry)}`);
+  }
   assert.ok(geometry.nav, `${screen}/${section}: missing mobile navigation`);
   assert.ok(geometry.header, `${screen}/${section}: missing header`);
   assert.ok(
@@ -76,6 +85,47 @@ async function checkColdSearchBudget(){
 }
 await checkColdSearchBudget();
 
+async function checkSnapshotRecoveryAndTabs(){
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{
+  await context.addInitScript(()=>{
+   if(localStorage.getItem("portfoliopilot:v1")!==null)return;
+   const key=(offset)=>{const d=new Date();d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
+   localStorage.setItem("portfoliopilot:layout","classic");
+   localStorage.setItem("portfoliopilot:theme","light");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[],journal:[],activities:[],snapshots:[{date:key(-3),total:100,cost:90,gain:10,usdTwd:32},{date:key(-1),total:120,cost:90,gain:30,usdTwd:32}]}));
+  });
+  const first=await context.newPage();
+  await first.goto(url,{waitUntil:"domcontentloaded"});
+  await first.getByTestId("snapshot-gap-notice").waitFor();
+  assert.match(await first.getByTestId("snapshot-gap-notice").innerText(),/缺 1 個曆日/);
+  const second=await context.newPage();
+  await second.goto(url,{waitUntil:"domcontentloaded"});
+  await second.getByTestId("snapshot-gap-notice").waitFor();
+  const prior=await first.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  const missingDate=await first.evaluate(()=>{const d=new Date();d.setDate(d.getDate()-2);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");});
+  await first.locator(".app-mobile-nav").getByRole("button",{name:"我的",exact:true}).click();
+  const tools=first.locator('[data-ux-role="settings-data-tools"]');await tools.locator(":scope > summary").click();
+  await first.getByRole("button",{name:"僅補回歷史淨值"}).waitFor();
+  first.once("dialog",d=>d.accept());
+  await tools.locator('input[type="file"][accept="application/json,.json"]').first().setInputFiles({name:"old-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({...prior,usdTwd:99,snapshots:[{date:missingDate,total:110,cost:90,gain:20,usdTwd:31}]}))});
+  await first.waitForFunction(d=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(s=>s.date===d&&s.total===110),missingDate);
+  const saved=await first.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(saved.usdTwd,32,"snapshot-only restore must retain current FX");
+  assert.deepEqual(saved.holdings,prior.holdings);assert.deepEqual(saved.activities,prior.activities);
+  await second.getByText("另一個分頁已更新資料",{exact:true}).waitFor();
+  await second.locator(".app-mobile-nav").getByRole("button",{name:"我的",exact:true}).click();
+  const fx=second.locator('[data-ux-role="settings-fx"]');await fx.locator("summary").click();
+  await fx.locator('input[type="number"]').fill("35");await fx.locator('input[type="number"]').press("Enter");
+  assert.equal(await second.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).usdTwd),32,"stale page must not overwrite");
+  await second.getByRole("button",{name:"重新整理",exact:true}).click();
+  await second.getByRole("heading",{name:"投資總覽",exact:true}).waitFor();
+  assert.equal(await second.getByTestId("snapshot-gap-notice").count(),0,"recovered date closes chart gap");
+  console.log("Historical snapshot recovery and two-tab conflict PASS");
+ }finally{await context.close();}
+}
+await checkSnapshotRecoveryAndTabs();
+
 // Report actual first-use JavaScript request counts, not an assumed speedup.
 async function measureWorkspaceScripts(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
@@ -86,6 +136,7 @@ async function measureWorkspaceScripts(){
   await page.getByRole("heading",{name:"投資總覽",exact:true}).waitFor();
   await page.waitForLoadState("networkidle");
   const home=seen.size;
+  const homeBytes=await page.evaluate(()=>performance.getEntriesByType("resource").filter(e=>e.initiatorType==="script").reduce((n,e)=>n+e.transferSize,0));
   await page.locator(".app-mobile-nav").getByRole("button",{name:"投資組合",exact:true}).click();
   await page.getByRole("button",{name:"持股",exact:true}).waitFor();
   await page.getByRole("button",{name:"績效",exact:true}).first().click();
@@ -93,10 +144,13 @@ async function measureWorkspaceScripts(){
   await page.getByTestId("historical-nav-preview").locator("summary").click();
   assert.ok(await page.getByRole("button",{name:"計算歷史淨值"}).isDisabled(),"historical estimation requires explicit confirmation");
   await page.waitForLoadState("networkidle");
-  console.log("Workspace script request counts home="+home+" after portfolio="+seen.size+" delta="+(seen.size-home));
+  const afterBytes=await page.evaluate(()=>performance.getEntriesByType("resource").filter(e=>e.initiatorType==="script").reduce((n,e)=>n+e.transferSize,0));
+  assert.ok(seen.size>home,"at least one deferred script should load on first portfolio navigation");
+  console.log("Workspace script request counts home="+home+" after portfolio="+seen.size+" delta="+(seen.size-home)+" transferredBytesHome="+homeBytes+" transferredBytesAfter="+afterBytes);
  }finally{await ctx.close();}
 }
 await measureWorkspaceScripts();
+
 
 async function checkHoldingEconomics(viewport) {
   const holdings=[
@@ -425,15 +479,19 @@ try {
     // dates and does not introduce horizontal overflow.
     const chartRanges = page.getByRole("group", { name: "ETF 歷史價格圖表期間" });
     await chartRanges.waitFor({ timeout: 20000 });
+    const geometry=await chartRanges.evaluate(el=>({group:el.getBoundingClientRect().toJSON(),layoutWidth:document.documentElement.clientWidth,visual:window.visualViewport?.width,scale:window.visualViewport?.scale,buttons:[...el.querySelectorAll("button")].map(b=>({label:b.textContent,rect:b.getBoundingClientRect().toJSON()}))}));
+    console.log("ETF range geometry "+JSON.stringify(geometry));
+    assert.ok(geometry.group.left>=-2&&geometry.group.right<=geometry.layoutWidth+2,"ETF range group must fit viewport");
+    assert.ok(geometry.buttons.every(b=>b.rect.width>=44&&b.rect.height>=44),"ETF range controls must be at least 44px");
     const chartSummary = page.getByRole("status", { name: "歷史價格區間摘要" });
     assert.match(await chartSummary.innerText(), /^全部 · /);
     const oneMonth = chartRanges.getByRole("button", { name: "1M", exact: true });
     assert.equal(await oneMonth.isDisabled(), false, `${viewport.name}: expected verified one-month ETF close history`);
-    await oneMonth.click();
+    await clickWithinContent(page,oneMonth);
     assert.equal(await oneMonth.getAttribute("aria-pressed"), "true");
     assert.match(await chartSummary.innerText(), /^1M · \d{4}-\d{2}-\d{2} → \d{4}-\d{2}-\d{2} · 價格報酬 /);
     await checkLayout(page, viewport.name, "etf-price-chart-1m");
-    await chartRanges.getByRole("button", { name: "全部", exact: true }).click();
+    await clickWithinContent(page,chartRanges.getByRole("button", { name: "全部", exact: true }));
     assert.equal(await chartRanges.getByRole("button", { name: "全部", exact: true }).getAttribute("aria-pressed"), "true");
     assert.match(await chartSummary.innerText(), /^全部 · /);
 

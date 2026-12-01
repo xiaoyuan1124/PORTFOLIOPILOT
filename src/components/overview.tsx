@@ -25,6 +25,7 @@ import { Badge, Card, CardContent, CardHeader, GhostButton, Metric } from "./ui"
 import { DailyPortfolioDrivers } from "./daily-portfolio-drivers";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import {WorkbenchMarket} from "./workbench-market";
+import {snapshotCoverage,snapshotPlot,snapshotComparisonLabel} from "@/lib/snapshot-history";
 
 const ranges: Array<{ key: SnapshotRange; label: string }> = [
   { key: "1M", label: "1月" },
@@ -64,6 +65,7 @@ export function Overview({
   }));
 
   const scale=chartScale(trend.map(p=>p.value),6,1);
+  const plot=snapshotPlot(trend), coverageHistory=snapshotCoverage(snapshots);
   const [assetDate,setAssetDate]=useState<string|null>(null);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
   const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
@@ -188,7 +190,7 @@ export function Overview({
         <Card className="col-span-2">
           <CardContent>
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <Metric label="總資產淨值" value={money(summary.total)} helper={daily ? `最近一日淨值變動 ${percent(daily.pct)}` : "依目前輸入價格估算"} />
+              <Metric label="總資產淨值" value={money(summary.total)} helper={daily ? `${snapshotComparisonLabel(currentSnapshots)} ${percent(daily.pct)}` : "依目前輸入價格估算"} />
               <Badge tone={state.dataMode === "demo" ? "warn" : "good"}><ArrowUpRight size={13} /> {state.dataMode === "demo" ? "DEMO" : "本機資料"}</Badge>
             </div>
 
@@ -199,14 +201,14 @@ export function Overview({
             <div className={trend.length>1?"mt-3 h-40":"mt-2 py-1"}>
               {trend.length > 1 ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={trend} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+                  <AreaChart data={plot} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="networth" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#456b58" stopOpacity={0.28} />
                         <stop offset="100%" stopColor="#456b58" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#78817b" }} minTickGap={24} />
+                    <XAxis dataKey="time" type="number" domain={["dataMin","dataMax"]} tickFormatter={v=>new Date(Number(v)).toISOString().slice(5,10)} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#78817b" }} minTickGap={24} />
                     <YAxis width={76} domain={scale.domain} ticks={scale.ticks} tickFormatter={v=>formatAxis(Number(v),scale.step)} tick={{fontSize:11}} axisLine={false} tickLine={false}/>
                     <Tooltip
                       labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ""}
@@ -221,12 +223,12 @@ export function Overview({
                       labelStyle={{ color: "#78817b", fontWeight: 500 }}
                       itemStyle={{ color: "#456b58" }}
                     />
-                    <Area isAnimationActive={false} type="linear" dataKey="value" stroke="#456b58" strokeWidth={2.5} fill="url(#networth)" />
+                    <Area connectNulls={false} dot={coverageHistory.missing>0&&trend.length<=120} isAnimationActive={false} type="linear" dataKey="value" stroke="#456b58" strokeWidth={2.5} fill="url(#networth)" />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
                 <div className="rounded-xl border border-dashed border-current/15 px-3 py-2 text-xs">
-                  每日會自動保留一筆真實淨值；累積兩天後即可比較趨勢。
+                  開啟網站或儲存變更時記錄本機估值；累積兩筆後顯示走勢。
                 </div>
               )}
             </div>
@@ -235,6 +237,7 @@ export function Overview({
               <span>{snapshots.length} 筆快照 · {range === "ALL" ? "全部期間" : ranges.find((item) => item.key === range)?.label}</span>
               {period ? <span className="tabular-nums">{period.firstDate} 起淨值變動：{percent(period.pct)}</span> : null}
             </div>
+            {coverageHistory.missing>0&&<p role="status" data-testid="snapshot-gap-notice" className="mt-2 text-xs text-amber-700 dark:text-amber-300">區間缺 {coverageHistory.missing} 個曆日快照（含休市日）；缺值不連線。可於設定補回舊備份。</p>}
             <p className="mt-2 text-[11px] leading-5 pp-readable-muted">淨值含入出金；投資報酬率請看「績效」。</p>
             {futureSnapshotCount > 0 ? (
               <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-5 text-[#8b6538] dark:text-[#d4ad7c]">
