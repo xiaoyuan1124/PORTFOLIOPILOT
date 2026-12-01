@@ -38,6 +38,18 @@ jobs:
           node scripts/release-preflight.mjs
           node --test scripts/release-preflight.check.mjs
       - run: npm install --legacy-peer-deps
+      - name: Audit resolved production and development dependencies
+        run: node scripts/web-dependency-audit.mjs
+      - name: Preserve dependency audit evidence and resolved lockfile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dependency-audit
+          path: |
+            security-artifacts/
+            package-lock.json
+          if-no-files-found: ignore
+          retention-days: 7
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

@@ -156,7 +156,18 @@ export function AppShell() {
     };
   }, []);
 
-  useEffect(()=>{if(!storageReady)return;const controller=new AbortController();const id=window.setTimeout(()=>{void prewarmTrackedResearch({holdings:state.holdings,watchlist:state.watchlist},controller.signal).catch(()=>undefined);},800);return()=>{window.clearTimeout(id);controller.abort();};},[storageReady,researchResume,state.holdings,state.watchlist]);
+  useEffect(()=>{
+    if(!storageReady)return;
+    const controller=new AbortController();
+    const connection=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
+    // Local research snapshots remain automatic on a visible foreground app,
+    // but do not compete with first paint or run in data-saving mode outside research.
+    if(section!=="research"&&connection?.saveData)return;
+    const id=window.setTimeout(()=>{
+      if(document.visibilityState==="visible")void prewarmTrackedResearch({holdings:state.holdings,watchlist:state.watchlist},controller.signal).catch(()=>undefined);
+    },section==="research"?250:8000);
+    return()=>{window.clearTimeout(id);controller.abort();};
+  },[storageReady,researchResume,state.holdings,state.watchlist,section]);
 
   useEffect(() => {
     if (!storageReady || !Capacitor.isNativePlatform()) return;
@@ -483,7 +494,7 @@ export function AppShell() {
                       : "曾有一次本機資料無法通過驗證；原始內容沒有直接丟棄，可到「我的」匯出復原檔。"}
                 </p>
               </div>
-              <button onClick={() => setSection("settings")} className="min-h-10 rounded-xl border border-current/20 px-3 text-sm font-semibold">前往處理</button>
+              <button onClick={() => setSection("settings")} className="min-h-11 rounded-xl border border-current/20 px-3 text-sm font-semibold">前往處理</button>
             </div>
           ) : null}
           {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview state={state} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
