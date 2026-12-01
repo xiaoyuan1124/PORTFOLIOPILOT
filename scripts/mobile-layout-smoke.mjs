@@ -449,11 +449,11 @@ try {
     assert.match(await chartSummary.innerText(), /^全部 · /);
     const oneMonth = chartRanges.getByRole("button", { name: "1M", exact: true });
     assert.equal(await oneMonth.isDisabled(), false, `${viewport.name}: expected verified one-month ETF close history`);
-    await oneMonth.click();
+    await clickWithinContent(page,oneMonth);
     assert.equal(await oneMonth.getAttribute("aria-pressed"), "true");
     assert.match(await chartSummary.innerText(), /^1M · \d{4}-\d{2}-\d{2} → \d{4}-\d{2}-\d{2} · 價格報酬 /);
     await checkLayout(page, viewport.name, "etf-price-chart-1m");
-    await chartRanges.getByRole("button", { name: "全部", exact: true }).click();
+    await clickWithinContent(page,chartRanges.getByRole("button", { name: "全部", exact: true }));
     assert.equal(await chartRanges.getByRole("button", { name: "全部", exact: true }).getAttribute("aria-pressed"), "true");
     assert.match(await chartSummary.innerText(), /^全部 · /);
 

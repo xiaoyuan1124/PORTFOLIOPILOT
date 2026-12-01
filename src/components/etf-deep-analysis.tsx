@@ -530,7 +530,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                   <NumberCard label="最大回撤" value={pct(historyMetrics.maxDrawdownPct)} helper="目前快取區間 raw close" />
                   <NumberCard label="年化波動度" value={pct(historyMetrics.annualizedVolatilityPct)} helper="日對數報酬 × √252" />
                 </div>
-                <div role="group" aria-label="ETF 歷史價格圖表期間" className="mt-4 grid grid-cols-5 gap-1.5">
+                <div role="group" aria-label="ETF 歷史價格圖表期間" className="relative mt-4 grid min-w-0 grid-cols-5 gap-1.5">
                   {CHART_RANGES.map((range) => (
                     <button
                       key={range.key}
@@ -548,7 +548,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                     </button>
                   ))}
                 </div>
-                <p role="status" aria-label="歷史價格區間摘要" className="mt-2 break-words text-xs leading-5 text-black/50 dark:text-white/50">
+                <p role="status" aria-label="歷史價格區間摘要" className="mt-2 break-words text-xs leading-5 pp-readable-muted">
                   {selectedChartWindow
                     ? `${chartRangeLabel} · ${selectedChartWindow.startDate} → ${selectedChartWindow.endDate} · 價格報酬 ${pct(selectedChartWindow.returnPct)} · ${chartPoints.length} 個交易日`
                     : `全部 · ${historyMetrics.firstDate ?? "—"} → ${historyMetrics.latestDate ?? "—"} · ${chartPoints.length} 個交易日`}
