@@ -44,6 +44,8 @@ import {
   type HoldingsImportUndo
 } from "@/lib/holdings-csv-preview";
 import { saveDurableState } from "@/lib/durable-storage";
+import { Capacitor } from "@capacitor/core";
+import { recoverMissingSnapshots } from "@/lib/snapshot-history";
 import { NativeNotificationSettings } from "./native-notification-settings";
 import { NativePrivacySettings } from "./native-privacy-settings";
 import { NativeWidgetSettings } from "./native-widget-settings";
@@ -91,6 +93,7 @@ export function Settings({
   onNavigatePortfolio?: (tab: "holdings" | "activity" | "performance") => void;
 }) {
   const jsonRef = useRef<HTMLInputElement>(null);
+  const snapshotRef=useRef<HTMLInputElement>(null);
   const csvRef = useRef<HTMLInputElement>(null);
   const brokerCsvRef = useRef<HTMLInputElement>(null);
   const tradeCsvRef = useRef<HTMLInputElement>(null);
@@ -149,7 +152,8 @@ export function Settings({
     if (!window.confirm("確定要清除復原備份嗎？系統會先把目前畫面中的有效資料設為新的本機基準，再刪除舊的原始復原副本。此動作無法復原。")) return;
 
     try {
-      await saveDurableState(state);
+      if(Capacitor.isNativePlatform())await saveDurableState(state);
+      else if(!onChange(state))return;
     } catch {
       toast.error("無法先完成耐久儲存，因此沒有清除復原備份。");
       return;
@@ -216,6 +220,19 @@ export function Settings({
     } finally {
       if (jsonRef.current) jsonRef.current.value = "";
     }
+  }
+
+  async function importSnapshotHistory(file?:File){
+    if(!file)return;
+    try{
+      const archived=parseBackup(await file.text());
+      const result=recoverMissingSnapshots(state,archived,localDateKey());
+      if(!result.added.length){toast.info("沒有可補回的歷史日期；既有資料不變。");return;}
+      if(!window.confirm("僅補回同一投資組合舊備份中的 "+result.added.length+" 筆歷史淨值（"+result.added[0]!.date+" ～ "+result.added.at(-1)!.date+"）。既有日期衝突 "+result.conflicts.length+" 筆、今日或未來日期 "+result.futureOrToday+" 筆均跳過。持股、交易及匯率設定不匯入。請確認這是同一投資組合的原始備份。"))return;
+      if(!checkpointBeforeReplacement()||!onChange(result.state))return;
+      toast.success("已補回 "+result.added.length+" 筆歷史淨值");
+    }catch(error){toast.error(error instanceof Error?error.message:"無法讀取歷史淨值");}
+    finally{if(snapshotRef.current)snapshotRef.current.value="";}
   }
 
   function exportCsv() {
@@ -646,11 +663,13 @@ export function Settings({
           <Card className="lg:col-span-2"><CardContent>
           <h3 className="font-semibold">完整備份</h3>
           <p className="mt-2 text-sm leading-6 pp-readable-muted">
-            完整備份包含持股、交易、設定及歷史快照；匯入時驗證格式。覆蓋、清空或載入示範資料前會保留一份本機副本；清除瀏覽器資料仍會一併刪除，請另行下載。
+            完整備份包含持股、交易、設定及歷史快照；匯入時驗證格式。可只從同一投資組合的舊備份補回缺失的歷史日期，不覆蓋已存在快照。覆蓋、清空或載入示範資料前會保留一份本機副本；清除瀏覽器資料仍會一併刪除，請另行下載。
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <GhostButton onClick={() => jsonRef.current?.click()}><Upload size={16} />匯入 JSON</GhostButton>
             <GhostButton onClick={exportBeforeReplacement}><DatabaseBackup size={16} />匯出上次覆蓋前備份</GhostButton>
+            <GhostButton onClick={()=>snapshotRef.current?.click()} disabled={storageWriteBlocked}><Upload size={16}/>僅補回歷史淨值</GhostButton>
+            <input ref={snapshotRef} type="file" accept="application/json,.json" className="hidden" onChange={e=>void importSnapshotHistory(e.target.files?.[0])}/>
             <input ref={jsonRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => importJson(e.target.files?.[0])} />
           </div>
         </CardContent>

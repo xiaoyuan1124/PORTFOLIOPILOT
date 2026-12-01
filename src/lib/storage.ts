@@ -2,7 +2,8 @@ import { emptyState } from "./demo-data";
 import type { AppState } from "./types";
 import { appStateSchema } from "./schema";
 
-const KEY = "portfoliopilot:v1";
+export const PORTFOLIO_STORAGE_KEY = "portfoliopilot:v1";
+const KEY = PORTFOLIO_STORAGE_KEY;
 const RECOVERY_KEY = "portfoliopilot:recovery:v1";
 const CHECKPOINT_KEY = "portfoliopilot:before-replace:v1";
 
@@ -10,6 +11,7 @@ export type InitialStateLoad = {
   state: AppState;
   invalidStoredState: boolean;
   recoveryPreserved: boolean;
+  raw?: string | null;
 };
 
 function migrateLegacyState(value: unknown): AppState {
@@ -71,11 +73,12 @@ export function loadInitialState(): InitialStateLoad {
   }
 
   if (raw === null) {
-    return { state: emptyState, invalidStoredState: false, recoveryPreserved: false };
+    return { state: emptyState, invalidStoredState: false, recoveryPreserved: false, raw };
   }
 
   try {
     return {
+      raw,
       state: parseStoredStateRaw(raw),
       invalidStoredState: false,
       recoveryPreserved: window.localStorage.getItem(RECOVERY_KEY) !== null
@@ -84,6 +87,7 @@ export function loadInitialState(): InitialStateLoad {
     return {
       state: emptyState,
       invalidStoredState: true,
+      raw,
       recoveryPreserved: preserveRecoveryBackupRaw(raw)
     };
   }
@@ -154,4 +158,18 @@ export function getBeforeReplacementState(): AppState | null {
 export function getCurrentStoredRaw(): string | null {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(KEY);
+}
+
+export class StalePortfolioError extends Error {
+ constructor(){super("另一個分頁已變更本機投資資料，請重新整理後再操作。");this.name="StalePortfolioError";}
+}
+// Optimistic comparison, not an atomic cross-process lock.
+export function saveStateIfUnchanged(state:AppState,expected:string|null|undefined):string{
+ if(typeof window==="undefined"||expected===undefined)throw Error("無法確認本機資料版本");
+ const store=window.localStorage;
+ const serialized=serializeStoredState(state);
+ if(store.getItem(KEY)!==expected)throw new StalePortfolioError();
+ if(serialized!==expected)store.setItem(KEY,serialized);
+ if(store.getItem(KEY)!==serialized)throw new StalePortfolioError();
+ return serialized;
 }
