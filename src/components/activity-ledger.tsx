@@ -36,7 +36,7 @@ import {
 } from "@/lib/cash-fx";
 import { accountName } from "@/lib/local-data";
 import {suggestedTradeCash} from "@/lib/trade-prefill";
-import {readRecurringBuys,editRecurringBuy,matchingRecurringBuy,templateIdentity,type RecurringBuyTemplate} from "@/lib/recurring-buy-template";
+import {readRecurringBuys,readValidatedRecurringBuys,sameRecurringBuy,editRecurringBuy,matchingRecurringBuy,templateIdentity,type RecurringBuyTemplate} from "@/lib/recurring-buy-template";
 import {readTradeDraft,writeTradeDraft,clearTradeDraft,canResumeTradeDraft,holdingDraftStamp,type TradeDraft} from "@/lib/trade-draft";
 import {
   applySecurityAccountTransfer,
@@ -984,7 +984,17 @@ function ActivityForm({
     const next:RecurringBuyTemplate={holdingId:selectedHolding.id,securityKey:templateIdentity(selectedHolding),cashId:selectedTradeCash.id,cashKey:templateIdentity(selectedTradeCash),budget};
     try{const result=editRecurringBuy(localStorage,next.holdingId,next);if(!result.ok){setTemplateMessage(result.reason==="capacity"?"模板已達 50 份，請先移除不需要的模板。":"無法保存模板，原有設定未變更。");return;}setTemplates(result.rows);setTemplateMessage("已儲存計畫，不會建立交易。");}catch{setTemplateMessage("無法保存模板。");}
   }
-  function applyTemplate(){if(!usableTemplate)return;setTradeCashHoldingId(usableTemplate.cashId);setBudgetText(String(usableTemplate.budget));setTemplateMessage("已帶入計畫金額及帳戶，請輸入本次實際成交資料。");}
+  function applyTemplate(){
+    if(!tradeContext||!usableTemplate)return;
+    try{
+      const rows=readValidatedRecurringBuys(localStorage);
+      if(!rows){setTemplateMessage("無法確認最新模板，未帶入資料。");return;}
+      const latest=matchingRecurringBuy(rows,state.holdings,tradeContext.holdingId);
+      setTemplates(rows);
+      if(!latest||!sameRecurringBuy(latest,usableTemplate)){setTemplateMessage("模板已變更或移除，請核對最新設定後重新套用。");return;}
+      setTradeCashHoldingId(latest.cashId);setBudgetText(String(latest.budget));setTemplateMessage("已帶入計畫金額及帳戶，請輸入本次實際成交資料。");
+    }catch{setTemplateMessage("無法確認最新模板，未帶入資料。");}
+  }
   function removeTemplate(){if(!tradeContext)return;try{const result=editRecurringBuy(localStorage,tradeContext.holdingId,null);if(!result.ok){setTemplateMessage("無法移除模板，原有設定未變更。");return;}setTemplates(result.rows);setBudgetText("");setTemplateMessage("已移除模板。");}catch{setTemplateMessage("無法移除模板。");}}
   const draftMatches=!!tradeContext&&!!draft&&draft.holdingId===tradeContext.holdingId;
   const resumable=draftMatches&&(type==="buy"||type==="sell")&&canResumeTradeDraft(draft,state.holdings,today,tradeContext!.holdingId,type);

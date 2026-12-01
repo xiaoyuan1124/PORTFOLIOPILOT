@@ -191,7 +191,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
     <div className="rounded-[24px] border border-black/6 bg-[#1f332a] p-5 text-white shadow-sm dark:border-white/8 dark:bg-[#dce9e2] dark:text-[#122018]">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><h3 className="mt-2 text-xl font-semibold">標的總覽</h3></div>
-        <div className="text-right"><p className="text-3xl font-semibold">{loading ? "…" : error && !caches ? "—" : snapshots.length}</p><p className="text-xs pp-readable-muted">{loading ? "讀取官方資料" : "可研究標的"}</p></div>
+        <div className="text-right"><p className="text-3xl font-semibold">{loading ? "…" : error && !caches ? "—" : snapshots.length}</p><p className="text-xs">{loading ? "讀取官方資料" : "可研究標的"}</p></div>
       </div>
     </div>
 

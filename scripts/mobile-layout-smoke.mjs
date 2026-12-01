@@ -136,6 +136,13 @@ async function checkHoldingEconomics(viewport) {
         await page.getByRole("dialog").getByRole("button",{name:"記錄買進",exact:true}).click();
         assert.equal(await trade.getByLabel("實際成交價").inputValue(),"","draft never auto applies");
         await trade.getByText("定期定額模板 · 已設定",{exact:true}).click();
+        await page.evaluate(()=>{const key="portfoliopilot:recurring-buy:v1";const rows=JSON.parse(localStorage.getItem(key)??"[]");rows[0].budget=4000;localStorage.setItem(key,JSON.stringify(rows));});
+        await trade.getByRole("button",{name:"套用模板",exact:true}).click();
+        await trade.getByText("模板已變更或移除，請核對最新設定後重新套用。",{exact:true}).waitFor();
+        assert.equal(await trade.getByLabel(/每月計畫金額/).inputValue(),"","changed template cannot silently fill form");
+        await page.evaluate(()=>{const key="portfoliopilot:recurring-buy:v1";const rows=JSON.parse(localStorage.getItem(key)??"[]");rows[0].budget=3000;localStorage.setItem(key,JSON.stringify(rows));});
+        await trade.getByRole("button",{name:"套用模板",exact:true}).click();
+        await trade.getByText("模板已變更或移除，請核對最新設定後重新套用。",{exact:true}).waitFor();
         await trade.getByRole("button",{name:"套用模板",exact:true}).click();
         assert.equal(await trade.getByLabel("交易現金帳戶").inputValue(),"fixture-cash");
         assert.equal(await trade.getByLabel(/每月計畫金額/).inputValue(),"3000");

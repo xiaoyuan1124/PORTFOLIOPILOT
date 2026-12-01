@@ -65,6 +65,7 @@ export function AppShell() {
   const [holdingView,setHoldingView]=useState<HoldingView>(DEFAULT_HOLDING_VIEW);
   const [watchQuery,setWatchQuery]=useState("");
   const [recent,setRecent]=useState<RecentSecurity[]>([]);
+  const recentRef=useRef<RecentSecurity[]>([]);
   const [newRecord,setNewRecord]=useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [researchKey, setResearchKey] = useState<string | undefined>();
@@ -133,7 +134,7 @@ export function AppShell() {
           try{storedLayout=parseAppLayout(window.localStorage.getItem(APP_LAYOUT_KEY));}catch{}
           setLayout(storedLayout);
           try{setHomePrefs(parseHomePreferences(JSON.parse(window.localStorage.getItem(HOME_PREF_KEY)??"null")));}catch{}
-          try{setRecent(parseRecent(JSON.parse(window.localStorage.getItem(RECENT_KEY)??"[]")));}catch{}
+          try{const restored=parseRecent(JSON.parse(window.localStorage.getItem(RECENT_KEY)??"[]"));recentRef.current=restored;setRecent(restored);}catch{}
           document.documentElement.classList.toggle("layout-workbench",storedLayout==="workbench");
           const classes = themeClassState(initialTheme);
           document.documentElement.classList.toggle("dark", classes.dark);
@@ -287,10 +288,10 @@ export function AppShell() {
 
   function scrollAfter(y=0){scheduleScroll(scrollEpoch,y);}
   function recordRecent(key:string,type:"stock"|"etf"){
-    const next=rememberSecurity(recent,key,type);setRecent(next);
+    const next=rememberSecurity(recentRef.current,key,type);recentRef.current=next;setRecent(next);
     try{window.localStorage.setItem(RECENT_KEY,JSON.stringify(next));}catch{}
   }
-  function clearRecent(){setRecent([]);try{window.localStorage.removeItem(RECENT_KEY);}catch{}}
+  function clearRecent(){recentRef.current=[];setRecent([]);try{window.localStorage.removeItem(RECENT_KEY);}catch{}}
   function returnResearch(){
     const origin=researchOrigin.current;researchOrigin.current=null;
     if(!origin){if(workbench)navigateWorkspace("explore");else navigate("research");return;}
