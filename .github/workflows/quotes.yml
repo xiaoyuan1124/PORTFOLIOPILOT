@@ -90,7 +90,7 @@ jobs:
         run: npm install --legacy-peer-deps
       - name: Build site with refreshed closing quotes
         if: steps.quote_commit.outputs.changed == 'true'
-        run: npm run build
+        run: npm run lint && npm run typecheck && npm test && npm run build
       - uses: actions/configure-pages@v6
         if: steps.quote_commit.outputs.changed == 'true'
       - name: Choose unique Pages artifact name

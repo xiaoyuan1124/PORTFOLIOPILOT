@@ -54,7 +54,7 @@ jobs:
       - name: Measure mobile information density against deployed main
         if: always()
         run: node scripts/ux-space-audit.mjs
-      - name: Audit runtime controls and accessibility (report-only findings)
+      - name: Audit runtime controls and accessibility (web release gate)
         if: always()
         run: node scripts/ux-runtime-audit.mjs
       - name: Upload viewport screenshots for visual review
