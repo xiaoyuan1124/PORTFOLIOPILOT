@@ -13,7 +13,7 @@ import { EtfDeepAnalysis } from "./etf-deep-analysis";
 import {EtfGlobalDisclosure} from "./etf-global-disclosure";
 import {additionalEtfSources} from "@/lib/etf-source-links";
 import { EtfCompositionTracker } from "./etf-composition-tracker";
-import {etfDirectory} from "@/lib/research-priority";
+import {etfDirectory,resolveRequestedEtf} from "@/lib/research-priority";
 import {ResearchCost,EtfDirectorySelect} from "./research-cost";
 import {SecurityPriceHistoryCard} from "./security-price-history-card";
 
@@ -34,12 +34,11 @@ function fmtPoint(value: number, digits = 3) {
 export function EtfResearch({
   state,
   onOpenStock,
-  requestedSymbol,requestedVenue,onRecentSecurity,onClearSelection
+  requestedKey,onRecentSecurity,onClearSelection
 }: {
   state: AppState;
   onOpenStock?: (researchKey: string) => void;
-  requestedSymbol?: string;
-  requestedVenue?:"TWSE"|"TPEx";
+  requestedKey?:string;
   onRecentSecurity?:(key:string,type:"stock"|"etf")=>void;onClearSelection?:()=>void;
 }) {
   const [quotes, setQuotes] = useState<TwQuoteCache | null>(null);
@@ -74,8 +73,7 @@ export function EtfResearch({
   // The requested ETF might only appear after the issuer bundle loads.
   // Resolve the requested symbol after loading, unless the user chose a tab.
   const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes),[state.holdings,state.watchlist,compositions,quotes]);
-  const requestedMatches=requestedSymbol?directory.filter(x=>x.symbol===requestedSymbol.trim().toUpperCase()&&(!requestedVenue||x.venue===requestedVenue)):[];
-  const selectedKey=manualSelectedKey??(requestedSymbol?(requestedMatches.length===1?requestedMatches[0]!.key:""):directory[0]?.key??"");
+  const selectedKey=manualSelectedKey??(resolveRequestedEtf(directory,requestedKey)??directory.find(x=>!x.ambiguous)?.key??"");
   const selectedEntry=directory.find(x=>x.key===selectedKey)??null;
   function selectEtf(key:string){setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
   const selectedQuote=selectedEntry?.venue?quotes?.quotes.filter(q=>q.market===selectedEntry.venue&&q.code===selectedEntry.symbol):undefined;
@@ -132,7 +130,7 @@ export function EtfResearch({
     return () => { active = false; };
   }, []);
 
-  const selected=compositions.find(composition=>compositionKey(composition)===selectedKey)??null;
+  const selected=selectedEntry&&!selectedEntry.ambiguous?compositions.find(composition=>compositionKey(composition)===selectedKey)??null:null;
   // Concentration, sector weights and overlaps require composition data,
   // not a live quote cache; only daily contribution depends on quotes.
   const result = selected
@@ -184,7 +182,7 @@ export function EtfResearch({
       </div>
 
       <EtfDirectorySelect entries={directory} value={selectedKey} onChange={selectEtf}/>
-      {selectedEntry&&<><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
+      {selectedEntry?.ambiguous&&<p role="status" className="text-xs text-amber-700 dark:text-amber-300">同代號存在市場身分衝突，暫不顯示成本、報價或成分分析。請核對持股及自選市場。</p>}{selectedEntry&&!selectedEntry.ambiguous&&<><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
       <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
         {compositions.map((composition) => {
           const key = compositionKey(composition);
@@ -223,14 +221,14 @@ export function EtfResearch({
           <CardContent className="py-10 text-center">
             <p className="text-sm font-semibold">{selectedEntry?selectedEntry.symbol+" 尚無官方成份資料":"目前沒有 ETF 成份資料"}</p>
             <p className="mt-2 text-xs leading-5 text-black/45 dark:text-white/45">
-              {requestedSymbol&&!selectedEntry?"指定標的尚未辨識，請從選單選擇；不會自動顯示其他ETF。":"成分權重尚無可靠來源，仍可查看已取得的台股價格歷史。可至「ETF 穿透」匯入 CSV。"}
+              {requestedKey&&!selectedEntry?"指定標的尚未辨識，請從選單選擇；不會自動顯示其他ETF。":"成分權重尚無可靠來源，仍可查看已取得的台股價格歷史。可至「ETF 穿透」匯入 CSV。"}
             </p>
           </CardContent>
         </Card>
       ) : null}
 
-      {selectedEntry?.market==="TW"&&["00411A","00412A","00418A"].includes(selectedEntry.symbol)&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol}/>}
-      {!selected&&selectedEntry?.market==="TW"&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">跨市場成分請見官方揭露區；<a className="underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
+      {selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&["00411A","00412A","00418A"].includes(selectedEntry.symbol)&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol}/>}
+      {!selected&&selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">跨市場成分請見官方揭露區；<a className="underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
       {!selected&&selectedEntry?.venue&&<SecurityPriceHistoryCard market={selectedEntry.venue} symbol={selectedEntry.symbol}/>}
       {selected ? (
         <EtfCompositionTracker

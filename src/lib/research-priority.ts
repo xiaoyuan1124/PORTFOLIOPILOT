@@ -12,17 +12,20 @@ export function holdingCost(holdings:readonly Holding[],symbol:string,market:"TW
  const total=valid?matching.reduce((s,h)=>s+h.quantity*h.averageCost,0):null;
  return {quantity,averageCost:total===null||!Number.isFinite(total)?null:total/quantity,currency:currencies.size===1?matching[0]!.currency:null};
 }
-export type EtfDirectoryEntry={key:string;market:"TW"|"US";symbol:string;name:string;venue:TwVenue|null;held:boolean;watched:boolean;hasComposition:boolean};
+export type EtfDirectoryEntry={key:string;market:"TW"|"US";symbol:string;name:string;venue:TwVenue|null;ambiguous:boolean;held:boolean;watched:boolean;hasComposition:boolean};
 export function etfDirectory(holdings:readonly Holding[],watchlist:readonly WatchlistItem[],compositions:readonly EtfComposition[],quotes:TwQuoteCache|null){
  const map=new Map<string,EtfDirectoryEntry>();
  const venues=new Map<string,Set<TwVenue>>();
- for(const q of quotes?.quotes??[]){if(!/^00[0-9A-Z]{2,4}$/i.test(q.code))continue;const code=q.code.toUpperCase(),v=venues.get(code)??new Set<TwVenue>();v.add(q.market);venues.set(code,v);}
+ function recordVenue(symbol:string,venue:TwVenue){const code=symbol.trim().toUpperCase();if(!code)return;const v=venues.get(code)??new Set<TwVenue>();v.add(venue);venues.set(code,v);}
+ for(const q of quotes?.quotes??[])if(/^00[0-9A-Z]{2,4}$/i.test(q.code))recordVenue(q.code,q.market);
+ for(const w of watchlist)if(w.type==="etf")recordVenue(w.symbol,w.venue);
+ for(const h of holdings)if(h.market==="TW"&&h.type==="etf"&&h.quantity>0&&(h.priceSource==="TWSE"||h.priceSource==="TPEx"))recordVenue(h.symbol,h.priceSource);
  function add(market:"TW"|"US",symbol:string,name:string,venue:TwVenue|null,flags:Partial<Pick<EtfDirectoryEntry,"held"|"watched"|"hasComposition">>={}){
   const code=symbol.trim().toUpperCase(),key=market+":"+code;
   if(!code)return;
   const old=map.get(key);
-  const next:EtfDirectoryEntry={key,market,symbol:code,name:name||old?.name||code,venue:market==="TW"&&venues.get(code)?.size===1?[...venues.get(code)!][0]!:market==="TW"?venue??old?.venue??null:null,held:!!(old?.held||flags.held),watched:!!(old?.watched||flags.watched),hasComposition:!!(old?.hasComposition||flags.hasComposition)};
-  if(market==="TW"&&venues.get(code)?.size===2)next.venue=null;
+  const next:EtfDirectoryEntry={key,market,symbol:code,name:name||old?.name||code,venue:market==="TW"&&venues.get(code)?.size===1?[...venues.get(code)!][0]!:market==="TW"?venue??old?.venue??null:null,ambiguous:market==="TW"&&(venues.get(code)?.size??0)>1,held:!!(old?.held||flags.held),watched:!!(old?.watched||flags.watched),hasComposition:!!(old?.hasComposition||flags.hasComposition)};
+  if(next.ambiguous){next.venue=null;next.hasComposition=false;}
   map.set(key,next);
  }
  for(const q of quotes?.quotes??[])if(/^00[0-9A-Z]{2,4}$/i.test(q.code))add("TW",q.code,q.name,q.market);
@@ -30,4 +33,14 @@ export function etfDirectory(holdings:readonly Holding[],watchlist:readonly Watc
  for(const w of watchlist)if(w.type==="etf")add("TW",w.symbol,w.name,w.venue,{watched:true});
  for(const h of holdings)if(h.type==="etf"&&h.quantity>0)add(h.market,h.symbol,h.name,h.priceSource==="TWSE"||h.priceSource==="TPEx"?h.priceSource:null,{held:true});
  return [...map.values()].sort((a,b)=>Number(b.held)-Number(a.held)||Number(b.watched)-Number(a.watched)||a.symbol.localeCompare(b.symbol));
+}
+
+export function resolveRequestedEtf(entries:readonly EtfDirectoryEntry[],key:string|undefined){
+ if(!key)return undefined;
+ const parts=key.trim().toUpperCase().split(":");
+ if(parts.length>2||!parts.at(-1))return "";
+ const prefix=parts.length===2?parts[0]:null,code=parts.at(-1);
+ if(prefix!==null&&prefix!=="TWSE"&&prefix!=="TPEX"&&prefix!=="TW"&&prefix!=="US")return "";
+ const matches=entries.filter(e=>!e.ambiguous&&e.symbol===code&&(prefix===null||(prefix==="TWSE"?e.venue==="TWSE":prefix==="TPEX"?e.venue==="TPEx":e.market===prefix)));
+ return matches.length===1?matches[0]!.key:"";
 }

@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {holdingCost,etfDirectory} from "./research-priority";
+import {holdingCost,etfDirectory,resolveRequestedEtf} from "./research-priority";
 import type {Holding} from "./types";
 const h=(quantity:number,averageCost:number,source:"TWSE"|"TPEx"="TWSE"):Holding=>({id:String(quantity),market:"TW",type:"stock",symbol:"2330",name:"fixture",quantity,averageCost,price:200,currency:"TWD",sector:"",priceSource:source});
 describe("research priority",()=>{
@@ -7,3 +7,5 @@ describe("research priority",()=>{
  it("does not guess a manually entered ambiguous security",()=>{expect(holdingCost([{...h(10,100),priceSource:"manual"}],"2330","TW","TWSE",[{market:"TWSE",code:"2330"},{market:"TPEx",code:"2330"}])).toBeNull();});
  it("includes ETFs without constituent data and prioritizes holdings",()=>{const q={generatedAt:"g",sources:[],quotes:[{market:"TWSE" as const,code:"0050",name:"50",close:100,date:"2026-11-27"},{market:"TWSE" as const,code:"00412A",name:"active",close:10,date:"2026-11-27"}]};const x=etfDirectory([{...h(10,100),type:"etf",symbol:"00412A"}],[],[],q);expect(x.map(v=>v.symbol)).toEqual(["00412A","0050"]);expect(x[0]).toMatchObject({held:true,hasComposition:false});});
 });
+
+describe("ETF exchange identity",()=>{it("does not let quotes override an explicitly different held or watched venue",()=>{const q={generatedAt:"g",sources:[],quotes:[{market:"TWSE" as const,code:"0050",name:"50",close:100,date:"2026-11-30"}]};const rows=etfDirectory([{...h(10,100,"TPEx"),type:"etf",symbol:"0050"}],[],[],q);expect(rows[0]).toMatchObject({venue:null,ambiguous:true,hasComposition:false});expect(resolveRequestedEtf(rows,"TWSE:0050")).toBe("");expect(resolveRequestedEtf(rows,"TPEx:0050")).toBe("");});it("resolves the full requested key, not just symbol, and refuses ambiguous cross-market codes",()=>{const tw={...h(10,100),type:"etf" as const,symbol:"0050"};const us={...tw,id:"us",market:"US" as const,currency:"USD" as const,priceSource:"manual" as const};const rows=etfDirectory([tw,us],[],[],null);expect(resolveRequestedEtf(rows,"TWSE:0050")).toBe("TW:0050");expect(resolveRequestedEtf(rows,"US:0050")).toBe("US:0050");expect(resolveRequestedEtf(rows,"TPEx:0050")).toBe("");expect(resolveRequestedEtf(rows,"0050")).toBe("");expect(resolveRequestedEtf(rows,"unknown:0050")).toBe("");});});
