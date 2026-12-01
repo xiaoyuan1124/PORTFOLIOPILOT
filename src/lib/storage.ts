@@ -129,7 +129,16 @@ export function preserveBeforeReplacement(expected: AppState): void {
   const storage = window.localStorage;
   const raw = storage.getItem(KEY);
   if (raw === null) throw new Error("找不到目前儲存資料，請重新整理後再試。");
-  if (serializeStoredState(parseStoredStateRaw(raw)) !== serializeStoredState(expected)) {
+  let persisted: AppState;
+  try {
+    persisted = parseStoredStateRaw(raw);
+  } catch {
+    // A corrupt current payload can be replaced only when its exact bytes
+    // are already safe in the recovery slot. Keep any valid checkpoint.
+    if (storage.getItem(RECOVERY_KEY) === raw) return;
+    throw new Error("目前損毀資料尚未安全備份，已取消覆蓋。");
+  }
+  if (serializeStoredState(persisted) !== serializeStoredState(expected)) {
     throw new Error("本機資料已變更，請重新整理後再執行覆蓋。");
   }
   storage.setItem(CHECKPOINT_KEY, raw);
@@ -139,4 +148,10 @@ export function getBeforeReplacementState(): AppState | null {
   if (typeof window === "undefined") return null;
   const raw = window.localStorage.getItem(CHECKPOINT_KEY);
   return raw === null ? null : parseStoredStateRaw(raw);
+}
+
+// Read without normalizing or discarding a damaged portfolio.
+export function getCurrentStoredRaw(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(KEY);
 }

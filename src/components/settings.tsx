@@ -33,7 +33,7 @@ import {
   parseHoldingsCsv,
   serializeBackup
 } from "@/lib/local-data";
-import { clearRecoveryBackup, getBeforeReplacementState, getRecoveryBackupRaw, preserveBeforeReplacement } from "@/lib/storage";
+import { clearRecoveryBackup, getBeforeReplacementState, getCurrentStoredRaw, getRecoveryBackupRaw, preserveBeforeReplacement } from "@/lib/storage";
 import {
   commitHoldingsImport,
   createHoldingsImportUndo,
@@ -132,6 +132,17 @@ export function Settings({
       "text/plain;charset=utf-8"
     );
     toast.success("原始復原資料已匯出");
+  }
+
+  function exportCurrentRaw() {
+    try {
+      const raw = getCurrentStoredRaw();
+      if (raw === null) { toast.info("目前沒有可匯出的原始本機資料。"); return; }
+      downloadText(`portfoliopilot-current-raw-${localDateKey()}.txt`, raw, "text/plain;charset=utf-8");
+      toast.success("目前原始資料已匯出");
+    } catch {
+      toast.error("瀏覽器拒絕讀取本機資料，請勿清除網站儲存空間。");
+    }
   }
 
   async function removeRecoveryBackup() {
@@ -454,6 +465,12 @@ export function Settings({
                       ? "目前畫面仍保有 WebView 本機快取，但 Capacitor Preferences 耐久副本暫時無法確認寫入。先匯出 JSON 可避免在裝置清理 WebView 資料時失去最後一份可攜備份。"
                       : "系統曾偵測到本機資料無法通過目前 schema 驗證，已另外保留當時的原始內容。現在使用中的資料不會把這份副本一起刪掉。"}
                 </p>
+                {storageWriteBlocked ? (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Button onClick={exportCurrentRaw}><Download size={16} />匯出目前原始資料</Button>
+                    {!hasRecoveryBackup ? <GhostButton onClick={exportRecoveryBackup}><DatabaseBackup size={16} />檢查舊復原備份</GhostButton> : null}
+                  </div>
+                ) : null}
                 {hasRecoveryBackup || nativeStorageDegraded ? (
                   <div className="mt-4 flex flex-wrap gap-2">
                     {hasRecoveryBackup ? (

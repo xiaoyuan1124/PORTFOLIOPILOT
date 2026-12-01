@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { emptyState } from "./demo-data";
-import { getBeforeReplacementState, getRecoveryBackupRaw, loadInitialState, preserveBeforeReplacement, saveState } from "./storage";
+import { getBeforeReplacementState, getCurrentStoredRaw, getRecoveryBackupRaw, loadInitialState, preserveBeforeReplacement, saveState } from "./storage";
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -124,6 +124,26 @@ describe("local storage safety", () => {
     storage.failWrites = true;
     expect(()=>preserveBeforeReplacement(emptyState)).toThrow();
     expect(loadInitialState().state).toEqual(emptyState);
+  });
+
+  it("allows restoring over damaged data only if that exact payload is preserved", () => {
+    saveState({...emptyState, usdTwd: 32});
+    preserveBeforeReplacement({...emptyState, usdTwd: 32});
+    storage.setItem("portfoliopilot:v1", "{damaged");
+    expect(()=>preserveBeforeReplacement(emptyState)).toThrow();
+    expect(loadInitialState().recoveryPreserved).toBe(true);
+    expect(()=>preserveBeforeReplacement(emptyState)).not.toThrow();
+    expect(getBeforeReplacementState()?.usdTwd).toBe(32);
+    expect(getCurrentStoredRaw()).toBe("{damaged");
+  });
+
+  it("does not allow a different corrupt payload to replace an occupied recovery slot", () => {
+    storage.setItem("portfoliopilot:v1", "{first");
+    loadInitialState();
+    storage.setItem("portfoliopilot:v1", "{second");
+    expect(()=>preserveBeforeReplacement(emptyState)).toThrow();
+    expect(getCurrentStoredRaw()).toBe("{second");
+    expect(getRecoveryBackupRaw()).toBe("{first");
   });
 
 });
