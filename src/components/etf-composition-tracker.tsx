@@ -239,7 +239,7 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 text-[11px] leading-5 text-black/45 dark:text-white/45">
                 <p>來源：{selectedPair.latest.sourceName} · 資料日 {selectedPair.latest.asOf}</p>
-                <a href={selectedPair.latest.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 underline underline-offset-2">
+                <a href={selectedPair.latest.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center gap-1 underline underline-offset-2">
                   開啟官方來源 <ExternalLink size={12} />
                 </a>
               </div>

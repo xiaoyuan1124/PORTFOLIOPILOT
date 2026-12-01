@@ -61,4 +61,5 @@ try{
  await mkdir("mobile-artifacts",{recursive:true});
  await writeFile("mobile-artifacts/ux-runtime-audit.json",JSON.stringify(report,null,2)+"\n");
 }
-if(report.errors.length){console.error(report.errors);process.exitCode=1;}
+const blocking=report.screens.flatMap(s=>[...s.smallTargets.map(c=>({layout:s.layout,theme:s.theme,screen:s.screen,kind:"touch-target",label:c.label||c.id||c.tag})),...s.a11y.violations.filter(v=>v.impact==="serious"||v.impact==="critical").map(v=>({layout:s.layout,theme:s.theme,screen:s.screen,kind:v.id,targets:v.targets}))]);
+if(report.errors.length||blocking.length){console.error("Web release UX gate",JSON.stringify({errors:report.errors,blocking}));process.exitCode=1;}

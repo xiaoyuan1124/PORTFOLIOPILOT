@@ -1,0 +1,7 @@
+# Web/PWA release gate (2026-12-01)
+Current scope: GitHub Pages and browser-installed PWA; Apple distribution, signing and TestFlight are deferred, not removed. No paid services or personal-data upload.
+- Exact-head CI and mobile smoke must succeed before merging. Runtime UX audit blocks small touch targets and serious/critical axe findings on its measured routes. Automated audits are not physical Safari evidence.
+- Quote cache network-first (bypass HTTP cache); labeled fallback on offline/429/5xx, clear 503 without cached data. Market dates, not fetch time, determine freshness. No generated private portfolio history: closed browsers cannot guarantee daily local snapshots.
+- Before public launch: verify deployed data timestamp and page build; on actual iPhone test clean/upgrade launch, offline, JSON backup/restore, CSV, chart gestures, theme and layout persistence. Verify official data redistribution terms. Check existing PRs for equivalent changes instead of merging stale branches.
+- Preserve all personal financial records. Export a full JSON backup before clearing site data. Release rollback: identify last successful main SHA/Pages run; revert only the offending application commit (do not restore older public market caches or delete local storage); require green checks and verify deployed dates.
+- A green run is not proof of production live-cache behavior or legal data-use permission. Record the exact SHA and actual results.
