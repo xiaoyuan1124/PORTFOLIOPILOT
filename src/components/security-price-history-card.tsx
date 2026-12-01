@@ -99,19 +99,19 @@ export function SecurityPriceHistoryCard({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h4 className="font-semibold">官方歷史價格</h4>
-            <p className="mt-1 text-xs text-black/40 dark:text-white/40">1M / 3M / 6M / 1Y 價格報酬、回撤與波動度</p>
+            <p className="mt-1 text-xs pp-readable-muted">1M / 3M / 6M / 1Y 價格報酬、回撤與波動度</p>
           </div>
-          {metrics ? <span className="text-[11px] text-black/35 dark:text-white/35">{metrics.latestDate}</span> : null}
+          {metrics ? <span className="text-[11px] pp-readable-muted">{metrics.latestDate}</span> : null}
         </div>
 
         {metrics ? (
           <>
             {workbench&&history?<WorkbenchPriceChart key={requestKey} history={history}/>:null}
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <div className="mini-metric"><span>1M</span><strong>{signedPct(metrics.oneMonth?.returnPct)}</strong><small className="mt-1 block font-normal text-black/38 dark:text-white/38">相對加權 {signedPct(relative?.oneMonth)}</small></div>
-              <div className="mini-metric"><span>3M</span><strong>{signedPct(metrics.threeMonth?.returnPct)}</strong><small className="mt-1 block font-normal text-black/38 dark:text-white/38">相對加權 {signedPct(relative?.threeMonth)}</small></div>
-              <div className="mini-metric"><span>6M</span><strong>{signedPct(metrics.sixMonth?.returnPct)}</strong><small className="mt-1 block font-normal text-black/38 dark:text-white/38">相對加權 {signedPct(relative?.sixMonth)}</small></div>
-              <div className="mini-metric"><span>1Y</span><strong>{signedPct(metrics.oneYear?.returnPct)}</strong><small className="mt-1 block font-normal text-black/38 dark:text-white/38">相對加權 {signedPct(relative?.oneYear)}</small></div>
+              <div className="mini-metric"><span>1M</span><strong>{signedPct(metrics.oneMonth?.returnPct)}</strong><small className="mt-1 block font-normal pp-readable-muted">相對加權 {signedPct(relative?.oneMonth)}</small></div>
+              <div className="mini-metric"><span>3M</span><strong>{signedPct(metrics.threeMonth?.returnPct)}</strong><small className="mt-1 block font-normal pp-readable-muted">相對加權 {signedPct(relative?.threeMonth)}</small></div>
+              <div className="mini-metric"><span>6M</span><strong>{signedPct(metrics.sixMonth?.returnPct)}</strong><small className="mt-1 block font-normal pp-readable-muted">相對加權 {signedPct(relative?.sixMonth)}</small></div>
+              <div className="mini-metric"><span>1Y</span><strong>{signedPct(metrics.oneYear?.returnPct)}</strong><small className="mt-1 block font-normal pp-readable-muted">相對加權 {signedPct(relative?.oneYear)}</small></div>
               <div className="mini-metric"><span>最大回撤</span><strong>{signedPct(metrics.maxDrawdownPct)}</strong></div>
               <div className="mini-metric"><span>年化波動度</span><strong>{signedPct(metrics.annualizedVolatilityPct)}</strong></div>
             </div>
@@ -129,17 +129,17 @@ export function SecurityPriceHistoryCard({
                 </AreaChart>
               </ResponsiveContainer>
             </div>:null}
-            <p className="mt-2 text-[11px] text-black/35 dark:text-white/35">{metrics.firstDate} → {metrics.latestDate} · {metrics.points.length} 個交易日</p>
+            <p className="mt-2 text-[11px] pp-readable-muted">{metrics.firstDate} → {metrics.latestDate} · {metrics.points.length} 個交易日</p>
             <InfoDisclosure summary="歷史價格口徑" className="mt-3">
               使用 TWSE／TPEx 官方每日收盤價。這是 raw price return，不含現金股利再投資，也沒有自行製作還原價；除權息會直接反映在價格序列，因此不可視為總報酬。「相對加權」使用同期間 TWSE TAIEX Price Index，兩邊都採價格報酬口徑；數值代表相對價格表現，不是投資評級。
             </InfoDisclosure>
           </>
         ) : (
           <div className="mt-4 flex items-start gap-3 rounded-2xl bg-black/[.025] p-4 text-sm dark:bg-white/[.035]">
-            <Info size={17} className="mt-0.5 shrink-0 text-black/35 dark:text-white/35" />
+            <Info size={17} className="mt-0.5 shrink-0 pp-readable-muted" />
             <div>
               <p className="font-semibold">{loading ? "載入歷史行情中" : "歷史行情尚未可用"}</p>
-              <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">{loading ? "正在讀取官方歷史價格分桶。" : error || "等待歷史行情快取建立。"}</p>
+              <p className="mt-1 text-xs leading-5 pp-readable-muted">{loading ? "正在讀取官方歷史價格分桶。" : error || "等待歷史行情快取建立。"}</p>
             </div>
           </div>
         )}

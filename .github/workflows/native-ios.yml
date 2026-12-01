@@ -6,6 +6,7 @@ on:
     paths:
       - "capacitor.config.ts"
       - "package.json"
+      - "package-lock.json"
       - "next.config.mjs"
       - "scripts/build-native.mjs"
       - "src/app/page.tsx"
@@ -88,7 +89,7 @@ jobs:
           test "$SDK_MAJOR" -ge 26
           echo "Validated Xcode $XCODE_VERSION / iOS SDK $SDK_VERSION"
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: npm ci --legacy-peer-deps
       - name: Validate TestFlight CLI contract
         env:
           APPLE_TEAM_ID: A1B2C3D4E5

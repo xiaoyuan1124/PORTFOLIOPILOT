@@ -56,6 +56,26 @@ async function clickWithinContent(page, locator) {
   await locator.click();
 }
 
+async function checkColdSearchBudget(){
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{
+  const page=await context.newPage(),requests=[];
+  page.on("request",r=>requests.push(new URL(r.url()).pathname));
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"投資總覽",exact:true}).waitFor();
+  const count=()=>requests.filter(p=>p.endsWith("/tw-revenue.json")).length;
+  const before=count();
+  await page.locator(".app-topbar").getByRole("button",{name:"快速搜尋"}).click();
+  await page.getByRole("dialog").waitFor();
+  await page.waitForTimeout(350);
+  assert.equal(count(),before,"empty quick search must not initiate official revenue catalogue");
+  await page.getByRole("textbox",{name:"搜尋股票與功能"}).fill("2330");
+  await page.getByRole("button",{name:/2330 · 台積電/}).first().waitFor({timeout:30000});
+  console.log("Cold search network budget PASS");
+ }finally{await context.close();}
+}
+await checkColdSearchBudget();
+
 async function checkHoldingEconomics(viewport) {
   const holdings=[
     {id:"fixture-tw",symbol:"2330",name:"台積電",market:"TW",type:"stock",quantity:2,price:1000,averageCost:900,currency:"TWD",sector:"半導體",account:"測試台股",priceSource:"TWSE",priceAsOf:"2026-11-27"},
@@ -136,6 +156,13 @@ async function checkHoldingEconomics(viewport) {
         await page.getByRole("dialog").getByRole("button",{name:"記錄買進",exact:true}).click();
         assert.equal(await trade.getByLabel("實際成交價").inputValue(),"","draft never auto applies");
         await trade.getByText("定期定額模板 · 已設定",{exact:true}).click();
+        await page.evaluate(()=>{const key="portfoliopilot:recurring-buy:v1";const rows=JSON.parse(localStorage.getItem(key)??"[]");rows[0].budget=4000;localStorage.setItem(key,JSON.stringify(rows));});
+        await trade.getByRole("button",{name:"套用模板",exact:true}).click();
+        await trade.getByText("模板已變更或移除，請核對最新設定後重新套用。",{exact:true}).waitFor();
+        assert.equal(await trade.getByLabel(/每月計畫金額/).inputValue(),"","changed template cannot silently fill form");
+        await page.evaluate(()=>{const key="portfoliopilot:recurring-buy:v1";const rows=JSON.parse(localStorage.getItem(key)??"[]");rows[0].budget=3000;localStorage.setItem(key,JSON.stringify(rows));});
+        await trade.getByRole("button",{name:"套用模板",exact:true}).click();
+        await trade.getByText("模板已變更或移除，請核對最新設定後重新套用。",{exact:true}).waitFor();
         await trade.getByRole("button",{name:"套用模板",exact:true}).click();
         assert.equal(await trade.getByLabel("交易現金帳戶").inputValue(),"fixture-cash");
         assert.equal(await trade.getByLabel(/每月計畫金額/).inputValue(),"3000");
@@ -398,6 +425,8 @@ try {
     assert.equal(await strategyConfig.getAttribute("open"), null, "strategy configuration defaults to collapsed");
     const watchCards = page.locator('[data-testid="watch-target-card"]');
     assert.equal(await watchCards.count(), 6, "default watchlist must retain all six research stocks");
+    assert.equal(await page.getByTestId("watch-target-actions").count(),6,"one compact action row per stock");
+    assert.ok(await page.locator('[data-ux-section="add-watch"]').evaluate(el=>el.getBoundingClientRect().top < document.querySelector('[data-testid="watch-target-card"]').getBoundingClientRect().top),"add stock must be reachable before the list");
     assert.equal(await page.locator('[data-testid="watch-target-details"][open]').count(), 0, "detailed indicators must not all be expanded");
     await watchCards.first().locator('[data-testid="watch-target-details"] > summary').click();
     await watchCards.first().locator('[data-testid="watch-target-details"] > div > p').filter({ hasText: "MACD" }).waitFor();
@@ -677,7 +706,10 @@ try {
     const simpleChart=priceChart.getByTestId("simple-workbench-price-chart");
     await simpleChart.waitFor();
     await simpleChart.getByRole("button",{name:"週K",exact:true}).click();
+    const plot= simpleChart.getByTestId("static-price-plot");
+    const plotBefore=await plot.innerHTML();
     await simpleChart.getByRole("slider",{name:"查看圖表日期"}).fill("0");
+    assert.equal(await plot.innerHTML(),plotBefore,"changing the cursor must not change candle/MA/volume geometry");
     assert.equal(await simpleChart.getByRole("button",{name:"週K",exact:true}).getAttribute("aria-pressed"),"true");
     await priceChart.getByRole("button",{name:"開啟專業技術分析",exact:true}).click();
     await proChart.waitFor();

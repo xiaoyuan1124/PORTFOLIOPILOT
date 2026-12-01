@@ -145,19 +145,19 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
     catch(e){return {window:null,error:e instanceof Error?e.message:"官方收盤日驗證失敗"};}
   },[history,index,marketBenchmark,request.market,request.symbol]);
   const blockedReason=verified.error;
-  const calculation = useMemo((): { report: QuantReport | null; scenario: GrowthScenarios | null; error: string; projectionError: string } => {
-    if (!verified.window || blockedReason) return { report: null, scenario: null, error: blockedReason, projectionError: "" };
-    try {
-      const report = runQuantResearch(verified.window.points, config);
-      try {
-        return { report, scenario: projectGrowthScenarios(verified.window.points, horizon), error: "", projectionError: "" };
-      } catch (cause) {
-        return { report, scenario: null, error: "", projectionError: cause instanceof Error ? cause.message : "無法產生成長情境" };
-      }
-    } catch (cause) {
-      return { report: null, scenario: null, error: cause instanceof Error ? cause.message : "回測資料不足", projectionError: "" };
-    }
-  }, [verified, blockedReason, config, horizon]);
+  // Backtest parameters and scenario horizon are independent. Do not rerun
+  // either expensive calculation when only the other's settings change.
+  const backtest = useMemo((): { report: QuantReport | null; error: string } => {
+    if (!verified.window || blockedReason) return { report: null, error: blockedReason };
+    try { return { report: runQuantResearch(verified.window.points, config), error: "" }; }
+    catch (cause) { return { report: null, error: cause instanceof Error ? cause.message : "回測資料不足" }; }
+  }, [verified, blockedReason, config]);
+  const projection = useMemo((): { scenario: GrowthScenarios | null; projectionError: string } => {
+    if (!verified.window || blockedReason) return { scenario: null, projectionError: "" };
+    try { return { scenario: projectGrowthScenarios(verified.window.points, horizon), projectionError: "" }; }
+    catch (cause) { return { scenario: null, projectionError: cause instanceof Error ? cause.message : "無法產生成長情境" }; }
+  }, [verified, blockedReason, horizon]);
+  const calculation = { ...backtest, ...projection };
   const benchmarkComparison = useMemo(() => {
     if (!marketBenchmark || !history || !calculation.report) return null;
     const series = benchmarkById(marketBenchmark, "TWSE:TAIEX-PRICE");
@@ -171,7 +171,7 @@ export function QuantResearchPanel({ requestedKey }: { requestedKey?: string }) 
     const stockReturn = (end[1] / start[1] - 1) * 100;
     return { stockReturn, benchmarkReturn: result.returnPct, relative: relativePerformancePct(stockReturn, result.returnPct), dates: [result.actualStart, result.actualEnd] };
   }, [marketBenchmark, history, calculation.report]);
-  const equityScale=chartScale(calculation.report?.outOfSample.equity.flatMap(p=>[p.equity,p.buyHold])??[]);
+  const equityScale=useMemo(()=>chartScale(backtest.report?.outOfSample.equity.flatMap(p=>[p.equity,p.buyHold])??[]),[backtest.report]);
   const staleDays = current?.ageDays ?? 0;
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
   const advancedUrl = basePath + "/quant-lab/";

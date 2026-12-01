@@ -40,10 +40,11 @@ export function QuickSearch({
   const [catalog, setCatalog] = useState<HoldingLookupCandidate[] | null>(null);
   const [loadError, setLoadError] = useState("");
 
+  const searching = open && Boolean(query.trim());
   useEffect(() => {
-    if (!open || catalog !== null) return;
+    if (!searching || catalog !== null) return;
     let active = true;
-    void Promise.all([researchQuotes(), researchRevenue()])
+    const timer = window.setTimeout(() => { void Promise.all([researchQuotes(), researchRevenue()])
       .then(([quotes, revenue]) => {
         if (active) {
           setCatalog(buildHoldingLookupCatalog(quotes, revenue));
@@ -55,11 +56,11 @@ export function QuickSearch({
           setCatalog([]);
           setLoadError("官方台股／ETF 清單載入失敗，可能是網路或資料快取暫時無法取得。");
         }
-      });
-    return () => { active = false; };
-  }, [catalog, open]);
+      }); }, 150);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [catalog, searching]);
 
-  const loading = open && catalog === null;
+  const loading = searching && catalog === null;
   const taskResults=useMemo(()=>onTask?findTasks(query):[],[query,onTask]);
 
   const securityResults = useMemo(
@@ -131,7 +132,7 @@ export function QuickSearch({
               <div>
                 <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[.14em] pp-readable-muted">快速前往</p>
                 <div className="grid gap-1 sm:grid-cols-2">
-                  {quickRoutes(workbench&&!!onWorkspace).map(item=>{
+                  {quickRoutes(workbench&&!!onWorkspace).filter(item=>!onTask||editingShortcuts||!shortcuts.includes(item.id)).map(item=>{
                     const Icon=item.icon;
                     return <button key={item.id} data-action-id={item.id} onClick={()=>{if(item.kind==="workspace"){setOpen(false);onWorkspace?.(item.key);}else go(item.key);}} className="flex min-h-14 items-center gap-3 rounded-xl px-3 text-left transition hover:bg-black/[.04] dark:hover:bg-white/[.05]"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black/[.04] dark:bg-white/[.06]"><Icon size={18}/></span><span className="min-w-0"><strong className="block text-sm">{item.heading}</strong><span className="text-xs opacity-75">{item.detail}</span></span></button>;
                   })}
@@ -140,7 +141,7 @@ export function QuickSearch({
                 {loadError ? (
                   <div className="mx-2 mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#b98b57]/20 bg-[#f5ece1] px-3 py-2 text-xs text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
                     <span>{loadError}</span>
-                    <button type="button" onClick={retryCatalog} className="shrink-0 font-semibold underline underline-offset-2">重試</button>
+                    <button type="button" onClick={retryCatalog} className="min-h-11 min-w-11 shrink-0 font-semibold underline underline-offset-2">重試</button>
                   </div>
                 ) : null}
               </div>
@@ -168,7 +169,7 @@ export function QuickSearch({
               <div className="px-3 py-8 text-center">
                 <p className="text-sm font-semibold text-[#7d5729] dark:text-[#e5bd86]">官方搜尋資料目前無法載入</p>
                 <p className="mx-auto mt-2 max-w-md text-xs leading-5 pp-readable-muted">{loadError}</p>
-                <button type="button" onClick={retryCatalog} className="mt-4 min-h-10 rounded-xl border border-black/8 px-4 text-sm font-semibold dark:border-white/10">重新載入</button>
+                <button type="button" onClick={retryCatalog} className="mt-4 min-h-11 rounded-xl border border-black/8 px-4 text-sm font-semibold dark:border-white/10">重新載入</button>
               </div>
             ) : null}
             {query.trim() && !loadError && !holdingResults.length && !visibleSecurityResults.length && !taskResults.length && !loading ? <p className="px-3 py-10 text-center text-sm pp-readable-muted">找不到符合的功能、持股、個股或 ETF 官方資料。</p> : null}

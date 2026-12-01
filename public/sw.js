@@ -53,15 +53,20 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.includes("/data/")) {
     const canonical = canonicalDataRequest(event.request);
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
+      fetch(event.request, { cache: "no-store" })
+        .then(async (response) => {
           if (response.ok) {
             const copy = response.clone();
-            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(canonical, copy)));
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(canonical, copy)).catch(() => {}));
+            return response;
+          }
+          if (response.status === 429 || response.status >= 500) {
+            return (await offlineDataFallback(canonical).catch(() => undefined)) ?? response;
           }
           return response;
         })
-        .catch(() => offlineDataFallback(canonical))
+        .catch(async () => (await offlineDataFallback(canonical).catch(() => undefined)) ??
+          new Response("Market data unavailable offline", { status: 503, headers: { "content-type": "text/plain" } }))
     );
     return;
   }

@@ -8,6 +8,8 @@ const report={kind:"synthetic-mobile-audit",notes:["Repeated action IDs are revi
 async function measure(page,layout,theme,screen){
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.locator(".app-page-content").waitFor();
+ const company=page.getByTestId("company-snapshot-research");
+ if(await company.count())await company.locator("xpath=self::*[@aria-busy='false']").waitFor({timeout:30000});
  const metrics=await page.evaluate(()=>{
   const visible=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);if(!r.width||!r.height||s.visibility!=="visible"||el.closest("[hidden],[inert],[aria-hidden=true]"))return false;
    for(let p=el.parentElement;p;p=p.parentElement)if(p.matches("details:not([open])")&&!p.querySelector(":scope > summary")?.contains(el))return false;
@@ -18,10 +20,10 @@ async function measure(page,layout,theme,screen){
   return {height:document.documentElement.scrollHeight,width:document.documentElement.scrollWidth,viewport:innerWidth,controlCount:controls.length,firstScreen:controls.filter(c=>c.first).length,smallTargets:controls.filter(c=>!c.disabled&&(c.hitWidth<44||c.hitHeight<44)),duplicateIds:Object.entries(counts).filter(([,regions])=>regions.length>1),controls};
  });
  await page.addScriptTag({content:axe.source});
- const a11y=await page.evaluate(async()=>{const r=await window.axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,targets:v.nodes.map(n=>n.target)})),incomplete:r.incomplete.map(v=>({id:v.id,count:v.nodes.length}))};});
+ const a11y=await page.evaluate(async()=>{const r=await window.axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,targets:v.nodes.map(n=>n.target),elements:v.nodes.map(n=>({target:n.target,html:n.html.slice(0,240),summary:n.failureSummary?.slice(0,500)}))})),incomplete:r.incomplete.map(v=>({id:v.id,count:v.nodes.length}))};});
  report.screens.push({layout,theme,screen,...metrics,a11y});
  console.log("UX runtime",layout,theme,screen,"height",metrics.height,"controls",metrics.controlCount,"first",metrics.firstScreen,"small",metrics.smallTargets.length,"axe",a11y.violations.length);
- console.log("UX details",layout,theme,screen,JSON.stringify({small:metrics.smallTargets.map(c=>({label:c.label||c.id||c.tag,region:c.region,width:c.hitWidth,height:c.hitHeight})),duplicates:metrics.duplicateIds,accessibility:a11y.violations.map(v=>({id:v.id,impact:v.impact,targets:v.targets}))}));
+ console.log("UX details",layout,theme,screen,JSON.stringify({small:metrics.smallTargets.map(c=>({label:c.label||c.id||c.tag,region:c.region,width:c.hitWidth,height:c.hitHeight})),duplicates:metrics.duplicateIds,accessibility:a11y.violations.map(v=>({id:v.id,impact:v.impact,targets:v.targets,elements:v.elements}))}));
 }
 try{
  for(const layout of ["classic","workbench"]){
@@ -59,4 +61,5 @@ try{
  await mkdir("mobile-artifacts",{recursive:true});
  await writeFile("mobile-artifacts/ux-runtime-audit.json",JSON.stringify(report,null,2)+"\n");
 }
-if(report.errors.length){console.error(report.errors);process.exitCode=1;}
+const blocking=report.screens.flatMap(s=>[...(s.layout==="classic"&&s.screen==="策略"&&s.height>2100?[{layout:s.layout,theme:s.theme,screen:s.screen,kind:"strategy-height-budget",height:s.height,limit:2100}]:[]),...s.smallTargets.map(c=>({layout:s.layout,theme:s.theme,screen:s.screen,kind:"touch-target",label:c.label||c.id||c.tag})),...s.a11y.violations.filter(v=>v.impact==="serious"||v.impact==="critical").map(v=>({layout:s.layout,theme:s.theme,screen:s.screen,kind:v.id,targets:v.targets}))]);
+if(report.errors.length||blocking.length){console.error("Web release UX gate",JSON.stringify({errors:report.errors,blocking}));process.exitCode=1;}

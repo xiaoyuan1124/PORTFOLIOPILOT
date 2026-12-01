@@ -1,10 +1,10 @@
 "use client";
-import {useMemo,useState} from "react";
+import {memo,useMemo,useState} from "react";
 import {CHART_KEYS,parseSimplePreferences,parseChartMode,readChartPreference,writeChartPreference} from "@/lib/chart-preferences";
 import {useChartPreference} from "./use-chart-preference";
 import {TechnicalAnalysis} from "./technical-analysis";
 import type {TwPriceHistorySeries} from "@/lib/price-history-data";
-import {buildWorkbenchBars} from "@/lib/workbench-chart";
+import {buildWorkbenchBars,type ChartBar} from "@/lib/workbench-chart";
 import {taipeiDate} from "@/lib/stock-decision";
 const periods=[["day","日"],["week","週"],["month","月"]] as const;
 const maKeys=["ma20","ma60","ma240"] as const;
@@ -27,9 +27,6 @@ function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
  const lo=Math.min(...values),hi=Math.max(...values),pad=Math.max((hi-lo)*.08,Math.abs(hi)*.001,.01);
  const min=lo-pad,max=hi+pad;
  const x=(i:number)=>15+(i+.5)*490/Math.max(1,rows.length);
- const y=(v:number)=>16+(max-v)*155/(max-min);
- const maxVolume=Math.max(1,...rows.map(b=>b.volume??0));
- const series=(key:"close"|typeof maKeys[number])=>{let d="",prev=false;rows.forEach((b,i)=>{const v=b[key];if(v===null){prev=false;return;}d+=(prev?" L":" M")+x(i)+" "+y(v);prev=true;});return d;};
  const selectedIndex=selected?rows.indexOf(selected):-1;
  if(!rows.length)return <p role="status" className="p-3 text-xs">歷史價格缺少有效資料或存在衝突，暫不繪圖。</p>;
  return <section className="space-y-2" data-testid="simple-workbench-price-chart">
@@ -42,11 +39,7 @@ function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
   <p className="text-xs opacity-75">{rows[0]?.start} ～ {rows.at(-1)?.date} · {rows.length} 筆 · {candleCount} 筆有完整區間OHLCV</p>
   {mode==="candle"&&candleCount<rows.length?<p className="text-xs text-amber-700 dark:text-amber-300" role="status">缺少開高低或成交量的期間僅畫收盤點，不以收盤價捏造 K 線。週／月為快取內可見交易日聚合，首尾可能是未完整週期。</p>:null}
   <svg role="img" aria-label="官方歷史價格、日均線與成交股數圖" viewBox="0 0 590 246" className="w-full overflow-visible" style={{maxHeight:340}}>
-   {[0,1,2,3].map(i=>{const v=max-(max-min)*i/3;return <g key={i}><line x1={15} x2={505} y1={y(v)} y2={y(v)} stroke="currentColor" opacity=".12"/><text x={514} y={y(v)+4} fontSize="13" fill="currentColor" opacity=".75">{fmt(v)}</text></g>;})}
-   {mode==="close"?<path d={series("close")} fill="none" stroke="currentColor" strokeWidth="1.8"/>:rows.map((b,i)=>b.open===null?<circle key={b.date} cx={x(i)} cy={y(b.close)} r={Math.min(2.2,240/rows.length)} fill="currentColor"/>:<g key={b.date} className={b.close>b.open?"wb-price-up":b.close<b.open?"wb-price-down":"wb-price-flat"}><line x1={x(i)} x2={x(i)} y1={y(b.high!)} y2={y(b.low!)} stroke="currentColor"/><rect x={x(i)-Math.max(.5,Math.min(6,165/rows.length))} y={Math.min(y(b.open),y(b.close))} width={Math.max(1,Math.min(12,330/rows.length))} height={Math.max(1,Math.abs(y(b.open)-y(b.close)))} fill="currentColor"/></g>)}
-   {mas.map(k=><path key={k} d={series(k)} fill="none" stroke={maColors[k]} strokeWidth="1.5"/>)}
-   {rows.map((b,i)=>b.volume!==null?<rect key={b.date} x={x(i)-Math.max(.5,Math.min(6,165/rows.length))} y={216-32*b.volume/maxVolume} width={Math.max(1,Math.min(12,330/rows.length))} height={32*b.volume/maxVolume} fill="currentColor" opacity=".25"/>:null)}
-   <line x1={15} x2={505} y1={216} y2={216} stroke="currentColor" opacity=".18"/>
+   <StaticPricePlot rows={rows} mode={mode} mas={mas} min={min} max={max}/>
    {selectedIndex>=0?<line x1={x(selectedIndex)} x2={x(selectedIndex)} y1={12} y2={216} stroke="currentColor" strokeDasharray="3 3" opacity=".55"/>:null}
    <text x="15" y="237" fontSize="13" fill="currentColor">{rows[0]?.date.slice(5)}</text><text x="505" y="237" fontSize="13" textAnchor="end" fill="currentColor">{rows.at(-1)?.date.slice(5)}</text><text x="514" y="208" fontSize="11" fill="currentColor">量（股）</text>
   </svg>
@@ -55,3 +48,19 @@ function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
   <p className="text-xs opacity-65">未還原權息；均線按日收盤計算，在週／月圖顯示區間末日數值。缺值不補猜，資料來源為既有官方歷史行情快取。</p>
  </section>;
 }
+
+// Date-cursor changes only redraw the crosshair and selected metrics. The
+// candle/volume/MA geometry retains the same memoized props and is reused.
+const StaticPricePlot=memo(function StaticPricePlot({rows,mode,mas,min,max}:{rows:ChartBar[];mode:"candle"|"close";mas:readonly (typeof maKeys)[number][];min:number;max:number}){
+ const x=(i:number)=>15+(i+.5)*490/Math.max(1,rows.length);
+ const y=(v:number)=>16+(max-v)*155/(max-min);
+ const maxVolume=Math.max(1,...rows.map(b=>b.volume??0));
+ const series=(key:"close"|typeof maKeys[number])=>{let d="",prev=false;rows.forEach((b,i)=>{const v=b[key];if(v===null){prev=false;return;}d+=(prev?" L":" M")+x(i)+" "+y(v);prev=true;});return d;};
+ return <g data-testid="static-price-plot">
+   {[0,1,2,3].map(i=>{const v=max-(max-min)*i/3;return <g key={i}><line x1={15} x2={505} y1={y(v)} y2={y(v)} stroke="currentColor" opacity=".12"/><text x={514} y={y(v)+4} fontSize="13" fill="currentColor" opacity=".75">{fmt(v)}</text></g>;})}
+   {mode==="close"?<path d={series("close")} fill="none" stroke="currentColor" strokeWidth="1.8"/>:rows.map((b,i)=>b.open===null?<circle key={b.date} cx={x(i)} cy={y(b.close)} r={Math.min(2.2,240/rows.length)} fill="currentColor"/>:<g key={b.date} className={b.close>b.open?"wb-price-up":b.close<b.open?"wb-price-down":"wb-price-flat"}><line x1={x(i)} x2={x(i)} y1={y(b.high!)} y2={y(b.low!)} stroke="currentColor"/><rect x={x(i)-Math.max(.5,Math.min(6,165/rows.length))} y={Math.min(y(b.open),y(b.close))} width={Math.max(1,Math.min(12,330/rows.length))} height={Math.max(1,Math.abs(y(b.open)-y(b.close)))} fill="currentColor"/></g>)}
+   {mas.map(k=><path key={k} d={series(k)} fill="none" stroke={maColors[k]} strokeWidth="1.5"/>)}
+   {rows.map((b,i)=>b.volume!==null?<rect key={b.date} x={x(i)-Math.max(.5,Math.min(6,165/rows.length))} y={216-32*b.volume/maxVolume} width={Math.max(1,Math.min(12,330/rows.length))} height={32*b.volume/maxVolume} fill="currentColor" opacity=".25"/>:null)}
+   <line x1={15} x2={505} y1={216} y2={216} stroke="currentColor" opacity=".18"/>
+ </g>;
+});

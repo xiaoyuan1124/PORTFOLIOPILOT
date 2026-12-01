@@ -4,6 +4,8 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "package.json"
+      - "package-lock.json"
       - "src/components/**"
       - "src/app/**"
       - "scripts/mobile-layout-smoke.mjs"
@@ -35,12 +37,17 @@ jobs:
           node-version: 24
       - name: Install application and temporary browser test dependencies
         run: |
-          npm install --legacy-peer-deps
-          npm install --no-save --legacy-peer-deps playwright@1.56.1 axe-core@4.10.3
+          npm ci --legacy-peer-deps
+          # Keep temporary test tooling out of the locked application dependency tree.
+          TEST_TOOLS="$RUNNER_TEMP/portfoliopilot-browser-tools"
+          mkdir -p "$TEST_TOOLS"
+          npm install --prefix "$TEST_TOOLS" --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3
+          ln -s "$TEST_TOOLS/node_modules/playwright" node_modules/playwright
+          ln -s "$TEST_TOOLS/node_modules/axe-core" node_modules/axe-core
       - name: Inventory UI controls and potential duplicate destinations
         run: node scripts/ui-action-inventory.mjs
       - name: Install headless Chromium
-        run: npx playwright install --with-deps chromium
+        run: node node_modules/playwright/cli.js install --with-deps chromium
       - name: Build GitHub Pages static preview
         run: |
           npm run build
@@ -54,7 +61,7 @@ jobs:
       - name: Measure mobile information density against deployed main
         if: always()
         run: node scripts/ux-space-audit.mjs
-      - name: Audit runtime controls and accessibility (report-only findings)
+      - name: Audit runtime controls and accessibility (web release gate)
         if: always()
         run: node scripts/ux-runtime-audit.mjs
       - name: Upload viewport screenshots for visual review

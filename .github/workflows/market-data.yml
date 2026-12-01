@@ -42,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
+      release_sha: ${{ steps.release.outputs.sha }}
       pages_artifact_name: ${{ steps.pages_name.outputs.name }}
     steps:
       - uses: actions/checkout@v5
@@ -144,9 +145,14 @@ jobs:
           git fetch origin main
           git reset --hard origin/main
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: npm ci --legacy-peer-deps
       - name: Build site with refreshed caches
-        run: npm run build
+        run: node scripts/web-dependency-audit.mjs && npm run lint && npm run typecheck && npm test && npm run build
+      - name: Stamp verified website release
+        id: release
+        run: |
+          node scripts/web-publication.mjs stamp "$(git rev-parse HEAD)"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v6
       - name: Choose unique Pages artifact name
         id: pages_name
@@ -157,14 +163,31 @@ jobs:
           path: ./out
 
   deploy:
+    concurrency:
+      group: portfoliopilot-production-pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: refresh-and-build
     steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.refresh-and-build.outputs.release_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Reject superseded deployment artifact
+        run: |
+          test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)" || { echo "::error::A newer main exists; do not overwrite its deployment."; exit 1; }
       - name: Deploy refreshed market caches
         id: deployment
         uses: actions/deploy-pages@v5
         with:
           artifact_name: ${{ needs.refresh-and-build.outputs.pages_artifact_name }}
+      - name: Verify public website release and exact quote payload
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: node scripts/web-publication.mjs verify "$(git rev-parse HEAD)" "$PAGE_URL"
