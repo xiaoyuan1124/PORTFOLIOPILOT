@@ -44,3 +44,6 @@ Single compact home asset card (cash/cost/unrealized gain), onboarding below NAV
 
 ## Arbitrary ETF snapshot comparisons
 Keep adjacent dates and unread fingerprint. Select arbitrary official endpoints and compare directly, not summing movements. Search changed rows; inspect selected constituent disclosed weights across actual dates, missing is null/未列入. Preserve market identity, reset on fund switch. Five new tests and mobile interactions when official snapshots exist. No new data providers/cost. Await exact-head validation.
+
+## Taiwan quote recovery (2026-12-02)
+12/01 official TWSE 1384 and TPEx 999 rows committed on 029bf5f; first publish failed new development tar advisory GHSA-25mm-r35j-6hgm, then unchanged runs skipped deploy. Keep audit gate; pin patched tar 8.0.0 and generate genuine npm lock artifact in draft CI, commit verified lock and remove temporary step before merging. Scheduled unchanged quote runs now probe public release SHA and actual payload hash, rebuild if missing/stale/unverifiable. Manual/retry unchanged rebuild retained. No new paid service. Verify exact head and native compatibility of major tar update before merge. Retain all current main public data.

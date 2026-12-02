@@ -37,6 +37,10 @@ jobs:
         run: |
           node scripts/release-preflight.mjs
           node --test scripts/release-preflight.check.mjs
+      # Temporary lockfile generation on this draft branch only; remove after committing the artifact.
+      - name: Resolve patched tar lockfile (draft only)
+        if: github.head_ref == 'feat/etf-custom-comparison-periods'
+        run: npm install --package-lock-only --ignore-scripts --legacy-peer-deps
       - run: npm ci --legacy-peer-deps
       - name: Audit resolved production and development dependencies
         run: node scripts/web-dependency-audit.mjs
