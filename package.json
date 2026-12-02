@@ -67,6 +67,6 @@
   },
   "overrides": {
     "baseline-browser-mapping": "2.11.26",
-    "tar": "8.0.0"
+    "tar": "8.0.2"
   }
 }
