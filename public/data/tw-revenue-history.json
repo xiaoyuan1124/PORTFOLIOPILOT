@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T23:36:12.794Z",
+  "generatedAt": "2026-12-02T08:11:33.153Z",
   "periods": [
     "2026-10",
     "2026-09",
@@ -28510,6 +28510,22 @@
       "cumulativeRevenue": 2995024,
       "lastYearCumulativeRevenue": 2742105,
       "cumulativeYoyPct": 9.22,
+      "note": "-"
+    },
+    {
+      "code": "7889",
+      "name": "騰勢",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-10",
+      "revenue": 72731,
+      "previousMonthRevenue": 70195,
+      "lastYearRevenue": 70954,
+      "momPct": 3.61,
+      "yoyPct": 2.5,
+      "cumulativeRevenue": 745011,
+      "lastYearCumulativeRevenue": 679287,
+      "cumulativeYoyPct": 9.67,
       "note": "-"
     },
     {
@@ -60369,6 +60385,22 @@
       "note": "-"
     },
     {
+      "code": "7889",
+      "name": "騰勢",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 70195,
+      "previousMonthRevenue": 69674,
+      "lastYearRevenue": 63993,
+      "momPct": 0.74,
+      "yoyPct": 9.69,
+      "cumulativeRevenue": 672280,
+      "lastYearCumulativeRevenue": 608333,
+      "cumulativeYoyPct": 10.51,
+      "note": "-"
+    },
+    {
       "code": "8011",
       "name": "台通",
       "market": "TWSE",
@@ -92222,6 +92254,22 @@
       "cumulativeRevenue": 2363182,
       "lastYearCumulativeRevenue": 2251491,
       "cumulativeYoyPct": 4.96,
+      "note": "-"
+    },
+    {
+      "code": "7889",
+      "name": "騰勢",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-08",
+      "revenue": 69674,
+      "previousMonthRevenue": 73724,
+      "lastYearRevenue": 70637,
+      "momPct": -5.49,
+      "yoyPct": -1.36,
+      "cumulativeRevenue": 602085,
+      "lastYearCumulativeRevenue": 544340,
+      "cumulativeYoyPct": 10.6,
       "note": "-"
     },
     {
