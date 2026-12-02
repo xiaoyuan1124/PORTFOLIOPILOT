@@ -37,15 +37,6 @@ jobs:
         run: |
           node scripts/release-preflight.mjs
           node --test scripts/release-preflight.check.mjs
-      # Temporary lockfile generation on this draft branch only; remove after committing the artifact.
-      - name: Resolve patched tar lockfile (draft only)
-        if: github.head_ref == 'feat/etf-custom-comparison-periods'
-        run: npm install --package-lock-only --ignore-scripts --legacy-peer-deps
-      - name: Record resolved public lockfile evidence (draft only)
-        if: github.head_ref == 'feat/etf-custom-comparison-periods'
-        run: |
-          sha256sum package-lock.json
-          node -e 'const s=require("fs").readFileSync("package-lock.json").toString("base64"); for(let i=0;i<s.length;i+=2000) console.log("PP_LOCK_CHUNK "+String(i/2000).padStart(4,"0")+" "+s.slice(i,i+2000)); console.log("PP_LOCK_END "+s.length);'
       - run: npm ci --legacy-peer-deps
       - name: Audit resolved production and development dependencies
         run: node scripts/web-dependency-audit.mjs

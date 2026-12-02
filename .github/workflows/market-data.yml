@@ -26,6 +26,8 @@ on:
       - ".github/workflows/market-data.yml"
   schedule:
     - cron: "30 10 * * 1-5"
+    # Second independent catch-up after the first evening run; no paid scheduler.
+    - cron: "37 12 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -62,19 +64,33 @@ jobs:
       - name: Report core market cache fallback
         if: steps.market_core.outcome == 'failure'
         run: |
-          echo "::warning::Core Taiwan market refresh failed after retries. Keeping the previously committed quote/revenue/valuation/institutional caches and continuing independent ETF/event/benchmark refreshes."
+          echo "::warning::Core Taiwan market refresh failed after retries. Keeping the independently verified quotes and previously committed revenue/valuation/institutional caches and continuing independent ETF/event/benchmark refreshes."
           {
             echo "### Core Taiwan market cache fallback"
             echo ""
-            echo "The combined TWSE / TPEx / MOPS market refresh failed before writing any cache files. Previously committed quote, revenue, valuation, revenue-history and institutional caches are preserved while independent ETF, material-event, quarterly and benchmark refreshes continue."
+            echo "The combined TWSE / TPEx / MOPS market refresh failed before writing any cache files. Independently verified quotes and previously committed revenue, valuation, revenue-history and institutional caches are preserved while independent ETF, material-event, quarterly and benchmark refreshes continue."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Refresh official issuer ETF compositions
-        run: node scripts/update-etf-compositions.mjs
+        id: etf_compositions
+        continue-on-error: true
+        run: timeout 240s node scripts/update-etf-compositions.mjs
+      - name: Preserve last official ETF cache on failure
+        if: steps.etf_compositions.outcome == 'failure'
+        run: |
+          git restore -- public/data/tw-etf-compositions.json
+          echo "::warning::ETF source refresh failed; prior snapshots retained; other Taiwan data continue."
       - name: Refresh official cross-market ETF stock disclosures
         continue-on-error: true
         run: timeout 240s node scripts/update-etf-disclosures.mjs
       - name: Fetch official MOPS / TWSE / TPEx material events
-        run: node scripts/update-material-events.mjs
+        id: material_events
+        continue-on-error: true
+        run: timeout 240s node scripts/update-material-events.mjs
+      - name: Preserve last official event cache on failure
+        if: steps.material_events.outcome == 'failure'
+        run: |
+          git restore -- public/data/tw-material-events.json
+          echo "::warning::Material event refresh failed; prior cache retained; other Taiwan data continue."
       - name: Fetch official MOPS quarterly financials
         id: quarterly
         continue-on-error: true
