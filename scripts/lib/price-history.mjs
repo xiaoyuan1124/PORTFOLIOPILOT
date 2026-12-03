@@ -34,7 +34,7 @@ export function matchesHistorySession(payload,date){
  if(!validQuoteDate(date))return false;
  const raw=payload?.date??payload?.reportDate;
  if(raw===undefined||raw===null||raw==="")return true; // legacy endpoints may omit metadata; validate when provided
- const m=String(raw).trim().match(/^(\\d{3,4})[-\\/]?(\\d{2})[-\\/]?(\\d{2})$/);
+ const m=String(raw).trim().match(/^(\d{3,4})[-\/]?(\d{2})[-\/]?(\d{2})$/);
  if(!m)return false;
  const iso=String(Number(m[1])+(m[1].length===3?1911:0))+"-"+m[2]+"-"+m[3];
  return validQuoteDate(iso)&&iso===date;

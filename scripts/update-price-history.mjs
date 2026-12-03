@@ -79,7 +79,7 @@ function tpexUrl(date) {
 async function fetchMarketDay(date, market) {
   if (market === "TWSE") {
     const payload = await fetchObject(twseUrl(date), `TWSE MI_INDEX ${date}`);
-    if(!matchesHistorySession(payload,date))throw Error("TWSE response session mismatch "+date);
+    if(!matchesHistorySession(payload,date))throw Error("TWSE response session mismatch "+date+"; declared "+String(payload.date??payload.reportDate??"").slice(0,60));
     const candles=parseDailyCandles(payload,date,market);
     return parseTwseMiIndexPayload(payload, date).map((row) => ({
       code: row.code,
@@ -91,7 +91,7 @@ async function fetchMarketDay(date, market) {
     }));
   }
   const payload = await fetchObject(tpexUrl(date), `TPEx dailyQuotes ${date}`);
-  if(!matchesHistorySession(payload,date))throw Error("TPEx response session mismatch "+date);
+  if(!matchesHistorySession(payload,date))throw Error("TPEx response session mismatch "+date+"; declared "+String(payload.date??payload.reportDate??"").slice(0,60));
   const candles=parseDailyCandles(payload,date,market);
   return parseTpexDailyQuotesPayload(payload, date).map(row=>({...row,candle:candles.get(row.code)}));
 }
@@ -344,6 +344,7 @@ async function main() {
     .sort((a, b) => a.date.localeCompare(b.date) || a.market.localeCompare(b.market))
     .slice(-500);
 
+  if(unresolved.length)console.warn("Official history unresolved sample",JSON.stringify(unresolved.slice(0,12)));
   const index = {
     version: 1,
     universeVersion: PRICE_HISTORY_UNIVERSE_VERSION,
