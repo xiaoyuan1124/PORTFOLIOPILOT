@@ -10,9 +10,11 @@ const keyDate=(n:number)=>new Date(n).toISOString().slice(0,10);
 const ms=(d:string)=>Date.parse(d+"T00:00:00Z");
 // Exact, deterministic inventory evidence; price movements alone do not invalidate it.
 export function inventoryKey(holdings:readonly Holding[]){
- const entries=holdings.map(h=>[h.id,h.market,h.symbol.trim().toUpperCase(),h.type,h.currency,h.account??"",h.quantity,h.type==="cash"?h.price:h.averageCost]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+ const entries=holdings.filter(h=>h.type!=="cash"||h.price!==0).map(h=>[h.id,h.market,h.symbol.trim().toUpperCase(),h.type,h.currency,h.account??"",h.quantity,h.type==="cash"?h.price:h.averageCost]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
  return JSON.stringify(entries);
 }
+// A zero-balance cash account adds no economic position; normalize older checkpoint keys too.
+function normalizedCheckpoint(key:string){try{const rows=JSON.parse(key);if(!Array.isArray(rows))return key;return JSON.stringify(rows.filter(r=>!(Array.isArray(r)&&r[3]==="cash"&&r[7]===0)));}catch{return key;}}
 export function withInventoryCheckpoint(state:AppState,date=new Date()):AppState{
  const next=withTodaySnapshot(state,date);
  if(next.dataMode==="demo"||!next.holdings.length)return next;
@@ -47,7 +49,7 @@ export function planNavBackfill(state:AppState,today:string,confirmLegacy=false)
   const anchor=snapshots.filter(s=>s.date<=date&&s.inventoryKey).at(-1);
   if(!anchor&&!confirmLegacy){legacy.push(date);continue;}
   try{
-   if(anchor&&inventoryKey(inventoryAt(anchor.date).holdings)!==anchor.inventoryKey)throw Error("庫存與先前紀錄不符，可能存在未記帳異動");
+   if(anchor&&inventoryKey(inventoryAt(anchor.date).holdings)!==normalizedCheckpoint(anchor.inventoryKey!))throw Error("庫存與先前紀錄不符，可能存在未記帳異動");
    const {holdings}=inventoryAt(date);
    if(holdings.some(h=>h.market!=="TW"||h.currency!=="TWD"))throw Error("含外幣或海外資產，尚不能完整回推");
    jobs.push({date,holdings,usdTwd:prior.at(-1)?.usdTwd??state.usdTwd});
