@@ -980,6 +980,7 @@ try {
     await page.getByRole("button",{name:"隱藏資產金額"}).click();
     assert.equal(await page.getByTestId("workbench-networth").innerText(),"••••••");
     assert.equal(await metricGroup.count(),0,"private mode removes irrelevant chart controls");
+    assert.equal(await page.getByTestId("daily-priority").count(),0,"private mode hides portfolio-specific tasks");
     await page.getByRole("button",{name:"顯示資產金額"}).click();
     await page.getByRole("button",{name:"展開完整走勢",exact:true}).click();
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
@@ -1011,6 +1012,33 @@ try {
     await nav.getByRole("button",{name:"資產",exact:true}).click();
     await page.getByRole("group",{name:"資產分類"}).waitFor();
     await checkLayout(page,viewport.name,"workbench-assets");
+    await clickWithinContent(page,page.getByRole("group",{name:"資產分類"}).getByRole("button",{name:"風險",exact:true}));
+    const stress=page.getByTestId("portfolio-stress-test");
+    await stress.waitFor();
+    assert.equal(await stress.getByTestId("stress-result").count(),0,"stress scenario is collapsed by default");
+    const savedBefore=await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1"));
+    await clickWithinContent(page,stress.getByRole("button",{name:/市場壓力測試/}));
+    assert.equal(await stress.getByRole("button",{name:/市場壓力測試/}).getAttribute("aria-expanded"),"true");
+    const result=stress.getByTestId("stress-result");
+    try{await result.waitFor({timeout:10000});}catch(error){console.error("Stress panel fixture diagnostic",await stress.innerText());throw error;}
+    await clickWithinContent(page,stress.getByRole("button",{name:"台幣升值",exact:true}));
+    assert.equal(await stress.getByRole("slider",{name:"美元兌台幣變動"}).inputValue(),"-10");
+    assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),savedBefore,"scenario must not modify local portfolio");
+    await checkLayout(page,viewport.name,"portfolio-stress-test");
+    const overlap=page.getByTestId("etf-overlap");
+    await overlap.waitFor();
+    assert.equal(await overlap.getByRole("button",{name:/ETF 成分重疊比較/}).getAttribute("aria-expanded"),"false");
+    await clickWithinContent(page,overlap.getByRole("button",{name:/ETF 成分重疊比較/}));
+    assert.equal(await overlap.getByRole("button",{name:/ETF 成分重疊比較/}).getAttribute("aria-expanded"),"true");
+    const selects=overlap.getByRole("combobox");
+    if(await selects.count()){
+      const a=await overlap.getByLabel("ETF A",{exact:true}).inputValue(),b=await overlap.getByLabel("ETF B",{exact:true}).inputValue();
+      assert.notEqual(a,b,"ETF selectors must compare distinct funds");
+      assert.ok(await overlap.getByTestId("etf-overlap-result").count()||await overlap.getByRole("status").count(),"show either disclosed overlap or missing composition warning");
+    }else assert.match(await overlap.innerText(),/持有至少兩檔不同 ETF/);
+    assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),savedBefore,"ETF comparison must not modify portfolio");
+    await clickWithinContent(page,overlap.getByRole("button",{name:/ETF 成分重疊比較/}));
+
     await nav.getByRole("button",{name:"探索",exact:true}).click();
     await page.getByRole("group",{name:"探索工具"}).waitFor();
     const sectorRank=page.getByTestId("sector-rank-list");
