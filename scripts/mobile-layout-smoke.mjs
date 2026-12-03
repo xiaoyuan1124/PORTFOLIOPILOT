@@ -75,6 +75,10 @@ async function checkColdSearchBudget(){
   await page.getByRole("heading",{name:"投資總覽",exact:true}).waitFor();
   const count=()=>requests.filter(p=>p.endsWith("/tw-revenue.json")).length;
   const before=count();
+  assert.equal(before,0,"cold home must not load revenue catalogue for collapsed daily detail");
+  const daily=page.locator('[data-ux-role="daily-drivers-details"]');
+  await daily.waitFor();
+  assert.equal(await daily.getByText("持股相關族群",{exact:true}).count(),0);
   await page.locator(".app-topbar").getByRole("button",{name:"快速搜尋"}).click();
   await page.getByRole("dialog").waitFor();
   await page.waitForTimeout(350);
@@ -85,6 +89,37 @@ async function checkColdSearchBudget(){
  }finally{await context.close();}
 }
 await checkColdSearchBudget();
+
+async function checkHomeDeferredRevenue(){
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{
+  const page=await context.newPage(),requests=[];
+  page.on("request",r=>requests.push(new URL(r.url()).pathname));
+  const start=Date.now();
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"投資總覽",exact:true}).waitFor();
+  const daily=page.locator('[data-ux-role="daily-drivers-details"]');
+  await daily.waitFor();
+  const sync=daily.locator("xpath=../..").getByRole("button",{name:"重新同步",exact:true});
+  await sync.waitFor();
+  const readyMs=Date.now()-start;
+  const count=()=>requests.filter(p=>p.endsWith("/tw-revenue.json")).length;
+  assert.equal(count(),0,"revenue is not necessary for home summary");
+  const before=await page.evaluate(()=>performance.getEntriesByType("resource").filter(x=>new URL(x.name).pathname.includes("/data/")).map(x=>({path:new URL(x.name).pathname,transferBytes:x.transferSize,durationMs:Math.round(x.duration)})));
+  const response=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith("/tw-revenue.json")&&r.ok());
+  await clickWithinContent(page,daily.locator(":scope > summary"));
+  await response;
+  await daily.getByText("持股相關族群",{exact:true}).waitFor();
+  assert.equal(count(),1,"first detail expansion requests revenue once");
+  await clickWithinContent(page,daily.locator(":scope > summary"));
+  await clickWithinContent(page,daily.locator(":scope > summary"));
+  assert.equal(count(),1,"immediate reopen reuses shared catalogue");
+  const after=await page.evaluate(()=>performance.getEntriesByType("resource").filter(x=>new URL(x.name).pathname.includes("/data/")).map(x=>({path:new URL(x.name).pathname,transferBytes:x.transferSize,durationMs:Math.round(x.duration)})));
+  console.log("Home deferred revenue PASS",JSON.stringify({readyMs,beforeRequests:before.length,beforeBytes:before.reduce((s,r)=>s+r.transferBytes,0),afterRequests:after.length,afterBytes:after.reduce((s,r)=>s+r.transferBytes,0),revenue:after.filter(r=>r.path.endsWith("/tw-revenue.json"))}));
+ }finally{await context.close();}
+}
+await checkHomeDeferredRevenue();
+
 
 async function checkMarketQualityRetry(){
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"Asia/Taipei"});
