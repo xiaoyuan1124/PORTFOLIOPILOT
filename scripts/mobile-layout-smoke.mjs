@@ -160,6 +160,41 @@ async function checkSnapshotRecoveryAndTabs(){
  }finally{await context.close();}
 }
 await checkSnapshotRecoveryAndTabs();
+
+async function checkBackupRestorePreview(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{
+  await ctx.addInitScript(()=>{
+   if(localStorage.getItem("portfoliopilot:v1"))return;
+   localStorage.setItem("portfoliopilot:layout","classic");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[],journal:[],activities:[],snapshots:[]}));
+  });
+  const page=await ctx.newPage();await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"投資總覽"}).waitFor();
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"我的",exact:true}).click();
+  const tools=page.locator('[data-ux-role="settings-data-tools"]');await tools.locator(":scope > summary").click();
+  const input=tools.locator('input[type="file"][accept="application/json,.json"]').nth(1);
+  const prior=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  const file={name:"test-restore.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:18,exportedAt:"2026-12-01T00:00:00Z",state:{...prior,usdTwd:34}}))};
+  await input.setInputFiles(file);
+  const preview=page.getByTestId("backup-restore-preview");
+  await preview.waitFor();
+  assert.equal(await preview.getByRole("button",{name:"確認覆蓋還原"}).isDisabled(),true);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).usdTwd),32);
+  await checkLayout(page,"390-restore-fixture","backup-restore-preview");
+  await preview.getByRole("button",{name:"取消還原"}).click();
+  assert.equal(await preview.count(),0);
+  await input.setInputFiles(file);
+  await preview.waitFor();
+  await preview.getByRole("checkbox").check();
+  await preview.getByRole("button",{name:"確認覆蓋還原"}).click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).usdTwd===34);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:before-replace:v1")).usdTwd),32);
+  console.log("Backup comparison, cancel, explicit restore and checkpoint PASS");
+ }finally{await ctx.close();}
+}
+await checkBackupRestorePreview();
+
 async function checkAssetFirstTrade(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
  try{
