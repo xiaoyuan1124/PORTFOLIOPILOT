@@ -1114,6 +1114,7 @@ export const activitySchema = z.object({
 export const snapshotSchema = z.object({
   date: dateKeySchema,
   origin: z.literal("reconstructed").optional(),
+  inventoryBasis: z.literal("confirmed_inventory").optional(),
   priceDate: dateKeySchema.optional(),
   inventoryKey: z.string().max(8192).optional(),
   provisional: z.literal(true).optional(),
