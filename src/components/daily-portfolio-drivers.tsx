@@ -6,10 +6,10 @@ import type { AppState } from "@/lib/types";
 import { localDateKey } from "@/lib/calc";
 import { money, percent } from "@/lib/utils";
 import { buildDailyHoldingDrivers, externalCashFlowForDate, summarizeDailyHoldingDrivers } from "@/lib/daily-drivers";
-import { researchQuotes,researchRevenue,researchMaterialEvents } from "@/lib/research-data";
+import { researchQuotes,researchRevenue,researchMaterialEventSummary } from "@/lib/research-data";
 import {heldEventDigest} from "@/lib/held-event-digest";
 import { type TwQuoteCache } from "@/lib/market-data";
-import { type MaterialEventCache } from "@/lib/material-events-data";
+import { type MaterialEventSummaryCache } from "@/lib/material-events-data";
 import { type RevenueCache } from "@/lib/revenue-data";
 import { buildMarketSectorPulse, heldMarketIndustries } from "@/lib/market-sector-pulse";
 import { Badge, Card, CardContent, CardHeader, GhostButton, InfoDisclosure } from "./ui";
@@ -23,7 +23,7 @@ export function DailyPortfolioDrivers({
   onNavigate?: (section: "portfolio" | "research", researchKey?: string,type?: "stock"|"etf") => void;
 }) {
   const [quotes, setQuotes] = useState<TwQuoteCache | null>(null);
-  const [events, setEvents] = useState<MaterialEventCache | null>(null);
+  const [events, setEvents] = useState<MaterialEventSummaryCache | null>(null);
   const [revenue, setRevenue] = useState<RevenueCache | null>(null);
   const [detailsOpen,setDetailsOpen]=useState(false);
   const [revenueLoading,setRevenueLoading]=useState(false);
@@ -38,7 +38,7 @@ export function DailyPortfolioDrivers({
     if(detailsOpen){setRevenueLoading(true);setRevenueRefresh(v=>v+1);}
     const [quoteResult, eventResult] = await Promise.allSettled([
       researchQuotes(true),
-      researchMaterialEvents(true)
+      researchMaterialEventSummary(true)
     ]);
 
     if (quoteResult.status === "fulfilled") setQuotes(quoteResult.value);
@@ -56,7 +56,7 @@ export function DailyPortfolioDrivers({
 
     void Promise.allSettled([
       researchQuotes(),
-      researchMaterialEvents()
+      researchMaterialEventSummary()
     ]).then(([quoteResult, eventResult]) => {
       if (!active) return;
 
@@ -142,7 +142,7 @@ export function DailyPortfolioDrivers({
             <span className="mt-1 block text-xs opacity-90">{eventStatus}</span>
           </div>
         </div>
-        {(digest.knownCount>0||digest.unknown>0)&&<section aria-label="持股公告摘要" className="rounded-xl border border-current/10 p-3" data-testid="held-event-digest"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{digest.todayRows.length?"今日已取得公告":"近期已取得公告"}</h3>{onOpenEvents&&<button type="button" className="min-h-11 text-xs underline" onClick={onOpenEvents}>查看完整公告</button>}</div>{digest.preview.map(row=><div key={JSON.stringify([row.market,row.code,row.publishedDate,row.publishedTime,row.subject,row.detail])} className="border-t border-current/10 py-2"><p className="text-xs opacity-90">{row.code} {row.name} · {row.market} · {row.publishedDate} {row.publishedTime.slice(0,5)}</p><p className="mt-1 line-clamp-2 break-words text-sm font-medium">{row.subject}</p></div>)}{!digest.preview.length&&<p className="text-xs opacity-90">{digest.complete?"目前快取未列出持股公告，非即時監控。":"資料不足，不能判定沒有公告。"}</p>}<p className="mt-2 text-xs opacity-90">{digest.sourceDates.map(x=>x.market+" "+(x.day??"未知")).join(" · ")||"來源日期未知"}{digest.unknown?" · "+digest.unknown+" 個部位市場未確認":""}</p></section>}
+        {(digest.knownCount>0||digest.unknown>0)&&<section aria-label="持股公告摘要" className="rounded-xl border border-current/10 p-3" data-testid="held-event-digest"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{digest.todayRows.length?"今日已取得公告":"近期已取得公告"}</h3>{onOpenEvents&&<button type="button" className="min-h-11 text-xs underline" onClick={onOpenEvents}>查看完整公告</button>}</div>{digest.preview.map(row=><div key={JSON.stringify([row.market,row.code,row.publishedDate,row.publishedTime,row.subject,"eventId" in row?row.eventId:row.detail])} className="border-t border-current/10 py-2"><p className="text-xs opacity-90">{row.code} {row.name} · {row.market} · {row.publishedDate} {row.publishedTime.slice(0,5)}</p><p className="mt-1 line-clamp-2 break-words text-sm font-medium">{row.subject}</p></div>)}{!digest.preview.length&&<p className="text-xs opacity-90">{digest.complete?"目前快取未列出持股公告，非即時監控。":"資料不足，不能判定沒有公告。"}</p>}<p className="mt-2 text-xs opacity-90">{digest.sourceDates.map(x=>x.market+" "+(x.day??"未知")).join(" · ")||"來源日期未知"}{digest.unknown?" · "+digest.unknown+" 個部位市場未確認":""}</p></section>}
         {drivers?.excludedDifferentDate ? (
           <p className="flex items-start gap-1.5 text-[11px] leading-5 text-[#8b6538] dark:text-[#d4ad7c]">
             <AlertTriangle className="mt-0.5 shrink-0" size={13} />

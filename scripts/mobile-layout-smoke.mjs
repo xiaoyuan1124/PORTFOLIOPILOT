@@ -74,6 +74,10 @@ async function checkColdSearchBudget(){
   await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.getByRole("heading",{name:"投資總覽",exact:true}).waitFor();
   const count=()=>requests.filter(p=>p.endsWith("/tw-revenue.json")).length;
+  await page.waitForFunction(()=>performance.getEntriesByType("resource").some(x=>new URL(x.name).pathname.endsWith("/tw-material-event-summary.json")));
+  assert.equal(requests.filter(p=>p.endsWith("/tw-material-events.json")).length,0,"home must not download full material event text");
+  const eventResources=await page.evaluate(()=>performance.getEntriesByType("resource").filter(x=>new URL(x.name).pathname.endsWith("/tw-material-event-summary.json")).map(x=>({path:new URL(x.name).pathname,transferBytes:x.transferSize,durationMs:Math.round(x.duration)})));
+  console.log("Home compact material events PASS",JSON.stringify(eventResources));
   const before=count();
   assert.equal(before,0,"cold home must not load revenue catalogue for collapsed daily detail");
   const daily=page.locator('[data-ux-role="daily-drivers-details"]');

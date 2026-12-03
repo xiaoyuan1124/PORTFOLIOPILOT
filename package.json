@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && node --test scripts/service-worker.check.mjs",
+    "test": "vitest run && node --test scripts/service-worker.check.mjs && node --test scripts/material-event-summary.check.mjs",
     "native:build": "node scripts/build-native.mjs",
     "native:sync": "npm run native:build && cap sync",
     "native:ios:add": "npm run native:build && cap add ios --packagemanager SPM && node scripts/configure-ios-native.mjs && node scripts/install-ios-widget.mjs && npm run native:ios:assets && npm run native:ios:verify",
@@ -30,7 +30,9 @@
     "native:ios:widget:signed:verify": "node scripts/verify-ios-signed-widget.mjs",
     "native:ios:testflight:options": "node scripts/create-testflight-export-options.mjs",
     "native:ios:archive:signed": "node scripts/archive-ios-signed.mjs",
-    "native:ios:testflight:upload": "node scripts/upload-ios-testflight.mjs"
+    "native:ios:testflight:upload": "node scripts/upload-ios-testflight.mjs",
+    "prebuild": "node scripts/build-material-event-summary.mjs",
+    "predev": "node scripts/build-material-event-summary.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.1",

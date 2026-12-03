@@ -1,5 +1,5 @@
 import {loadBundledTwQuotes} from "./market-data";
-import {loadBundledMaterialEvents} from "./material-events-data";
+import {loadBundledMaterialEvents,loadBundledMaterialEventSummary} from "./material-events-data";
 import {loadBundledRevenue} from "./revenue-data";
 import {loadBundledValuations} from "./valuation-data";
 import {loadBundledRevenueHistory} from "./revenue-history";
@@ -28,6 +28,7 @@ export function createResearchLoader<T>(load:()=>Promise<T>,ttl=TTL){
 }
 export const researchQuotes=createResearchLoader(loadBundledTwQuotes);
 export const researchMaterialEvents=createResearchLoader(loadBundledMaterialEvents);
+export const researchMaterialEventSummary=createResearchLoader(loadBundledMaterialEventSummary);
 export const researchRevenue=createResearchLoader(loadBundledRevenue);
 export const researchValuations=createResearchLoader(loadBundledValuations);
 export const researchRevenueHistory=createResearchLoader(loadBundledRevenueHistory);
