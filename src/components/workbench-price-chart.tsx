@@ -34,10 +34,11 @@ function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
   <div className="flex flex-wrap items-center justify-between gap-2">
    <div role="group" aria-label="K線週期" className="workbench-subtabs">{periods.map(([key,label])=><button type="button" key={key} aria-pressed={period===key} onClick={()=>{setPrefs({...prefs,period:key});setCursor(null);}}>{label}K</button>)}</div>
    <div role="group" aria-label="圖表類型" className="workbench-subtabs">{[["candle","K線"],["close","收盤線"]].map(([key,label])=><button type="button" key={key} aria-pressed={mode===key} onClick={()=>setPrefs({...prefs,mode:key as typeof mode})}>{label}</button>)}</div>
-   <label className="text-xs">顯示 <select aria-label="圖表筆數" className="rounded border border-current/15 bg-transparent p-2" value={count} onChange={e=>{setPrefs({...prefs,count:Number(e.target.value)});setCursor(null);}}>{[30,60,120,240].map(n=><option key={n} value={n}>{n} 筆</option>)}</select></label>
   </div>
-  <div className="flex flex-wrap gap-3" role="group" aria-label="日均線">{maKeys.map(k=><label className="flex items-center gap-1 text-xs" key={k}><input type="checkbox" checked={mas.includes(k)} onChange={e=>setPrefs({...prefs,mas:e.target.checked?[...mas,k]:mas.filter(v=>v!==k)})}/><span style={{color:maColors[k]}}>{k.slice(2)}日MA</span></label>)}</div>
-  <HistoryCoverageNote history={history}/>
+  <p className="text-xs opacity-75">原始股價 · 未還原權息</p>
+  <details className="rounded-lg border border-current/10 px-3" data-testid="simple-chart-options"><summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium">圖表設定 · 均線與顯示筆數</summary><div className="space-y-2 pb-2"><label className="flex min-h-11 items-center gap-2 text-xs">顯示 <select aria-label="圖表筆數" className="min-h-11 rounded border border-current/15 bg-transparent p-2" value={count} onChange={e=>{setPrefs({...prefs,count:Number(e.target.value)});setCursor(null);}}>{[30,60,120,240].map(n=><option key={n} value={n}>{n} 筆</option>)}</select></label>
+  <div className="flex flex-wrap gap-3" role="group" aria-label="日均線">{maKeys.map(k=><label className="flex min-h-11 items-center gap-1 text-xs" key={k}><input type="checkbox" checked={mas.includes(k)} onChange={e=>setPrefs({...prefs,mas:e.target.checked?[...mas,k]:mas.filter(v=>v!==k)})}/><span style={{color:maColors[k]}}>{k.slice(2)}日MA</span></label>)}</div>
+  </div></details>
   <p className="text-xs opacity-75">{rows[0]?.start} ～ {rows.at(-1)?.date} · {rows.length} 筆 · {candleCount} 筆有完整區間OHLCV</p>
   {mode==="candle"&&candleCount<rows.length?<p className="text-xs text-amber-700 dark:text-amber-300" role="status">缺少開高低或成交量的期間僅畫收盤點，不以收盤價捏造 K 線。週／月為快取內可見交易日聚合，首尾可能是未完整週期。</p>:null}
   <svg role="img" aria-label="官方歷史價格、日均線與成交股數圖" viewBox="0 0 590 246" className="w-full overflow-visible" style={{maxHeight:340}}>
@@ -47,7 +48,7 @@ function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
   </svg>
   <label className="block text-xs">查看日期：{selected?.date}<input type="range" min={0} max={Math.max(0,rows.length-1)} value={Math.max(0,selectedIndex)} onChange={e=>setCursor(rows[Number(e.target.value)]?.date??null)} className="block min-h-11 w-full" aria-label="查看圖表日期"/></label>
   {selected?<div className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-5">{[["開",selected.open],["高",selected.high],["低",selected.low],["收",selected.close],["成交股數",selected.volume]].map(([label,value])=><div key={String(label)} className="mini-metric"><span>{label}</span><strong>{fmt(value as number|null)}</strong></div>)}</div>:null}
-  <p className="text-xs opacity-65">未還原權息；均線按日收盤計算，在週／月圖顯示區間末日數值。缺值不補猜，資料來源為既有官方歷史行情快取。</p>
+  <HistoryCoverageNote history={history}/>
  </section>;
 }
 
