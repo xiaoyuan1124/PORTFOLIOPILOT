@@ -1007,9 +1007,10 @@ try {
     await stress.waitFor();
     assert.equal(await stress.getByTestId("stress-result").count(),0,"stress scenario is collapsed by default");
     const savedBefore=await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1"));
-    await clickWithinContent(page,stress.locator(":scope > summary"));
+    await clickWithinContent(page,stress.getByRole("button",{name:/市場壓力測試/}));
+    assert.equal(await stress.getByRole("button",{name:/市場壓力測試/}).getAttribute("aria-expanded"),"true");
     const result=stress.getByTestId("stress-result");
-    await result.waitFor();
+    try{await result.waitFor({timeout:10000});}catch(error){console.error("Stress panel fixture diagnostic",await stress.innerText());throw error;}
     await clickWithinContent(page,stress.getByRole("button",{name:"台幣升值",exact:true}));
     assert.equal(await stress.getByRole("slider",{name:"美元兌台幣變動"}).inputValue(),"-10");
     assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),savedBefore,"scenario must not modify local portfolio");
