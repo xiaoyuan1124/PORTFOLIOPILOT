@@ -33,11 +33,12 @@ describe("public market data quality",()=>{
   expect(noHistory.venues[0].date).toBe(today);
  });
  it("rejects impossible counts and dates, marks offline fallback and request errors",()=>{
-  const h={...history,endDate:"2026-02-30",markets:{...history.markets,TWSE:{...history.markets.TWSE,candles:101}},failed:[{market:"TWSE" as const,date:today,message:"timeout"}]};
+  const h={...history,offlineFallback:true,endDate:"2026-02-30",markets:{...history.markets,TWSE:{...history.markets.TWSE,candles:101}},failed:[{market:"TWSE" as const,date:today,message:"timeout"}]};
   const q=summarizeMarketDataQuality({...quotes,offlineFallback:true},h,today);
   expect(q.end).toBeNull();
   expect(q.rate).toBeNull();
   expect(q.issues).toContain("收盤行情來自離線備援，非最新確認");
+  expect(q.issues).toContain("歷史行情來自離線備援，非最新確認");
   expect(q.failed?.[0].message).toBe("timeout");
  });
 });
