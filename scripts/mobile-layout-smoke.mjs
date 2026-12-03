@@ -581,7 +581,7 @@ try {
     const etfPicker=page.getByRole("combobox",{name:"選擇 ETF",exact:true});
     await etfPicker.waitFor();
     await etfPicker.selectOption("TW:00935");
-    const summary=page.getByTestId("etf-summary");await summary.waitFor();
+    const summary=page.getByTestId("etf-summary");await stockPriceSummary.waitFor();
     assert.equal(await page.getByTestId("etf-quick-switch").getAttribute("open"),null,"duplicate directory chips collapsed");
     await clickWithinContent(page,summary.getByRole("button",{name:"查看歷史價格走勢"}));
     const priceCard=page.getByTestId("etf-history-price");await priceCard.waitFor();
@@ -879,8 +879,8 @@ try {
     await page.getByRole("button",{name:/2330.*台積電/}).first().click({timeout:20000});
     // The selected security must replace the browse list, not push the chart down.
     const browse=page.getByTestId("stock-research-browse");
-    const summary=page.getByTestId("stock-research-price-summary");
-    await summary.waitFor();
+    const stockPriceSummary=page.getByTestId("stock-research-price-summary");
+    await stockPriceSummary.waitFor();
     assert.equal(await browse.count(),0,"stock browse list collapses after selection");
     assert.equal(await page.getByPlaceholder("搜尋股票／ETF 代號、名稱或產業").inputValue(),"");
     await page.getByRole("button",{name:"瀏覽標的",exact:true}).click();
@@ -890,7 +890,7 @@ try {
     await page.getByPlaceholder("搜尋股票／ETF 代號、名稱或產業").fill("zzzz-no-stock-fixture");
     await browse.getByText("找不到符合的標的，請修改搜尋或篩選條件。",{exact:true}).waitFor();
     await page.getByRole("button",{name:"收起標的",exact:true}).click();
-    await summary.waitFor();
+    await stockPriceSummary.waitFor();
     await checkLayout(page,viewport.name,"compact-stock-overview");
     const securityTabs=page.getByRole("group",{name:"個股研究分類"});
     await securityTabs.getByRole("button",{name:"財務",exact:true}).click();
