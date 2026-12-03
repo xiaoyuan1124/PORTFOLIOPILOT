@@ -938,7 +938,7 @@ export function Settings({
                 <div>
                   <p className="text-sm font-semibold">匯入前預覽 · {pendingTradeCsv.fileName}</p>
                   <p className="mt-1 text-xs leading-5 pp-readable-muted">
-                    尚未寫入任何資料。來源檔名會保存為 provenance；確認時會再用當下 Portfolio state 完整驗證一次。
+                    尚未寫入任何資料。系統已檢查與現有交易的疑似重複成交；確認時將重新驗證。來源檔名會保留供稽核。
                   </p>
                 </div>
                 <span className="rounded-full bg-white/80 px-2.5 py-1 text-xs font-semibold text-black/55 dark:bg-white/8 dark:text-white/55">
@@ -977,6 +977,11 @@ export function Settings({
                 </p>
               </div>
 
+              <details className="mt-3 rounded-xl border border-current/10 px-3" data-testid="historical-csv-position-preview">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">核對股數 · {pendingTradeCsv.preview.positionRows.length} 個標的／帳戶</summary>
+                <p className="pb-2 text-xs pp-readable-muted">檔內買進減賣出股數僅供對照，不是完整歷史或預計庫存；匯入不會修改目前持股、現金及成本。</p>
+                <div className="space-y-2 pb-3">{pendingTradeCsv.preview.positionRows.map(row=><div key={JSON.stringify([row.market,row.symbol,row.account])} className="rounded-lg border border-current/10 p-2 text-xs"><strong className="block break-words">{row.market}:{row.symbol} · {row.account}</strong><p>檔內買進 {row.buyQuantity.toLocaleString()} ／ 賣出 {row.sellQuantity.toLocaleString()}</p><p>檔內淨股數 {row.netQuantity.toLocaleString()} ／ 目前庫存 {row.currentQuantity.toLocaleString()}</p></div>)}</div>
+              </details>
               <div className="mt-3 space-y-2">
                 {pendingTradeCsv.preview.sampleRows.map((row, index) => (
                   <div key={`${row.date}-${row.market}-${row.symbol}-${index}`} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-black/5 bg-white/55 px-3 py-2 text-xs dark:border-white/6 dark:bg-white/[.035]">
