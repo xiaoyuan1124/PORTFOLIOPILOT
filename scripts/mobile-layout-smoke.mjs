@@ -581,7 +581,7 @@ try {
     const etfPicker=page.getByRole("combobox",{name:"選擇 ETF",exact:true});
     await etfPicker.waitFor();
     await etfPicker.selectOption("TW:00935");
-    const summary=page.getByTestId("etf-summary");await stockPriceSummary.waitFor();
+    const summary=page.getByTestId("etf-summary");await summary.waitFor();
     assert.equal(await page.getByTestId("etf-quick-switch").getAttribute("open"),null,"duplicate directory chips collapsed");
     await clickWithinContent(page,summary.getByRole("button",{name:"查看歷史價格走勢"}));
     const priceCard=page.getByTestId("etf-history-price");await priceCard.waitFor();
