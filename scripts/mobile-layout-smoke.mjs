@@ -171,7 +171,7 @@ async function checkSnapshotRecoveryAndTabs(){
   const first=await context.newPage();
   await first.goto(url,{waitUntil:"domcontentloaded"});
   await first.getByTestId("snapshot-gap-notice").waitFor();
-  assert.match(await first.getByTestId("snapshot-gap-notice").innerText(),/缺 1 個曆日/);
+  assert.match(await first.getByTestId("snapshot-gap-notice").innerText(),/缺 1 日資產淨值/);
   const second=await context.newPage();
   await second.goto(url,{waitUntil:"domcontentloaded"});
   await second.getByTestId("snapshot-gap-notice").waitFor();
