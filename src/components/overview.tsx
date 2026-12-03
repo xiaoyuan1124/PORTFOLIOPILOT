@@ -26,6 +26,7 @@ import { DailyPortfolioDrivers } from "./daily-portfolio-drivers";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import {WorkbenchMarket} from "./workbench-market";
 import {snapshotCoverage,snapshotPlot,snapshotDateTicks,snapshotComparisonLabel} from "@/lib/snapshot-history";
+import {NavAxisTick} from "./nav-axis-tick";
 
 const ranges: Array<{ key: SnapshotRange; label: string }> = [
   { key: "1M", label: "1月" },
@@ -186,7 +187,7 @@ export function Overview({
                         <stop offset="100%" stopColor="#456b58" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <XAxis dataKey="time" type="number" domain={["dataMin","dataMax"]} ticks={snapshotDateTicks(trend)} interval={0} tickFormatter={v=>new Date(Number(v)).toISOString().slice(5,10)} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#78817b" }} minTickGap={24} />
+                    <XAxis dataKey="time" type="number" domain={["dataMin","dataMax"]} ticks={snapshotDateTicks(trend)} interval={0} padding={{left:12,right:12}} tickFormatter={v=>new Date(Number(v)).toISOString().slice(5,10)} axisLine={false} tickLine={false} tick={<NavAxisTick/>} minTickGap={24} />
                     <YAxis width={76} domain={scale.domain} ticks={scale.ticks} tickFormatter={v=>formatAxis(Number(v),scale.step)} tick={{fontSize:11}} axisLine={false} tickLine={false}/>
                     <Tooltip
                       labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ""}

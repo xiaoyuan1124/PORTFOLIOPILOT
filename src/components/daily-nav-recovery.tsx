@@ -27,7 +27,7 @@ export function DailyNavRecovery({state,onApply,ready,refreshKey}:{state:AppStat
  if(!ready||state.dataMode==="demo"||!state.holdings.length||(!dates.length&&!visible?.added))return null;
  return <div data-testid="daily-nav-recovery" className="mb-3 rounded-xl border border-current/10 px-3 py-2 text-xs pp-readable-muted">
   {visible?.added?<p role="status">已補算 {visible.added} 個日期的資產淨值。</p>:null}
-  {dates.length>0&&<p role="status">{visible?.error?visible.error:visible? "尚有 "+dates.length+" 個日期待補算。":"正在檢查缺漏日期的歷史收盤行情…"}</p>}
+  {dates.length>0&&<p role="status">{visible?.error?visible.error:visible? "尚有 "+dates.length+" 個日期待補算（"+dates[0]+(dates.length>1?" 至 "+dates.at(-1):"")+"）。":"正在檢查缺漏日期的歷史收盤行情…"}</p>}
   {visible?.legacy.length? <><p className="mt-1">舊快照沒有庫存核對紀錄。若這段期間的交易、現金及公司行動均完整記帳，可一次確認並補算。</p><button type="button" className="mt-1 min-h-11 rounded-lg border border-current/20 px-3 font-semibold" onClick={()=>{if(window.confirm("確認這些缺漏日期之後的庫存、現金異動均已完整記錄，沒有未記錄的手動修改？")){setConfirmed(state);setAttempt(n=>n+1);}}}>確認並補算缺漏日期</button></>:null}
   {visible?.blocked.length?<details className="mt-1"><summary className="flex min-h-11 cursor-pointer items-center">查看未補算原因（{visible.blocked.length} 日）</summary><div className="max-h-40 overflow-y-auto">{visible.blocked.map(r=><p key={r.date} className="py-1">{r.date}：{r.reason}</p>)}</div></details>:null}
   {dates.length>0&&visible?<button type="button" className="min-h-11 px-2 underline underline-offset-2" onClick={()=>{setAttempt(n=>n+1);}}>重新檢查歷史行情</button>:null}

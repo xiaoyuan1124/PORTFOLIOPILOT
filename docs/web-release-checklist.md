@@ -59,3 +59,5 @@ Follow-up: fix React render-ref lint; mark only newly observed Taiwan snapshots 
 
 ## Screenshot regression 2026-12-03
 Previous 77e952b CI 727/727 and native pass; missed-day browser fixture PASS, full mobile gate failed on newer ETF data (375px root 388). Explicit UTC-midnight NAV tick list (max four, endpoints, no fractional duplicate date labels) in both layouts, provisional selection label, themed slider. Add actual four-day 11/30–12/03 legacy browser fixture, confirmation, persistence, selected 12/02, screenshot. Constrain nested ETF analysis chart and long text widths; log offending nodes instead of masking entire page. Final gate still required.
+
+118f8e3 passed CI/native, automatic recovery browser passed; screenshot fixture timed out waiting for Recharts internal tick CSS. Replace with explicit tick renderer/test ID and relative Taipei dates, preserve exact four-date unit fixture. Log actual synthetic fixture state on failure; test confirmed legacy workflow rather than assume screenshot. Latest official production release 22538ff with both venues 12/02. No production change yet.
