@@ -736,6 +736,24 @@ try {
     assert.equal(await strategyConfig.getAttribute("open"), null, "strategy configuration defaults to collapsed");
     const watchCards = page.locator('[data-testid="watch-target-card"]');
     assert.equal(await watchCards.count(), 6, "default watchlist must retain all six research stocks");
+    // The research page has already added 2330 to favourites.
+    const addWatch=page.locator('[data-ux-section="add-watch"]');
+    await addWatch.locator(":scope > summary").click();
+    const picker=addWatch.getByLabel("從自選股票挑選");
+    await picker.selectOption("TWSE:2330");
+    assert.equal(await addWatch.getByLabel("股票代號",{exact:true}).count(),0,"favourite identity must not require re-entry");
+    await addWatch.getByLabel("第一觀察價",{exact:true}).fill("100");
+    await addWatch.getByLabel("第二觀察價",{exact:true}).fill("90");
+    await addWatch.getByRole("button",{name:"加入研究清單",exact:true}).click();
+    const newTarget=watchCards.filter({has:page.getByRole("heading",{name:"2330 · 台積電",exact:true})});
+    await newTarget.getByText("已在自選清單",{exact:true}).waitFor();
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).strategyLab.targets.some(t=>t.symbol==="2330"&&t.firstPrice===100&&t.secondPrice===90));
+    await newTarget.getByTestId("watch-target-details").locator(":scope > summary").click();
+    await newTarget.getByText("編輯觀察價",{exact:true}).click();
+    await newTarget.getByRole("button",{name:"移除",exact:true}).click();
+    await page.waitForFunction(()=>{const state=JSON.parse(localStorage.getItem("portfoliopilot:v1"));return state.strategyLab.targets.length===6&&state.watchlist.some(w=>w.venue==="TWSE"&&w.symbol==="2330");});
+    await addWatch.locator(":scope > summary").click();
+    console.log("Shared favourite strategy picker and independent removal PASS");
     assert.equal(await page.getByTestId("watch-target-actions").count(),6,"one compact action row per stock");
     assert.ok(await page.locator('[data-ux-section="add-watch"]').evaluate(el=>el.getBoundingClientRect().top < document.querySelector('[data-testid="watch-target-card"]').getBoundingClientRect().top),"add stock must be reachable before the list");
     assert.equal(await page.locator('[data-testid="watch-target-details"][open]').count(), 0, "detailed indicators must not all be expanded");

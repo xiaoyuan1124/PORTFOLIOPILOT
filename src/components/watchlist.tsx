@@ -5,6 +5,7 @@ import { Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { AppState } from "@/lib/types";
 import { localDateKey } from "@/lib/calc";
+import { DEFAULT_STRATEGY_LAB } from "@/lib/strategy-lab";
 import {researchQuotes,researchRevenue} from "@/lib/research-data";
 import {
   buildHoldingLookupCatalog,
@@ -32,6 +33,7 @@ export function Watchlist({
   workbench?:boolean;savedQuery?:string;onQueryChange?:(query:string)=>void;
 }) {
   const watched = state.watchlist ?? [];
+  const strategyKeys=new Set((state.strategyLab??DEFAULT_STRATEGY_LAB).targets.map(watchlistKey));
   const [catalog, setCatalog] = useState<HoldingLookupCandidate[] | null>(null);
   const [localQuery,setLocalQuery]=useState("");
   const query=savedQuery??localQuery;
@@ -176,14 +178,15 @@ export function Watchlist({
       <div className={workbench?"divide-y divide-black/10 border-y border-black/10 dark:divide-white/10 dark:border-white/10":"grid gap-3 lg:grid-cols-2"}>
         {watched.map((item) => {
           const current = lookup.get(watchlistKey(item));
+          const hasStrategy=item.type==="stock"&&strategyKeys.has(watchlistKey(item));
           const held = heldSymbols.has(item.symbol.trim().toUpperCase());
           if(workbench)return <div key={item.id} className="space-y-1 py-3">
             <div className="flex items-center gap-2">
-              <button type="button" onClick={()=>onOpenResearch?.(item.venue+":"+item.symbol,item.type)} className="min-w-0 flex-1 text-left"><strong className="block break-words text-sm">{item.symbol} · {item.name}</strong><span className="block text-xs opacity-65">{item.type==="etf"?"ETF":item.industry} · {item.venue}{held?" · 持有":""}</span></button>
+              <button type="button" onClick={()=>onOpenResearch?.(item.venue+":"+item.symbol,item.type)} className="min-w-0 flex-1 text-left"><strong className="block break-words text-sm">{item.symbol} · {item.name}</strong><span className="block text-xs opacity-65">{item.type==="etf"?"ETF":item.industry} · {item.venue}{held?" · 持有":""}{hasStrategy?" · 已設觀察價":""}</span></button>
               <div className="shrink-0 text-right"><strong className="block text-sm tabular-nums">{current?current.close.toLocaleString():"—"}</strong><span className="text-xs opacity-65">{current?.date??"資料不足"}</span></div>
               <GhostButton type="button" className="h-10 min-h-10 w-10 shrink-0 px-0" aria-label={"移除 "+item.name} onClick={()=>remove(item.venue,item.symbol,item.name)}><Trash2 size={14}/></GhostButton>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-1"><p className="text-xs opacity-65">加入 {item.addedAt}{!current?" · 官方資料暫缺，已保留":" · 官方收盤"}</p>{!held&&current&&onAddHolding?<GhostButton type="button" className="min-h-9 px-2 text-xs" onClick={()=>onAddHolding(current)}><Plus size={14}/>轉成持股</GhostButton>:null}</div>
+            <div className="flex flex-wrap items-center justify-between gap-1"><p className="text-xs opacity-65">加入 {item.addedAt}{!current?" · 官方資料暫缺，已保留":" · 官方收盤"}</p>{!held&&current&&onAddHolding?<GhostButton type="button" className="min-h-9 px-2 text-xs" onClick={()=>onAddHolding(current)}><Plus size={14}/>匯入既有持股</GhostButton>:null}</div>
           </div>;
           return (
             <Card key={item.id}>
@@ -198,6 +201,7 @@ export function Watchlist({
                       <strong className="truncate">{item.symbol} · {item.name}</strong>
                       <Badge>{item.type === "etf" ? "ETF" : "個股"}</Badge>
                       {held ? <Badge tone="good">持有</Badge> : null}
+                      {hasStrategy?<Badge>已設觀察價</Badge>:null}
                     </span>
                     <span className="mt-1 block text-xs pp-readable-muted">
                       {item.venue} · {item.industry}
@@ -232,7 +236,7 @@ export function Watchlist({
                     className="mt-3 min-h-9 px-3 text-xs"
                     onClick={() => onAddHolding(current)}
                   >
-                    <Plus size={14} />轉成持股
+                    <Plus size={14} />匯入既有持股
                   </GhostButton>
                 ) : null}
               </CardContent>

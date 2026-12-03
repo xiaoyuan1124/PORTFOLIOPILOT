@@ -42,3 +42,19 @@ export function watchlistContains(current: WatchlistItem[], item: Pick<Watchlist
   const key = watchlistKey(item);
   return current.some((existing) => watchlistKey(existing) === key);
 }
+
+/** Strategy thresholds are optional research settings, not another stock catalogue.
+ * Existing targets remain independent when the user removes a favourite. */
+export function availableStrategyWatchStocks(
+  current: readonly WatchlistItem[],
+  targets: readonly Pick<WatchlistItem,"venue"|"symbol">[]
+) {
+  const excluded = new Set(targets.map(watchlistKey));
+  const seen = new Set<string>();
+  return current.filter(item => {
+    const key = watchlistKey(item);
+    if (item.type !== "stock" || !/^[A-Z0-9]{4,10}$/.test(item.symbol.trim().toUpperCase()) || excluded.has(key) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
