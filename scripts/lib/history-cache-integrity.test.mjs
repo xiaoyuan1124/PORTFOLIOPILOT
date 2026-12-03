@@ -45,3 +45,12 @@ test("published and newly accepted market sessions survive incomplete benchmark 
     "2026-11-30", "2026-12-02"
   ), ["2026-11-30", "2026-12-01", "2026-12-02"]);
 });
+
+test("conflicting same-session prices and misplaced symbols cannot be silently rewritten", () => {
+  const bucket = {version: 1, market: "TWSE", prefix: "23", securities: {
+    "2330": {points: [["2026-12-02", 100], ["2026-12-02", 101]]}
+  }};
+  assert.throws(() => assertHistoryBucket(bucket, "TWSE", "23", "test"), /Conflicting historical close/);
+  assert.throws(() => assertHistoryBucket({...bucket, securities: {"2454": {points: [["2026-12-02", 100]]}}}, "TWSE", "23", "test"), /Invalid history series/);
+  assert.throws(() => assertHistoryBucket({...bucket, securities: {"2330": {points: [["2026-02-30", 100]]}}}, "TWSE", "23", "test"), /Invalid history series/);
+});
