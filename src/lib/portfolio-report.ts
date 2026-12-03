@@ -11,6 +11,7 @@ import {
 import { buildPortfolioRiskNotices, calculatePortfolioRisk } from "./portfolio-risk";
 import type { AppState } from "./types";
 import { analyzeUsdFxAttribution } from "./usd-fx-attribution";
+import { summarizePnlSources,pnlSourceRows,type PnlSources } from "./pnl-sources";
 
 export type PortfolioReportFilters = {
   account?: string | null;
@@ -66,6 +67,7 @@ export type PortfolioReport = {
     notices: ReturnType<typeof buildPortfolioRiskNotices>;
   };
   usdFxAttribution: ReturnType<typeof analyzeUsdFxAttribution>;
+  pnlSources: PnlSources;
   topHoldings: Array<{
     symbol: string;
     name: string;
@@ -206,6 +208,7 @@ export function buildPortfolioReport(
       notices: buildPortfolioRiskNotices(risk)
     },
     usdFxAttribution,
+    pnlSources: summarizePnlSources(scopedHoldings,scopedActivities,state.activities,state.usdTwd,asOf,account!==null),
     topHoldings: topHoldings(scopedHoldings, state.usdTwd, 10).map((row) => ({
       symbol: row.holding.symbol,
       name: row.holding.name,
@@ -261,6 +264,8 @@ export function portfolioReportToCsv(report: PortfolioReport) {
     { section: "外幣損益參考估算", metric: "已核對匯率影響", value: report.usdFxAttribution.explainedCount ? String(report.usdFxAttribution.fxImpactTwd) : "資料不足", detail: "TWD，買進時記錄的參考匯率，不代表實際換匯損益" },
     { section: "外幣損益參考估算", metric: "已核對損益合計", value: report.usdFxAttribution.explainedCount ? String(report.usdFxAttribution.combinedGainTwd) : "資料不足", detail: "TWD，僅持有部位，未涵蓋未核對部位" }
   );
+  rows.push(...pnlSourceRows(report.pnlSources).map(row=>({section:"損益來源（截至估值日）",metric:row.label,value:row.value===null?"資料不足":String(row.value),detail:row.detail})));
+  rows.push({section:"損益來源（截至估值日）",metric:"未認列賣出筆數",value:String(report.pnlSources.unknownSaleCount),detail:"不將未知損益視為零"},{section:"損益來源（截至估值日）",metric:"完整累計總損益",value:"未核實",detail:"缺完整起始成本、交易鏈或現金匯率資料時不加總；各項可能重疊"});
   report.usdFxAttribution.rows.forEach((item) => {
     rows.push({
       section: "美元部位來源",
@@ -344,6 +349,7 @@ export function portfolioReportToMarkdown(report: PortfolioReport) {
     ""
   ];
 
+  lines.push("## 損益來源（截至估值日）",...pnlSourceRows(report.pnlSources).map(row=>`- ${row.label}：${row.value===null?"資料不足":twd(row.value)}（${row.detail}）`),`- 未認列賣出：${report.pnlSources.unknownSaleCount} 筆；完整累計總損益未核實。`,"- 以上來源不直接加總，不是所選活動月份的單月績效。","");
   lines.push(
     "## 美元證券成本與匯率參考拆分",
     `- 可完整核對：${report.usdFxAttribution.explainedCount}/${report.usdFxAttribution.eligibleCount} 筆；資料不足 ${report.usdFxAttribution.unknownCount} 筆`,

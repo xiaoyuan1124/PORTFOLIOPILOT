@@ -13,6 +13,7 @@ import {
 } from "@/lib/portfolio-report";
 import type { AppState } from "@/lib/types";
 import { money } from "@/lib/utils";
+import { pnlSourceRows } from "@/lib/pnl-sources";
 import { Badge, Button, Card, CardContent, CardHeader, GhostButton, InfoDisclosure } from "./ui";
 
 function pct(value: number | null) {
@@ -215,6 +216,18 @@ export function PortfolioReportView({ state }: { state: AppState }) {
           <Card><CardContent><p className="text-xs text-black/40 dark:text-white/40">現金水位</p><strong className="mt-2 block text-xl">{money(report.summary.cashTwd)}</strong><p className="mt-1 text-xs text-black/35 dark:text-white/35">{pct(report.summary.cashPct)}</p></CardContent></Card>
           <Card><CardContent><p className="text-xs text-black/40 dark:text-white/40">證券曝險覆蓋</p><strong className="mt-2 block text-xl">{pct(report.risk.riskCoveragePct)}</strong><p className="mt-1 text-xs text-black/35 dark:text-white/35">未解析 ETF 不硬猜</p></CardContent></Card>
         </section>
+
+        <Card><CardContent className="space-y-2" >
+          <div data-testid="pnl-sources"><h3 className="font-semibold">損益來源</h3>
+          <p className="mt-1 text-xs pp-readable-muted">目前持股及截至 {report.asOf} 的已記錄活動，非所選月份的單月績效。</p>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{pnlSourceRows(report.pnlSources).slice(0,4).map(row=><div key={row.label} className="mini-metric"><span>{row.label}</span><strong>{row.value===null?"資料不足":money(row.value)}</strong></div>)}</div>
+          <p className="mt-2 text-xs pp-readable-muted">未認列已實現損益的賣出：{report.pnlSources.unknownSaleCount} 筆。完整累計總損益尚未核實，不直接加總各項。</p>
+          <InfoDisclosure summary="匯率、費稅與計算口徑" className="mt-2">
+            <div className="space-y-2">{pnlSourceRows(report.pnlSources).map(row=><div key={row.label} className="border-b border-current/10 pb-2"><div className="flex flex-wrap items-center justify-between gap-1"><span>{row.label}</span><strong>{row.value===null?"資料不足":money(row.value)}</strong></div><p className="text-xs pp-readable-muted">{row.detail}</p></div>)}</div>
+            <p>美元成本已核對 {report.pnlSources.usdCoveredCount}/{report.pnlSources.usdEligibleCount} 筆；未核對部位現值 {report.pnlSources.usdUnverifiedValueTwd===null?"資料不足":money(report.pnlSources.usdUnverifiedValueTwd)}，不是未知損益金額。</p>
+            {report.pnlSources.rejectedDateCount>0?<p>未納入無效或未來日期紀錄 {report.pnlSources.rejectedDateCount} 筆。</p>:null}
+          </InfoDisclosure></div>
+        </CardContent></Card>
 
         <Card>
           <CardHeader>
