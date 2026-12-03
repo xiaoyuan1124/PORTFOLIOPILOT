@@ -331,21 +331,31 @@ async function checkNavAxisAndLegacy(){
    const h={id:"s",symbol:"2330",name:"台積電",market:"TW",type:"stock",currency:"TWD",quantity:2,price:130,averageCost:100,sector:"半導體",priceSource:"TWSE",priceAsOf:dates[1]};
    localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[h],journal:[],activities:[],snapshots:[{date:dates[0],total:200,cost:200,gain:0,usdTwd:32},{date:dates[1],total:260,cost:200,gain:60,usdTwd:32}]}));
   },dates);
-  await page.route(u=>u.pathname.endsWith("/data/tw-quotes.json"),r=>r.fulfill({json:{generatedAt:new Date().toISOString(),sources:[],quotes:[{market:"TWSE",code:"2330",name:"台積電",date:dates[2],close:120}]}}));
-  await page.route("**/data/tw-price-history/**",r=>r.fulfill({status:503,body:"fixture unavailable"}));
+  const generation=new Date().toISOString();
+  await page.route(u=>u.pathname.endsWith("/data/tw-quotes.json"),r=>r.fulfill({json:{generatedAt:generation,sources:[],quotes:[{market:"TWSE",code:"2330",name:"台積電",date:dates[3],close:150}]}}));
+  await page.route(u=>u.pathname.includes("/data/tw-price-history/"),r=>{
+   const file=new URL(r.request().url()).pathname.split("/").at(-1);
+   if(file==="index.json")return r.fulfill({json:{version:1,generatedAt:generation,calendarDays:400,startDate:dates[0],endDate:dates[3],targetEndDate:dates[3],markets:{TWSE:{symbols:1,points:4,buckets:1},TPEx:{symbols:0,points:0,buckets:0}},failed:[],tradingDates:dates}});
+   if(file==="twse-23.json")return r.fulfill({json:{version:1,generatedAt:generation,market:"TWSE",prefix:"23",startDate:dates[0],endDate:dates[3],securities:{"2330":{name:"台積電",points:[[dates[0],100],[dates[1],130],[dates[2],120],[dates[3],150]]}}}});
+   return r.fulfill({status:404,body:"not fixture"});
+  });
   await page.goto(url,{waitUntil:"domcontentloaded"});
   const selected=page.getByTestId("asset-selected-value");await selected.waitFor();
   const ticks=page.getByTestId("nav-date-tick");
   try{await ticks.first().waitFor({timeout:15000});}catch(e){console.error("NAV axis fixture diagnostics",await page.evaluate(()=>({layout:document.documentElement.className,snapshot:JSON.parse(localStorage.getItem("portfoliopilot:v1"))?.snapshots,chart:document.querySelector(".recharts-wrapper")?.outerHTML.slice(0,1500),body:document.body.innerText.slice(0,1500)})));throw e;}
   assert.deepEqual(await ticks.allTextContents(),dates.map(d=>d.slice(5)),"calendar labels must be unique and aligned before recovery");
   const confirm=page.getByRole("button",{name:"確認並補算缺漏日期"});await confirm.waitFor();
+  const preview=page.getByTestId("nav-review-preview");await preview.waitFor();
+  assert.match(await preview.innerText(),/台積電/);assert.match(await preview.innerText(),/2 × NT\$\s*120\.00 = NT\$\s*240\.00/);
+  assert.ok(await page.evaluate(date=>!JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(s=>s.date===date),dates[2]),"preview must not write before confirmation");
   page.once("dialog",d=>d.accept());await confirm.click();
   await page.waitForFunction(date=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(s=>s.date===date&&s.total===240&&s.origin==="reconstructed"),dates[2]);
   assert.deepEqual(await ticks.allTextContents(),dates.map(d=>d.slice(5)));
+  const recovered=await page.evaluate(date=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.find(s=>s.date===date),dates[2]);assert.equal(recovered.priceDate,dates[2]);assert.equal(recovered.inventoryBasis,"confirmed_inventory");
   await page.getByRole("slider",{name:"查看資產日期"}).focus();await page.keyboard.press("End");await page.keyboard.press("ArrowLeft");
   assert.ok((await selected.innerText()).includes(dates[2]));assert.match(await selected.innerText(),/240.*歷史收盤回推/);
   await checkLayout(page,"iphone-390","nav-axis-legacy-recovery");
-  console.log("NAV four-day exact axis and legacy confirmation PASS");
+  console.log("NAV exact historical bucket (not current quote), preview, confirmed persistence and calendar axis PASS");
  }finally{await ctx.close();}
 }
 await checkNavAxisAndLegacy();
