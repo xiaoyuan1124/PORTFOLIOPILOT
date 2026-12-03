@@ -719,7 +719,6 @@ try {
     await page.waitForFunction(()=>{const state=JSON.parse(localStorage.getItem("portfoliopilot:v1"));return state.strategyLab.targets.length===6&&state.watchlist.some(w=>w.venue==="TWSE"&&w.symbol==="2330");});
     await addWatch.locator(":scope > summary").click();
     console.log("Shared favourite strategy picker and independent removal PASS");
-
     assert.equal(await page.getByTestId("watch-target-actions").count(),6,"one compact action row per stock");
     assert.ok(await page.locator('[data-ux-section="add-watch"]').evaluate(el=>el.getBoundingClientRect().top < document.querySelector('[data-testid="watch-target-card"]').getBoundingClientRect().top),"add stock must be reachable before the list");
     assert.equal(await page.locator('[data-testid="watch-target-details"][open]').count(), 0, "detailed indicators must not all be expanded");
@@ -1052,6 +1051,20 @@ try {
     await checkLayout(page,viewport.name,"workbench-watch");
     await nav.getByRole("button",{name:"紀錄",exact:true}).click();
     await page.getByRole("group",{name:"紀錄分類"}).waitFor();
+    const recordActions=page.getByTestId("ledger-record-actions");
+    const specialist=recordActions.getByTestId("ledger-special-actions");
+    await recordActions.getByRole("button",{name:"新增紀錄",exact:true}).waitFor();
+    assert.equal(await specialist.getAttribute("open"),null,"specialist ledger actions default collapsed");
+    const specialSummary=specialist.locator(":scope > summary");
+    await specialSummary.click();
+    for(const [label,title] of [["補歷史買賣","補登歷史買賣"],["首次買進","首次買進新標的"],["換匯","內部換匯"],["移轉持股","持股帳戶移轉"]]){
+      await specialist.getByRole("button",{name:label,exact:true}).click();
+      const dialog=page.getByRole("dialog",{name:title,exact:true});
+      await dialog.waitFor();
+      await dialog.getByRole("button",{name:"關閉",exact:true}).click();
+    }
+    await specialSummary.click();
+    assert.equal(await specialist.getAttribute("open"),null);
     await page.getByRole("button",{name:"投資筆記",exact:true}).click();
     await page.getByRole("button",{name:"返回交易紀錄",exact:false}).click();
     await checkLayout(page,viewport.name,"workbench-records");
