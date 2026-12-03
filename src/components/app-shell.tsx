@@ -524,7 +524,7 @@ export function AppShell() {
             </div>
           ) : null}
           {section==="home"&&<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>}
-          {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview state={state} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
+          {section === "home" ? workbench?<WorkbenchHome state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
           <PageLoadBoundary key={section}><Suspense fallback={<PageLoading/>}>
           {section === "portfolio" ? (
             <Portfolio
