@@ -3,7 +3,7 @@ import {emptyState} from "./demo-data";
 import {inventoryKey,missingNavDates,planNavBackfill,reconstructDailyNav,appendReconstructedNav,withInventoryCheckpoint} from "./automatic-nav-backfill";
 import {appStateSchema} from "./schema";
 import type {Holding,AppState} from "./types";
-const h:Holding={id:"s",symbol:"2330",name:"台積電",type:"stock",market:"TW",currency:"TWD",quantity:2,price:999,averageCost:100,sector:"半導體",priceSource:"TWSE"};
+const h:Holding={id:"s",symbol:"2330",name:"台積電",type:"stock",market:"TW",currency:"TWD",quantity:2,price:999,averageCost:100,sector:"半導體",priceSource:"TWSE",priceAsOf:"2026-12-01"};
 const c:Holding={id:"c",symbol:"CASH",name:"現金",type:"cash",market:"TW",currency:"TWD",quantity:1,price:300,averageCost:300,sector:"現金"};
 const holdings=[h,c],today="2026-12-03",date="2026-12-02";
 const old={date:"2026-12-01",total:500,cost:500,gain:0,usdTwd:32,inventoryKey:inventoryKey(holdings)};

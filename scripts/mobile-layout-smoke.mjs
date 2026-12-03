@@ -132,17 +132,17 @@ async function checkAutomaticDailyNav(){
   await page.addInitScript(()=>{
    if(localStorage.getItem("portfoliopilot:v1"))return;
    const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
-   const h={id:"s",symbol:"2330",name:"台積電",type:"stock",market:"TW",currency:"TWD",quantity:2,price:999,averageCost:100,sector:"半導體",priceSource:"TWSE"};
+   const h={id:"s",symbol:"2330",name:"台積電",type:"stock",market:"TW",currency:"TWD",quantity:2,price:999,averageCost:100,sector:"半導體",priceSource:"TWSE",priceAsOf:day(-2)};
    localStorage.setItem("portfoliopilot:layout","classic");
    localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[h],journal:[],activities:[],snapshots:[{date:day(-2),total:200,cost:200,gain:0,usdTwd:32,inventoryKey:JSON.stringify([["s","TW","2330","stock","TWD","",2,100]])}]}));
   });
-  await page.route("**/data/tw-quotes.json?*",async route=>{
+  await page.route(u=>u.pathname.endsWith("/data/tw-quotes.json"),async route=>{
    const d=new Date();d.setDate(d.getDate()-1);const date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
    await route.fulfill({json:{generatedAt:new Date().toISOString(),sources:[],quotes:[{market:"TWSE",code:"2330",name:"台積電",date,close:120}]}});
   });
   await page.route("**/data/tw-price-history/**",route=>route.fulfill({status:503,body:"fixture unavailable"}));
   await page.goto(url,{waitUntil:"domcontentloaded"});
-  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(s=>s.origin==="reconstructed"&&s.total===240),null,{timeout:30000});
+  try{await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(s=>s.origin==="reconstructed"&&s.total===240),null,{timeout:30000});}catch(error){console.error("NAV fixture diagnostics",await page.evaluate(()=>({storage:JSON.parse(localStorage.getItem("portfoliopilot:v1")),recovery:document.querySelector("[data-testid=daily-nav-recovery]")?.textContent,body:document.body.innerText.slice(0,1500)})));throw error;}
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
   assert.equal(saved.holdings[0].price,999,"backfill never modifies holdings");
   assert.equal(saved.snapshots.filter(s=>s.origin==="reconstructed").length,1);
