@@ -177,6 +177,8 @@ export interface NetWorthSnapshot {
   origin?: "reconstructed";
   priceDate?: string;
   inventoryKey?: string;
+  provisional?: true;
+  observed?: {total:number;cost:number;gain:number;usdTwd:number};
   total: number;
   cost: number;
   gain: number;
