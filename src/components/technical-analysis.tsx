@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState,useRef,type PointerEvent} from "react";
 import {createFrameCoalescer} from "@/lib/frame-coalescer";
 import {CHART_KEYS,DEFAULT_INDICATORS,parseProPreferences} from "@/lib/chart-preferences";
 import {useChartPreference} from "./use-chart-preference";
+import {HistoryCoverageNote} from "./history-coverage-note";
 import {PatternResearch} from "./pattern-research";
 import {InstitutionalHistoryPanel} from "./institutional-history-panel";
 import type {TwPriceHistorySeries} from "@/lib/price-history-data";
@@ -85,6 +86,7 @@ export function TechnicalAnalysis({history}:{history:TwPriceHistorySeries}){
   <div className="flex flex-wrap gap-1">{items.map(s=><button title="移除指標" className={btn} key={s.key} onClick={()=>setPrefs({...prefs,settings:settings.filter(t=>t.key!==s.key)})}>{s.name}{fixed.has(s.id)?"":" "+s.n} ×</button>)}</div>
   <div className="flex flex-wrap gap-1"><button className={btn} onClick={ensureDrawings}>讀取畫線</button>{(["horizontal","trend","fib","box"] as const).map(t=><button key={t} className={onButton(tool===t)} onClick={()=>{ensureDrawings();setTool(t);setPending([]);}}>{t==="horizontal"?"水平線":t==="trend"?"趨勢線":t==="fib"?"斐波那契":"區域框"}</button>)}<button className={btn} onClick={()=>{setTool("none");setPending([]);}}>取消畫線</button><button className={btn} onClick={()=>saveDrawings((drawings??loadDrawings(storageKey)).slice(0,-1))}>撤銷最後一筆</button><button className={btn} onClick={()=>setHidden(v=>!v)}>{hidden?"顯示畫線":"隱藏畫線"}</button></div>
   {tool!=="none"&&<p className="text-xs" role="status">在價格圖上選取{tool==="horizontal"?"一個價位":pending.length?"第二個位置":"第一個位置"}。</p>}
+  <HistoryCoverageNote history={history}/>
   <p className="text-xs opacity-75">{rows[0]?.start}～{rows.at(-1)?.date}｜原始未還原價格｜{rows.filter(r=>r.open!==null).length}/{rows.length} 筆完整OHLCV；週／月使用該週期實際收盤計算指標，首尾可能不完整。</p>
   <div className="flex flex-wrap gap-3 text-xs">{main.map((p,i)=><span key={i} style={{color:p.color}}>{p.label} {fmt(p.values[start+selectedIndex])}</span>)}</div>
   <svg role="img" aria-label="互動歷史價格主圖" viewBox="0 0 800 350" className="w-full max-h-[65vh] select-none" style={{touchAction:"pan-y"}} onPointerDown={down} onPointerMove={move} onPointerUp={()=>{pointerUpdates.flush();drag.current=null;}} onPointerCancel={()=>{pointerUpdates.cancel();drag.current=null;}}>

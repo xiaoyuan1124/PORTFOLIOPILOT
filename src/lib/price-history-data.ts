@@ -38,6 +38,7 @@ const indexSchema = z.object({
     TWSE: z.object({ symbols: z.number(), points: z.number(), buckets: z.number(), candles: z.number().int().nonnegative().optional() }),
     TPEx: z.object({ symbols: z.number(), points: z.number(), buckets: z.number(), candles: z.number().int().nonnegative().optional() })
   }),
+  tradingDates:z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).optional(),
   failed: z.array(z.object({
     market: z.enum(["TWSE", "TPEx"]),
     date: z.string(),
@@ -52,6 +53,7 @@ export type TwPriceHistorySeries = z.infer<typeof securitySchema> & {
   generatedAt: string;
   startDate: string | null;
   endDate: string | null;
+  tradingDates?: string[];
 };
 export type TwPriceHistoryIndex = z.infer<typeof indexSchema>;
 
@@ -59,6 +61,7 @@ const bucketPromises = new Map<string, Promise<z.infer<typeof bucketSchema>>>();
 const INDEX_PROBE_TTL_MS = 60_000;
 const researchBuckets=new Map<string,Promise<z.infer<typeof bucketSchema>>>();
 let observedHistoryGeneration: string | null = null;
+let observedHistoryIndex: TwPriceHistoryIndex|null=null;
 let indexProbe: { checkedAt: number; promise: Promise<TwPriceHistoryIndex> } | null = null;
 
 function prefixForSymbol(symbol: string) {
@@ -81,6 +84,7 @@ async function loadBucket(market: "TWSE" | "TPEx", symbol: string) {
     if (!response.ok) throw new Error("尚未取得此標的的歷史行情快取。");
     const bucket=bucketSchema.parse(await response.json());
     if(bucket.market!==market||bucket.prefix!==prefixForSymbol(symbol))throw new Error("歷史行情市場或分組不一致");
+    if(observedHistoryGeneration&&bucket.generatedAt!==observedHistoryGeneration)throw new Error("歷史行情版本不一致，請重新載入");
     return bucket;
   })();
 
@@ -106,6 +110,7 @@ function observeHistoryGeneration(index: TwPriceHistoryIndex) {
     researchBuckets.clear();
   }
   observedHistoryGeneration = index.generatedAt;
+  observedHistoryIndex=index;
   return index;
 }
 
@@ -150,8 +155,9 @@ export async function loadTwPriceHistory(
     points: security.points,
     candles: security.candles,
     generatedAt: bucket.generatedAt,
-    startDate: bucket.startDate,
-    endDate: bucket.endDate
+    startDate: security.points[0]?.[0]??null,
+    endDate: security.points.at(-1)?.[0]??null,
+    tradingDates:observedHistoryIndex?.generatedAt===bucket.generatedAt?observedHistoryIndex.tradingDates:undefined
   };
 }
 
@@ -184,7 +190,7 @@ export async function loadDecisionHistoryGroup<T extends {market:"TWSE"|"TPEx";c
   const result=new Map<string,TwPriceHistorySeries>();
   for(const s of symbols){
     const symbol=s.code.trim().toUpperCase(), security=bucket.securities[symbol];
-    if(security)result.set(s.market+":"+symbol,{...security,market:s.market,symbol,generatedAt:bucket.generatedAt,startDate:bucket.startDate,endDate:bucket.endDate});
+    if(security)result.set(s.market+":"+symbol,{...security,market:s.market,symbol,generatedAt:bucket.generatedAt,startDate:security.points[0]?.[0]??null,endDate:security.points.at(-1)?.[0]??null,tradingDates:index.tradingDates});
   }
   return result;
 }

@@ -13,6 +13,7 @@ import {
   PRICE_HISTORY_UNIVERSE_VERSION,
   parseTpexDailyQuotesPayload,
   parseDailyCandles,
+  matchesHistorySession,
   mergeCandles,
   toRocDate,
   weekdayDates
@@ -152,3 +153,5 @@ describe("Taiwan price-history cache helpers", () => {
     ]);
   });
 });
+
+it("rejects mismatched declared trading sessions and invalid calendar dates",()=>{const date="2026-11-26";const fields=["代號","名稱","開盤","最高","最低","收盤","成交股數"];const payload={date:"115/11/25",tables:[{fields,data:[["6488","環球晶","100","105","98","102","12345"]]}]};expect(matchesHistorySession(payload,date)).toBe(false);expect(parseDailyCandles(payload,date,"TPEx").size).toBe(0);expect(parseTpexDailyQuotesPayload(payload,date)).toEqual([]);expect(matchesHistorySession({...payload,date:"115/11/26"},date)).toBe(true);expect(matchesHistorySession({date:"2026-02-30"},"2026-02-30")).toBe(false);});

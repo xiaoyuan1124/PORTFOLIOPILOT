@@ -1,4 +1,4 @@
-import { cleanQuoteNumber, isTpexWarrantCode } from "./quote-data.mjs";
+import { cleanQuoteNumber, isTpexWarrantCode, validQuoteDate } from "./quote-data.mjs";
 
 export const PRICE_HISTORY_VERSION = 1;
 export const PRICE_HISTORY_UNIVERSE_VERSION = 3;
@@ -29,9 +29,19 @@ function fieldIndex(fields, candidates) {
   return fields.findIndex((field) => candidates.includes(plainCell(field)));
 }
 
+// If a response declares a session, never relabel it with the requested date.
+export function matchesHistorySession(payload,date){
+ if(!validQuoteDate(date))return false;
+ const raw=payload?.date??payload?.reportDate;
+ if(raw===undefined||raw===null||raw==="")return true; // legacy endpoints may omit metadata; validate when provided
+ const m=String(raw).trim().match(/^(\\d{3,4})[-\\/]?(\\d{2})[-\\/]?(\\d{2})$/);
+ if(!m)return false;
+ const iso=String(Number(m[1])+(m[1].length===3?1911:0))+"-"+m[2]+"-"+m[3];
+ return validQuoteDate(iso)&&iso===date;
+}
 // Retain legacy close-only data independently of full OHLCV; volume must explicitly be shares.
 export function parseDailyCandles(payload, date, market) {
-  if (!payload || (market !== "TWSE" && market !== "TPEx")) return new Map();
+  if (!payload || !matchesHistorySession(payload,date) || (market !== "TWSE" && market !== "TPEx")) return new Map();
   if (market === "TWSE" && payload.stat && String(payload.stat).toUpperCase() !== "OK") return new Map();
   const tables = [...(Array.isArray(payload.tables) ? payload.tables : [])];
   if (Array.isArray(payload.fields9) && Array.isArray(payload.data9)) tables.push({ fields:payload.fields9,data:payload.data9 });
@@ -59,7 +69,7 @@ export function parseDailyCandles(payload, date, market) {
 function validCandle(row) {
   if (!Array.isArray(row) || row.length!==6) return false;
   const [date,o,h,l,c,v]=row;
-  return typeof date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+  return typeof date==="string" && validQuoteDate(date) &&
     [o,h,l,c].every(x=>typeof x==="number" && Number.isFinite(x) && x>0) &&
     Number.isSafeInteger(v) && v>0 && h>=Math.max(o,c) && l<=Math.min(o,c);
 }
@@ -71,7 +81,7 @@ export function mergeCandles(previous, incoming, points) {
   return [...rows.values()].sort((a,b)=>a[0].localeCompare(b[0]));
 }
 export function parseTpexDailyQuotesPayload(payload, date) {
-  if (!payload || typeof payload !== "object") return [];
+  if (!payload || typeof payload !== "object" || !matchesHistorySession(payload,date)) return [];
   const tables = Array.isArray(payload.tables) ? payload.tables : [];
   const table = tables.find((item) => {
     const fields = Array.isArray(item?.fields) ? item.fields.map(plainCell) : [];
@@ -115,7 +125,7 @@ function normalizePoint(point) {
   if (!Array.isArray(point) || point.length < 2) return null;
   const date = String(point[0] ?? "");
   const close = Number(point[1]);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(close) || close <= 0) return null;
+  if (!validQuoteDate(date) || !Number.isFinite(close) || close <= 0) return null;
   return [date, close];
 }
 

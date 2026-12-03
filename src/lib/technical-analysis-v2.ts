@@ -24,7 +24,9 @@ export function trueRange(b:readonly ChartBar[]):Series {
  return b.map((v,i)=>{if(!finite(v.high)||!finite(v.low))return null;const prev=b[i-1]?.close;return i===0?v.high-v.low:finite(prev)?Math.max(v.high-v.low,Math.abs(v.high-prev),Math.abs(v.low-prev)):null;});
 }
 const rate=(a:Series,n:number)=>a.map((v,i)=>finite(v)&&finite(a[i-n])&&a[i-n]!==0?(v/a[i-n]!-1)*100:null);
-function cum(a:Series):Series{let s=0;let broken=false;return a.map(v=>{if(!finite(v)){broken=true;return null;}if(broken)return null;s+=v;return s;});}
+// A missing volume invalidates the old cumulative baseline, not all future observations.
+// Rebase each continuous valid segment to zero; never bridge a missing observation.
+function cum(a:Series):Series{let s=0;let active=false;return a.map(v=>{if(!finite(v)){active=false;s=0;return null;}if(!active){active=true;return 0;}s+=v;return s;});}
 export const INDICATOR_NAMES:Record<string,string>={ma:"MA 均線",ema:"EMA 指數均線",wma:"WMA 加權均線",boll:"布林通道",donchian:"唐奇安通道",keltner:"肯特納通道",vol:"成交量與均量",macd:"MACD",rsi:"RSI",kd:"KD 隨機指標",stochrsi:"StochRSI",bias:"乖離率",atr:"ATR 真實波幅",adx:"DMI／ADX",obv:"OBV 能量潮",mfi:"MFI",cci:"CCI",willr:"Williams %R",roc:"ROC",cmf:"CMF",bandwidth:"布林帶寬",pvt:"PVT",sar:"SAR",supertrend:"SuperTrend",vr:"量比"};
 export const MAIN_IDS=new Set(["ma","ema","wma","boll","donchian","keltner","sar","supertrend"]);
 export function indicator(b:readonly ChartBar[],id:string,n:number):Indicator {
@@ -55,8 +57,8 @@ export function indicator(b:readonly ChartBar[],id:string,n:number):Indicator {
  case "roc":return out([p("ROC %",rate(c,n))],[0]);
  case "willr":return out([p("%R",c.map((x,i)=>finite(hi[i])&&finite(lo[i])&&hi[i]!==lo[i]?-100*(hi[i]!-x)/(hi[i]!-lo[i]!):null))],[-80,-20]);
  case "cci":return out([p("CCI",tp.map((x,i)=>{const w=tp.slice(Math.max(0,i+1-n),i+1);if(!finite(x)||w.length!==n||!w.every(finite))return null;const m=mean(w),dev=mean(w.map(y=>Math.abs(y-m)));return dev?(x-m)/(.015*dev):null;}))],[-100,100]);
- case "obv":return out([p("OBV",cum(c.map((x,i)=>i===0?0:finite(v[i])?Math.sign(x-c[i-1]!)*v[i]!:null)))]);
- case "pvt":return out([p("PVT",cum(c.map((x,i)=>i===0?0:finite(v[i])?(x/c[i-1]!-1)*v[i]!:null)))]);
+ case "obv":return out([p("OBV（分段基準）",cum(c.map((x,i)=>i===0?0:finite(v[i])?Math.sign(x-c[i-1]!)*v[i]!:null)))]);
+ case "pvt":return out([p("PVT（分段基準）",cum(c.map((x,i)=>i===0?0:finite(v[i])?(x/c[i-1]!-1)*v[i]!:null)))]);
  case "cmf":{const mf=b.map(x=>finite(x.high)&&finite(x.low)&&finite(x.volume)?x.high===x.low?0:((2*x.close-x.high-x.low)/(x.high-x.low))*x.volume:null);return out([p("CMF",zip(sma(mf,n),sma(v,n),(x,y)=>y?x/y:NaN))],[0]);}
  case "mfi":{const pos:Series=[],neg:Series=[];tp.forEach((x,i)=>{const prev=tp[i-1],vol=v[i];if(!finite(x)||!finite(prev)||!finite(vol)){pos.push(null);neg.push(null);}else{pos.push(x>prev?x*vol:0);neg.push(x<prev?x*vol:0);}});return out([p("MFI",zip(sma(pos,n),sma(neg,n),(x,y)=>y===0?(x===0?50:100):100-100/(1+x/y)))],[20,80]);}
  case "adx":{const plus:Series=[],minus:Series=[];b.forEach((x,i)=>{const prev=b[i-1];if(!prev||!finite(x.high)||!finite(x.low)||!finite(prev.high)||!finite(prev.low)){plus.push(null);minus.push(null);}else{const u=x.high-prev.high,d=prev.low-x.low;plus.push(u>d&&u>0?u:0);minus.push(d>u&&d>0?d:0);}});const a=zip(smooth(plus,n,1/n),atr,(x,y)=>y?100*x/y:NaN),d=zip(smooth(minus,n,1/n),atr,(x,y)=>y?100*x/y:NaN);return out([p("+DI",a,3),p("−DI",d,4),p("ADX",smooth(zip(a,d,(x,y)=>x+y?100*Math.abs(x-y)/(x+y):0),n,1/n),1)],[25]);}

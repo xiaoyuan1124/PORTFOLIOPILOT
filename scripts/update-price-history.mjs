@@ -1,4 +1,4 @@
-import {historyRepairDates,historyExtensionDates} from "./lib/history-repair.mjs";
+import {planHistoryBackfill} from "./lib/history-repair.mjs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isTpexWarrantCode, parseTwseMiIndexPayload } from "./lib/quote-data.mjs";
@@ -16,6 +16,7 @@ import {
   needsPriceHistoryRefresh,
   parseTpexDailyQuotesPayload,
   parseDailyCandles,
+  matchesHistorySession,
   toRocDate,
   weekdayDates
 } from "./lib/price-history.mjs";
@@ -78,6 +79,7 @@ function tpexUrl(date) {
 async function fetchMarketDay(date, market) {
   if (market === "TWSE") {
     const payload = await fetchObject(twseUrl(date), `TWSE MI_INDEX ${date}`);
+    if(!matchesHistorySession(payload,date))throw Error("TWSE response session mismatch "+date);
     const candles=parseDailyCandles(payload,date,market);
     return parseTwseMiIndexPayload(payload, date).map((row) => ({
       code: row.code,
@@ -89,6 +91,7 @@ async function fetchMarketDay(date, market) {
     }));
   }
   const payload = await fetchObject(tpexUrl(date), `TPEx dailyQuotes ${date}`);
+  if(!matchesHistorySession(payload,date))throw Error("TPEx response session mismatch "+date);
   const candles=parseDailyCandles(payload,date,market);
   return parseTpexDailyQuotesPayload(payload, date).map(row=>({...row,candle:candles.get(row.code)}));
 }
@@ -140,9 +143,11 @@ async function main() {
 
   const repairBuckets=[];
   for(const file of existingFiles){const bucket=await readJson(join(OUTPUT_DIR,file),null);if(bucket)repairBuckets.push(bucket);}
-  const extendLimit=hasExistingHistory?Math.floor(REPAIR_LIMIT/3):0;
-  const extensionDates=historyExtensionDates(repairBuckets,[...knownTradingDates],cutoffDate,targetEndDate,previousIndex?.repairAttempts??{},extendLimit);
-  const repairDates=historyRepairDates(repairBuckets,[...knownTradingDates],cutoffDate,targetEndDate,previousIndex?.repairAttempts??{},REPAIR_LIMIT-extensionDates.length);
+  // Known dates include the existing verified closes even if benchmark refresh is unavailable.
+  for(const b of repairBuckets)for(const s of Object.values(b.securities??{}))for(const [date] of s.points??[])knownTradingDates.add(date);
+  const plan=hasExistingHistory?planHistoryBackfill(repairBuckets,[...knownTradingDates],cutoffDate,targetEndDate,previousIndex?.repairAttempts??{},REPAIR_LIMIT):{extensionDates:[],repairDates:[],summary:{}};
+  const {extensionDates,repairDates}=plan;
+  console.log("History coverage repair candidates",JSON.stringify(plan.summary));
   console.log(`Official history extension selected ${extensionDates.length} dates: ${extensionDates.join(", ")}`);
   console.log(`Official historical repair selected ${repairDates.length} dates: ${repairDates.join(", ")}`);
   repairBuckets.length=0;
@@ -165,7 +170,7 @@ async function main() {
   // No per-symbol requests. Later runs accumulate complete candles incrementally.
   const migrationDates=hasExistingHistory && previousIndex?.universeVersion !== PRICE_HISTORY_UNIVERSE_VERSION
     ? weekdayDates(calendarDateAdd(targetEndDate,-45),targetEndDate) : [];
-  const dates = [...new Set([...normalDates, ...retryDates, ...migrationDates,...repairDates,...extensionDates])].sort();
+  const dates = [...new Set([...normalDates, ...retryDates.slice(-REPAIR_LIMIT), ...migrationDates,...repairDates,...extensionDates])].sort();
 
   const allowed = allowedUniverse(quotes);
   const incoming = [];
@@ -337,7 +342,7 @@ async function main() {
   const unresolved = [...failed.values()]
     .filter((item) => item.date >= cutoffDate && item.date <= targetEndDate)
     .sort((a, b) => a.date.localeCompare(b.date) || a.market.localeCompare(b.market))
-    .slice(-100);
+    .slice(-500);
 
   const index = {
     version: 1,
@@ -360,6 +365,7 @@ async function main() {
       }
     ],
     markets: stats,
+    tradingDates:[...knownTradingDates].filter(d=>d>=cutoffDate&&d<=targetEndDate).sort(),
     repairCandidates:repairDates.length+extensionDates.length,
     extensionCandidates:extensionDates.length,
     repairAttempts:Object.fromEntries(Object.entries({...previousIndex?.repairAttempts,...Object.fromEntries([...repairDates,...extensionDates].map(d=>[d,generatedAt]))}).filter(([d])=>d>=cutoffDate)),

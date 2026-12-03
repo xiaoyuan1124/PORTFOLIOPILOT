@@ -119,3 +119,5 @@ describe("Taiwan price-history client cache", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
+
+it("returns security-specific date range and rejects mixed-generation single-symbol buckets",async()=>{let old=true;vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL)=>({ok:true,json:async()=>String(input).includes("/index.json")?{...indexPayload("new"),tradingDates:["2026-09-30","2026-10-01"]}:{...bucketPayload(old?"old":"new",100),startDate:"2025-01-01",endDate:"2026-12-01"}} as Response)));const {loadTwPriceHistory}=await import("./price-history-data");await expect(loadTwPriceHistory("TWSE","2330")).rejects.toThrow("版本不一致");old=false;const result=await loadTwPriceHistory("TWSE","2330");expect(result.startDate).toBe("2026-10-01");expect(result.endDate).toBe("2026-10-01");expect(result.tradingDates).toEqual(["2026-09-30","2026-10-01"]);});
