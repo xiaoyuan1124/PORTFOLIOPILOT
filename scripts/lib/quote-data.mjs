@@ -22,6 +22,12 @@ export function normalizeQuoteDate(value) {
   return raw;
 }
 
+export function validQuoteDate(date) {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+  const t=new Date(date+"T00:00:00Z");
+  return Number.isFinite(t.getTime())&&t.toISOString().slice(0,10)===date;
+}
+
 export function isTpexWarrantCode(value) {
   const code = String(value ?? "").trim().toUpperCase();
   return /^7[0-3]\d{4}$/.test(code) || /^7[0-3]\d{3}[PUTFQCBXY]$/.test(code);
@@ -74,6 +80,9 @@ function findFieldIndex(fields, names) {
 export function parseTwseMiIndexPayload(payload, date) {
   if (!payload || typeof payload !== "object") return [];
   if (payload.stat && String(payload.stat).toUpperCase() !== "OK") return [];
+  if (!validQuoteDate(date)) return [];
+  // A dated official response must match the requested session, not be relabeled.
+  if(payload.date!=null && normalizeQuoteDate(payload.date)!==date)return [];
 
   const tables = Array.isArray(payload.tables) ? payload.tables : [];
   let table = tables.find((item) => {
@@ -163,7 +172,7 @@ export function selectVerifiedQuoteVenue(existing,fresh,market,today,minRows){
  if(!Array.isArray(fresh)||fresh.length<minRows)return {rows:prior,accepted:false,reason:"incomplete or unavailable"};
  const dates=new Set(fresh.map(r=>r.date)),keys=new Set(fresh.map(r=>r.code));
  const date=latestQuoteDate(fresh);
- if(dates.size!==1||keys.size!==fresh.length||! /^\d{4}-\d{2}-\d{2}$/.test(date)||date>today||fresh.some(r=>r.market!==market||!Number.isFinite(r.close)||r.close<0))return {rows:prior,accepted:false,reason:"invalid date, identity or price"};
+ if(dates.size!==1||keys.size!==fresh.length||!validQuoteDate(date)||date>today||fresh.some(r=>r.market!==market||!Number.isFinite(r.close)||r.close<0))return {rows:prior,accepted:false,reason:"invalid date, identity or price"};
  if(date<latestQuoteDate(prior))return {rows:prior,accepted:false,reason:"older official session"};
  // Detect major unexpectedly truncated universes relative to the last verified market.
  if(prior.length>=minRows&&fresh.length<prior.length*.8)return {rows:prior,accepted:false,reason:"unexpected coverage drop"};

@@ -13,7 +13,7 @@
     "native:sync": "npm run native:build && cap sync",
     "native:ios:add": "npm run native:build && cap add ios --packagemanager SPM && node scripts/configure-ios-native.mjs && node scripts/install-ios-widget.mjs && npm run native:ios:assets && npm run native:ios:verify",
     "native:ios:open": "cap open ios",
-    "market:update": "node scripts/update-market-data.mjs && node scripts/update-etf-compositions.mjs && node scripts/update-material-events.mjs && node scripts/update-quarterly-financials.mjs && node scripts/update-benchmarks.mjs",
+    "market:update": "node scripts/update-quotes.mjs && node scripts/update-market-data.mjs && node scripts/update-etf-compositions.mjs && node scripts/update-material-events.mjs && node scripts/update-quarterly-financials.mjs && node scripts/update-benchmarks.mjs",
     "market:events": "node scripts/update-material-events.mjs",
     "market:quarterly": "node scripts/update-quarterly-financials.mjs",
     "market:benchmarks": "node scripts/update-benchmarks.mjs",
@@ -66,6 +66,7 @@
     "@capacitor/assets": "4.0.0"
   },
   "overrides": {
-    "baseline-browser-mapping": "2.11.26"
+    "baseline-browser-mapping": "2.11.26",
+    "tar": "8.0.2"
   }
 }

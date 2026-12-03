@@ -6,6 +6,8 @@ on:
     paths:
       - "scripts/update-quotes.mjs"
       - "scripts/lib/quote-data.mjs"
+      - "scripts/web-publication.mjs"
+      - "package-lock.json"
       - "scripts/update-benchmarks.mjs"
       - "scripts/lib/benchmark-data.mjs"
       - ".github/workflows/quotes.yml"
@@ -59,7 +61,14 @@ jobs:
               echo "changed=true" >> "$GITHUB_OUTPUT"
               echo "Retry or manual refresh: rebuild even without data changes."
             else
-              echo "changed=false" >> "$GITHUB_OUTPUT"
+              # A previous commit may have succeeded while its build/deploy failed.
+              # Skip only if the public release AND actual quote bytes match main.
+              if node scripts/web-publication.mjs probe "$(git rev-parse HEAD)" "https://xiaoyuan1124.github.io/PORTFOLIOPILOT/"; then
+                echo "changed=false" >> "$GITHUB_OUTPUT"
+              else
+                echo "::warning::Public deployment is missing, stale, or unverifiable; rebuild current main even without cache changes."
+                echo "changed=true" >> "$GITHUB_OUTPUT"
+              fi
             fi
           else
             git config user.name "github-actions[bot]"

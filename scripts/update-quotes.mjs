@@ -47,7 +47,7 @@ function addDays(date, delta) {
 
 function isRetryable(error) {
   if (!(error instanceof HttpStatusError)) return true;
-  return error.status === 408 || error.status === 425 || error.status >= 500;
+  return error.status === 408 || error.status === 425 || error.status === 429 || error.status >= 500;
 }
 
 function errorSummary(error) {

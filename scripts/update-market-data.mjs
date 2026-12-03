@@ -1,18 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { mergeInstitutionalHistory } from "./lib/institutional-history.mjs";
 import { parseTpexValuations, parseTwseValuations } from "./lib/valuation-data.mjs";
-import { combineQuoteMarkets, parseTpexQuoteRows, parseTwseQuoteRows } from "./lib/quote-data.mjs";
-
-const QUOTE_SOURCES = [
-  {
-    name: "TWSE",
-    url: "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
-  },
-  {
-    name: "TPEx",
-    url: "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"
-  }
-];
+import { validQuoteDate } from "./lib/quote-data.mjs";
 
 const REVENUE_SOURCES = [
   {
@@ -512,38 +501,22 @@ async function fetchInstitutional10d(latestQuoteDate) {
 async function main() {
   const fetchedAt = new Date().toISOString();
   const [
-    twseQuoteRows,
-    tpexQuoteRows,
     twseRevenueRows,
     tpexRevenueRows,
     twseValuationRows,
     tpexValuationRows
   ] = await Promise.all([
-    fetchJson(QUOTE_SOURCES[0]),
-    fetchJson(QUOTE_SOURCES[1]),
     fetchJson(REVENUE_SOURCES[0]),
     fetchJson(REVENUE_SOURCES[1]),
     fetchJson(VALUATION_SOURCES[0]),
     fetchJson(VALUATION_SOURCES[1])
   ]);
 
-  let existingQuotes = [];
-  try {
-    const existingQuoteCache = JSON.parse(await readFile("public/data/tw-quotes.json", "utf8"));
-    existingQuotes = Array.isArray(existingQuoteCache?.quotes) ? existingQuoteCache.quotes : [];
-  } catch {
-    existingQuotes = [];
-  }
-
-  const quotes = combineQuoteMarkets(
-    existingQuotes,
-    parseTwseQuoteRows(twseQuoteRows),
-    parseTpexQuoteRows(tpexQuoteRows)
-  );
-
-  if (quotes.length < 500) {
-    throw new Error(`Refusing to publish suspiciously small quote set: ${quotes.length}`);
-  }
+  // Only update-quotes.mjs owns the closing quote cache. This slower core
+  // updater reads it for the institutional lookback and never relabels it.
+  const quoteCache=JSON.parse(await readFile("public/data/tw-quotes.json","utf8"));
+  const quotes=quoteCache.quotes;
+  if(!Array.isArray(quotes)||!["TWSE","TPEx"].every(m=>quotes.some(q=>q.market===m&&validQuoteDate(q.date))))throw Error("Missing verified closing quote cache; run update-quotes first.");
 
   const revenue = [...parseRevenue(twseRevenueRows, "TWSE"), ...parseRevenue(tpexRevenueRows, "TPEx")]
     .sort((a, b) => a.code.localeCompare(b.code, "en"));
@@ -602,12 +575,6 @@ async function main() {
   }
   const institutionalHistory = {version:1, generatedAt:fetchedAt, sources:institutional.sources, days:archivedDays};
 
-  const quotePayload = {
-    generatedAt: fetchedAt,
-    sources: QUOTE_SOURCES.map((source) => ({ ...source, fetchedAt })),
-    quotes
-  };
-
   const revenuePayload = {
     generatedAt: fetchedAt,
     sources: REVENUE_SOURCES.map((source) => ({ ...source, fetchedAt })),
@@ -648,14 +615,13 @@ async function main() {
   };
 
   await mkdir("public/data", { recursive: true });
-  await writeFile("public/data/tw-quotes.json", JSON.stringify(quotePayload, null, 2) + "\n", "utf8");
   await writeFile("public/data/tw-revenue.json", JSON.stringify(revenuePayload, null, 2) + "\n", "utf8");
   await writeFile("public/data/tw-valuations.json", JSON.stringify(valuationPayload, null, 2) + "\n", "utf8");
   await writeFile("public/data/tw-revenue-history.json", JSON.stringify(revenueHistoryPayload, null, 2) + "\n", "utf8");
   await writeFile("public/data/tw-institutional-10d.json", JSON.stringify(institutionalPayload, null, 2) + "\n", "utf8");
 
   await writeFile("public/data/tw-institutional-history.json", JSON.stringify(institutionalHistory) + "\n", "utf8");
-  console.log(`Wrote ${quotes.length} TWSE/TPEx quotes`);
+  console.log(`Used ${quotes.length} previously verified TWSE/TPEx quotes for institutional lookback; quote cache untouched.`);
   console.log(`Wrote ${revenue.length} TWSE/TPEx latest monthly revenue rows`);
   console.log(`Wrote ${valuations.length} TWSE/TPEx official valuation rows`);
   console.log(`Wrote ${history.rows.length} MOPS historical revenue rows for ${history.periods.join(", ")}`);

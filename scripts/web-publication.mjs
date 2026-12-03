@@ -21,7 +21,7 @@ if(mode==="stamp"){
   if(built.sha256!==expected.sha256)throw Error("Built quote data differs from committed source");
   writeFileSync("out/release.json",JSON.stringify({sha,quotes:expected})+"\n");
   console.log("Release stamp:",sha,expected);
-}else if(mode==="verify"){
+}else if(mode==="verify"||mode==="probe"){
   const base=new URL(pageUrl.endsWith("/")?pageUrl:pageUrl+"/");
   if(base.protocol!=="https:")throw Error("Expected HTTPS deployment URL");
   async function read(path){
@@ -31,14 +31,15 @@ if(mode==="stamp"){
     return Buffer.from(await r.arrayBuffer());
   }
   let lastError;
-  for(let attempt=1;attempt<=6;attempt++){
+  const attempts=mode==="probe"?1:6;
+  for(let attempt=1;attempt<=attempts;attempt++){
     try{
       const marker=JSON.parse((await read("release.json")).toString("utf8"));
       if(marker.sha!==sha||marker.quotes?.sha256!==expected.sha256)throw Error("Published release marker does not match this build");
       const actual=quoteEvidence(await read("data/tw-quotes.json"));
       if(actual.sha256!==expected.sha256)throw Error("Published quote cache differs from committed payload");
       console.log("Verified public release:",sha,actual);lastError=undefined;break;
-    }catch(error){lastError=error;console.warn("Publication check "+attempt+":",String(error));if(attempt<6)await delay(15000);}
+    }catch(error){lastError=error;console.warn("Publication check "+attempt+":",String(error));if(attempt<attempts)await delay(15000);}
   }
   if(lastError)throw lastError;
-}else throw Error("Use stamp or verify");
+}else throw Error("Use stamp, verify or probe");
