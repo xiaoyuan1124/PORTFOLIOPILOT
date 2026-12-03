@@ -121,3 +121,37 @@ describe("Taiwan price-history client cache", () => {
 });
 
 it("returns security-specific date range and rejects mixed-generation single-symbol buckets",async()=>{let old=true;vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL)=>({ok:true,headers:new Headers(),json:async()=>String(input).includes("/index.json")?{...indexPayload("new"),tradingDates:["2026-09-30","2026-10-01"]}:{...bucketPayload(old?"old":"new",100),startDate:"2025-01-01",endDate:"2026-12-01"}} as Response)));const {loadTwPriceHistory}=await import("./price-history-data");await expect(loadTwPriceHistory("TWSE","2330")).rejects.toThrow("版本不一致");old=false;const result=await loadTwPriceHistory("TWSE","2330");expect(result.startDate).toBe("2026-10-01");expect(result.endDate).toBe("2026-10-01");expect(result.tradingDates).toEqual(["2026-09-30","2026-10-01"]);});
+
+describe("shared history bucket generation",()=>{
+ it("deduplicates group-first and legacy readers in one generation",async()=>{
+  const fetchMock=vi.fn(async(input:RequestInfo|URL)=>({ok:true,headers:new Headers(),json:async()=>String(input).includes("/index.json")?indexPayload("g"):bucketPayload("g",100)} as Response));
+  vi.stubGlobal("fetch",fetchMock);
+  const {loadTwPriceHistoryIndex,loadDecisionHistoryGroup,loadTwPriceHistory}=await import("./price-history-data");
+  const index=await loadTwPriceHistoryIndex();
+  const [group,legacy]=await Promise.all([loadDecisionHistoryGroup([{market:"TWSE",code:"2330"}],index,undefined,true),loadTwPriceHistory("TWSE","2330")]);
+  expect(group.get("TWSE:2330")?.points).toEqual(legacy.points);
+  expect(fetchMock.mock.calls.filter(([url])=>!String(url).includes("/index.json"))).toHaveLength(1);
+ });
+ it("reuses a legacy-first bucket in the matching research generation",async()=>{
+  const fetchMock=vi.fn(async(input:RequestInfo|URL)=>({ok:true,headers:new Headers(),json:async()=>String(input).includes("/index.json")?indexPayload("g"):bucketPayload("g",100)} as Response));
+  vi.stubGlobal("fetch",fetchMock);
+  const {loadTwPriceHistoryIndex,loadDecisionHistoryGroup,loadTwPriceHistory}=await import("./price-history-data");
+  await loadTwPriceHistory("TWSE","2330");
+  const index=await loadTwPriceHistoryIndex();
+  expect((await loadDecisionHistoryGroup([{market:"TWSE",code:"2330"}],index,undefined,true)).get("TWSE:2330")?.points[0]?.[1]).toBe(100);
+  expect(fetchMock.mock.calls.filter(([url])=>!String(url).includes("/index.json"))).toHaveLength(1);
+ });
+ it("never reuses unverified offline history after the first confirmed generation",async()=>{
+  let offline=true;
+  vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL)=>{
+   if(String(input).includes("/index.json")){if(offline)throw Error("offline");return {ok:true,headers:new Headers(),json:async()=>indexPayload("new")} as Response;}
+   return {ok:true,headers:new Headers(),json:async()=>bucketPayload(offline?"old":"new",offline?100:101)} as Response;
+  }));
+  const {loadTwPriceHistoryIndex,loadDecisionHistoryGroup,loadTwPriceHistory}=await import("./price-history-data");
+  expect((await loadTwPriceHistory("TWSE","2330")).points[0]?.[1]).toBe(100);
+  offline=false;
+  const index=await loadTwPriceHistoryIndex();
+  expect((await loadDecisionHistoryGroup([{market:"TWSE",code:"2330"}],index,undefined,true)).get("TWSE:2330")?.points[0]?.[1]).toBe(101);
+  expect((await loadTwPriceHistory("TWSE","2330")).points[0]?.[1]).toBe(101);
+ });
+});
