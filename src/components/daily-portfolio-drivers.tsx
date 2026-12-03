@@ -35,7 +35,7 @@ export function DailyPortfolioDrivers({
     setLoading(true);
     setQuoteError("");
 
-    if(detailsOpen)setRevenueRefresh(v=>v+1);
+    if(detailsOpen){setRevenueLoading(true);setRevenueRefresh(v=>v+1);}
     const [quoteResult, eventResult] = await Promise.allSettled([
       researchQuotes(true),
       researchMaterialEvents(true)
@@ -78,7 +78,6 @@ export function DailyPortfolioDrivers({
   useEffect(()=>{
     if(!detailsOpen)return;
     let active=true;
-    setRevenueLoading(true);
     void researchRevenue(revenueRefresh>0).then(value=>{if(active)setRevenue(value);},()=>{if(active)setRevenue(null);}).finally(()=>{if(active)setRevenueLoading(false);});
     return ()=>{active=false;};
   },[detailsOpen,revenueRefresh]);
@@ -159,7 +158,7 @@ export function DailyPortfolioDrivers({
 
 
         {!!drivers?.rows.length&&<div className="divide-y divide-current/10" data-testid="home-holding-drivers">{drivers.rows.slice(0,3).map(r=><button key={r.holdingId} type="button" onClick={()=>onNavigate?.("research",r.venue+":"+r.symbol,r.holdingType)} className="flex w-full min-h-11 items-center gap-2 text-left text-sm"><span className="min-w-0 flex-1 break-words">{r.symbol} {r.name}</span><span className={"shrink-0 tabular-nums "+(r.impactTwd>0?"wb-price-up":r.impactTwd<0?"wb-price-down":"")}>{r.impactTwd>0?"+":""}{money(r.impactTwd)}</span></button>)}</div>}
-        <details className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10" data-ux-role="daily-drivers-details" onToggle={e=>setDetailsOpen(e.currentTarget.open)}>
+        <details className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10" data-ux-role="daily-drivers-details" onToggle={e=>{const open=e.currentTarget.open;setDetailsOpen(open);if(open)setRevenueLoading(true);}}>
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold">查看變動明細與計算依據</summary>
           {detailsOpen&&<div className="mt-3 space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
