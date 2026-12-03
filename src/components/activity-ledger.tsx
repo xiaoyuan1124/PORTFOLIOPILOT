@@ -1861,7 +1861,13 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
           </select> : null}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto" data-testid="ledger-record-actions">
+          <Modal title="新增交易／現金流" open={newRecordOpen} onOpenChange={next=>{setNewRecordOpen(next);if(!next)onNewRecordConsumed?.();}} trigger={<Button className="w-full"><Plus size={16} />新增紀錄</Button>}>
+            <ActivityForm state={state} onSaveCash={addCashActivity} onSaveHistoricalCash={addHistoricalCashActivity} onSaveTransfer={addCashTransfer} onSaveTrade={addManagedTrade} onSaveCorporateAction={addCorporateAction} />
+          </Modal>
+          <details className="rounded-xl border border-current/10 px-3" data-testid="ledger-special-actions">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">其他記帳方式</summary>
+            <div className="grid grid-cols-2 gap-2 pb-3">
           <Modal title="補登歷史買賣" trigger={<GhostButton><ReceiptText size={16} />補歷史買賣</GhostButton>}>
             <HistoricalTradeForm state={state} onSave={addHistoricalTrade} />
           </Modal>
@@ -1874,9 +1880,10 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
           <Modal title="持股帳戶移轉" trigger={<GhostButton><ArrowRightLeft size={16} />移轉持股</GhostButton>}>
             <SecurityTransferForm state={state} onSave={addSecurityTransfer} />
           </Modal>
-          <Modal title="新增交易／現金流" open={newRecordOpen} onOpenChange={next=>{setNewRecordOpen(next);if(!next)onNewRecordConsumed?.();}} trigger={<Button><Plus size={16} />新增紀錄</Button>}>
-            <ActivityForm state={state} onSaveCash={addCashActivity} onSaveHistoricalCash={addHistoricalCashActivity} onSaveTransfer={addCashTransfer} onSaveTrade={addManagedTrade} onSaveCorporateAction={addCorporateAction} />
-          </Modal>
+
+            </div>
+            <p className="pb-3 text-xs pp-readable-muted">日常成交可由資產頁買進／賣出；歷史補登不改動目前庫存。首次買進、換匯及移轉仍可在此操作。</p>
+          </details>
         </div>
       </div>
 
