@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { AppState } from "@/lib/types";
 import { loadBundledTwQuotes, type TwQuoteCache } from "@/lib/market-data";
 import { loadTwPriceHistory, type TwPriceHistorySeries } from "@/lib/price-history-data";
-import { loadBundledStrategyOhlcv, strategyCandlesFromCache, strategyOhlcvMissingMonths, type StrategyOhlcvCache } from "@/lib/strategy-ohlcv-data";
+import { loadBundledStrategyOhlcv, selectVerifiedStrategyDataset, type StrategyOhlcvCache } from "@/lib/strategy-ohlcv-data";
 import {
   closeOnlyCandles, DEFAULT_STRATEGY_LAB,
   evaluateOversoldStrategy, evaluateWatchZone, newestVerifiedClose, strategyLabStateSchema,
@@ -133,21 +133,21 @@ export function StrategyLab({
     const quote = quotes.get(key);
     const history = histories[key];
     const latestHistory = history?.points.at(-1);
-    const fullCandles = strategyCandlesFromCache(ohlcv, target.venue, target.symbol);
-    const missingMonths = strategyOhlcvMissingMonths(ohlcv, target.venue, target.symbol);
-    const candles = fullCandles ?? (history ? closeOnlyCandles(history.points) : []);
-    const completeOhlcv = fullCandles !== null && fullCandles.length > 0;
+    const selected=selectVerifiedStrategyDataset(history,ohlcv,target.venue,target.symbol,today);
+    const completeOhlcv=selected.source!=="none";
+    const candles=completeOhlcv?selected.candles:(history?closeOnlyCandles(history.points):[]);
+    const missingMonths=completeOhlcv?[]:[selected.reason];
     const latest = newestVerifiedClose([
       ...(quote ? [{ date: quote.date, close: quote.close, source: "quote" as const }] : []),
       ...(latestHistory ? [{ date: latestHistory[0], close: latestHistory[1], source: "history" as const }] : [])
     ], today);
     const close = latest?.close ?? null;
     const asOf = latest?.date ?? null;
-    const evaluated = candles.length ? evaluateOversoldStrategy(candles, profile, completeOhlcv ? "TWSE · STOCK_DAY 官方日 K OHLCV（未還原權息）" : "TWSE／TPEx · 歷史收盤價快取") : null;
+    const evaluated = candles.length ? evaluateOversoldStrategy(candles, profile, completeOhlcv ? selected.reason : "TWSE／TPEx · 歷史收盤價快取") : null;
     // Prevent a validated signal from appearing current when the official quote
     // cache has moved beyond the final OHLCV observation.
     const signal = evaluated && missingMonths.length > 0
-      ? { ...evaluated, status: "insufficient" as const, source: evaluated.source + " · 官方 OHLCV 缺漏 " + missingMonths.join("、") + "，訊號暫停" }
+      ? { ...evaluated, status: "insufficient" as const, source: evaluated.source + " · 官方 OHLCV 尚未驗證 " + missingMonths.join("、") + "，訊號暫停" }
       : evaluated && asOf && evaluated.asOf && evaluated.asOf < asOf
         ? { ...evaluated, status: "insufficient" as const, source: evaluated.source + " · 落後於最新官方收盤資料，訊號暫停" }
         : evaluated;
@@ -264,8 +264,8 @@ export function StrategyLab({
       </div>
       {quotesError && <p className="rounded-xl border border-amber-400/30 p-3 text-xs">官方收盤資料不可用：{quotesError}。歷史快取若存在仍會標示資料日期。</p>}
       {quoteCache?.offlineFallback && <p className="rounded-xl border border-amber-400/30 p-3 text-xs">目前使用離線快取，行情日期可能落後。</p>}
-      {ohlcvError && <p className="rounded-xl border border-amber-400/30 p-3 text-xs">官方 OHLCV 尚未取得：{ohlcvError}；KD 與量能規則將維持資料不足。</p>}
-      {ohlcv?.failed.length ? <p className="rounded-xl border border-amber-400/30 p-3 text-xs">日 K 資料缺漏（{ohlcv.failed.length} 筆）：缺漏期間不產生訊號。</p> : null}
+      {ohlcvError && <p className="rounded-xl border border-amber-400/30 p-3 text-xs">專用六檔 OHLCV 尚未取得：{ohlcvError}；全市場已驗證連續日 K 仍可使用。</p>}
+      {ohlcv?.failed.length ? <p className="rounded-xl border border-amber-400/30 p-3 text-xs">專用快取有 {ohlcv.failed.length} 個失敗月份；依各標的全市場連續日 K 重新核對。</p> : null}
 
       <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-section="add-watch">
         <summary className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold">＋ 新增觀察股票</summary>
@@ -341,7 +341,7 @@ export function StrategyLab({
 
       <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-section="legacy-backtest">
         <summary className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold">策略 B 回測明細</summary>
-        <div className="mt-2"><StrategyBacktest targets={config.targets} profile={profile} ohlcv={ohlcv} /></div>
+        <div className="mt-2"><StrategyBacktest targets={config.targets} profile={profile} ohlcv={ohlcv} histories={histories} /></div>
       </details>
     </div>
   );

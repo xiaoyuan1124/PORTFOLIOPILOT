@@ -2,6 +2,7 @@ import { readFileSync,readdirSync } from "node:fs";
 import { join } from "node:path";
 import {describe,it,expect} from "vitest";
 import {bucketPrefix} from "./price-history.mjs";
+import {auditCurrentUniverse} from "./history-coverage-audit.mjs";
 const root="public/data/tw-price-history";
 const read=file=>JSON.parse(readFileSync(join(root,file),"utf8"));
 describe("published real price history regression",()=>{
@@ -45,3 +46,11 @@ describe("published real price history regression",()=>{
     expect(earliest).toBe(index.startDate);expect(latest).toBe(index.endDate);
   },20000);
 });
+
+it("audits all current positive-close quote identities and prints exact coverage",()=>{
+ const index=read("index.json"),q=JSON.parse(readFileSync("public/data/tw-quotes.json","utf8"));
+ const buckets=readdirSync(root).filter(f=>/^(twse|tpex)-[A-Z0-9_]{2}\.json$/i.test(f)).map(read);
+ const audit=auditCurrentUniverse(buckets,q.quotes,index.targetEndDate);
+ console.log("Whole-market active quote coverage",JSON.stringify(audit));
+ for(const m of ["TWSE","TPEx"]){const v=audit[m];expect(v.quoted).toBeGreaterThan(0);expect(v.history+v.missing.length).toBe(v.quoted);expect(v.latestCandle).toBeLessThanOrEqual(v.latestClose);expect(v.ma240Ready).toBeLessThanOrEqual(v.history);}
+},20000);

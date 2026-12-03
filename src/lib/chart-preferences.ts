@@ -18,6 +18,6 @@ export function parseSimplePreferences(value:unknown):SimpleChartPreferences{
  const v=object(value);const mas=Array.isArray(v.mas)?[...new Set(v.mas.filter((m):m is SimpleChartPreferences["mas"][number]=>m==="ma20"||m==="ma60"||m==="ma240"))]:DEFAULT_SIMPLE.mas;
  return {period:period(v.period),mode:v.mode==="close"?"close":"candle",count:typeof v.count==="number"&&[30,60,120,240].includes(v.count)?v.count:60,mas};
 }
-export function parseChartMode(value:unknown){return value!=="simple";}
+export function parseChartMode(value:unknown){return value==="pro";}
 export function readChartPreference<T>(key:string,parse:(value:unknown)=>T):T{try{return parse(JSON.parse(localStorage.getItem(key)??"null"));}catch{return parse(null);}}
 export function writeChartPreference(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value));}catch{/* preferences are optional, never block research */}}

@@ -892,6 +892,8 @@ try {
     // Preserve the shared chart contract, and exercise the new chart instead
     // of merely falling back to the old implementation.
     const proChart=priceChart.getByTestId("technical-analysis");
+    const simpleEntry=priceChart.getByRole("button",{name:"開啟專業技術分析",exact:true});
+    if(await simpleEntry.isVisible()){await priceChart.getByTestId("simple-workbench-price-chart").waitFor();await simpleEntry.click();}
     await proChart.waitFor();
     await proChart.getByRole("img",{name:"互動歷史價格主圖"}).waitFor();
     for(const period of ["週K","月K","日K"]){
