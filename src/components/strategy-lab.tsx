@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { AppState } from "@/lib/types";
 import { availableStrategyWatchStocks,watchlistKey,watchlistContains } from "@/lib/watchlist";
-import { loadBundledTwQuotes, type TwQuoteCache } from "@/lib/market-data";
+import type { TwQuoteCache } from "@/lib/market-data";
+import {researchQuotes,researchStrategyOhlcv} from "@/lib/research-data";
 import { loadTwPriceHistory, type TwPriceHistorySeries } from "@/lib/price-history-data";
-import { loadBundledStrategyOhlcv, selectVerifiedStrategyDataset, type StrategyOhlcvCache } from "@/lib/strategy-ohlcv-data";
+import { selectVerifiedStrategyDataset, type StrategyOhlcvCache } from "@/lib/strategy-ohlcv-data";
 import {
   closeOnlyCandles, DEFAULT_STRATEGY_LAB,
   evaluateOversoldStrategy, evaluateWatchZone, newestVerifiedClose, strategyLabStateSchema,
@@ -90,26 +91,29 @@ export function StrategyLab({
   const targetKeys = config.targets.map((item) => item.venue + ":" + item.symbol).join("|");
 
   useEffect(() => {
+    if(quantOpen)return;
     let active = true;
-    loadBundledTwQuotes().then((cache) => {
+    researchQuotes(refreshIndex>0).then((cache) => {
       if (active) { setQuoteCache(cache); setQuotesError(""); }
     }).catch((error) => {
       if (active) { setQuoteCache(null); setQuotesError(error instanceof Error ? error.message : "行情不可用"); }
     });
     return () => { active = false; };
-  }, [refreshIndex]);
+  }, [refreshIndex,quantOpen]);
 
   useEffect(() => {
+    if(quantOpen)return;
     let active = true;
-    loadBundledStrategyOhlcv().then((cache) => {
+    researchStrategyOhlcv(refreshIndex>0).then((cache) => {
       if (active) { setOhlcv(cache); setOhlcvError(""); }
     }).catch((error) => {
       if (active) { setOhlcv(null); setOhlcvError(error instanceof Error ? error.message : "無法讀取 OHLCV"); }
     });
     return () => { active = false; };
-  }, [refreshIndex]);
+  }, [refreshIndex,quantOpen]);
 
   useEffect(() => {
+    if(quantOpen)return;
     let active = true;
     const keys = targetKeys ? targetKeys.split("|") : [];
     void Promise.all(keys.map(async (key) => {
@@ -126,13 +130,13 @@ export function StrategyLab({
       setHistoryErrors(Object.fromEntries(rows.map(({ key, error }) => [key, error])));
     });
     return () => { active = false; };
-  }, [targetKeys, refreshIndex]);
+  }, [targetKeys, refreshIndex,quantOpen]);
 
   const quotes = useMemo(() => new Map(
     (quoteCache?.quotes ?? []).map((item) => [item.market + ":" + item.code, item])
   ), [quoteCache]);
   const today = taipeiToday();
-  const watched = useMemo(() => config.targets.map((target) => {
+  const watched = useMemo(() => quantOpen?[]:config.targets.map((target) => {
     const key = target.venue + ":" + target.symbol;
     const quote = quotes.get(key);
     const history = histories[key];
@@ -157,7 +161,7 @@ export function StrategyLab({
         : evaluated;
     const metrics = evaluated?.indicators ?? null;
     return { target, close, asOf, history, signal, metrics, key, isQuote: latest?.source === "quote", completeOhlcv, missingMonths, zone: evaluateWatchZone(close, target.firstPrice, target.secondPrice) };
-  }), [config.targets, quotes, histories, ohlcv, profile, today]);
+  }), [config.targets, quotes, histories, ohlcv, profile, today,quantOpen]);
   const inZone = watched.filter((item) => item.zone === "first" || item.zone === "second").length;
 
   const save: Save = (next) => {
