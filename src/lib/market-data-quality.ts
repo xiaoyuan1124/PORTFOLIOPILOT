@@ -30,6 +30,7 @@ export function summarizeMarketDataQuality(quotes: TwQuoteCache | null, history:
   const issues: string[] = [];
   if (!quotes) issues.push("無法讀取收盤行情");
   if (quotes?.offlineFallback) issues.push("收盤行情來自離線備援，非最新確認");
+  if (history?.offlineFallback) issues.push("歷史行情來自離線備援，非最新確認");
   if (quotes && venues.some(v => !v.date)) issues.push("部分市場沒有有效收盤日期");
   if (venues[0].date && venues[1].date && venues[0].date !== venues[1].date) issues.push("上市與上櫃行情日期不同");
   if (!history || !start || !end) issues.push("歷史行情範圍未確認");
