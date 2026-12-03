@@ -18,3 +18,7 @@ out
 *.pem
 build/
 ios/
+
+# Derived from the official full event cache during build/dev
+/public/data/tw-material-event-summary.json
+/public/data/tw-material-event-summary.json.tmp
