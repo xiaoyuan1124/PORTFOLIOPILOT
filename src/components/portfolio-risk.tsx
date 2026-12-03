@@ -7,6 +7,7 @@ import { buildPortfolioRiskNotices, calculatePortfolioRisk, portfolioRiskNoticeT
 import { money } from "@/lib/utils";
 import { Badge, Card, CardContent, InfoDisclosure } from "./ui";
 import {PortfolioStressTest} from "./portfolio-stress-test";
+import {EtfOverlap} from "./etf-overlap";
 
 function pct(value: number) {
   return `${value.toFixed(2)}%`;
@@ -171,6 +172,7 @@ export function PortfolioRisk({ state }: { state: AppState }) {
       </Card>
 
       <PortfolioStressTest state={state}/>
+      <EtfOverlap state={state}/>
       <section className="grid gap-4 xl:grid-cols-[1.1fr_.9fr]">
         <Card>
           <CardContent>
