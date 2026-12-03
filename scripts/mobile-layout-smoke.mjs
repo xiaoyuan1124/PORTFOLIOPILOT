@@ -86,6 +86,40 @@ async function checkColdSearchBudget(){
 }
 await checkColdSearchBudget();
 
+async function checkMarketQualityRetry(){
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"Asia/Taipei"});
+  try {
+    const page=await ctx.newPage();
+    await page.goto(url,{waitUntil:"domcontentloaded"});
+    await page.getByRole("heading",{name:"投資總覽"}).waitFor();
+    await page.locator(".app-mobile-nav").getByRole("button",{name:"我的",exact:true}).click();
+    await page.getByRole("heading",{name:"設定與資料"}).waitFor();
+    const marketQuality=page.getByTestId("market-data-quality");
+    assert.equal(await marketQuality.getAttribute("open"),null,"market diagnostics default collapsed");
+    const quotePath=u=>u.pathname.endsWith("/data/tw-quotes.json");
+    const indexPath=u=>u.pathname.endsWith("/data/tw-price-history/index.json");
+    let indexUnavailable=true;
+    await page.route(quotePath,r=>r.fulfill({json:{generatedAt:"2025-01-03T08:00:00Z",sources:[],quotes:[{market:"TWSE",code:"2330",name:"fixture",date:"2025-01-03",close:100},{market:"TPEx",code:"1234",name:"fixture",date:"2025-01-02",close:50}]}}));
+    await page.route(indexPath,r=>indexUnavailable?r.fulfill({status:503,body:"fixture unavailable"}):r.fulfill({json:{version:1,generatedAt:"2025-01-03T08:00:00Z",calendarDays:700,startDate:"2025-01-02",endDate:"2025-01-03",targetEndDate:"2025-01-03",markets:{TWSE:{symbols:1,points:10,buckets:1,candles:9},TPEx:{symbols:1,points:10,buckets:1,candles:8}},failed:[]}}));
+    try {
+      await marketQuality.locator(":scope > summary").click();
+      await marketQuality.getByText("歷史行情範圍未確認",{exact:true}).waitFor();
+      await marketQuality.getByText("2025-01-03",{exact:true}).waitFor();
+      indexUnavailable=false;
+      await marketQuality.getByRole("button",{name:"重新檢查"}).click();
+      await marketQuality.getByText("85.00%",{exact:true}).waitFor();
+      await marketQuality.getByText("還原權息：未開放",{exact:true}).waitFor();
+      await checkLayout(page,"390-quality-fixture","market-quality-expanded");
+      console.log("Market quality partial failure and retry PASS");
+      await marketQuality.locator(":scope > summary").click();
+    } finally {
+      await page.unroute(quotePath);
+      await page.unroute(indexPath);
+    }
+  } finally { await ctx.close(); }
+}
+await checkMarketQualityRetry();
+
 async function checkSnapshotRecoveryAndTabs(){
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
  try{
@@ -738,6 +772,12 @@ try {
     assert.equal(await dataTools.getAttribute("open"), null, "low-frequency CSV tools should be folded");
     assert.equal(await page.locator('[data-ux-role="settings-danger"]').getAttribute("open"), null, "destructive actions should be folded");
     await checkLayout(page, viewport.name, "settings");
+    const marketQuality=page.getByTestId("market-data-quality");
+    assert.equal(await marketQuality.getAttribute("open"),null,"market diagnostics default collapsed");
+    await marketQuality.locator(":scope > summary").click();
+    await marketQuality.getByText("還原權息：未開放",{exact:true}).waitFor();
+    await checkLayout(page,viewport.name,"market-quality-expanded");
+    await marketQuality.locator(":scope > summary").click();
     await dataTools.locator("summary").first().click();
     await page.getByRole("heading", { name: "完整備份" }).waitFor();
     await page.getByRole("heading", { name: "持股 CSV" }).waitFor();
@@ -897,6 +937,21 @@ try {
     await page.getByRole("button",{name:"個股研究",exact:true}).click();
     await page.getByPlaceholder("搜尋股票／ETF 代號、名稱或產業").fill("2330");
     await page.getByRole("button",{name:/2330.*台積電/}).first().click({timeout:20000});
+    // The selected security must replace the browse list, not push the chart down.
+    const browse=page.getByTestId("stock-research-browse");
+    const stockPriceSummary=page.getByTestId("stock-research-price-summary");
+    await stockPriceSummary.waitFor();
+    assert.equal(await browse.count(),0,"stock browse list collapses after selection");
+    assert.equal(await page.getByPlaceholder("搜尋股票／ETF 代號、名稱或產業").inputValue(),"");
+    await page.getByRole("button",{name:"瀏覽標的",exact:true}).click();
+    await browse.waitFor();
+    await page.getByRole("button",{name:"收起標的",exact:true}).click();
+    assert.equal(await browse.count(),0);
+    await page.getByPlaceholder("搜尋股票／ETF 代號、名稱或產業").fill("zzzz-no-stock-fixture");
+    await browse.getByText("找不到符合的標的，請修改搜尋或篩選條件。",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"收起標的",exact:true}).click();
+    await stockPriceSummary.waitFor();
+    await checkLayout(page,viewport.name,"compact-stock-overview");
     const securityTabs=page.getByRole("group",{name:"個股研究分類"});
     await securityTabs.getByRole("button",{name:"財務",exact:true}).click();
     await page.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
@@ -949,6 +1004,14 @@ try {
     await priceChart.getByRole("button",{name:"切換簡易圖",exact:true}).click();
     const simpleChart=priceChart.getByTestId("simple-workbench-price-chart");
     await simpleChart.waitFor();
+    const chartOptions=simpleChart.getByTestId("simple-chart-options");
+    assert.equal(await chartOptions.getAttribute("open"),null,"advanced chart options default collapsed");
+    await chartOptions.locator(":scope > summary").click();
+    const countSelect=chartOptions.getByLabel("圖表筆數");
+    const priorCount=await countSelect.inputValue();
+    await countSelect.selectOption(priorCount==="30"?"60":"30");
+    await countSelect.selectOption(priorCount);
+    await chartOptions.locator(":scope > summary").click();
     await simpleChart.getByRole("button",{name:"週K",exact:true}).click();
     const plot= simpleChart.getByTestId("static-price-plot");
     const plotBefore=await plot.innerHTML();
