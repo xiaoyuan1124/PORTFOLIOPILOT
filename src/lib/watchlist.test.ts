@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HoldingLookupCandidate } from "./holding-autofill";
-import { addToWatchlist, removeFromWatchlist, watchlistContains, watchlistItemFromCandidate } from "./watchlist";
+import { availableStrategyWatchStocks, addToWatchlist, removeFromWatchlist, watchlistContains, watchlistItemFromCandidate } from "./watchlist";
 
 const candidate: HoldingLookupCandidate = {
   code: "2330",
@@ -43,4 +43,20 @@ describe("watchlist helpers", () => {
     const next = removeFromWatchlist(current, { venue: "TWSE", symbol: "2330" });
     expect(next.map((item) => item.symbol)).toEqual(["2317"]);
   });
+});
+
+describe("strategy watch selection",()=>{
+ it("reuses venue-aware favourites without including existing targets or ETFs",()=>{
+  const stock=watchlistItemFromCandidate(candidate,"2026-10-06");
+  const other={...stock,id:"other",venue:"TPEx" as const};
+  const etf={...stock,id:"etf",symbol:"0050",type:"etf" as const};
+  const snapshot=JSON.stringify([stock,other,etf]);
+  expect(availableStrategyWatchStocks([stock,other,etf],[{venue:"TWSE",symbol:"2330"}])).toEqual([other]);
+  expect(JSON.stringify([stock,other,etf])).toBe(snapshot);
+ });
+ it("normalizes keys, excludes duplicate and invalid identities, and does not invent targets",()=>{
+  const stock=watchlistItemFromCandidate(candidate,"2026-10-06");
+  expect(availableStrategyWatchStocks([stock,{...stock,symbol:" 2330 "},{...stock,symbol:"?"}],[])).toEqual([stock]);
+  expect(availableStrategyWatchStocks([],[stock])).toEqual([]);
+ });
 });
