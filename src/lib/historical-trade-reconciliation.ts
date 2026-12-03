@@ -30,7 +30,7 @@ export function previewHistoricalTradeReconciliation(state:AppState,key:string,c
   rows.push(a);
  }
  rows.sort((a,b)=>a.date.localeCompare(b.date));
- const ids=new Set<string>(),daily=new Map<string,string>();
+ const ids=new Set<string>(),fingerprints=new Set<string>(),daily=new Map<string,string>();
  let quantity=0,basis=0,realized=0,realizedTwd=0;
  const sales:{id:string;date:string;realized:number;realizedTwd:number}[]=[];
  for(const a of rows){
@@ -39,6 +39,7 @@ export function previewHistoricalTradeReconciliation(state:AppState,key:string,c
   if(daily.has(a.date)&&daily.get(a.date)!==a.type)throw Error("同日有買賣且缺少成交順序，暫不推算。");
   daily.set(a.date,a.type);
   const h=a.historicalTrade!;
+  if(h.importFingerprint){if(fingerprints.has(h.importFingerprint))throw Error("歷史成交來源重複。");fingerprints.add(h.importFingerprint);}
   if(![a.quantity,a.price,a.amount,a.fxRate,h.fee,h.tax].every(Number.isFinite)||a.quantity<=0||a.price<=0||a.amount<=0||a.fxRate<=0||h.fee<0||h.tax<0||(currency==="TWD"&&(a.fxRate!==1||!Number.isInteger(a.quantity))))throw Error("歷史成交數值無效。");
   const gross=a.quantity*a.price,amount=a.type==="buy"?gross+h.fee+h.tax:gross-h.fee-h.tax;
   if(!near(amount,a.amount,1e-6))throw Error("成交淨額與費稅不一致。");
@@ -53,7 +54,7 @@ export function previewHistoricalTradeReconciliation(state:AppState,key:string,c
   if(![quantity,basis,realized,realizedTwd].every(Number.isFinite))throw Error("歷史成本重建數值溢位。");
  }
  const current=state.holdings.filter(h=>h.type!=="cash"&&h.market===group.market&&norm(h.symbol)===group.symbol&&accountName(h.account).toLowerCase()===group.account.toLowerCase());
- if(current.length>1||current.some(h=>h.currency!==currency||!Number.isFinite(h.quantity)||!Number.isFinite(h.averageCost)))throw Error("目前持股識別或成本不一致。");
+ if(current.length>1||current.some(h=>h.currency!==currency||!Number.isFinite(h.quantity)||!Number.isFinite(h.averageCost)||h.quantity<0||h.averageCost<0))throw Error("目前持股識別或成本不一致。");
  const actualQuantity=current[0]?.quantity??0,actualBasis=actualQuantity*(current[0]?.averageCost??0);
  return {group,currency,rows:rows.length,quantity,basis,averageCost:quantity>0?basis/quantity:null,realized,realizedTwd,sales,actualQuantity,actualBasis,reconciled:near(quantity,actualQuantity,1e-8)&&near(basis,actualBasis,.01)};
 }
