@@ -76,7 +76,9 @@ function bucketPath(market: "TWSE" | "TPEx", symbol: string) {
 
 async function loadBucket(market: "TWSE" | "TPEx", symbol: string) {
   const file = bucketPath(market, symbol);
-  const existing = bucketPromises.get(file);
+  const generation=observedHistoryGeneration;
+  const sharedKey=generation?generation+":"+file:null;
+  const existing = (sharedKey?researchBuckets.get(sharedKey):undefined)??bucketPromises.get(file);
   if (existing) return existing;
 
   const promise = (async () => {
@@ -85,11 +87,12 @@ async function loadBucket(market: "TWSE" | "TPEx", symbol: string) {
     if (!response.ok) throw new Error("尚未取得此標的的歷史行情快取。");
     const bucket=bucketSchema.parse(await response.json());
     if(bucket.market!==market||bucket.prefix!==prefixForSymbol(symbol))throw new Error("歷史行情市場或分組不一致");
-    if(observedHistoryGeneration&&bucket.generatedAt!==observedHistoryGeneration)throw new Error("歷史行情版本不一致，請重新載入");
+    if((generation&&bucket.generatedAt!==generation)||(observedHistoryGeneration&&bucket.generatedAt!==observedHistoryGeneration))throw new Error("歷史行情版本不一致，請重新載入");
     return bucket;
   })();
 
   bucketPromises.set(file, promise);
+  if(sharedKey)rememberResearchBucket(sharedKey,promise);
   try {
     return await promise;
   } catch (error) {
@@ -164,6 +167,12 @@ export async function loadTwPriceHistory(
 }
 
 
+function rememberResearchBucket(key:string,request:Promise<z.infer<typeof bucketSchema>>){
+ researchBuckets.set(key,request);
+ void request.catch(()=>{if(researchBuckets.get(key)===request)researchBuckets.delete(key);});
+ while(researchBuckets.size>24)researchBuckets.delete(researchBuckets.keys().next().value!);
+}
+
 // One download per market/prefix, without retaining the entire universe in the single-symbol cache.
 export function groupDecisionSymbols<T extends {market:"TWSE"|"TPEx";code:string}>(symbols:readonly T[]) {
   const groups = new Map<string,T[]>();
@@ -183,8 +192,10 @@ export async function loadDecisionHistoryGroup<T extends {market:"TWSE"|"TPEx";c
   const base=process.env.NEXT_PUBLIC_BASE_PATH??"";
   const cacheKey=index.generatedAt+":"+file;
   let request=researchBuckets.get(cacheKey);
+  // The legacy reader may already be downloading this exact generation.
+  if(!request&&observedHistoryGeneration===index.generatedAt)request=bucketPromises.get(file);
   if(!request){request=(async()=>{const response=await fetch(`${base}/data/tw-price-history/${file}?generation=${encodeURIComponent(index.generatedAt)}`,{cache:"no-store",signal:remember?undefined:signal});if(!response.ok)throw new Error("歷史分組無法載入");const b=bucketSchema.parse(await response.json());if(b.generatedAt!==index.generatedAt||b.market!==first.market||b.prefix!==prefixForSymbol(first.code))throw new Error("歷史分組版本或市場不一致");return b;})();
-   if(remember){researchBuckets.set(cacheKey,request);void request.catch(()=>{if(researchBuckets.get(cacheKey)===request)researchBuckets.delete(cacheKey);});while(researchBuckets.size>24)researchBuckets.delete(researchBuckets.keys().next().value!);}
+   if(remember)rememberResearchBucket(cacheKey,request);
   }
   const bucket=await request;
   if(signal?.aborted)throw new DOMException("Aborted","AbortError");
