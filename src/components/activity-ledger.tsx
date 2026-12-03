@@ -51,6 +51,7 @@ import { activityAmountTwd } from "@/lib/performance";
 import { canOfferTradeCorrection } from "@/lib/trade-correction";
 import { TradeCorrectionForm } from "./trade-correction-form";
 import { HistoricalTradeReconciliation } from "./historical-trade-reconciliation";
+import { DecisionReview } from "./decision-review";
 import {
   applyManagedTrade,
   applyOpeningBuy,
@@ -1890,6 +1891,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
       </div>
 
       <HistoricalTradeReconciliation state={state}/>
+      <DecisionReview state={state}/>
 
       {state.activities.some((activity) => activity.inventoryImpact?.kind === "trade" && activity.type === "sell") ? (
         <div className="rounded-2xl border border-black/6 bg-[#edf2ee] px-4 py-3 text-sm dark:border-white/8 dark:bg-[#17201b]">
