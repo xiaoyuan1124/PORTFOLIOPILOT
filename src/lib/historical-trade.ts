@@ -64,6 +64,7 @@ export function recordHistoricalTrade(
   const symbol = input.symbol.trim().toUpperCase();
   if (!symbol) throw new Error("歷史買賣必須包含股票／ETF 代號。");
   assertPositive(input.quantity, "成交數量");
+  if(input.market==="TW"&&!Number.isSafeInteger(input.quantity))throw Error("台股成交股數必須為安全整數。");
   assertPositive(input.price, "成交價");
   assertNonnegative(input.fee, "手續費");
   assertNonnegative(input.tax, "交易稅");
