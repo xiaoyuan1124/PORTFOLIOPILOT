@@ -54,3 +54,17 @@ it("audits all current positive-close quote identities and prints exact coverage
  console.log("Whole-market active quote coverage",JSON.stringify(audit));
  for(const m of ["TWSE","TPEx"]){const v=audit[m];expect(v.quoted).toBeGreaterThan(0);expect(v.history+v.missing.length).toBe(v.quoted);expect(v.latestCandle).toBeLessThanOrEqual(v.latestClose);expect(v.ma240Ready).toBeLessThanOrEqual(v.history);}
 },20000);
+
+it("keeps newer venue quotes in coverage denominator without inventing latest history",()=>{
+ const buckets=[{market:"TWSE",securities:{"2330":{points:[["2026-12-02",100]],candles:[]}}}];
+ const quotes=[{market:"TWSE",code:"2330",date:"2026-12-03",close:101},{market:"TWSE",code:"2454",date:"2026-12-03",close:50},{market:"TPEx",code:"1234",date:"2026-12-02",close:10}];
+ const a=auditCurrentUniverse(buckets,quotes,"2026-12-02");
+ expect(a.TWSE.quoted).toBe(2);
+ expect(a.TWSE.history).toBe(1);
+ expect(a.TWSE.quotesAheadOfHistory).toBe(2);
+ expect(a.TWSE.latestClose).toBe(0);
+ expect(a.TWSE.latestCandle).toBe(0);
+ expect(a.TWSE.missing).toEqual(["TWSE:2454"]);
+ expect(a.TPEx.quoted).toBe(1);
+ expect(a.TPEx.quotesAheadOfHistory).toBe(0);
+});
