@@ -37,7 +37,7 @@ export function recordHistoricalTrade(
   input: HistoricalTradeInput
 ): AppState {
   const today = localDateKey();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !Number.isFinite(Date.parse(input.date)) || new Date(input.date).toISOString().slice(0,10)!==input.date) {
     throw new Error("歷史買賣日期格式必須為 YYYY-MM-DD。");
   }
   if (input.date >= today) {
