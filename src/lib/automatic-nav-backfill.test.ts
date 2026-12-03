@@ -1,4 +1,4 @@
-import {describe,it,expect} from "vitest";
+import {describe,it,expect,vi} from "vitest";
 import {emptyState} from "./demo-data";
 import {inventoryKey,missingNavDates,planNavBackfill,reconstructDailyNav,appendReconstructedNav,withInventoryCheckpoint,syncCurrentTaiwanCloses} from "./automatic-nav-backfill";
 import {appStateSchema} from "./schema";
@@ -28,4 +28,25 @@ describe("foreground official closing mark",()=>{
  const morning=new Date("2026-12-03T02:00:00Z");
  it("updates only official mark and date, retains quantity/cost/ledger/history",()=>{const r=syncCurrentTaiwanCloses(state,cache,morning);expect(r.updated).toBe(1);expect(r.state.holdings[0]).toMatchObject({price:120,priceAsOf:"2026-12-02",quantity:2,averageCost:100});expect(r.state.activities).toBe(state.activities);expect(r.state.snapshots).toBe(state.snapshots);expect(r.state.holdings[1]).toBe(c);expect(syncCurrentTaiwanCloses(r.state,cache,morning).state).toBe(r.state);});
  it("does not overwrite explicit manual marks or offline/stale/future prices",()=>{const manual={...state,holdings:[{...h,priceSource:"manual" as const,priceAsOf:undefined},c]};expect(syncCurrentTaiwanCloses(manual,cache,morning).state).toBe(manual);expect(syncCurrentTaiwanCloses(state,{...cache,offlineFallback:true},morning).state).toBe(state);expect(syncCurrentTaiwanCloses(state,cache,new Date("2026-12-03T08:00:00Z")).state).toBe(state);const future={...cache,quotes:[{...cache.quotes[0]!,date:"2026-12-04"}]};expect(syncCurrentTaiwanCloses(state,future,morning).state).toBe(state);});
+});
+
+it("shares quote and history index requests with foreground research without weakening same-day validation",async()=>{
+ const requests:string[]=[];
+ const generation="nav-shared-test";
+ const quoteCache={generatedAt:"2026-12-02T06:30:00Z",sources:[],quotes:data.quotes};
+ const index={version:1,generatedAt:generation,calendarDays:400,startDate:date,endDate:date,targetEndDate:date,markets:{TWSE:{symbols:1,points:1,buckets:1},TPEx:{symbols:0,points:0,buckets:0}},failed:[]};
+ vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL)=>{
+  const url=String(input);requests.push(url);
+  const payload=url.includes("tw-quotes.json")?quoteCache:url.includes("/index.json")?index:{version:1,generatedAt:generation,market:"TWSE",prefix:"23",startDate:date,endDate:date,securities:{"2330":{name:"台積電",points:[[date,120]]}}};
+  return {ok:true,headers:new Headers(),json:async()=>payload} as Response;
+ }));
+ try{
+  const {researchQuotes,researchHistoryIndex}=await import("./research-data");
+  const {fetchDailyNavBackfill}=await import("./automatic-nav-backfill");
+  const [result]=await Promise.all([fetchDailyNavBackfill(state,today,false,new AbortController().signal),researchQuotes(true),researchHistoryIndex(true)]);
+  expect(result.rows[0]).toMatchObject({date,total:540,cost:500});
+  expect(requests.filter(x=>x.includes("tw-quotes.json"))).toHaveLength(1);
+  expect(requests.filter(x=>x.includes("/index.json"))).toHaveLength(1);
+  expect(requests.filter(x=>x.includes("twse-23.json"))).toHaveLength(1);
+ }finally{vi.unstubAllGlobals();}
 });

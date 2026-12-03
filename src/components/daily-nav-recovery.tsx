@@ -17,9 +17,9 @@ export function DailyNavRecovery({state,onApply,ready,refreshKey}:{state:AppStat
   const controller=new AbortController();
   const timer=window.setTimeout(()=>{
    void (async()=>{
-    const [{fetchDailyNavBackfill},{loadBundledTwQuotes}]=await Promise.all([import("@/lib/automatic-nav-backfill"),import("@/lib/market-data")]);
-    // Shared request for current marking and exact-date historical recovery.
-    const cache=await loadBundledTwQuotes().catch(()=>null);
+    const [{fetchDailyNavBackfill},{researchQuotes}]=await Promise.all([import("@/lib/automatic-nav-backfill"),import("@/lib/research-data")]);
+    // Automatic marking shares the homepage request; explicit retry bypasses a settled cache.
+    const cache=await researchQuotes(attempt>0).catch(()=>null);
     if(controller.signal.aborted)return;
     const r=await fetchDailyNavBackfill(state,today,confirmed===state,controller.signal,cache);
     if(controller.signal.aborted)return;
