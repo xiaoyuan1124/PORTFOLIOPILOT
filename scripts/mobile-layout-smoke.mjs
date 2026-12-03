@@ -189,6 +189,26 @@ async function checkAssetFirstTrade(){
   assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,16);assert.equal(saved.holdings.find(h=>h.type==="cash").price,0);assert.deepEqual(saved.activities.map(a=>a.type),["sell","deposit","buy"]);
   await checkLayout(page,"iphone-390","asset-first-trade");
   console.log("Asset-first buy/sell, realized PnL and explicit funding PASS");
+  // Latest managed buy correction is an atomic replacement, not a second trade.
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"紀錄",exact:true}).click();
+  const edit=page.getByRole("button",{name:"更正交易",exact:true});
+  await edit.waitFor();
+  assert.equal(await edit.count(),1,"only last same-day managed trade is editable");
+  await edit.click();
+  const correction=page.getByRole("dialog",{name:"更正交易"});
+  await correction.getByLabel("成交股數").fill("9");
+  await correction.getByText("更正後股數：15",{exact:true}).waitFor();
+  page.once("dialog",d=>d.accept());
+  await correction.getByRole("button",{name:"確認更正交易"}).click();
+  await correction.getByText("交易已更正，持股、現金與損益已同步更新。",{exact:true}).waitFor();
+  await correction.getByRole("button",{name:"關閉"}).click();
+  saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(saved.activities.length,3);
+  assert.equal(saved.activities.at(-1).quantity,9);
+  assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,15);
+  assert.equal(saved.holdings.find(h=>h.type==="cash").price,100);
+  console.log("Atomic latest trade correction PASS");
+
  }finally{await ctx.close();}
 }
 await checkAssetFirstTrade();
