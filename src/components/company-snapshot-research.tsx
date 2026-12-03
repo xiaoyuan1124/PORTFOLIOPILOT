@@ -94,6 +94,7 @@ function SectionHeader({ title, detail }: { title: string; detail: string }) {
 export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, onChange,workbench=false,onRecentSecurity,onClearSelection }: { state: AppState; requestedKey?: string; onQuantResearch?: (key: string) => void; onChange?: (state: AppState) => boolean; workbench?:boolean;onRecentSecurity?:(key:string,type:"stock"|"etf")=>void;onClearSelection?:()=>void }) {
   const [caches, setCaches] = useState<Caches | null>(null);
   const [query, setQuery] = useState("");
+  const [browseOpen, setBrowseOpen] = useState(false);
   const [securityTab,setSecurityTab]=useState<"overview"|"financial"|"flow"|"events">("overview");
   const [heldOnly, setHeldOnly] = useState(false);
   const [selectedKey, setSelectedKey] = useState(requestedKey ?? "");
@@ -182,26 +183,28 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
     if (onChange({...state,watchlist:next})) toast.success("已加入自選清單");
   }
   const requestedMissing = Boolean(selectedKey && !loading && !error && snapshots.length && !selected);
+  const showBrowse = !workbench || browseOpen || query.trim().length > 0 || !selected;
 
   const quoteSource = selected && caches ? caches.quotes.sources.find((source) => source.name.toUpperCase().includes(selected.market.toUpperCase())) ?? null : null;
   const revenueSource = selected?.revenue && caches ? caches.revenue.sources.find((source) => source.name.toUpperCase().includes(selected.market.toUpperCase())) ?? null : null;
   const valuationMeta = selected && caches ? valuationSource(caches.valuations, selected.market) : null;
 
   return <div className="space-y-4" data-testid="company-snapshot-research" aria-busy={loading}>
-    <div className="rounded-[24px] border border-black/6 bg-[#1f332a] p-5 text-white shadow-sm dark:border-white/8 dark:bg-[#dce9e2] dark:text-[#122018]">
+    {!workbench ? <div className="rounded-[24px] border border-black/6 bg-[#1f332a] p-5 text-white shadow-sm dark:border-white/8 dark:bg-[#dce9e2] dark:text-[#122018]">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><h3 className="mt-2 text-xl font-semibold">標的總覽</h3></div>
         <div className="text-right"><p className="text-3xl font-semibold">{loading ? "…" : error && !caches ? "—" : snapshots.length}</p><p className="text-xs">{loading ? "讀取官方資料" : "可研究標的"}</p></div>
       </div>
-    </div>
+    </div> : null}
 
     <div className="space-y-2">
       <div className="relative"><Search className="absolute left-4 top-1/2 -translate-y-1/2 pp-readable-muted" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋股票／ETF 代號、名稱或產業" className="field pl-11" /></div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-full border border-black/7 bg-white/65 p-1 dark:border-white/8 dark:bg-white/4" role="group" aria-label="標的篩選">
+        {workbench && selected ? <button type="button" className="min-h-11 rounded-full border border-current/15 px-3 text-xs font-semibold" aria-expanded={showBrowse} aria-controls="stock-research-browse" onClick={()=>{if(showBrowse){setBrowseOpen(false);setQuery("");}else setBrowseOpen(true);}}>{showBrowse?"收起標的":"瀏覽標的"}</button> : null}
+        {showBrowse ? <div className="inline-flex rounded-full border border-black/7 bg-white/65 p-1 dark:border-white/8 dark:bg-white/4" role="group" aria-label="標的篩選">
           <button type="button" onClick={() => setHeldOnly(false)} className={`min-h-11 rounded-full px-3 text-xs font-semibold transition ${!heldOnly ? "bg-[#1f332a] text-white dark:bg-[#dce9e2] dark:text-[#122018]" : "pp-readable-muted"}`}>全部</button>
           <button type="button" onClick={() => setHeldOnly(true)} className={`min-h-11 rounded-full px-3 text-xs font-semibold transition ${heldOnly ? "bg-[#1f332a] text-white dark:bg-[#dce9e2] dark:text-[#122018]" : "pp-readable-muted"}`}>持有</button>
-        </div>
+        </div> : null}
         <GhostButton className="min-h-11 rounded-full px-3 text-xs" disabled={loading} onClick={() => void reload()} aria-label="重新同步研究資料"><RefreshCw size={15} className={loading ? "animate-spin" : ""} />{loading ? "同步中" : "重新同步"}</GhostButton>
       </div>
     </div>
@@ -217,11 +220,11 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
       </div>
     ) : null}
 
-    {!loading && !error ? <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
+    {showBrowse && !loading && !error ? <div id="stock-research-browse" data-testid="stock-research-browse" className="flex max-w-full gap-2 overflow-x-auto pb-1">
       {visible.slice(0, 16).map((row) => {
         const rowKey = `${row.market}:${row.code}`;
         const active = selected ? `${selected.market}:${selected.code}` === rowKey : false;
-        return <button key={rowKey} onClick={() => {setSelectedKey(rowKey);setSecurityTab("overview");onRecentSecurity?.(rowKey,row.type);}} className={`min-w-[150px] rounded-2xl border p-3 text-left transition ${active ? "border-[#315f49]/35 bg-[#e7f1e9] dark:border-[#8ec7a3]/30 dark:bg-[#173426]" : "border-black/6 bg-white/60 hover:bg-white dark:border-white/8 dark:bg-white/4 dark:hover:bg-white/7"}`}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{row.code}</strong>{isHeldCompanySnapshot(row, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 truncate text-sm">{row.name}</p><p className="mt-1 truncate text-[11px] pp-readable-muted">{row.industry || row.market}</p></button>;
+        return <button key={rowKey} onClick={() => {setSelectedKey(rowKey);setSecurityTab("overview");if(workbench){setBrowseOpen(false);setQuery("");}onRecentSecurity?.(rowKey,row.type);}} className={`min-w-[150px] rounded-2xl border p-3 text-left transition ${active ? "border-[#315f49]/35 bg-[#e7f1e9] dark:border-[#8ec7a3]/30 dark:bg-[#173426]" : "border-black/6 bg-white/60 hover:bg-white dark:border-white/8 dark:bg-white/4 dark:hover:bg-white/7"}`}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{row.code}</strong>{isHeldCompanySnapshot(row, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 truncate text-sm">{row.name}</p><p className="mt-1 truncate text-[11px] pp-readable-muted">{row.industry || row.market}</p></button>;
       })}
     </div> : null}
 
@@ -236,11 +239,10 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
     {!loading && !error && !selected && !requestedMissing ? <div className="rounded-2xl border border-black/6 p-8 text-center dark:border-white/8"><Search className="mx-auto text-black/25 dark:text-white/25" size={28} /><p className="mt-3 text-sm font-semibold">選一家公司開始研究</p><p className="mt-1 text-xs pp-readable-muted">有台股持倉時會自動優先顯示持有標的；否則請從上方搜尋或快速選擇。</p></div> : null}
 
     {selected ? <>
-      <Card><CardContent className="p-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-xl font-semibold">{selected.name}</h3><span className="text-sm pp-readable-muted">{selected.code}</span>{isHeldCompanySnapshot(selected, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 text-sm pp-readable-muted">{selected.industry || "官方產業分類未帶入"} · {selected.market}</p></div>{selected.type === "etf" ? <Badge>ETF</Badge> : selected.strategy ? <StatusBadge status={selected.strategy.overallStatus} /> : <Badge tone="warn">策略資料不足</Badge>}</div></CardContent></Card>
+      <Card><CardContent className={workbench?"p-3 sm:p-4":"p-5"}><div className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-xl font-semibold">{selected.name}</h3><span className="text-sm pp-readable-muted">{selected.code}</span>{isHeldCompanySnapshot(selected, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 text-sm pp-readable-muted">{selected.industry || "官方產業分類未帶入"} · {selected.market}</p></div>{selected.type === "etf" ? <Badge>ETF</Badge> : selected.strategy ? <StatusBadge status={selected.strategy.overallStatus} /> : <Badge tone="warn">策略資料不足</Badge>}</div>{workbench?<div data-testid="stock-research-price-summary" className="mt-2 flex flex-wrap items-end justify-between gap-2 border-t border-current/10 pt-2"><div><p className="text-xs pp-readable-muted">官方收盤價 · {selected.quote?.date??"資料不足"}</p><strong className="text-3xl font-semibold tabular-nums">{selected.quote?marketPrice(selected.quote.close,"TWD"):"—"}</strong></div><span className="text-sm tabular-nums">{selected.quote?.changePct!=null?percent(selected.quote.changePct):"—"}</span></div>:null}</CardContent></Card>
 
       <ResearchCost holdings={state.holdings} symbol={selected.code} market="TW" venue={selected.market} identities={snapshots} close={selected.quote?.close}/>
-      {workbench?<><div className="flex flex-wrap items-end justify-between gap-2 border-b border-current/10 px-1 pb-3"><div><p className="text-xs opacity-70">官方收盤價 · {selected.quote?.date??"資料不足"}</p><strong className="text-3xl font-semibold tabular-nums">{selected.quote?marketPrice(selected.quote.close,"TWD"):"—"}</strong></div><span className="text-sm tabular-nums">{selected.quote?.changePct!=null?percent(selected.quote.changePct):"—"}</span></div>
-        <div className="workbench-tabs" role="group" aria-label="個股研究分類">{[{key:"overview",label:"總覽"},{key:"financial",label:"財務"},{key:"flow",label:"籌碼"},{key:"events",label:"事件"}].map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>setSecurityTab(item.key as typeof securityTab)}>{item.label}</button>)}</div></>:null}
+      {workbench?<><div className="workbench-tabs" role="group" aria-label="個股研究分類">{[{key:"overview",label:"總覽"},{key:"financial",label:"財務"},{key:"flow",label:"籌碼"},{key:"events",label:"事件"}].map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>setSecurityTab(item.key as typeof securityTab)}>{item.label}</button>)}</div></>:null}
       <div className={workbench&&securityTab!=="overview"?"hidden":"space-y-4"}>
       {workbench?<SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench/>:null}
       <StockDecisionPanel onRefresh={reload} onWatch={onChange && selected.quote ? addSelectedToWatchlist : undefined} watched={watched} key={selected.market + ":" + selected.code} snapshot={selected} peers={snapshots} state={state} latestMarketDate={caches ? cacheMarketFreshness(caches.quotes)[selected.market] : null} offline={Boolean(!caches || caches.quotes.offlineFallback || !Number.isFinite(Date.parse(caches.quotes.generatedAt)) || shouldRejectStaleClosingCache(caches.quotes) || error || loading)} />
