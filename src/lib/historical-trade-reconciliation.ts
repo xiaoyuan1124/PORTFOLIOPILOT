@@ -25,7 +25,9 @@ export function previewHistoricalTradeReconciliation(state:AppState,key:string,c
   if(a.type==="corporate_action"||a.type==="position_transfer")throw Error("此標的有股數調整或移轉，暫不支援重建。");
   if(a.type!=="buy"&&a.type!=="sell")continue;
   // Ambiguous legacy trades or mixed managed trades must never be double counted.
-  if(a.currency!==currency||accountName(a.account).toLowerCase()!==group.account.toLowerCase())continue;
+  if(accountName(a.account).toLowerCase()!==group.account.toLowerCase())continue;
+  if(a.historicalTrade?.market===group.market&&a.currency!==currency)throw Error("歷史成交市場與幣別不一致。");
+  if(a.currency!==currency)continue;
   if(a.historicalTrade?.mode!=="ledger_only"||a.historicalTrade.market!==group.market||a.inventoryImpact||a.cashImpact)throw Error("此標的混有持股連動或不明來源交易，暫不重建。");
   rows.push(a);
  }
@@ -40,7 +42,7 @@ export function previewHistoricalTradeReconciliation(state:AppState,key:string,c
   daily.set(a.date,a.type);
   const h=a.historicalTrade!;
   if(h.importFingerprint){if(fingerprints.has(h.importFingerprint))throw Error("歷史成交來源重複。");fingerprints.add(h.importFingerprint);}
-  if(![a.quantity,a.price,a.amount,a.fxRate,h.fee,h.tax].every(Number.isFinite)||a.quantity<=0||a.price<=0||a.amount<=0||a.fxRate<=0||h.fee<0||h.tax<0||(currency==="TWD"&&(a.fxRate!==1||!Number.isInteger(a.quantity))))throw Error("歷史成交數值無效。");
+  if(![a.quantity,a.price,a.amount,a.fxRate,h.fee,h.tax].every(Number.isFinite)||a.quantity<=0||a.price<=0||a.amount<=0||a.fxRate<=0||h.fee<0||h.tax<0||(currency==="TWD"&&(a.fxRate!==1||!Number.isSafeInteger(a.quantity))))throw Error("歷史成交數值無效。");
   const gross=a.quantity*a.price,amount=a.type==="buy"?gross+h.fee+h.tax:gross-h.fee-h.tax;
   if(!near(amount,a.amount,1e-6))throw Error("成交淨額與費稅不一致。");
   if(a.type==="buy"){quantity+=a.quantity;basis+=amount;}
@@ -56,5 +58,6 @@ export function previewHistoricalTradeReconciliation(state:AppState,key:string,c
  const current=state.holdings.filter(h=>h.type!=="cash"&&h.market===group.market&&norm(h.symbol)===group.symbol&&accountName(h.account).toLowerCase()===group.account.toLowerCase());
  if(current.length>1||current.some(h=>h.currency!==currency||!Number.isFinite(h.quantity)||!Number.isFinite(h.averageCost)||h.quantity<0||h.averageCost<0))throw Error("目前持股識別或成本不一致。");
  const actualQuantity=current[0]?.quantity??0,actualBasis=actualQuantity*(current[0]?.averageCost??0);
+ if(!Number.isFinite(actualBasis))throw Error("目前持股成本數值溢位。");
  return {group,currency,rows:rows.length,quantity,basis,averageCost:quantity>0?basis/quantity:null,realized,realizedTwd,sales,actualQuantity,actualBasis,reconciled:near(quantity,actualQuantity,1e-8)&&near(basis,actualBasis,.01)};
 }

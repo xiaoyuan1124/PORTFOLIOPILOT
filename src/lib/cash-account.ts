@@ -48,6 +48,7 @@ export function nextCashSnapshot(holding: Holding, delta: number): Holding {
   if (!Number.isFinite(delta) || delta === 0) throw new Error("現金異動金額無效。");
 
   const nextBalance = cash.price + delta;
+  if(!Number.isFinite(nextBalance))throw Error("現金餘額超出可安全計算範圍。");
   if (nextBalance < -1e-9) {
     throw new Error(`${cash.currency} 現金不足：目前 ${cash.price.toLocaleString()}，需要 ${Math.abs(delta).toLocaleString()}。`);
   }
