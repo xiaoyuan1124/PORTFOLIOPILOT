@@ -16,6 +16,8 @@ import { loadBundledRevenue } from "@/lib/revenue-data";
 import { buildHoldingLookupCatalog, findExactHoldingLookupCandidate, searchHoldingLookupCatalog, type HoldingLookupCandidate } from "@/lib/holding-autofill";
 import { Badge, Button, Card, CardContent, GhostButton, Modal } from "./ui";
 import {HoldingTradeForm} from "./activity-ledger";
+import {QuickTradeForm} from "./quick-trade-form";
+import {realizedManagedTradePnlTwd} from "@/lib/trade-inventory";
 
 const emptyHolding: Omit<Holding, "id"> = {
   symbol: "",
@@ -775,6 +777,7 @@ export function HoldingsPanel({
   view?:HoldingView;onViewChange?:(view:HoldingView)=>void;
 }) {
   const [localQuery, setLocalQuery] = useState("");
+  const [quickTrade,setQuickTrade]=useState<"buy"|"sell"|null>(null);
   const [addOpen, setAddOpen] = useState(Boolean(requestedCandidate));
   const [addCandidate, setAddCandidate] = useState<HoldingLookupCandidate | undefined>(requestedCandidate);
   const [localSort, setLocalSort] = useState<SortMode>("value");
@@ -792,6 +795,8 @@ export function HoldingsPanel({
     latestState.current = state;
   }, [state]);
   const summary = portfolioSummary(state.holdings, state.usdTwd);
+  const realized=realizedManagedTradePnlTwd(state.activities);
+  const linkedSells=state.activities.filter(a=>a.type==="sell"&&a.inventoryImpact?.kind==="trade").length;
 
   const accounts = useMemo(() => [...new Set(state.holdings.map((holding) => accountName(holding.account)))].sort((a, b) => a.localeCompare(b, "zh-Hant")), [state.holdings]);
 
@@ -1032,20 +1037,26 @@ export function HoldingsPanel({
           <p className="text-sm pp-readable-muted">目前總淨值</p>
           <p className="mt-1 text-3xl font-semibold tracking-tight">{money(summary.total)}</p>
           {accounts.length ? <p className="mt-1 text-xs pp-readable-muted">{accounts.length} 個帳戶 · 可分帳戶檢視</p> : null}
+          <div className="mt-3 grid grid-cols-2 gap-3 text-xs" data-testid="asset-pnl-summary"><div><p className="pp-readable-muted">未實現損益</p><strong className={"block text-sm tabular-nums "+taiwanPnlClass(summary.gain)}>{signedAmount(summary.gain,"TWD")}</strong></div><div><p className="pp-readable-muted">已實現損益（連動賣出）</p><strong className={"block text-sm tabular-nums "+taiwanPnlClass(realized)} data-testid="asset-realized-pnl">{linkedSells?signedAmount(realized,"TWD"):"尚無紀錄"}</strong></div></div>
         </div>
 
         <div className="grid w-full grid-cols-2 items-start gap-2 sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:justify-end">
+          <div className="col-span-2 grid w-full grid-cols-2 gap-2" data-testid="asset-trade-actions">
+            {(["buy","sell"] as const).map(type=><Modal key={type} title={type==="buy"?"買進記帳":"賣出記帳"} open={quickTrade===type} onOpenChange={open=>setQuickTrade(open?type:null)} trigger={type==="buy"?<Button type="button" className="w-full">買進</Button>:<GhostButton type="button" className="w-full">賣出</GhostButton>}><QuickTradeForm state={state} type={type} onChange={onChange} onDone={()=>setQuickTrade(null)}/></Modal>)}
+          </div>
+          <details className="col-span-2 min-w-0 rounded-xl border border-current/10 px-2"><summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium">既有庫存／進階管理</summary><div className="grid grid-cols-2 gap-2 pb-2">
           <Modal
-            title="新增投資部位"
+            title="匯入既有投資部位"
             open={addOpen}
             onOpenChange={(open) => {
               setAddOpen(open);
               if (!open) setAddCandidate(undefined);
             }}
-            trigger={<Button className="col-span-2 w-full sm:w-auto" onClick={() => setAddCandidate(undefined)}><Plus size={16} />新增部位</Button>}
+            trigger={<GhostButton className="col-span-2 w-full" onClick={() => setAddCandidate(undefined)}><Plus size={16} />匯入既有庫存／現金</GhostButton>}
           >
             <HoldingForm candidate={addCandidate} onSave={upsert} />
           </Modal>
+          </div></details>
           <div className="flex min-w-0 flex-col gap-1">
             <GhostButton className="w-full whitespace-nowrap sm:w-auto" type="button" disabled={refreshing} onClick={refreshTaiwanPrices}>
               <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
@@ -1192,7 +1203,7 @@ export function HoldingsPanel({
       </div>
       {!sorted.length ? (
         <div className="py-8 text-center">
-          <p className="text-sm pp-readable-muted">{state.holdings.length ? "沒有符合搜尋或帳戶條件的部位。" : "目前沒有持股，新增第一個部位開始追蹤。"}</p>
+          <p className="text-sm pp-readable-muted">{state.holdings.length ? "沒有符合搜尋或帳戶條件的部位。" : "目前沒有持股。按「買進」記錄第一筆成交，或從進階管理匯入既有庫存。"}</p>
           {state.holdings.length && (query || account !== "all") ? (
             <GhostButton className="mt-4" onClick={clearFilters}>清除搜尋與帳戶篩選</GhostButton>
           ) : null}
