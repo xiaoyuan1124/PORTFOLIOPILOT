@@ -594,7 +594,7 @@ export function Settings({
                 </details>
               ) : (
                 <div className="mt-3 rounded-xl border border-[#6c8c79]/20 bg-[#edf2ee] px-4 py-3 text-sm leading-6 text-[#335b46] dark:border-[#6c8c79]/18 dark:bg-[#17201b] dark:text-[#a8dab8]">
-                  目前沒有偵測到未來日期、台股價格來源、Exact TWR 邊界、CSV provenance 或淨值快照方面的資料完整性問題。
+                  目前檢查項目未發現立即警告（含日期、行情來源、交易金額與成本、股數、績效邊界及快照）。這不代表券商成交或歷史資料已全部核對。
                 </div>
               )}
               <MarketDataQuality />
