@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isOfflineBundleResponse } from "./bundled-data-status";
 
 const pointSchema = z.tuple([
   z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -55,7 +56,7 @@ export type TwPriceHistorySeries = z.infer<typeof securitySchema> & {
   endDate: string | null;
   tradingDates?: string[];
 };
-export type TwPriceHistoryIndex = z.infer<typeof indexSchema>;
+export type TwPriceHistoryIndex = z.infer<typeof indexSchema> & { offlineFallback?: boolean };
 
 const bucketPromises = new Map<string, Promise<z.infer<typeof bucketSchema>>>();
 const INDEX_PROBE_TTL_MS = 60_000;
@@ -101,7 +102,8 @@ async function fetchTwPriceHistoryIndex(): Promise<TwPriceHistoryIndex> {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
   const response = await fetch(`${base}/data/tw-price-history/index.json?ts=${Date.now()}`, { cache: "no-store" });
   if (!response.ok) throw new Error("尚未建立台股歷史行情快取。");
-  return indexSchema.parse(await response.json());
+  const parsed = indexSchema.parse(await response.json());
+  return isOfflineBundleResponse(response.headers) ? { ...parsed, offlineFallback: true } : parsed;
 }
 
 function observeHistoryGeneration(index: TwPriceHistoryIndex) {
