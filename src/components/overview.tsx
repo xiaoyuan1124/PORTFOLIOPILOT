@@ -218,7 +218,7 @@ export function Overview({
               {period ? <span className="tabular-nums">{period.firstDate} 起淨值變動：{percent(period.pct)}</span> : null}
             </div>
             {coverageHistory.missing>0&&<p role="status" data-testid="snapshot-gap-notice" className="mt-2 text-xs text-amber-700 dark:text-amber-300">缺 {coverageHistory.missing} 日資產淨值；以當日官方收盤價逐檔補算，不使用插值。</p>}
-            {coverageHistory.missing>0&&<button type="button" className="min-h-11 text-sm font-semibold underline underline-offset-4" onClick={()=>{const target=document.getElementById("daily-nav-recovery");target?.scrollIntoView({block:"center"});target?.focus({preventScroll:true});}}>補算缺漏日期／查看原因</button>}
+            {coverageHistory.missing>0&&<button type="button" className="min-h-11 text-sm font-semibold underline underline-offset-4" onClick={()=>{const target=document.getElementById("daily-nav-recovery");if(target){target.scrollIntoView({block:"center"});target.focus({preventScroll:true});}else window.alert("目前無可執行的自動補算（網頁版最近 90 日、台幣資產且本機可寫入）。請確認資料狀態或重新整理。");}}>補算缺漏日期／查看原因</button>}
             <p className="mt-2 text-[11px] leading-5 pp-readable-muted">淨值含入出金；投資報酬率請看「績效」。</p>
             {futureSnapshotCount > 0 ? (
               <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-5 text-[#8b6538] dark:text-[#d4ad7c]">
