@@ -77,6 +77,7 @@ export function StrategyLab({
   const [histories, setHistories] = useState<Record<string, TwPriceHistorySeries | null>>({});
   const [historyErrors, setHistoryErrors] = useState<Record<string, string>>({});
   const [refreshIndex, setRefreshIndex] = useState(0);
+  const [saveFeedback,setSaveFeedback]=useState("");
   const [quantOpen, setQuantOpen] = useState(Boolean(quantRequestedKey));
   const [quantKey, setQuantKey] = useState(quantRequestedKey);
   const [selectedWatchKey,setSelectedWatchKey]=useState("");
@@ -166,7 +167,7 @@ export function StrategyLab({
       return false;
     }
     if (!onChange({ ...state, strategyLab: parsed.data })) return false;
-    toast.success("策略研究設定已存入 PortfolioPilot 本機備份資料");
+    setSaveFeedback("策略研究設定已儲存於本機");
     return true;
   };
   function updateProfile(next: StrategyProfile) {
@@ -209,6 +210,7 @@ export function StrategyLab({
         <button type="button" aria-pressed className="min-h-11 rounded-full bg-[#1f332a] px-4 text-xs font-semibold text-white dark:bg-[#dce9e2] dark:text-[#122018]">觀察價與舊策略</button>
         <button type="button" className="min-h-11 rounded-full border border-black/10 px-4 text-xs font-semibold dark:border-white/10" onClick={() => switchQuantTab(true)}>PilotQuant 量化研究</button>
       </div>
+      {saveFeedback?<p role="status" className="text-xs pp-readable-muted">{saveFeedback}</p>:null}
       <div className="rounded-[24px] bg-[#1f332a] p-3 text-white dark:bg-[#dce9e2] dark:text-[#122018] sm:p-5">
         <h2 className="text-lg font-semibold sm:text-2xl">投資策略實驗室</h2>
         <p className="mt-1 text-xs leading-5">觀察價非買進建議；資料不足不產生訊號。</p>
