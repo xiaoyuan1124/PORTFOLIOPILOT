@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T16:05:25.804Z",
+  "generatedAt": "2026-12-03T01:47:08.121Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,7 +12,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-11-29T16:05:25.804Z",
+      "fetchedAt": "2026-12-03T01:47:08.121Z",
       "generalRows": 1051,
       "notApplicableRows": 35
     },
@@ -22,8 +22,8 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-11-29T16:05:25.804Z",
-      "generalRows": 891,
+      "fetchedAt": "2026-12-03T01:47:08.121Z",
+      "generalRows": 892,
       "notApplicableRows": 7
     },
     {
@@ -32,7 +32,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-11-29T16:05:25.804Z",
+      "fetchedAt": "2026-12-03T01:47:08.121Z",
       "generalRows": 1053,
       "notApplicableRows": 35
     },
@@ -42,8 +42,8 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-11-29T16:05:25.804Z",
-      "generalRows": 891,
+      "fetchedAt": "2026-12-03T01:47:08.121Z",
+      "generalRows": 892,
       "notApplicableRows": 7
     },
     {
@@ -52,9 +52,9 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-11-29T16:05:25.804Z",
+      "fetchedAt": "2026-12-03T01:47:08.121Z",
       "generalRows": 1053,
-      "notApplicableRows": 32
+      "notApplicableRows": 35
     },
     {
       "name": "MOPS 公開資訊觀測站－綜合損益表",
@@ -62,8 +62,8 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-11-29T16:05:25.804Z",
-      "generalRows": 892,
+      "fetchedAt": "2026-12-03T01:47:08.121Z",
+      "generalRows": 893,
       "notApplicableRows": 7
     }
   ],
@@ -27666,6 +27666,22 @@
       "operatingCost": 622632,
       "grossProfit": 203489,
       "grossMarginPct": 24.63,
+      "basis": "Q1 cumulative statement equals the single quarter"
+    },
+    {
+      "operatingIncome": 24124,
+      "operatingMarginPct": 11.11,
+      "netIncome": 18824,
+      "netMarginPct": 8.67,
+      "cumulativeEps": 0.92,
+      "code": "7889",
+      "name": "騰勢",
+      "market": "TPEx",
+      "period": "2026-Q1",
+      "revenue": 217183,
+      "operatingCost": 66434,
+      "grossProfit": 150749,
+      "grossMarginPct": 69.41,
       "basis": "Q1 cumulative statement equals the single quarter"
     },
     {
@@ -58645,6 +58661,22 @@
       "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
     },
     {
+      "operatingIncome": 35758,
+      "operatingMarginPct": 14.81,
+      "netIncome": 26890,
+      "netMarginPct": 11.13,
+      "cumulativeEps": 2.24,
+      "code": "7889",
+      "name": "騰勢",
+      "market": "TPEx",
+      "period": "2026-Q2",
+      "revenue": 241504,
+      "operatingCost": 74238,
+      "grossProfit": 167266,
+      "grossMarginPct": 69.26,
+      "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
+    },
+    {
       "operatingIncome": 41049,
       "operatingMarginPct": 10.25,
       "netIncome": 33569,
@@ -89605,6 +89637,22 @@
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {
+      "operatingIncome": 28689,
+      "operatingMarginPct": 13.43,
+      "netIncome": 22847,
+      "netMarginPct": 10.7,
+      "cumulativeEps": 3.35,
+      "code": "7889",
+      "name": "騰勢",
+      "market": "TPEx",
+      "period": "2026-Q3",
+      "revenue": 213593,
+      "operatingCost": 66617,
+      "grossProfit": 146976,
+      "grossMarginPct": 68.81,
+      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
+    },
+    {
       "operatingIncome": 36853,
       "operatingMarginPct": 8.42,
       "netIncome": 30268,
@@ -93154,7 +93202,8 @@
       "market": "TWSE",
       "periods": [
         "2026-Q1",
-        "2026-Q2"
+        "2026-Q2",
+        "2026-Q3"
       ],
       "reason": "MOPS 將此公司列在沒有營業毛利欄位的特殊產業損益表，因此一般產業毛利率 Gate 不適用。"
     },
@@ -93164,7 +93213,8 @@
       "market": "TWSE",
       "periods": [
         "2026-Q1",
-        "2026-Q2"
+        "2026-Q2",
+        "2026-Q3"
       ],
       "reason": "MOPS 將此公司列在沒有營業毛利欄位的特殊產業損益表，因此一般產業毛利率 Gate 不適用。"
     },
@@ -93218,7 +93268,8 @@
       "market": "TWSE",
       "periods": [
         "2026-Q1",
-        "2026-Q2"
+        "2026-Q2",
+        "2026-Q3"
       ],
       "reason": "MOPS 將此公司列在沒有營業毛利欄位的特殊產業損益表，因此一般產業毛利率 Gate 不適用。"
     },
