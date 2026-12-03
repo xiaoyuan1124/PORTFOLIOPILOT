@@ -1042,11 +1042,11 @@ export function HoldingsPanel({
 
         <div className="grid w-full grid-cols-2 items-start gap-2 sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:justify-end">
           <div className="col-span-2 grid w-full grid-cols-2 gap-2" data-testid="asset-trade-actions">
-            {(["buy","sell"] as const).map(type=><Modal key={type} title={type==="buy"?"買進記帳":"賣出記帳"} open={quickTrade===type} onOpenChange={open=>setQuickTrade(open?type:null)} trigger={type==="buy"?<Button type="button" className="w-full">買進</Button>:<GhostButton type="button" className="w-full">賣出</GhostButton>}><QuickTradeForm state={state} type={type} onChange={onChange} onDone={()=>setQuickTrade(null)}/></Modal>)}
+            {(["buy","sell"] as const).map(type=><Modal key={type} title={type==="buy"?"買進記帳":"賣出記帳"} open={quickTrade===type} onOpenChange={open=>setQuickTrade(open?type:null)} trigger={<button type="button" className={"min-h-11 w-full rounded-xl px-3 text-sm font-semibold text-white "+(type==="buy"?"bg-[#a63d40] hover:bg-[#903437]":"bg-[#28734e] hover:bg-[#215f40]")}>{type==="buy"?"買進":"賣出"}</button>}><QuickTradeForm state={state} type={type} onChange={onChange} onDone={()=>setQuickTrade(null)}/></Modal>)}
           </div>
-          <details className="col-span-2 min-w-0 rounded-xl border border-current/10 px-2"><summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium">既有庫存／進階管理</summary><div className="grid grid-cols-2 gap-2 pb-2">
+          <details open={addOpen||undefined} className="col-span-2 min-w-0 rounded-xl border border-current/10 px-2"><summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium">既有庫存／進階管理</summary><div className="grid grid-cols-2 gap-2 pb-2">
           <Modal
-            title="匯入既有投資部位"
+            title="匯入既有投資部位（非買賣）"
             open={addOpen}
             onOpenChange={(open) => {
               setAddOpen(open);
@@ -1054,10 +1054,19 @@ export function HoldingsPanel({
             }}
             trigger={<GhostButton className="col-span-2 w-full" onClick={() => setAddCandidate(undefined)}><Plus size={16} />匯入既有庫存／現金</GhostButton>}
           >
+            <p className="mb-3 text-xs pp-readable-muted">搬入原本已持有的股票或現金，不會新增買賣紀錄。新成交請使用資產頁的買進／賣出。</p>
             <HoldingForm candidate={addCandidate} onSave={upsert} />
           </Modal>
+          {state.holdings.length ? (
+            <Modal
+              title="快速校正目前庫存"
+              trigger={<GhostButton type="button" className="col-span-2 w-full"><ListChecks size={16} />快速校正</GhostButton>}
+            >
+              <QuickCorrectionForm holdings={state.holdings} onSave={quickCorrect} />
+            </Modal>
+          ) : null}
           </div></details>
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="col-span-2 flex w-full min-w-0 flex-col gap-1">
             <GhostButton className="w-full whitespace-nowrap sm:w-auto" type="button" disabled={refreshing} onClick={refreshTaiwanPrices}>
               <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
               {refreshing ? "同步中" : "同步資料"}
@@ -1068,14 +1077,7 @@ export function HoldingsPanel({
               </span>
             ) : null}
           </div>
-          {state.holdings.length ? (
-            <Modal
-              title="快速校正目前庫存"
-              trigger={<GhostButton type="button" className="w-full whitespace-nowrap sm:w-auto"><ListChecks size={16} />快速校正</GhostButton>}
-            >
-              <QuickCorrectionForm holdings={state.holdings} onSave={quickCorrect} />
-            </Modal>
-          ) : null}
+
         </div>
       </div>
 
