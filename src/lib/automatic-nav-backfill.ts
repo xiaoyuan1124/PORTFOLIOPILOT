@@ -113,8 +113,8 @@ export function syncCurrentTaiwanCloses(state:AppState,cache:TwQuoteCache|null,n
 export async function fetchDailyNavBackfill(state:AppState,today:string,confirmLegacy:boolean,signal:AbortSignal,suppliedQuotes?:TwQuoteCache|null){
  const plan=planNavBackfill(state,today,confirmLegacy),rows:NetWorthSnapshot[]=[],blocked=[...plan.blocked];
  if(!plan.jobs.length)return {rows,legacy:plan.legacy,blocked};
- const [{loadBundledTwQuotes},{loadTwPriceHistoryIndex,groupDecisionSymbols,loadDecisionHistoryGroup}]=await Promise.all([import("./market-data"),import("./price-history-data")]);
- const [qr,ir]=await Promise.allSettled([suppliedQuotes===undefined?loadBundledTwQuotes():Promise.resolve(suppliedQuotes),loadTwPriceHistoryIndex()]);
+ const [{researchQuotes,researchHistoryIndex},{groupDecisionSymbols,loadDecisionHistoryGroup}]=await Promise.all([import("./research-data"),import("./price-history-data")]);
+ const [qr,ir]=await Promise.allSettled([suppliedQuotes===undefined?researchQuotes():Promise.resolve(suppliedQuotes),researchHistoryIndex()]);
  const quotes=qr.status==="fulfilled"?qr.value?.quotes??[]:[],index=ir.status==="fulfilled"?ir.value:null;
  const identities=new Map<string,Identity>();
  for(const job of plan.jobs)for(const h of job.holdings){try{const id=holdingIdentity(h,quotes);if(id)identities.set(id.market+":"+id.code,id);}catch{/* record per-day failure below */}}
