@@ -83,3 +83,15 @@ export function materialEventsForSecurity(cache:MaterialEventCache,market:Materi
   const key=twSecurityKey(market,code);
   return cache.rows.filter(row=>twSecurityKey(row.market,row.code)===key).sort((a,b)=>b.publishedDate.localeCompare(a.publishedDate)||b.publishedTime.localeCompare(a.publishedTime)).slice(0,limit);
 }
+
+const summaryRowSchema=materialEventRowSchema.pick({market:true,code:true,name:true,publishedDate:true,publishedTime:true,subject:true}).extend({eventId:z.number().int().nonnegative()});
+const summarySchema=materialEventCacheSchema.omit({rows:true}).extend({version:z.literal(1),rows:z.array(summaryRowSchema)}).refine(v=>new Set(v.rows.map(r=>r.eventId)).size===v.rows.length);
+export type MaterialEventSummaryRow=z.infer<typeof summaryRowSchema>;
+export type MaterialEventSummaryCache=z.infer<typeof summarySchema>&{offlineFallback?:boolean};
+export async function loadBundledMaterialEventSummary():Promise<MaterialEventSummaryCache>{
+ const base=process.env.NEXT_PUBLIC_BASE_PATH??"";
+ const response=await fetch(`${base}/data/tw-material-event-summary.json?ts=${Date.now()}`,{cache:"no-store"});
+ if(!response.ok)throw Error("尚未取得官方重大訊息摘要");
+ const parsed=summarySchema.parse(await response.json());
+ return isOfflineBundleResponse(response.headers)?{...parsed,offlineFallback:true}:parsed;
+}
