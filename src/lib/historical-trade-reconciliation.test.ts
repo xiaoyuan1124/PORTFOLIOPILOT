@@ -32,6 +32,9 @@ describe("historical trade reconciliation",()=>{
   expect(()=>preview({...state,activities:[...state.activities,{...trade,id:"legacy",historicalTrade:undefined}]})).toThrow(/不明來源/);
   expect(()=>preview({...state,activities:[...state.activities,{...trade,id:"split",type:"corporate_action",historicalTrade:undefined} as PortfolioActivity]})).toThrow(/股數調整/);
  });
+ it("rejects impossible dates at entry",()=>{
+  expect(()=>record(base,"bad","2020-02-30","buy",10,100)).toThrow(/YYYY-MM-DD/);
+ });
  it("records realized loss after fees and keeps other accounts separate",()=>{
   const state=record(record(base,"buy","2020-01-02","buy",10,100,10),"sell","2020-01-03","sell",5,90,5,3);
   const other=recordHistoricalTrade(state,{id:"other",date:"2020-01-02",type:"sell",market:"TW",symbol:"2330",account:"Z",quantity:1,price:999,fee:0,tax:0,fxRate:1,note:""});
