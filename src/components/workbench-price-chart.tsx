@@ -38,6 +38,7 @@ function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
   <p className="text-xs opacity-75">原始股價 · 未還原權息</p>
   <details className="rounded-lg border border-current/10 px-3" data-testid="simple-chart-options"><summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium">圖表設定 · 均線與顯示筆數</summary><div className="space-y-2 pb-2"><label className="flex min-h-11 items-center gap-2 text-xs">顯示 <select aria-label="圖表筆數" className="min-h-11 rounded border border-current/15 bg-transparent p-2" value={count} onChange={e=>{setPrefs({...prefs,count:Number(e.target.value)});setCursor(null);}}>{[30,60,120,240].map(n=><option key={n} value={n}>{n} 筆</option>)}</select></label>
   <div className="flex flex-wrap gap-3" role="group" aria-label="日均線">{maKeys.map(k=><label className="flex min-h-11 items-center gap-1 text-xs" key={k}><input type="checkbox" checked={mas.includes(k)} onChange={e=>setPrefs({...prefs,mas:e.target.checked?[...mas,k]:mas.filter(v=>v!==k)})}/><span style={{color:maColors[k]}}>{k.slice(2)}日MA</span></label>)}</div>
+  <p className="text-xs pp-readable-muted">均線按日收盤計算，週／月圖顯示區間末日數值。</p>
   </div></details>
   <p className="text-xs opacity-75">{rows[0]?.start} ～ {rows.at(-1)?.date} · {rows.length} 筆 · {candleCount} 筆有完整區間OHLCV</p>
   {mode==="candle"&&candleCount<rows.length?<p className="text-xs text-amber-700 dark:text-amber-300" role="status">缺少開高低或成交量的期間僅畫收盤點，不以收盤價捏造 K 線。週／月為快取內可見交易日聚合，首尾可能是未完整週期。</p>:null}
