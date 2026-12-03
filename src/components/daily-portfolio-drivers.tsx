@@ -25,6 +25,9 @@ export function DailyPortfolioDrivers({
   const [quotes, setQuotes] = useState<TwQuoteCache | null>(null);
   const [events, setEvents] = useState<MaterialEventCache | null>(null);
   const [revenue, setRevenue] = useState<RevenueCache | null>(null);
+  const [detailsOpen,setDetailsOpen]=useState(false);
+  const [revenueLoading,setRevenueLoading]=useState(false);
+  const [revenueRefresh,setRevenueRefresh]=useState(0);
   const [loading, setLoading] = useState(true);
   const [quoteError, setQuoteError] = useState("");
 
@@ -32,10 +35,10 @@ export function DailyPortfolioDrivers({
     setLoading(true);
     setQuoteError("");
 
-    const [quoteResult, eventResult, revenueResult] = await Promise.allSettled([
+    if(detailsOpen)setRevenueRefresh(v=>v+1);
+    const [quoteResult, eventResult] = await Promise.allSettled([
       researchQuotes(true),
-      researchMaterialEvents(true),
-      researchRevenue(true)
+      researchMaterialEvents(true)
     ]);
 
     if (quoteResult.status === "fulfilled") setQuotes(quoteResult.value);
@@ -45,7 +48,6 @@ export function DailyPortfolioDrivers({
     }
 
     setEvents(eventResult.status === "fulfilled" ? eventResult.value : null);
-    setRevenue(revenueResult.status === "fulfilled" ? revenueResult.value : null);
     setLoading(false);
   }
 
@@ -54,9 +56,8 @@ export function DailyPortfolioDrivers({
 
     void Promise.allSettled([
       researchQuotes(),
-      researchMaterialEvents(),
-      researchRevenue()
-    ]).then(([quoteResult, eventResult, revenueResult]) => {
+      researchMaterialEvents()
+    ]).then(([quoteResult, eventResult]) => {
       if (!active) return;
 
       if (quoteResult.status === "fulfilled") {
@@ -68,12 +69,19 @@ export function DailyPortfolioDrivers({
       }
 
       setEvents(eventResult.status === "fulfilled" ? eventResult.value : null);
-      setRevenue(revenueResult.status === "fulfilled" ? revenueResult.value : null);
       setLoading(false);
     });
 
     return () => { active = false; };
   }, []);
+
+  useEffect(()=>{
+    if(!detailsOpen)return;
+    let active=true;
+    setRevenueLoading(true);
+    void researchRevenue(revenueRefresh>0).then(value=>{if(active)setRevenue(value);},()=>{if(active)setRevenue(null);}).finally(()=>{if(active)setRevenueLoading(false);});
+    return ()=>{active=false;};
+  },[detailsOpen,revenueRefresh]);
 
   const today = localDateKey();
   const drivers = useMemo(
@@ -89,10 +97,10 @@ export function DailyPortfolioDrivers({
   const eventStatus=digest.seeded?"官方資料暫不可用":events?.offlineFallback?"離線舊快取，未確認最新公告":digest.complete?"已取得今日快取，非即時":digest.unknown?"部分持股市場未確認":"來源日期待核對";
   const visibleCount=digest.complete?eventCount:digest.todayRows.length?eventCount+"（部分）":"—";
   const heldSectorRows = useMemo(() => {
-    if (!quotes || !revenue) return [];
+    if (!detailsOpen || !quotes || !revenue) return [];
     const held = heldMarketIndustries(revenue, state.holdings);
     return buildMarketSectorPulse(quotes, revenue).filter((row) => held.has(row.industry));
-  }, [quotes, revenue, state.holdings]);
+  }, [detailsOpen,quotes, revenue, state.holdings]);
 
   const strongestHeldSector = heldSectorRows[0] ?? null;
   const weakestHeldSector = heldSectorRows.at(-1) ?? null;
@@ -151,35 +159,15 @@ export function DailyPortfolioDrivers({
 
 
         {!!drivers?.rows.length&&<div className="divide-y divide-current/10" data-testid="home-holding-drivers">{drivers.rows.slice(0,3).map(r=><button key={r.holdingId} type="button" onClick={()=>onNavigate?.("research",r.venue+":"+r.symbol,r.holdingType)} className="flex w-full min-h-11 items-center gap-2 text-left text-sm"><span className="min-w-0 flex-1 break-words">{r.symbol} {r.name}</span><span className={"shrink-0 tabular-nums "+(r.impactTwd>0?"wb-price-up":r.impactTwd<0?"wb-price-down":"")}>{r.impactTwd>0?"+":""}{money(r.impactTwd)}</span></button>)}</div>}
-        <details className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10" data-ux-role="daily-drivers-details">
+        <details className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10" data-ux-role="daily-drivers-details" onToggle={e=>setDetailsOpen(e.currentTarget.open)}>
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold">查看變動明細與計算依據</summary>
-          <div className="mt-3 space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl bg-[#edf2ee] p-4 dark:bg-[#17201b]">
-            <span className="text-xs pp-readable-muted">台股持倉影響估算</span>
-            <strong className="mt-1 block text-xl tabular-nums">
-              {drivers?.latestDate ? money(drivers.totalImpactTwd) : "—"}
-            </strong>
-            <span className="mt-1 block text-[11px] leading-5 pp-readable-muted">
-              {drivers?.latestDate
-                ? `${drivers.latestDate} 官方收盤 · ${drivers.matchedHoldings}/${drivers.eligibleHoldings} 檔納入`
-                : "等待可比較的官方收盤資料"}
-            </span>
-          </div>
-
+          {detailsOpen&&<div className="mt-3 space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-black/6 p-4 dark:border-white/8">
             <span className="text-xs pp-readable-muted">今日外部現金流</span>
             <strong className="mt-1 block text-xl tabular-nums">{money(cashFlow.netTwd)}</strong>
             <span className="mt-1 block text-[11px] leading-5 pp-readable-muted">
               {cashFlow.count ? `${cashFlow.count} 筆入金／出金，與投資損益分開` : "今天沒有記錄入金／出金"}
-            </span>
-          </div>
-
-          <div className="rounded-2xl border border-black/6 p-4 dark:border-white/8">
-            <span className="text-xs pp-readable-muted">今日持股重大訊息</span>
-            <strong className="mt-1 block text-xl tabular-nums">{visibleCount}</strong>
-            <span className="mt-1 block text-[11px] leading-5 pp-readable-muted">
-              {eventStatus}
             </span>
           </div>
 
@@ -191,7 +179,7 @@ export function DailyPortfolioDrivers({
             <span className="mt-1 block text-[11px] leading-5 pp-readable-muted">
               {weakestHeldSector && weakestHeldSector !== strongestHeldSector
                 ? `相對較弱：${weakestHeldSector.industry} ${percent(weakestHeldSector.medianChangePct, 2)}`
-                : revenue ? "依官方日行情中位數描述" : "族群資料暫時不可用"}
+                : revenueLoading ? "正在載入族群資料" : revenue ? "依官方日行情中位數描述" : "族群資料暫時不可用"}
             </span>
           </div>
         </div>
@@ -238,7 +226,7 @@ export function DailyPortfolioDrivers({
         ) : null}
 
 
-          </div>
+          </div>}
         </details>
       </CardContent>
     </Card>
