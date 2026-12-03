@@ -51,6 +51,8 @@ export function applyOpeningBuy(state: AppState, input: NewPositionBuyInput): Ap
     throw new Error("首次買進只允許記錄今天實際發生的交易；歷史交易不可重播到目前持股與現金。");
   }
 
+  if(!input.id.trim()||state.activities.some(a=>a.id===input.id))throw Error("交易識別重複或無效。");
+  if(!input.position.id.trim()||state.holdings.some(h=>h.id===input.position.id))throw Error("新部位識別重複或無效。");
   const cash = state.holdings.find((item) => item.id === input.cashHoldingId);
   if (!cash || cash.type !== "cash") {
     throw new Error("找不到可連動的現金帳戶，請先建立現金部位。");
@@ -63,6 +65,7 @@ export function applyOpeningBuy(state: AppState, input: NewPositionBuyInput): Ap
   }
 
   assertPositive(input.quantity, "交易數量");
+  if(input.position.market==="TW"&&!Number.isSafeInteger(input.quantity))throw Error("台股交易股數必須為安全整數。");
   assertPositive(input.price, "成交價");
   assertPositive(input.position.price, "目前價格");
   assertNonnegative(input.fee, "手續費");
@@ -90,6 +93,7 @@ export function applyOpeningBuy(state: AppState, input: NewPositionBuyInput): Ap
 
   const gross = input.quantity * input.price;
   const amount = gross + input.fee + input.tax;
+  if(!Number.isFinite(amount)||amount<=0)throw Error("成交淨額無效。");
   const cashAfter = nextCashSnapshot(cash, -amount);
   const after: Holding = {
     ...normalizedPosition,
@@ -143,6 +147,7 @@ export function applyManagedTrade(state: AppState, input: ManagedTradeInput): Ap
     throw new Error("持股連動交易只允許記錄今天實際發生的交易；歷史買賣不可重播到目前庫存與現金。");
   }
 
+  if(!input.id.trim()||state.activities.some(a=>a.id===input.id))throw Error("交易識別重複或無效。");
   const holding = state.holdings.find((item) => item.id === input.holdingId);
   if (!holding || holding.type === "cash") {
     throw new Error("找不到可套用交易的投資部位，請先建立持股。");
@@ -157,6 +162,7 @@ export function applyManagedTrade(state: AppState, input: ManagedTradeInput): Ap
   }
 
   assertPositive(input.quantity, "交易數量");
+  if(holding.market==="TW"&&!Number.isSafeInteger(input.quantity))throw Error("台股交易股數必須為安全整數。");
   assertPositive(input.price, "成交價");
   assertNonnegative(input.fee, "手續費");
   assertNonnegative(input.tax, "交易稅");
@@ -200,6 +206,7 @@ export function applyManagedTrade(state: AppState, input: ManagedTradeInput): Ap
     amount = netProceeds;
   }
 
+  if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(realizedPnl)||(after&&(!Number.isFinite(after.quantity)||!Number.isFinite(after.averageCost)||(holding.market==="TW"&&Number.isSafeInteger(holding.quantity)&&!Number.isSafeInteger(after.quantity)))))throw Error("成交後股數、成本或損益超出可安全計算範圍。");
   const cashDelta = input.type === "buy" ? -amount : amount;
   const cashAfter = nextCashSnapshot(cash, cashDelta);
 
