@@ -48,6 +48,7 @@ import {
   type HistoricalTradeInput
 } from "@/lib/historical-trade";
 import { activityAmountTwd } from "@/lib/performance";
+import { HistoricalTradeReconciliation } from "./historical-trade-reconciliation";
 import {
   applyManagedTrade,
   applyOpeningBuy,
@@ -1879,9 +1880,11 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
         </div>
       </div>
 
+      <HistoricalTradeReconciliation state={state}/>
+
       {state.activities.some((activity) => activity.inventoryImpact?.kind === "trade" && activity.type === "sell") ? (
         <div className="rounded-2xl border border-black/6 bg-[#edf2ee] px-4 py-3 text-sm dark:border-white/8 dark:bg-[#17201b]">
-          <span className="pp-readable-muted">V0.54 持股連動交易累積已實現損益：</span>
+          <span className="pp-readable-muted">持股連動交易累積已實現損益：</span>
           <strong className="ml-2 tabular-nums">{money(realizedPnlTwd)}</strong>
           <span className="ml-2 text-xs pp-readable-muted">（平均成本法，依各筆交易保存的歷史 FX 換算）</span>
         </div>
