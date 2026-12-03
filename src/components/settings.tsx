@@ -34,6 +34,7 @@ import {
   serializeBackup
 } from "@/lib/local-data";
 import { clearRecoveryBackup, getBeforeReplacementState, getCurrentStoredRaw, getRecoveryBackupRaw, preserveBeforeReplacement } from "@/lib/storage";
+import {prepareBackupRestore,confirmBackupRestore,type BackupRestorePreview} from "@/lib/backup-restore-preview";
 import {
   commitHoldingsImport,
   createHoldingsImportUndo,
@@ -94,6 +95,9 @@ export function Settings({
   onNavigatePortfolio?: (tab: "holdings" | "activity" | "performance") => void;
 }) {
   const jsonRef = useRef<HTMLInputElement>(null);
+  const restoreGeneration=useRef(0);
+  const [restorePreview,setRestorePreview]=useState<BackupRestorePreview|null>(null);
+  const [restoreAcknowledged,setRestoreAcknowledged]=useState(false);
   const snapshotRef=useRef<HTMLInputElement>(null);
   const csvRef = useRef<HTMLInputElement>(null);
   const brokerCsvRef = useRef<HTMLInputElement>(null);
@@ -201,26 +205,26 @@ export function Settings({
 
   async function importJson(file?: File) {
     if (!file) return;
+    const generation=++restoreGeneration.current;
+    setRestorePreview(null);setRestoreAcknowledged(false);
     try {
-      const parsed = parseBackup(await file.text());
-      const currentCount = state.holdings.length;
-      const incomingCount = parsed.holdings.length;
-      const details = [
-        `持股：${currentCount} → ${incomingCount} 筆`,
-        `交易／現金流：${parsed.activities.length} 筆`,
-        `ETF 成份：${parsed.etfCompositions.length} 檔`,
-        `自選清單：${parsed.watchlist?.length ?? 0} 筆`,
-        `筆記：${parsed.journal.length} 筆`,
-        `淨值快照：${parsed.snapshots.length} 筆`
-      ].join("\n");
-      if (!window.confirm(`確定要以這份 JSON 備份覆蓋目前所有本機資料嗎？\n\n${details}\n\n建議先匯出目前的 JSON 備份再執行還原。`)) return;
-      if (!checkpointBeforeReplacement() || !onChange(parsed)) return;
-      toast.success("JSON 備份已匯入");
+      const text=await file.text();
+      if(generation!==restoreGeneration.current)return;
+      setRestorePreview(prepareBackupRestore(state,text,file.name));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "JSON 格式不正確");
+      if(generation===restoreGeneration.current)toast.error(error instanceof Error ? error.message : "JSON 格式不正確");
     } finally {
-      if (jsonRef.current) jsonRef.current.value = "";
+      if (jsonRef.current&&generation===restoreGeneration.current) jsonRef.current.value = "";
     }
+  }
+  function applyBackupRestore(){
+    if(!restorePreview)return;
+    try{
+      const next=confirmBackupRestore(state,restorePreview,restoreAcknowledged);
+      if(!checkpointBeforeReplacement()||!onChange(next))return;
+      setRestorePreview(null);setRestoreAcknowledged(false);
+      toast.success("JSON 備份已匯入");
+    }catch(error){setRestoreAcknowledged(false);toast.error(error instanceof Error?error.message:"無法安全還原");}
   }
 
   async function importSnapshotHistory(file?:File){
@@ -656,7 +660,7 @@ export function Settings({
         <p className="text-xs pp-readable-muted">換手機或匯入前請備份；資料僅存於本機。</p>
       </div>
       <details className="lg:col-span-2 rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-data-tools"
-        open={pendingHoldingsCsv || pendingTradeCsv || holdingsImportUndo ? true : undefined}>
+        open={pendingHoldingsCsv || pendingTradeCsv || holdingsImportUndo || restorePreview ? true : undefined}>
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2 text-sm font-semibold">
           <span>資料匯入／匯出與 CSV 工具</span>
           <span className="text-xs font-normal pp-readable-muted">JSON · 持股 · 券商 · 交易</span>
@@ -668,12 +672,22 @@ export function Settings({
             完整備份包含持股、交易、設定及歷史快照；匯入時驗證格式。可只從同一投資組合的舊備份補回缺失的歷史日期，不覆蓋已存在快照。覆蓋、清空或載入示範資料前會保留一份本機副本；清除瀏覽器資料仍會一併刪除，請另行下載。
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <GhostButton onClick={() => jsonRef.current?.click()}><Upload size={16} />匯入 JSON</GhostButton>
+            <GhostButton onClick={() => jsonRef.current?.click()} disabled={storageWriteBlocked}><Upload size={16} />匯入 JSON</GhostButton>
             <GhostButton onClick={exportBeforeReplacement}><DatabaseBackup size={16} />匯出上次覆蓋前備份</GhostButton>
             <GhostButton onClick={()=>snapshotRef.current?.click()} disabled={storageWriteBlocked}><Upload size={16}/>僅補回歷史淨值</GhostButton>
             <input ref={snapshotRef} type="file" accept="application/json,.json" className="hidden" onChange={e=>void importSnapshotHistory(e.target.files?.[0])}/>
             <input ref={jsonRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => importJson(e.target.files?.[0])} />
           </div>
+          {restorePreview?<section className="mt-4 space-y-3 rounded-xl border border-current/15 p-3" data-testid="backup-restore-preview">
+            <h4 className="font-semibold">還原前比較 · {restorePreview.fileName}</h4>
+            <p className="text-xs pp-readable-muted">格式版本 {restorePreview.version} · {restorePreview.exportedAt??"匯出時間未提供"}。格式已驗證，尚未寫入；不代表所有歷史交易均已核對。</p>
+            <div className="space-y-1 text-xs">{restorePreview.rows.map(row=><div key={row.label} className="flex flex-wrap items-center justify-between gap-2 border-b border-current/10 py-2"><strong>{row.label}</strong><span className="tabular-nums">{row.before} → {row.after} 筆{row.added||row.removed||row.changed?<span className="block text-right">新增 {row.added} · 移除 {row.removed} · 變更 {row.changed}</span>:null}</span></div>)}</div>
+            <p className="text-xs">參考匯率 {restorePreview.beforeFx} → {restorePreview.afterFx}；資料模式 {restorePreview.beforeMode==="demo"?"示範":"個人"} → {restorePreview.afterMode==="demo"?"示範":"個人"}。{restorePreview.activeStrategyChanged?"作用中策略將變更。":""}</p>
+            {restorePreview.missingFields.length>0?<p className="text-xs">備份缺少部分可選／舊版欄位：{restorePreview.missingFields.join("、")}。還原將依相容格式處理，不保留目前該欄位。</p>:null}
+            {restorePreview.identical?<p role="status" className="text-sm">備份與目前資料相同，不需還原。</p>:<label className="flex min-h-11 items-start gap-2 text-xs"><input className="mt-1" type="checkbox" checked={restoreAcknowledged} onChange={e=>setRestoreAcknowledged(e.target.checked)}/>我了解這會完整覆蓋目前投資資料，不是合併；已核對備份來源與移除項目。</label>}
+            <div className="flex flex-wrap gap-2"><GhostButton onClick={exportJson}>先下載目前備份</GhostButton><GhostButton onClick={()=>{setRestorePreview(null);setRestoreAcknowledged(false);}}>取消還原</GhostButton><Button disabled={!restoreAcknowledged||restorePreview.identical||storageWriteBlocked} onClick={applyBackupRestore}>確認覆蓋還原</Button></div>
+            <p className="text-xs pp-readable-muted">確認前會再次核對本機資料版本，並保留覆蓋前本機副本。介面外觀等獨立裝置偏好不在這份投資備份內。</p>
+          </section>:null}
         </CardContent>
       </Card>
 
