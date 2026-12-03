@@ -276,18 +276,18 @@ export function EtfResearch({
                 </p>
               ) : null}
 
-              <div className="mt-4 grid gap-3 lg:grid-cols-2">
-                <div className="rounded-2xl border border-black/6 p-4 dark:border-white/8">
+              <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">
+                <div className="min-w-0 max-w-full rounded-2xl border border-black/6 p-3 md:p-4 dark:border-white/8">
                   <div className="mb-3 flex items-center gap-2"><ArrowUpRight size={16} /><h4 className="text-sm font-semibold">主要拉抬</h4></div>
                   <div className="space-y-2">
                     {positive.map((row) => (
                       <button
                         key={row.symbol}
                         onClick={() => onOpenStock?.(`${row.venue}:${row.symbol}`)}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-black/[.025] dark:hover:bg-white/[.035]"
+                        className="flex min-h-11 w-full min-w-0 max-w-full items-center justify-between gap-2 rounded-xl px-2 py-2 text-left transition hover:bg-black/[.025] dark:hover:bg-white/[.035]"
                       >
                         <span className="min-w-0">
-                          <strong className="block truncate text-sm">{row.symbol} · {row.name}</strong>
+                          <strong className="block break-words text-sm [overflow-wrap:anywhere]">{row.symbol} · {row.name}</strong>
                           <span className="text-[11px] text-black/38 dark:text-white/38">權重 {row.weightPct.toFixed(2)}% · 當日 {fmtPct(row.changePct)}</span>
                         </span>
                         <span className="shrink-0 text-right">
@@ -300,17 +300,17 @@ export function EtfResearch({
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-black/6 p-4 dark:border-white/8">
+                <div className="min-w-0 max-w-full rounded-2xl border border-black/6 p-3 md:p-4 dark:border-white/8">
                   <div className="mb-3 flex items-center gap-2"><ArrowDownRight size={16} /><h4 className="text-sm font-semibold">主要拖累</h4></div>
                   <div className="space-y-2">
                     {negative.map((row) => (
                       <button
                         key={row.symbol}
                         onClick={() => onOpenStock?.(`${row.venue}:${row.symbol}`)}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-black/[.025] dark:hover:bg-white/[.035]"
+                        className="flex min-h-11 w-full min-w-0 max-w-full items-center justify-between gap-2 rounded-xl px-2 py-2 text-left transition hover:bg-black/[.025] dark:hover:bg-white/[.035]"
                       >
                         <span className="min-w-0">
-                          <strong className="block truncate text-sm">{row.symbol} · {row.name}</strong>
+                          <strong className="block break-words text-sm [overflow-wrap:anywhere]">{row.symbol} · {row.name}</strong>
                           <span className="text-[11px] text-black/38 dark:text-white/38">權重 {row.weightPct.toFixed(2)}% · 當日 {fmtPct(row.changePct)}</span>
                         </span>
                         <span className="shrink-0 text-right">

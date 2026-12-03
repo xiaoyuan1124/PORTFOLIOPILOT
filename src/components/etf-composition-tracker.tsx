@@ -160,8 +160,8 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
               <button type="button" aria-pressed={custom} className={"min-h-11 rounded-lg text-xs font-semibold "+(custom?"bg-white dark:bg-white/15":"pp-readable-muted")} onClick={()=>{setCustom(true);setFocus("");}}>自選兩個日期</button>
             </div>
             {custom?<div className="mt-3 grid min-w-0 grid-cols-2 gap-2">
-              <label className="min-w-0 text-xs font-medium">起始資料日<select aria-label="起始資料日" className="field min-w-0" value={startDate} onChange={e=>{setFrom(e.target.value);setFocus("");}}>{startOptions.map(d=><option key={d.asOf}>{d.asOf}</option>)}</select></label>
-              <label className="min-w-0 text-xs font-medium">結束資料日<select aria-label="結束資料日" className="field min-w-0" value={endDate} onChange={e=>{setTo(e.target.value);setFocus("");}}>{dates.slice(0,-1).map(d=><option key={d.asOf}>{d.asOf}</option>)}</select></label>
+              <label className="min-w-0 text-xs font-medium">起始資料日<select aria-label="起始資料日" className="field w-full min-w-0 max-w-full" value={startDate} onChange={e=>{setFrom(e.target.value);setFocus("");}}>{startOptions.map(d=><option key={d.asOf}>{d.asOf}</option>)}</select></label>
+              <label className="min-w-0 text-xs font-medium">結束資料日<select aria-label="結束資料日" className="field w-full min-w-0 max-w-full" value={endDate} onChange={e=>{setTo(e.target.value);setFocus("");}}>{dates.slice(0,-1).map(d=><option key={d.asOf}>{d.asOf}</option>)}</select></label>
               <p className="col-span-2 text-xs pp-readable-muted">僅列出實際保存的 {dates.length} 個官方資料日；直接比較兩端，不加總每日異動。</p>
             </div>:<div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <label htmlFor={`etf-composition-period-${selected.etfSymbol}`} className="text-xs font-semibold">
@@ -223,7 +223,7 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
               ))}
             </div>
 
-            <label className="mt-3 block text-xs font-semibold">搜尋異動成份<input type="search" aria-label="搜尋異動成份" className="field mt-1" placeholder="代號、名稱或市場" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+            <label className="mt-3 block text-xs font-semibold">搜尋異動成份<input type="search" aria-label="搜尋異動成份" className="field mt-1 w-full min-w-0 max-w-full" placeholder="代號、名稱或市場" value={query} onChange={e=>setQuery(e.target.value)}/></label>
             {filtered.length ? (
               <div className="mt-2 space-y-1.5">
                 {filtered.slice(0, 12).map((row) => (
@@ -259,8 +259,8 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
               </p>
             )}
 
-            <details className="mt-3 rounded-xl border border-current/15 px-3" data-testid="etf-weight-observations"><summary className="flex min-h-11 items-center cursor-pointer text-sm font-semibold">查看單一成份各期權重</summary>
-              <label className="block text-xs font-medium">選擇成份股<select aria-label="選擇權重歷史成份" className="field mt-1" value={focused?focus:""} onChange={e=>setFocus(e.target.value)}><option value="">選擇代號</option>{selectedPair.rows.map(r=><option key={r.market+":"+r.symbol} value={r.market+":"+r.symbol}>{r.symbol} · {r.name} · {r.market}</option>)}</select></label>
+            <details className="mt-3 min-w-0 max-w-full rounded-xl border border-current/15 px-3" data-testid="etf-weight-observations"><summary className="flex min-h-11 items-center cursor-pointer text-sm font-semibold">查看單一成份各期權重</summary>
+              <label className="block text-xs font-medium">選擇成份股<select aria-label="選擇權重歷史成份" className="field mt-1 w-full min-w-0 max-w-full" value={focused?focus:""} onChange={e=>setFocus(e.target.value)}><option value="">選擇代號</option>{selectedPair.rows.map(r=><option key={r.market+":"+r.symbol} value={r.market+":"+r.symbol}>{r.symbol} · {r.name} · {r.market}</option>)}</select></label>
               {focused&&<><p className="mt-2 text-xs pp-readable-muted">每個資料日的公布權重；未列入不等於實際持有零股。</p><div data-testid="etf-observation-rows" className="my-2 max-h-60 overflow-y-auto">{observations.map(o=><div key={o.date} className="grid grid-cols-[6.5rem_1fr] items-center gap-2 border-t border-current/10 py-2 text-xs"><span>{o.date}</span><div className="min-w-0"><strong>{o.weight===null?"未列入":o.weight.toFixed(2)+"%"}</strong>{o.weight!==null&&<div className="mt-1 h-1.5 rounded bg-current/10"><div className="h-full rounded bg-[#54836c]" style={{width:Math.min(100,o.weight)+"%"}}/></div>}</div></div>)}</div></>}
             </details>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
