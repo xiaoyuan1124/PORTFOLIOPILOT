@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import type { AppState, Market } from "./types";
 import { recordHistoricalTrade, type HistoricalTradeInput } from "./historical-trade";
+import {accountName} from "./local-data";
 
 const PORTFOLIOPILOT_AUDIT_HEADER = "portfoliopilotaudit";
 
@@ -54,9 +55,9 @@ function rawText(value: unknown) {
 }
 
 function parseNumber(value: unknown, label: string, rowNumber: number, allowZero: boolean) {
-  const raw = rawText(value)
-    .replace(/[,，]/g, "")
-    .replace(/^(?:NT\$|TWD\$?|USD\$?|US\$|\$)/i, "");
+  const token = rawText(value).replace(/^(?:NT\$|TWD\$?|USD\$?|US\$|\$)/i, "").trim();
+  if (token && !/^(?:\d+|\d{1,3}(?:[,，]\d{3})+)(?:\.\d+)?$/.test(token)) throw new Error(`歷史成交 CSV 第 ${rowNumber} 列的「${label}」數字格式無效。`);
+  const raw = token.replace(/[,，]/g, "");
   if (!raw) {
     throw new Error(`歷史成交 CSV 第 ${rowNumber} 列的「${label}」不可空白。`);
   }
@@ -248,7 +249,8 @@ export function parseHistoricalTradeCsv(
   const headerByField = new Map<CanonicalField, string>();
   for (const header of headers) {
     const field = canonicalHeader(header);
-    if (field && !headerByField.has(field)) headerByField.set(field, header);
+    if (field && headerByField.has(field)) throw new Error(`歷史成交 CSV 有重複的「${field}」欄位，請保留唯一欄位。`);
+    if (field) headerByField.set(field, header);
   }
 
   requiredHeader(headerByField, "date", "成交日期");
@@ -273,6 +275,7 @@ export function parseHistoricalTradeCsv(
     const market = resolveMarket(row, headerByField, fallbackMarket, rowNumber);
     const symbol = normalizeSymbol(rowValue(row, headerByField, "symbol"), rowNumber);
     const quantity = parseNumber(rowValue(row, headerByField, "quantity"), "成交股數", rowNumber, false);
+    if(market==="TW"&&!Number.isSafeInteger(quantity))throw Error(`歷史成交 CSV 第 ${rowNumber} 列台股成交股數必須為正整數（非張數）。`);
     const price = parseNumber(rowValue(row, headerByField, "price"), "成交價", rowNumber, false);
     const fee = parseNumber(rowValue(row, headerByField, "fee"), "手續費", rowNumber, true);
     const tax = parseNumber(rowValue(row, headerByField, "tax"), "交易稅", rowNumber, true);
@@ -369,7 +372,30 @@ export interface HistoricalTradeCsvPreview {
   sampleRows: HistoricalTradeCsvPreviewRow[];
 }
 
+// Match across legacy, manual, managed and imported trade sources. Fees and FX
+// can differ between statements; that is not sufficient evidence of a new fill.
+// Distinct explicit broker IDs may legitimately identify otherwise equal fills.
+function coreTradeKey(date:string,type:string,market:Market,symbol:string,account:string,quantity:number,price:number){
+  return JSON.stringify([date,type,market,symbol.trim().toUpperCase(),accountName(account).toLowerCase(),quantity,price]);
+}
 function validateHistoricalTradeInputs(state: AppState, inputs: HistoricalTradeInput[]) {
+  const existingByCore = new Map<string,typeof state.activities>();
+  for (const activity of state.activities) {
+    if(activity.type!=="buy"&&activity.type!=="sell")continue;
+    const market=activity.historicalTrade?.market??(activity.currency==="USD"?"US":"TW");
+    const key=coreTradeKey(activity.date,activity.type,market,activity.symbol,accountName(activity.account),activity.quantity,activity.price);
+    const previous=existingByCore.get(key)??[];
+    previous.push(activity);existingByCore.set(key,previous);
+  }
+  for(const input of inputs){
+    const key=coreTradeKey(input.date,input.type,input.market,input.symbol,input.account,input.quantity,input.price);
+    for(const existing of existingByCore.get(key)??[]){
+      const prior=existing.historicalTrade?.importFingerprint;
+      if(prior&&prior===input.importFingerprint)throw Error("這筆 CSV 歷史交易已經匯入過，為避免重複計入已停止匯入。");
+      if(prior?.startsWith("csv-id-")&&input.importFingerprint?.startsWith("csv-id-")&&prior!==input.importFingerprint)continue;
+      throw Error(`疑似重複成交：${input.date} ${input.symbol} ${input.type==="buy"?"買進":"賣出"} ${input.quantity} 股 @ ${input.price}（${input.account}）。與既有交易內容重疊，請核對券商成交序號，整批未匯入。`);
+    }
+  }
   let next = state;
   for (const input of inputs) {
     next = recordHistoricalTrade(next, input);
