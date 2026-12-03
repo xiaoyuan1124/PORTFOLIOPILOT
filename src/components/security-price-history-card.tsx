@@ -4,14 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Info } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { benchmarkById, benchmarkWindow, type BenchmarkCache } from "@/lib/benchmark";
-import {researchHistory as loadTwPriceHistory,researchHistoryIndex as loadTwPriceHistoryIndex,researchBenchmarks as loadBundledBenchmarks} from "@/lib/research-data";
+import {researchHistory as loadTwPriceHistory,researchBenchmarks as loadBundledBenchmarks} from "@/lib/research-data";
 import { type TwPriceHistorySeries } from "@/lib/price-history-data";
 import {chartScale,formatAxis} from "@/lib/chart-scale";
 import { priceHistoryMetrics, relativePerformancePct } from "@/lib/price-history";
 import { Card, CardContent, InfoDisclosure } from "./ui";
 import { useResumeRefreshKey } from "./use-resume-refresh-key";
 import {WorkbenchPriceChart} from "./workbench-price-chart";
-import {loadDecisionHistoryGroup} from "@/lib/price-history-data";
 
 function signedPct(value: number | null | undefined) {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
@@ -39,7 +38,7 @@ export function SecurityPriceHistoryCard({
   useEffect(() => {
     let active = true;
     const controller=new AbortController();
-    const request=workbench?loadTwPriceHistoryIndex().then(index=>loadDecisionHistoryGroup([{market,code:symbol}],index,controller.signal,true)).then(group=>{const h=group.get(requestKey);if(!h)throw new Error("此標的沒有同版本歷史行情");return h;}):loadTwPriceHistory(market, symbol);
+    const request=loadTwPriceHistory(market,symbol,controller.signal);
     void request
       .then((value) => {
         if (!active) return;
@@ -54,7 +53,7 @@ export function SecurityPriceHistoryCard({
         });
       });
     return () => { active = false;controller.abort(); };
-  }, [market, requestKey, resumeRefreshKey, symbol,workbench]);
+  }, [market, requestKey, resumeRefreshKey, symbol]);
 
   useEffect(() => {
     let active = true;
@@ -77,6 +76,8 @@ export function SecurityPriceHistoryCard({
     [history]
   );
 
+  const legacyScale=useMemo(()=>metrics&&!workbench?chartScale(metrics.points.map(p=>p[1])):null,[metrics,workbench]);
+  const legacyPlot=useMemo(()=>metrics&&!workbench?metrics.points.map(([date,close])=>({date,close})):[],[metrics,workbench]);
   const priceBenchmark = benchmarkCache ? benchmarkById(benchmarkCache, "TWSE:TAIEX-PRICE") : null;
 
   function relativeFor(period: { startDate: string; endDate: string; returnPct: number } | null | undefined) {
@@ -115,11 +116,11 @@ export function SecurityPriceHistoryCard({
               <div className="mini-metric"><span>最大回撤</span><strong>{signedPct(metrics.maxDrawdownPct)}</strong></div>
               <div className="mini-metric"><span>年化波動度</span><strong>{signedPct(metrics.annualizedVolatilityPct)}</strong></div>
             </div>
-            {!workbench?<div className="mt-4 h-[210px] w-full">
+            {!workbench&&legacyScale?<div className="mt-4 h-[210px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={metrics.points.map(([date, close]) => ({ date, close }))} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
+                <AreaChart data={legacyPlot} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
                   <XAxis dataKey="date" axisLine={false} tickLine={false} minTickGap={32} tick={{ fontSize: 10 }} tickFormatter={(value) => String(value).slice(5)} />
-                  <YAxis width={62} domain={chartScale(metrics.points.map(p=>p[1])).domain} ticks={chartScale(metrics.points.map(p=>p[1])).ticks} tickFormatter={v=>formatAxis(Number(v),chartScale(metrics.points.map(p=>p[1])).step)} tick={{fontSize:11}}/>
+                  <YAxis width={62} domain={legacyScale.domain} ticks={legacyScale.ticks} tickFormatter={v=>formatAxis(Number(v),legacyScale.step)} tick={{fontSize:11}}/>
                   <Tooltip
                     labelFormatter={(label) => String(label)}
                     formatter={(value) => [Number(value).toFixed(2), "收盤價"]}

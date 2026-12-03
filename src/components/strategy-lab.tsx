@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { AppState } from "@/lib/types";
-import { loadBundledTwQuotes, type TwQuoteCache } from "@/lib/market-data";
+import { availableStrategyWatchStocks,watchlistKey,watchlistContains } from "@/lib/watchlist";
+import type { TwQuoteCache } from "@/lib/market-data";
+import {researchQuotes,researchStrategyOhlcv} from "@/lib/research-data";
 import { loadTwPriceHistory, type TwPriceHistorySeries } from "@/lib/price-history-data";
-import { loadBundledStrategyOhlcv, selectVerifiedStrategyDataset, type StrategyOhlcvCache } from "@/lib/strategy-ohlcv-data";
+import { selectVerifiedStrategyDataset, type StrategyOhlcvCache } from "@/lib/strategy-ohlcv-data";
 import {
   closeOnlyCandles, DEFAULT_STRATEGY_LAB,
   evaluateOversoldStrategy, evaluateWatchZone, newestVerifiedClose, strategyLabStateSchema,
@@ -76,8 +78,11 @@ export function StrategyLab({
   const [histories, setHistories] = useState<Record<string, TwPriceHistorySeries | null>>({});
   const [historyErrors, setHistoryErrors] = useState<Record<string, string>>({});
   const [refreshIndex, setRefreshIndex] = useState(0);
+  const [saveFeedback,setSaveFeedback]=useState("");
   const [quantOpen, setQuantOpen] = useState(Boolean(quantRequestedKey));
   const [quantKey, setQuantKey] = useState(quantRequestedKey);
+  const [selectedWatchKey,setSelectedWatchKey]=useState("");
+  const availableWatchStocks=availableStrategyWatchStocks(state.watchlist??[],config.targets);
   const [symbol, setSymbol] = useState("");
   const [name, setName] = useState("");
   const [venue, setVenue] = useState<"TWSE" | "TPEx">("TWSE");
@@ -86,26 +91,29 @@ export function StrategyLab({
   const targetKeys = config.targets.map((item) => item.venue + ":" + item.symbol).join("|");
 
   useEffect(() => {
+    if(quantOpen)return;
     let active = true;
-    loadBundledTwQuotes().then((cache) => {
+    researchQuotes(refreshIndex>0).then((cache) => {
       if (active) { setQuoteCache(cache); setQuotesError(""); }
     }).catch((error) => {
       if (active) { setQuoteCache(null); setQuotesError(error instanceof Error ? error.message : "行情不可用"); }
     });
     return () => { active = false; };
-  }, [refreshIndex]);
+  }, [refreshIndex,quantOpen]);
 
   useEffect(() => {
+    if(quantOpen)return;
     let active = true;
-    loadBundledStrategyOhlcv().then((cache) => {
+    researchStrategyOhlcv(refreshIndex>0).then((cache) => {
       if (active) { setOhlcv(cache); setOhlcvError(""); }
     }).catch((error) => {
       if (active) { setOhlcv(null); setOhlcvError(error instanceof Error ? error.message : "無法讀取 OHLCV"); }
     });
     return () => { active = false; };
-  }, [refreshIndex]);
+  }, [refreshIndex,quantOpen]);
 
   useEffect(() => {
+    if(quantOpen)return;
     let active = true;
     const keys = targetKeys ? targetKeys.split("|") : [];
     void Promise.all(keys.map(async (key) => {
@@ -122,13 +130,13 @@ export function StrategyLab({
       setHistoryErrors(Object.fromEntries(rows.map(({ key, error }) => [key, error])));
     });
     return () => { active = false; };
-  }, [targetKeys, refreshIndex]);
+  }, [targetKeys, refreshIndex,quantOpen]);
 
   const quotes = useMemo(() => new Map(
     (quoteCache?.quotes ?? []).map((item) => [item.market + ":" + item.code, item])
   ), [quoteCache]);
   const today = taipeiToday();
-  const watched = useMemo(() => config.targets.map((target) => {
+  const watched = useMemo(() => quantOpen?[]:config.targets.map((target) => {
     const key = target.venue + ":" + target.symbol;
     const quote = quotes.get(key);
     const history = histories[key];
@@ -153,7 +161,7 @@ export function StrategyLab({
         : evaluated;
     const metrics = evaluated?.indicators ?? null;
     return { target, close, asOf, history, signal, metrics, key, isQuote: latest?.source === "quote", completeOhlcv, missingMonths, zone: evaluateWatchZone(close, target.firstPrice, target.secondPrice) };
-  }), [config.targets, quotes, histories, ohlcv, profile, today]);
+  }), [config.targets, quotes, histories, ohlcv, profile, today,quantOpen]);
   const inZone = watched.filter((item) => item.zone === "first" || item.zone === "second").length;
 
   const save: Save = (next) => {
@@ -163,21 +171,23 @@ export function StrategyLab({
       return false;
     }
     if (!onChange({ ...state, strategyLab: parsed.data })) return false;
-    toast.success("策略研究設定已存入 PortfolioPilot 本機備份資料");
+    setSaveFeedback("策略研究設定已儲存於本機");
     return true;
   };
   function updateProfile(next: StrategyProfile) {
     save({ ...config, profiles: config.profiles.map((p) => p.id === next.id ? next : p) });
   }
   function addTarget() {
-    const code = symbol.trim().toUpperCase(), key = venue + ":" + code;
+    const selectedWatch=selectedWatchKey?availableWatchStocks.find(item=>watchlistKey(item)===selectedWatchKey):null;
+    if(selectedWatchKey&&!selectedWatch){toast.error("自選標的已變更，請重新選擇。");return;}
+    const code = (selectedWatch?.symbol??symbol).trim().toUpperCase(), market=selectedWatch?.venue??venue, key = market + ":" + code;
     const saved = save({ ...config, targets: [...config.targets, {
-      id: key, venue, symbol: code, name: name.trim(),
+      id: key, venue:market, symbol: code, name: (selectedWatch?.name??name).trim(),
       firstPrice: Number(firstPrice), secondPrice: Number(secondPrice),
       createdAt: taipeiToday(), note: "研究觀察，非下單指示。"
     }] });
     // Retain the draft if validation or local persistence fails.
-    if (saved) { setSymbol(""); setName(""); setFirstPrice(""); setSecondPrice(""); }
+    if (saved) { setSelectedWatchKey(""); setSymbol(""); setName(""); setFirstPrice(""); setSecondPrice(""); }
   }
 
   function switchQuantTab(next: boolean) {
@@ -204,6 +214,7 @@ export function StrategyLab({
         <button type="button" aria-pressed className="min-h-11 rounded-full bg-[#1f332a] px-4 text-xs font-semibold text-white dark:bg-[#dce9e2] dark:text-[#122018]">觀察價與舊策略</button>
         <button type="button" className="min-h-11 rounded-full border border-black/10 px-4 text-xs font-semibold dark:border-white/10" onClick={() => switchQuantTab(true)}>PilotQuant 量化研究</button>
       </div>
+      {saveFeedback?<p role="status" className="text-xs pp-readable-muted">{saveFeedback}</p>:null}
       <div className="rounded-[24px] bg-[#1f332a] p-3 text-white dark:bg-[#dce9e2] dark:text-[#122018] sm:p-5">
         <h2 className="text-lg font-semibold sm:text-2xl">投資策略實驗室</h2>
         <p className="mt-1 text-xs leading-5">觀察價非買進建議；資料不足不產生訊號。</p>
@@ -270,7 +281,15 @@ export function StrategyLab({
       <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-section="add-watch">
         <summary className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold">＋ 新增觀察股票</summary>
         <Card className="mt-2"><CardContent className="space-y-3 p-4 md:p-5">
+        <div data-testid="strategy-watch-picker" className="space-y-2">
+          <label className={fieldLabel}>從自選股票挑選
+            <select className="field w-full" value={selectedWatchKey} onChange={e=>setSelectedWatchKey(e.target.value)}><option value="">手動輸入其他股票</option>{availableWatchStocks.map(item=><option key={watchlistKey(item)} value={watchlistKey(item)}>{item.symbol} · {item.name} · {item.venue==="TWSE"?"上市":"上櫃"}</option>)}</select>
+          </label>
+          <p className="text-xs pp-readable-muted">{availableWatchStocks.length?"沿用自選的代號、名稱及市場，只需設定觀察價。":"目前沒有尚未設定觀察價的自選個股，仍可手動新增。"}</p>
+          <p className="text-xs pp-readable-muted">移除自選不會刪除已設定的觀察價；ETF 不列入此個股策略選單。</p>
+        </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {!selectedWatchKey&&<>
           <label className={fieldLabel}>股票代號
             <input className="field" placeholder="例：2330" value={symbol} onChange={(e) => setSymbol(e.target.value)} />
           </label>
@@ -280,6 +299,7 @@ export function StrategyLab({
           <label className={fieldLabel}>交易市場
             <select className="field" value={venue} onChange={(e) => setVenue(e.target.value as "TWSE" | "TPEx")}><option value="TWSE">上市</option><option value="TPEx">上櫃</option></select>
           </label>
+          </>}
           <label className={fieldLabel}>第一觀察價
             <input className="field" type="number" min="0.01" value={firstPrice} onChange={(e) => setFirstPrice(e.target.value)} />
           </label>
@@ -296,7 +316,7 @@ export function StrategyLab({
         {watched.map(({ target, key, close, asOf, zone, history, signal, metrics, isQuote, completeOhlcv, missingMonths }) => (
           <Card key={key}><CardContent className="p-2.5 md:p-4" data-testid="watch-target-card">
             <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0"><h4 className="truncate text-sm font-semibold">{target.symbol} · {target.name}</h4></div>
+              <div className="min-w-0"><h4 className="truncate text-sm font-semibold">{target.symbol} · {target.name}</h4>{watchlistContains(state.watchlist??[],target)?<span className="text-xs pp-readable-muted">已在自選清單</span>:null}</div>
               <Badge tone={zone === "second" || zone === "first" ? "warn" : "neutral"}>
                 {zone === "second" ? "第二階段觀察" : zone === "first" ? "第一階段觀察" : zone === "outside" ? "未進入觀察價" : "行情不足"}
               </Badge>
