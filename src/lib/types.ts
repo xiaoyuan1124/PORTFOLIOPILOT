@@ -174,6 +174,9 @@ export interface PortfolioActivity {
 
 export interface NetWorthSnapshot {
   date: string;
+  origin?: "reconstructed";
+  priceDate?: string;
+  inventoryKey?: string;
   total: number;
   cost: number;
   gain: number;

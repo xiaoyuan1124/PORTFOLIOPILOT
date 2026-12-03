@@ -1,6 +1,7 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {DailyNavRecovery} from "./daily-nav-recovery";
 import { PageLoadBoundary, PageLoading } from "./page-load-boundary";
 import {scheduleScroll} from "@/lib/navigation-scroll";
 import {DEFAULT_HOLDING_VIEW,RECENT_KEY,parseRecent,rememberSecurity,type HoldingView,type RecentSecurity,type TaskTarget} from "@/lib/task-navigation";
@@ -12,7 +13,7 @@ import {APP_LAYOUT_KEY,APP_LAYOUT_LABELS,parseAppLayout,workbenchPage,type AppLa
 import { APP_THEME_LABELS, nextAppTheme, parseAppTheme, themeClassState, type AppTheme } from "@/lib/app-theme";
 import type { HoldingLookupCandidate } from "@/lib/holding-autofill";
 import { emptyState } from "@/lib/demo-data";
-import { withTodaySnapshot } from "@/lib/calc";
+import { withInventoryCheckpoint } from "@/lib/automatic-nav-backfill";
 import { loadInitialState, getCurrentStoredRaw, PORTFOLIO_STORAGE_KEY, saveStateIfUnchanged, StalePortfolioError } from "@/lib/storage";
 import {
   loadDurableInitialState,
@@ -112,7 +113,7 @@ export function AppShell() {
 
           if (cancelled) return;
 
-          const initial = withTodaySnapshot(loaded.state);
+          const initial = withInventoryCheckpoint(loaded.state);
           stateRef.current=initial;
           setState(initial);
           if(!Capacitor.isNativePlatform())webBaseline.current=loaded.raw;
@@ -286,7 +287,7 @@ export function AppShell() {
     return()=>{window.removeEventListener("storage",onStorage);window.removeEventListener("focus",check);};
   },[storageReady]);
 
-  function updateState(next: AppState) {
+  const updateState=useCallback((next: AppState) => {
     if(stateRef.current!==state){toast.error("資料已變更，請依最新畫面重新操作。");return false;}
     if (storageWriteBlocked) {
       toast.error("本機儲存目前不可安全寫入；請先到「我的」處理資料復原提示。");
@@ -294,7 +295,7 @@ export function AppShell() {
       return false;
     }
 
-    const prepared = withTodaySnapshot(next);
+    const prepared = withInventoryCheckpoint(next);
     try {
       const durableWrite = Capacitor.isNativePlatform()?saveDurableState(prepared):Promise.resolve(webBaseline.current=saveStateIfUnchanged(prepared,webBaseline.current));
       stateRef.current=prepared;
@@ -320,7 +321,7 @@ export function AppShell() {
       toast.error("本機儲存失敗，這次變更沒有套用。請先匯出備份並檢查裝置儲存空間。");
       return false;
     }
-  }
+  },[state,storageWriteBlocked]);
 
   function scrollAfter(y=0){scheduleScroll(scrollEpoch,y);}
   function recordRecent(key:string,type:"stock"|"etf"){
@@ -522,6 +523,7 @@ export function AppShell() {
               <button onClick={() => staleTab?window.location.reload():setSection("settings")} className="min-h-11 rounded-xl border border-current/20 px-3 text-sm font-semibold">{staleTab?"重新整理":"前往處理"}</button>
             </div>
           ) : null}
+          {section==="home"&&<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>}
           {section === "home" ? workbench?<WorkbenchHome state={state} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview state={state} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
           <PageLoadBoundary key={section}><Suspense fallback={<PageLoading/>}>
           {section === "portfolio" ? (

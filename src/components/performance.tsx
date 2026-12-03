@@ -26,6 +26,7 @@ export function Performance({ state }: { state: AppState }) {
   const exactTwr = exactTimeWeightedReturn(state, valuationDate);
   const currentSnapshots = state.snapshots.filter((snapshot) => snapshot.date <= valuationDate);
   const historyCoverage=snapshotCoverage(currentSnapshots);
+  const reconstructedCount=currentSnapshots.filter(s=>s.origin==="reconstructed").length;
   const dietz = modifiedDietzReturn(state, valuationDate);
   const externalCount = state.activities.filter((activity) => (activity.type === "deposit" || activity.type === "withdrawal") && activity.date <= valuationDate).length;
   const futureActivityCount = state.activities.filter((activity) => activity.date > valuationDate).length;
@@ -63,6 +64,7 @@ export function Performance({ state }: { state: AppState }) {
         </div>
       ) : null}
 
+      {reconstructedCount>0&&<p className="text-xs pp-readable-muted">含 {reconstructedCount} 筆歷史收盤回推估值；績效仍是近似計算，不是券商對帳結果。</p>}
       <BenchmarkComparison exactTwr={exactTwr} proxyReturn={dietz} snapshots={currentSnapshots} />
 
       <LatestPortfolioContribution state={state} />
