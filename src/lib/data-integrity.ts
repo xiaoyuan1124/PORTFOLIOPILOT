@@ -20,7 +20,10 @@ export interface DataIntegrityItem {
     | "snapshot_missing_today"
     | "legacy_csv_batch"
     | "legacy_csv_filename"
-    | "manual_us_price";
+    | "manual_us_price"
+    | "trade_arithmetic"
+    | "tw_fractional_holdings"
+    | "snapshot_arithmetic";
   severity: DataIntegritySeverity;
   title: string;
   detail: string;
@@ -62,6 +65,29 @@ function latestSnapshotOnOrBefore(state: AppState, today: string) {
   return [...state.snapshots]
     .filter((snapshot) => snapshot.date <= today)
     .sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
+}
+
+// Read-only audit: identify inconsistent linked trades without rewriting legacy
+// records or silently treating unverified historical sales as realized P&L.
+function approximately(a:number,b:number){return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=Math.max(1e-8,1e-10*Math.max(Math.abs(a),Math.abs(b)));}
+export function linkedTradeArithmeticValid(a:AppState["activities"][number]){
+ const t=a.inventoryImpact;
+ if(t?.kind!=="trade")return true;
+ if(a.type!=="buy"&&a.type!=="sell")return false;
+ const before=t.before,after=t.after,anchor=before??after;
+ if(!anchor||anchor.type==="cash"||![a.quantity,a.price,t.fee,t.tax].every(Number.isFinite)||a.quantity<=0||a.price<=0||t.fee<0||t.tax<0)return false;
+ if(anchor.market==="TW"&&!Number.isSafeInteger(a.quantity))return false;
+ if([before,after].some(h=>h&&(h.id!==t.holdingId||h.type==="cash"||h.market!==anchor.market||h.currency!==anchor.currency||h.symbol.trim().toUpperCase()!==anchor.symbol.trim().toUpperCase()||accountLabel(h.account).toLowerCase()!==accountLabel(anchor.account).toLowerCase())))return false;
+ const gross=a.quantity*a.price,amount=a.type==="buy"?gross+t.fee+t.tax:gross-t.fee-t.tax;
+ if(amount<=0||!approximately(a.amount,amount))return false;
+ if(a.type==="buy"){
+  if(!after||!approximately(after.quantity,(before?.quantity??0)+a.quantity)||!approximately(after.quantity*after.averageCost,(before?before.quantity*before.averageCost:0)+amount)||!approximately(t.realizedPnl,0))return false;
+ }else{
+  if(!before||a.quantity>before.quantity+1e-9||!approximately(after?.quantity??0,before.quantity-a.quantity)||!approximately(t.realizedPnl,amount-a.quantity*before.averageCost)||(after&&!approximately(after.averageCost,before.averageCost)))return false;
+ }
+ const cash=a.cashImpact;
+ if(cash&&(cash.cashHoldingId===t.holdingId||cash.before.currency!==cash.after.currency||!approximately(cash.delta,a.type==="buy"?-amount:amount)||!approximately(cash.after.price,cash.before.price+cash.delta)))return false;
+ return true;
 }
 
 export function portfolioDataIntegrity(
@@ -180,6 +206,13 @@ export function portfolioDataIntegrity(
       });
     }
   }
+
+  const suspiciousTrades=state.activities.filter(a=>!linkedTradeArithmeticValid(a));
+  if(suspiciousTrades.length)items.push({id:"trade_arithmetic",severity:"warning",title:"持股連動交易的金額或成本不一致",detail:"逐筆核對成交金額、費稅、前後庫存與平均成本損益。請比對原始成交單；不會自動改寫歷史紀錄。",count:suspiciousTrades.length,examples:examples(suspiciousTrades.map(activityLabel)),action:{label:"核對交易紀錄",target:"activity"}});
+  const fractional=twInvestments.filter(h=>!Number.isSafeInteger(h.quantity));
+  if(fractional.length)items.push({id:"tw_fractional_holdings",severity:"warning",title:"台股持股股數不是安全整數",detail:"可能來自舊版匯入或公司行動。請與券商庫存核對，不自動四捨五入。",count:fractional.length,examples:examples(fractional.map(h=>holdingLabel(h.symbol,h.account))),action:{label:"核對持股",target:"holdings"}});
+  const inconsistentSnapshots=state.snapshots.filter(s=>!approximately(s.gain,s.total-s.cost));
+  if(inconsistentSnapshots.length)items.push({id:"snapshot_arithmetic",severity:"warning",title:"歷史淨值與損益不一致",detail:"快照的損益應等於資產減成本。請核對原始備份，系統不會自動修改。",count:inconsistentSnapshots.length,examples:examples(inconsistentSnapshots.map(s=>s.date)),action:{label:"核對績效快照",target:"performance"}});
 
   const importedHistoricalTrades = state.activities.filter(
     (activity) => activity.historicalTrade?.importSource === "csv"
