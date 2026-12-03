@@ -49,6 +49,7 @@ import { recoverMissingSnapshots } from "@/lib/snapshot-history";
 import { NativeNotificationSettings } from "./native-notification-settings";
 import { NativePrivacySettings } from "./native-privacy-settings";
 import { NativeWidgetSettings } from "./native-widget-settings";
+import { MarketDataQuality } from "./market-data-quality";
 import { Badge, Button, Card, CardContent, GhostButton } from "./ui";
 
 const appBasePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -535,7 +536,7 @@ export function Settings({
                 ) : null}
               </div>
               <p className="mt-2 max-w-3xl text-sm leading-6 pp-readable-muted">
-                檢查資料完整性與來源。
+                檢查個人資料完整性與市場行情品質。
               </p>
 
               {integrity.items.length ? (
@@ -592,6 +593,7 @@ export function Settings({
                   目前沒有偵測到未來日期、台股價格來源、Exact TWR 邊界、CSV provenance 或淨值快照方面的資料完整性問題。
                 </div>
               )}
+              <MarketDataQuality />
             </div>
           </div>
         </CardContent>
