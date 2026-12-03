@@ -1015,6 +1015,20 @@ try {
     assert.equal(await stress.getByRole("slider",{name:"美元兌台幣變動"}).inputValue(),"-10");
     assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),savedBefore,"scenario must not modify local portfolio");
     await checkLayout(page,viewport.name,"portfolio-stress-test");
+    const overlap=page.getByTestId("etf-overlap");
+    await overlap.waitFor();
+    assert.equal(await overlap.getByRole("button",{name:/ETF 成分重疊比較/}).getAttribute("aria-expanded"),"false");
+    await clickWithinContent(page,overlap.getByRole("button",{name:/ETF 成分重疊比較/}));
+    assert.equal(await overlap.getByRole("button",{name:/ETF 成分重疊比較/}).getAttribute("aria-expanded"),"true");
+    const selects=overlap.getByRole("combobox");
+    if(await selects.count()){
+      const a=await overlap.getByLabel("ETF A",{exact:true}).inputValue(),b=await overlap.getByLabel("ETF B",{exact:true}).inputValue();
+      assert.notEqual(a,b,"ETF selectors must compare distinct funds");
+      assert.ok(await overlap.getByTestId("etf-overlap-result").count()||await overlap.getByRole("status").count(),"show either disclosed overlap or missing composition warning");
+    }else assert.match(await overlap.innerText(),/持有至少兩檔不同 ETF/);
+    assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),savedBefore,"ETF comparison must not modify portfolio");
+    await clickWithinContent(page,overlap.getByRole("button",{name:/ETF 成分重疊比較/}));
+
     await nav.getByRole("button",{name:"探索",exact:true}).click();
     await page.getByRole("group",{name:"探索工具"}).waitFor();
     const sectorRank=page.getByTestId("sector-rank-list");
