@@ -87,7 +87,7 @@ export function parseHoldingsCsv(text: string): Holding[] {
   const holdings = parsed.data.map((row, index) => {
     for(const field of ["quantity","price","averageCost"]){
       if(typeof row[field]!=="string"||!row[field].trim())throw Error(`CSV 第 ${index+2} 列的 ${field} 不可空白，零值請明確填 0。`);
-      if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(row[field].trim()))throw Error(`CSV 第 ${index+2} 列的 ${field} 數字格式無效。`);
+      if(!/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(row[field].trim()))throw Error(`CSV 第 ${index+2} 列的 ${field} 數字格式無效。`);
     }
     const result = holdingCsvRowSchema.safeParse(row);
     if (!result.success) {
