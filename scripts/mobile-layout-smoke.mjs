@@ -177,7 +177,10 @@ async function checkAutomaticDailyNav(){
   await page.goto(url,{waitUntil:"domcontentloaded"});
   try{await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(s=>s.origin==="reconstructed"&&s.total===240),null,{timeout:30000});}catch(error){console.error("NAV fixture diagnostics",await page.evaluate(()=>({storage:JSON.parse(localStorage.getItem("portfoliopilot:v1")),recovery:document.querySelector("[data-testid=daily-nav-recovery]")?.textContent,body:document.body.innerText.slice(0,1500)})));throw error;}
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
-  assert.equal(saved.holdings[0].price,999,"backfill never modifies holdings");
+  assert.equal(saved.holdings[0].price,120,"independent foreground marking uses latest verified close");
+  assert.equal(saved.holdings[0].quantity,2,"history and price marking never change quantities");
+  assert.equal(saved.holdings[0].averageCost,100,"history and price marking never change cost");
+  assert.equal(saved.activities.length,0,"no fabricated trades");
   assert.equal(saved.snapshots.filter(s=>s.origin==="reconstructed").length,1);
   await page.reload({waitUntil:"domcontentloaded"});await page.locator("[data-storage-ready=true]").waitFor();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.filter(s=>s.origin==="reconstructed").length),1,"idempotent on reload");
@@ -219,6 +222,29 @@ async function checkNavAxisAndLegacy(){
  }finally{await ctx.close();}
 }
 await checkNavAxisAndLegacy();
+async function checkHomeQuoteWithoutGap(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"Asia/Taipei"});
+ try{
+  const day=(offset)=>{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=t=>Number(parts.find(p=>p.type===t).value);return new Date(Date.UTC(get("year"),get("month")-1,get("day")+offset)).toISOString().slice(0,10);};
+  const dates=[day(-2),day(-1),day(0)];
+  const page=await ctx.newPage();
+  await page.addInitScript(dates=>{if(localStorage.getItem("portfoliopilot:v1"))return;
+   const h={id:"sync-h",symbol:"2330",name:"台積電",market:"TW",type:"stock",currency:"TWD",sector:"半導體",quantity:2,price:100,averageCost:90,priceSource:"TWSE",priceAsOf:dates[0]};
+   localStorage.setItem("portfoliopilot:layout","workbench");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[h],journal:[],activities:[],snapshots:[{date:dates[1],total:200,cost:180,gain:20,usdTwd:32}]}));
+  },dates);
+  await page.route(u=>u.pathname.endsWith("/data/tw-quotes.json"),r=>r.fulfill({json:{generatedAt:new Date().toISOString(),sources:[],quotes:[{market:"TWSE",code:"2330",name:"台積電",date:dates[1],close:120}]}}));
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings[0]?.price===120,null,{timeout:30000});
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(saved.holdings[0].quantity,2);assert.equal(saved.holdings[0].averageCost,90);assert.equal(saved.activities.length,0);
+  assert.equal(saved.snapshots.find(s=>s.date===dates[1]).total,200,"never overwrite legacy close without evidence");
+  assert.equal(saved.snapshots.find(s=>s.date===dates[2]).total,240);
+  await page.getByTestId("workbench-networth").getByText("$240",{exact:true}).waitFor();
+  console.log("Foreground quote sync without historical gap PASS");
+ }finally{await ctx.close();}
+}
+await checkHomeQuoteWithoutGap();
 
 // Report actual first-use JavaScript request counts, not an assumed speedup.
 async function measureWorkspaceScripts(){
