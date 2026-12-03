@@ -970,6 +970,7 @@ try {
     await page.getByRole("button",{name:"隱藏資產金額"}).click();
     assert.equal(await page.getByTestId("workbench-networth").innerText(),"••••••");
     assert.equal(await metricGroup.count(),0,"private mode removes irrelevant chart controls");
+    assert.equal(await page.getByTestId("daily-priority").count(),0,"private mode hides portfolio-specific tasks");
     await page.getByRole("button",{name:"顯示資產金額"}).click();
     await page.getByRole("button",{name:"展開完整走勢",exact:true}).click();
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
@@ -1001,6 +1002,18 @@ try {
     await nav.getByRole("button",{name:"資產",exact:true}).click();
     await page.getByRole("group",{name:"資產分類"}).waitFor();
     await checkLayout(page,viewport.name,"workbench-assets");
+    await clickWithinContent(page,page.getByRole("group",{name:"資產分類"}).getByRole("button",{name:"風險",exact:true}));
+    const stress=page.getByTestId("portfolio-stress-test");
+    await stress.waitFor();
+    assert.equal(await stress.getByTestId("stress-result").count(),0,"stress scenario is collapsed by default");
+    const savedBefore=await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1"));
+    await clickWithinContent(page,stress.locator(":scope > summary"));
+    const result=stress.getByTestId("stress-result");
+    await result.waitFor();
+    await clickWithinContent(page,stress.getByRole("button",{name:"台幣升值",exact:true}));
+    assert.equal(await stress.getByRole("slider",{name:"美元兌台幣變動"}).inputValue(),"-10");
+    assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),savedBefore,"scenario must not modify local portfolio");
+    await checkLayout(page,viewport.name,"portfolio-stress-test");
     await nav.getByRole("button",{name:"探索",exact:true}).click();
     await page.getByRole("group",{name:"探索工具"}).waitFor();
     const sectorRank=page.getByTestId("sector-rank-list");
