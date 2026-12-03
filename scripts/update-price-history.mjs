@@ -1,4 +1,5 @@
 import {planHistoryBackfill} from "./lib/history-repair.mjs";
+import { readHistoryJson, assertHistoryBucket, historyCalendar } from "./lib/history-cache-integrity.mjs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isTpexWarrantCode, parseTwseMiIndexPayload } from "./lib/quote-data.mjs";
@@ -137,12 +138,23 @@ async function main() {
   const knownTradingDates=new Set([...quotes.map(q=>q.date),...benchmarkPoints.map(p=>p.date)].filter(d=>typeof d==="string"));
 
   await mkdir(OUTPUT_DIR, { recursive: true });
-  const previousIndex = await readJson(INDEX_PATH, null);
+  const previousIndex = await readHistoryJson(INDEX_PATH, { optional: true });
+  for (const date of Array.isArray(previousIndex?.tradingDates) ? previousIndex.tradingDates : []) {
+    if (typeof date === "string") knownTradingDates.add(date);
+  }
   const existingFiles = (await readdir(OUTPUT_DIR)).filter((name) => /^(twse|tpex)-[A-Z0-9_]{2}\.json$/i.test(name));
   const hasExistingHistory = existingFiles.length > 0;
 
   const repairBuckets=[];
-  for(const file of existingFiles){const bucket=await readJson(join(OUTPUT_DIR,file),null);if(bucket)repairBuckets.push(bucket);}
+  // Validate every existing bucket before any fetch or write, including buckets
+  // not selected by this batch. Never rebuild an unreadable cache from only
+  // the small set of new dates.
+  for (const file of existingFiles) {
+    const [venue, prefix] = file.slice(0, -5).split("-");
+    const market = venue.toLowerCase() === "twse" ? "TWSE" : "TPEx";
+    const path = join(OUTPUT_DIR, file);
+    repairBuckets.push(assertHistoryBucket(await readHistoryJson(path), market, prefix.toUpperCase(), path));
+  }
   // Known dates include the existing verified closes even if benchmark refresh is unavailable.
   for(const b of repairBuckets)for(const s of Object.values(b.securities??{}))for(const [date] of s.points??[])knownTradingDates.add(date);
   const plan=hasExistingHistory?planHistoryBackfill(repairBuckets,[...knownTradingDates],cutoffDate,targetEndDate,previousIndex?.repairAttempts??{},REPAIR_LIMIT):{extensionDates:[],repairDates:[],summary:{}};
@@ -308,6 +320,7 @@ async function main() {
   }
 
   const generatedAt = new Date().toISOString();
+  const existingFileSet = new Set(existingFiles);
   const allFiles = new Set([...existingFiles, ...grouped.keys()]);
   const stats = {
     TWSE: { symbols: 0, points: 0, buckets: 0, candles: 0 },
@@ -322,7 +335,9 @@ async function main() {
     const market = match[1].toUpperCase() === "TWSE" ? "TWSE" : "TPEx";
     const prefix = match[2].toUpperCase();
     const path = join(OUTPUT_DIR, file);
-    const existing = await readJson(path, null);
+    const existing = existingFileSet.has(file)
+      ? assertHistoryBucket(await readHistoryJson(path), market, prefix, path)
+      : null;
     const bucket = mergeHistoryBucket(existing, market, prefix, grouped.get(file) ?? [], cutoffDate, generatedAt);
     const bucketStats = historyBucketStats(bucket);
     if (!bucketStats.points) {
@@ -366,7 +381,7 @@ async function main() {
       }
     ],
     markets: stats,
-    tradingDates:[...knownTradingDates].filter(d=>d>=cutoffDate&&d<=targetEndDate).sort(),
+    tradingDates: historyCalendar([], knownTradingDates, [...acceptedDates.TWSE, ...acceptedDates.TPEx], cutoffDate, targetEndDate),
     repairCandidates:repairDates.length+extensionDates.length,
     extensionCandidates:extensionDates.length,
     repairAttempts:Object.fromEntries(Object.entries({...previousIndex?.repairAttempts,...Object.fromEntries([...repairDates,...extensionDates].map(d=>[d,generatedAt]))}).filter(([d])=>d>=cutoffDate)),
