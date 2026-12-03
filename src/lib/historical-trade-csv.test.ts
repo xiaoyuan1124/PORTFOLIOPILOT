@@ -476,3 +476,10 @@ describe("CSV cross-source overlap safety",()=>{
    expect(()=>parseHistoricalTradeCsv(csv("A1").replace(",1,100,",",1.5,100,"),"",null)).toThrow(/正整數/);
  });
 });
+
+it("compares file net shares and current inventory without changing current positions",()=>{
+ const csv=["date,type,market,symbol,quantity,price,fee,tax,account","2020-01-02,buy,TW,2330,12,100,1,0,券商A","2020-01-03,sell,TW,2330,3,120,1,1,券商A"].join("\n");
+ const base=state(),before=JSON.stringify(base);
+ expect(previewHistoricalTradeCsv(base,csv,"",null).positionRows).toEqual([{market:"TW",symbol:"2330",account:"券商A",netQuantity:9,currentQuantity:10,buyQuantity:12,sellQuantity:3}]);
+ expect(JSON.stringify(base)).toBe(before);
+});
