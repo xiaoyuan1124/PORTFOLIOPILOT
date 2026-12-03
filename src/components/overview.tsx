@@ -170,6 +170,7 @@ export function Overview({
           <CardContent className="p-4 md:p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <Metric label="總資產淨值" value={money(summary.total)} helper={daily ? `${snapshotComparisonLabel(currentSnapshots)} ${percent(daily.pct)}` : "依目前輸入價格估算"} />
+               {priceCoverage.total>0&&<p className="mt-1 text-xs pp-readable-muted">台股估值：{priceCoverage.newestDate?(priceCoverage.aligned?priceCoverage.newestDate:priceCoverage.oldestDate+" 至 "+priceCoverage.newestDate)+" 收盤":"尚無官方收盤價"}{priceCoverage.manualOrUnknown>0?" · "+priceCoverage.manualOrUnknown+" 檔手動／未匹配":""}{currentSnapshots.at(-1)?.provisional?" · 今日暫估":""}</p>}
               <Badge tone={state.dataMode === "demo" ? "warn" : "good"}><ArrowUpRight size={13} /> {state.dataMode === "demo" ? "DEMO" : "本機資料"}</Badge>
             </div>
 

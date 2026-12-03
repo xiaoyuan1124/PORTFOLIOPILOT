@@ -2,7 +2,7 @@ import type {AppState,Holding,NetWorthSnapshot} from "./types";
 import {localDateKey,withTodaySnapshot} from "./calc";
 import {validDate} from "./stock-decision";
 import {reverseInventoryAtClose} from "./historical-nav-preview";
-import type {TwQuoteCache} from "./market-data";
+import {applyTwQuotes,shouldRejectStaleClosingCache,type TwQuoteCache} from "./market-data";
 import type {TwPriceHistoryIndex,TwPriceHistorySeries} from "./price-history-data";
 
 const DAY=86400000,LOOKBACK=90;
@@ -101,12 +101,21 @@ export function reconstructDailyNav(job:Job,data:NavPriceData):NetWorthSnapshot{
   return value(keyDate(ms(job.date)-(day===0?2:1)*DAY));
  }
 }
-export async function fetchDailyNavBackfill(state:AppState,today:string,confirmLegacy:boolean,signal:AbortSignal){
+export function syncCurrentTaiwanCloses(state:AppState,cache:TwQuoteCache|null,now=new Date()){
+ const eligible=state.holdings.filter(h=>h.market==="TW"&&h.type!=="cash"&&h.priceSource!=="manual");
+ const manual=state.holdings.filter(h=>h.market==="TW"&&h.type!=="cash"&&h.priceSource==="manual").length;
+ if(state.dataMode==="demo"||!eligible.length)return {state,updated:0,warning:manual?"手動價格未自動覆寫；可至資產頁同步資料。":""};
+ if(!cache||cache.offlineFallback||!Number.isFinite(Date.parse(cache.generatedAt))||shouldRejectStaleClosingCache(cache,now))return {state,updated:0,warning:"最新官方收盤行情尚未取得，保留原估值。"};
+ const r=applyTwQuotes(eligible,cache,now),byId=new Map(r.holdings.map(h=>[h.id,h]));
+ const warning=[r.matched<eligible.length?"部分持股未能安全匹配官方行情。":"",manual?"手動價格未自動覆寫。":""].filter(Boolean).join(" ");
+ return {state:r.updated?{...state,holdings:state.holdings.map(h=>byId.get(h.id)??h)}:state,updated:r.updated,warning};
+}
+export async function fetchDailyNavBackfill(state:AppState,today:string,confirmLegacy:boolean,signal:AbortSignal,suppliedQuotes?:TwQuoteCache|null){
  const plan=planNavBackfill(state,today,confirmLegacy),rows:NetWorthSnapshot[]=[],blocked=[...plan.blocked];
  if(!plan.jobs.length)return {rows,legacy:plan.legacy,blocked};
  const [{loadBundledTwQuotes},{loadTwPriceHistoryIndex,groupDecisionSymbols,loadDecisionHistoryGroup}]=await Promise.all([import("./market-data"),import("./price-history-data")]);
- const [qr,ir]=await Promise.allSettled([loadBundledTwQuotes(),loadTwPriceHistoryIndex()]);
- const quotes=qr.status==="fulfilled"?qr.value.quotes:[],index=ir.status==="fulfilled"?ir.value:null;
+ const [qr,ir]=await Promise.allSettled([suppliedQuotes===undefined?loadBundledTwQuotes():Promise.resolve(suppliedQuotes),loadTwPriceHistoryIndex()]);
+ const quotes=qr.status==="fulfilled"?qr.value?.quotes??[]:[],index=ir.status==="fulfilled"?ir.value:null;
  const identities=new Map<string,Identity>();
  for(const job of plan.jobs)for(const h of job.holdings){try{const id=holdingIdentity(h,quotes);if(id)identities.set(id.market+":"+id.code,id);}catch{/* record per-day failure below */}}
  const series=new Map<string,TwPriceHistorySeries>();

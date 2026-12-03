@@ -1,6 +1,6 @@
 import {describe,it,expect} from "vitest";
 import {emptyState} from "./demo-data";
-import {inventoryKey,missingNavDates,planNavBackfill,reconstructDailyNav,appendReconstructedNav,withInventoryCheckpoint} from "./automatic-nav-backfill";
+import {inventoryKey,missingNavDates,planNavBackfill,reconstructDailyNav,appendReconstructedNav,withInventoryCheckpoint,syncCurrentTaiwanCloses} from "./automatic-nav-backfill";
 import {appStateSchema} from "./schema";
 import type {Holding,AppState} from "./types";
 const h:Holding={id:"s",symbol:"2330",name:"台積電",type:"stock",market:"TW",currency:"TWD",quantity:2,price:999,averageCost:100,sector:"半導體",priceSource:"TWSE",priceAsOf:"2026-12-01"};
@@ -22,3 +22,10 @@ describe("automatic daily NAV backfill",()=>{
 });
 
 it("treats zero cash account creation as economically neutral for inventory evidence",()=>{const zero={...c,price:0,averageCost:0};expect(inventoryKey([h,zero])).toBe(inventoryKey([h]));const before={...state,holdings:[h,zero],snapshots:[{...old,inventoryKey:JSON.stringify([["s","TW","2330","stock","TWD","",2,100],["c","TW","CASH","cash","TWD","",1,0]].sort((a,b)=>String(a[0]).localeCompare(String(b[0]))))}]};expect(planNavBackfill(before,today).jobs).toHaveLength(1);});
+
+describe("foreground official closing mark",()=>{
+ const cache={generatedAt:"2026-12-02T06:30:00Z",sources:[],quotes:[{market:"TWSE" as const,code:"2330",name:"台積電",date:"2026-12-02",close:120}]};
+ const morning=new Date("2026-12-03T02:00:00Z");
+ it("updates only official mark and date, retains quantity/cost/ledger/history",()=>{const r=syncCurrentTaiwanCloses(state,cache,morning);expect(r.updated).toBe(1);expect(r.state.holdings[0]).toMatchObject({price:120,priceAsOf:"2026-12-02",quantity:2,averageCost:100});expect(r.state.activities).toBe(state.activities);expect(r.state.snapshots).toBe(state.snapshots);expect(r.state.holdings[1]).toBe(c);expect(syncCurrentTaiwanCloses(r.state,cache,morning).state).toBe(r.state);});
+ it("does not overwrite explicit manual marks or offline/stale/future prices",()=>{const manual={...state,holdings:[{...h,priceSource:"manual" as const,priceAsOf:undefined},c]};expect(syncCurrentTaiwanCloses(manual,cache,morning).state).toBe(manual);expect(syncCurrentTaiwanCloses(state,{...cache,offlineFallback:true},morning).state).toBe(state);expect(syncCurrentTaiwanCloses(state,cache,new Date("2026-12-03T08:00:00Z")).state).toBe(state);const future={...cache,quotes:[{...cache.quotes[0]!,date:"2026-12-04"}]};expect(syncCurrentTaiwanCloses(state,future,morning).state).toBe(state);});
+});

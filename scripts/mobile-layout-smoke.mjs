@@ -145,7 +145,10 @@ async function checkAutomaticDailyNav(){
   await page.goto(url,{waitUntil:"domcontentloaded"});
   try{await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(s=>s.origin==="reconstructed"&&s.total===240),null,{timeout:30000});}catch(error){console.error("NAV fixture diagnostics",await page.evaluate(()=>({storage:JSON.parse(localStorage.getItem("portfoliopilot:v1")),recovery:document.querySelector("[data-testid=daily-nav-recovery]")?.textContent,body:document.body.innerText.slice(0,1500)})));throw error;}
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
-  assert.equal(saved.holdings[0].price,999,"backfill never modifies holdings");
+  assert.equal(saved.holdings[0].price,120,"independent foreground marking uses latest verified close");
+  assert.equal(saved.holdings[0].quantity,2,"history and price marking never change quantities");
+  assert.equal(saved.holdings[0].averageCost,100,"history and price marking never change cost");
+  assert.equal(saved.activities.length,0,"no fabricated trades");
   assert.equal(saved.snapshots.filter(s=>s.origin==="reconstructed").length,1);
   await page.reload({waitUntil:"domcontentloaded"});await page.locator("[data-storage-ready=true]").waitFor();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.filter(s=>s.origin==="reconstructed").length),1,"idempotent on reload");
