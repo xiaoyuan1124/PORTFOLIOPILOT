@@ -3,7 +3,7 @@ import type {AppState,Holding} from "./types";
 import {emptyState} from "./demo-data";
 import {DEFAULT_STRATEGY_LAB} from "./strategy-lab";
 import {calculatePortfolioRisk} from "./portfolio-risk";
-import {calculatePortfolioStress} from "./portfolio-stress";
+import {calculatePortfolioStress,STRESS_PRESETS} from "./portfolio-stress";
 import {dailyPriorityTasks} from "./daily-priority";
 import type {TwQuoteCache} from "./market-data";
 const stock:Holding={id:"tw",market:"TW",currency:"TWD",type:"stock",symbol:"2330",name:"台積電",sector:"半導體",quantity:100,price:100,averageCost:90,priceSource:"TWSE",priceAsOf:"2026-12-03"};
@@ -55,4 +55,9 @@ describe("daily priority grouping",()=>{
   expect(tasks({...emptyState,holdings:[twCash]}).some(t=>t.id==="risk")).toBe(false);
   expect(tasks(emptyState)).toEqual([]);
  });
+});
+
+it("accepts the actual labeled scenario presets used by the UI",()=>{
+ for(const preset of STRESS_PRESETS)expect(Number.isFinite(calculatePortfolioStress(holdings,32,preset).after)).toBe(true);
+ expect(calculatePortfolioStress(holdings,32,STRESS_PRESETS[0]).after).toBeCloseTo(19960);
 });
