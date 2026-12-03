@@ -110,7 +110,7 @@ async function fetchTwPriceHistoryIndex(): Promise<TwPriceHistoryIndex> {
 }
 
 function observeHistoryGeneration(index: TwPriceHistoryIndex) {
-  if (observedHistoryGeneration && observedHistoryGeneration !== index.generatedAt) {
+  if (observedHistoryGeneration !== index.generatedAt) {
     bucketPromises.clear();
     researchBuckets.clear();
   }
@@ -150,6 +150,7 @@ export async function loadTwPriceHistory(
   const normalized = symbol.trim().toUpperCase();
   await refreshHistoryGeneration();
   const bucket = await loadBucket(market, normalized);
+  if(observedHistoryGeneration&&bucket.generatedAt!==observedHistoryGeneration)throw Error("歷史行情版本不一致，請重新載入");
   const security = bucket.securities[normalized];
   if (!security) throw new Error("歷史行情快取中尚未找到這個標的。");
 
