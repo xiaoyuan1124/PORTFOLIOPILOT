@@ -5,6 +5,7 @@ import {localDateKey} from "@/lib/calc";
 import {missingNavDates,appendReconstructedNav,inventoryKey,syncCurrentTaiwanCloses,type NavReview} from "@/lib/automatic-nav-backfill";
 import {exactMoney} from "@/lib/chart-scale";
 type Result={source:AppState;legacy:string[];blocked:{date:string;reason:string}[];added:number;updated:number;warning:string;review?:NavReview[];details?:NavReview[];error?:string};
+function recoveryKey(s:AppState,today:string,refreshKey:number,attempt:number){return JSON.stringify([today,refreshKey,attempt,inventoryKey(s.holdings),s.holdings.map(h=>[h.id,h.price,h.priceSource,h.priceAsOf]),s.activities,s.snapshots.filter(s=>s.date<today)]);}
 export function DailyNavRecovery({state,onApply,ready,refreshKey}:{state:AppState;onApply:(next:AppState)=>boolean;ready:boolean;refreshKey:number}){
  const today=localDateKey(),dates=useMemo(()=>missingNavDates(state,today),[state,today]);
  const hasTaiwan=state.dataMode!=="demo"&&state.holdings.some(h=>h.market==="TW"&&h.type!=="cash");
@@ -12,7 +13,7 @@ export function DailyNavRecovery({state,onApply,ready,refreshKey}:{state:AppStat
  const lastCompleted=useRef("");
  useEffect(()=>{
   if(!ready||(!dates.length&&!hasTaiwan))return;
-  const keyFor=(s:AppState)=>JSON.stringify([today,refreshKey,attempt,inventoryKey(s.holdings),s.holdings.map(h=>[h.id,h.price,h.priceSource,h.priceAsOf]),s.activities,s.snapshots.filter(s=>s.date<today)]);
+  const keyFor=(s:AppState)=>recoveryKey(s,today,refreshKey,attempt);
   const key=keyFor(state);
   if(lastCompleted.current===key)return;
   const controller=new AbortController();
@@ -32,7 +33,7 @@ export function DailyNavRecovery({state,onApply,ready,refreshKey}:{state:AppStat
      if(!onApply(next)){setResult({source:state,added:0,updated:0,legacy:r.legacy,blocked:r.blocked,warning:"",error:"本機資料已變更或無法儲存，請依最新畫面重新檢查。"});return;}
      lastCompleted.current=keyFor(next);
     }else lastCompleted.current=key;
-    setResult({source:next,added,updated:marked.updated,legacy:r.legacy,blocked:r.blocked,warning:marked.warning,review:r.review,details:r.details});
+    setResult({source:next,added,updated:marked.updated,legacy:r.legacy,blocked:r.blocked.filter(x=>!r.review.some(v=>v.row.date===x.date)),warning:marked.warning,review:r.review,details:r.details});
    })().catch(e=>{if(!controller.signal.aborted){lastCompleted.current=key;setResult({source:state,added:0,updated:0,legacy:[],blocked:[],warning:"",error:e instanceof Error?e.message:"官方行情暫時無法載入"});}});
   },600);
   return()=>{window.clearTimeout(timer);controller.abort();};
@@ -44,6 +45,7 @@ export function DailyNavRecovery({state,onApply,ready,refreshKey}:{state:AppStat
   if(!window.confirm("請確認預覽列出的股數、現金及成本確實為各缺漏日期收盤後的庫存。已記錄的後續交易已回推；未記錄的異動可能使估值不正確。確認後只新增歷史快照，不修改持股或成交。"))return;
   const next=appendReconstructedNav(state,visible.review.map(v=>v.row),today);
   if(next===state||!onApply(next)){setAttempt(n=>n+1);return;}
+  lastCompleted.current=recoveryKey(next,today,refreshKey,attempt);
   setResult({...visible,source:next,added:visible.review.length,review:[],details:[...(visible.details??[]),...visible.review],legacy:[],blocked:visible.blocked.filter(x=>!visible.review?.some(v=>v.row.date===x.date))});
  }
  const valuation=(v:NavReview)=><div key={v.row.date} className="space-y-2 border-t border-current/10 py-2" data-testid="nav-close-valuation"><p className="font-semibold">{v.row.date} · {exactMoney(v.row.total)}</p><p>{v.reason} · 收盤價日期 {v.row.priceDate}</p>{v.lines.map((h,i)=><div key={i} className="rounded-md border border-current/10 px-2 py-1"><p className="font-medium break-words">{h.symbol} {h.name} · {h.market}</p><p className="break-words tabular-nums">{h.quantity.toLocaleString()} × {exactMoney(h.close)} = {exactMoney(h.value)}</p></div>)}</div>;
@@ -61,7 +63,7 @@ export function DailyNavRecovery({state,onApply,ready,refreshKey}:{state:AppStat
     <button type="button" className="min-h-11 rounded-lg border border-current/20 px-3 font-semibold" onClick={confirmReview}>確認並補算缺漏日期</button>
   </div>:null}
   {visible?.details?.length?<details className="mt-1"><summary className="min-h-11 flex items-center cursor-pointer">查看已補算的逐檔收盤價明細</summary>{visible.details.map(valuation)}</details>:null}
-  {visible?.blocked.length?<details className="mt-1"><summary className="flex min-h-11 cursor-pointer items-center">查看未補算原因（{visible.blocked.length} 日）</summary><div className="max-h-40 overflow-y-auto">{visible.blocked.map(r=><p key={r.date} className="py-1">{r.date}：{r.reason}</p>)}</div></details>:null}
+  {visible?.blocked.length?<details className="mt-1"><summary className="flex min-h-11 cursor-pointer items-center">查看未補算原因（{visible.blocked.length} 日）</summary><div className="max-h-40 overflow-y-auto">{visible.blocked.map(r=><p key={r.date+":"+r.reason} className="py-1">{r.date}：{r.reason}</p>)}</div></details>:null}
   {visible&&(dates.length>0||visible.warning||visible.error)?<button type="button" className="min-h-11 px-2 underline underline-offset-2" onClick={()=>setAttempt(n=>n+1)}>重新檢查官方行情</button>:null}
  </div>;
 }
