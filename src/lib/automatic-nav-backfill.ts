@@ -49,7 +49,7 @@ export function planNavBackfill(state:AppState,today:string,confirmLegacy=false)
  const inventoryAt=(date:string)=>{const old=memo.get(date);if(old)return old;const r=reverseInventoryAtClose(state,date,today);memo.set(date,r);return r;};
  for(const date of missingNavDates(state,today)){
   const prior=snapshots.filter(s=>s.date<date);
-  const anchor=snapshots.filter(s=>s.date<=date&&s.inventoryKey).at(-1);
+  const anchor=snapshots.filter(s=>s.date<=date&&s.inventoryKey&&s.inventoryBasis!=="confirmed_inventory").at(-1);
   try{
    const {holdings}=inventoryAt(date);
    if(holdings.some(h=>h.market!=="TW"||h.currency!=="TWD"))throw Error("含外幣或海外資產，尚不能完整回推");
