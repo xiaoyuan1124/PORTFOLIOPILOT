@@ -3,6 +3,7 @@ import type {AppState,Holding} from "./types";
 import {emptyState} from "./demo-data";
 import {localDateKey} from "./calc";
 import {applyOpeningBuy,applyManagedTrade} from "./trade-inventory";
+import {portfolioDataIntegrity,linkedTradeArithmeticValid} from "./data-integrity";
 import {nextCashSnapshot} from "./cash-account";
 import {parseHoldingsCsv,holdingsToCsv} from "./local-data";
 import {recordHistoricalTrade} from "./historical-trade";
@@ -58,5 +59,32 @@ describe("system integrity regression",()=>{
   expect(preview(historical).reconciled).toBe(true);
   expect(()=>preview({...historical,activities:[{...historical.activities[0]!,currency:"USD"}]})).toThrow(/幣別/);
   expect(()=>preview({...historical,holdings:[{...stock,quantity:Number.MAX_VALUE,averageCost:Number.MAX_VALUE},cash]})).toThrow(/溢位/);
+ });
+});
+
+describe("read-only integrity diagnostics",()=>{
+ it("detects a tampered realized P&L without changing saved records",()=>{
+  const sold=applyManagedTrade(state,{...common(),type:"sell",holdingId:"s"});
+  const valid=sold.activities[0]!;
+  expect(linkedTradeArithmeticValid(valid)).toBe(true);
+  const impact=valid.inventoryImpact!;
+  if(impact.kind!=="trade")throw Error("trade expected");
+  const broken={...sold,activities:[{...valid,inventoryImpact:{...impact,realizedPnl:999}}]};
+  const before=JSON.stringify(broken);
+  expect(portfolioDataIntegrity(broken,localDateKey()).items.find(i=>i.id==="trade_arithmetic")?.count).toBe(1);
+  expect(JSON.stringify(broken)).toBe(before);
+ });
+ it("checks opening, add-on and full sale quantities and cost arithmetic",()=>{
+  const bought=applyOpeningBuy(state,{...common(),position:newPosition});
+  const added=applyManagedTrade(bought,{...common(),id:"add",type:"buy",holdingId:"new",fee:3});
+  const sold=applyManagedTrade(added,{...common(),id:"sell",type:"sell",holdingId:"new",quantity:2,tax:1});
+  expect(sold.activities.every(linkedTradeArithmeticValid)).toBe(true);
+ });
+ it("reports legacy fractional Taiwan holdings and invalid snapshot arithmetic without coercion",()=>{
+  const broken={...state,holdings:[{...stock,quantity:0.5},cash],snapshots:[{date:localDateKey(),total:100,cost:80,gain:999,usdTwd:32}]};
+  const issues=portfolioDataIntegrity(broken,localDateKey()).items;
+  expect(issues.map(x=>x.id)).toEqual(expect.arrayContaining(["tw_fractional_holdings","snapshot_arithmetic"]));
+  expect(broken.holdings[0]?.quantity).toBe(0.5);
+  expect(broken.snapshots[0]?.gain).toBe(999);
  });
 });
