@@ -583,6 +583,12 @@ try {
     await page.getByRole("button", { name: /2330.*台積電/ }).first().click({timeout:20000});
     const decision = page.getByTestId("stock-decision-panel");
     await decision.getByTestId("stock-decision-result").waitFor({timeout:30000});
+    const classicBrowse=page.getByTestId("stock-research-browse");
+    assert.equal(await classicBrowse.count(),0,"classic research collapses browse after selection");
+    await page.getByRole("button",{name:"瀏覽標的",exact:true}).click();
+    await classicBrowse.waitFor();
+    await page.getByRole("button",{name:"收起標的",exact:true}).click();
+    assert.equal(await classicBrowse.count(),0);
     await checkLayout(page, viewport.name, "stock-decision");
     await decision.getByRole("button",{name:"長期",exact:true}).click();
     assert.equal(await decision.getByRole("button",{name:"長期",exact:true}).getAttribute("aria-pressed"),"true");
