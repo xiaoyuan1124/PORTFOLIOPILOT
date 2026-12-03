@@ -242,6 +242,9 @@ export function parseHistoricalTradeCsv(
   }
 
   const headers = parsed.meta.fields ?? [];
+  const rawHeaders=Papa.parse<string[]>(text,{preview:1,skipEmptyLines:true}).data[0]??[];
+  const normalizedHeaders=rawHeaders.map(normalizeHeader);
+  if(new Set(normalizedHeaders).size!==normalizedHeaders.length)throw Error("歷史成交 CSV 有重複欄位，請保留唯一欄位。");
   if (headers.some((header) => normalizeHeader(header) === PORTFOLIOPILOT_AUDIT_HEADER)) {
     throw new Error("這是 PortfolioPilot 稽核匯出 CSV，不可重新匯入歷史交易。請使用原券商成交檔或 JSON 備份。");
   }
@@ -370,6 +373,7 @@ export interface HistoricalTradeCsvPreview {
   feesTwd: number;
   taxesTwd: number;
   sampleRows: HistoricalTradeCsvPreviewRow[];
+  positionRows: {market:Market;symbol:string;account:string;netQuantity:number;currentQuantity:number;buyQuantity:number;sellQuantity:number}[];
 }
 
 // Match across legacy, manual, managed and imported trade sources. Fees and FX
@@ -428,7 +432,15 @@ export function previewHistoricalTradeCsv(
     0
   );
 
+  const positions=new Map<string,HistoricalTradeCsvPreview["positionRows"][number]>();
+  for(const input of inputs){
+    const key=JSON.stringify([input.market,input.symbol,accountName(input.account).toLowerCase()]);
+    const row=positions.get(key)??{market:input.market,symbol:input.symbol,account:input.account,netQuantity:0,buyQuantity:0,sellQuantity:0,currentQuantity:state.holdings.filter(h=>h.type!=="cash"&&h.market===input.market&&h.symbol.trim().toUpperCase()===input.symbol&&accountName(h.account).toLowerCase()===accountName(input.account).toLowerCase()).reduce((sum,h)=>sum+h.quantity,0)};
+    if(input.type==="buy")row.buyQuantity+=input.quantity;else row.sellQuantity+=input.quantity;
+    row.netQuantity=row.buyQuantity-row.sellQuantity;positions.set(key,row);
+  }
   return {
+    positionRows:[...positions.values()],
     importBatchId: inputs[0]?.importBatchId ?? "",
     ...(inputs[0]?.importFileName ? { sourceFileName: inputs[0].importFileName } : {}),
     importedCount: inputs.length,
