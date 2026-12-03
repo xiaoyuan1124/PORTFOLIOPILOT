@@ -113,6 +113,7 @@ describe("portfolio report", () => {
     expect(report.month.depositsTwd).toBe(500);
     expect(report.month.dividendsTwd).toBe(100);
     expect(report.month.standaloneFeesTwd).toBe(20);
+    expect(report.pnlSources).toMatchObject({priceGainTwd:200,dividendsTwd:100,standaloneFeesTwd:20,totalReturnTwd:null});
     expect(report.daily?.date).toBe("2026-10-06");
     expect(report.daily?.totalImpactTwd).toBe(40);
     expect(report.daily?.topPositive?.symbol).toBe("2330");
@@ -127,6 +128,8 @@ describe("portfolio report", () => {
     const markdown = portfolioReportToMarkdown(report);
 
     expect(csv).toContain("總資產淨值");
+    expect(csv).toContain("損益來源（截至估值日）");
+    expect(markdown).toContain("完整累計總損益未核實");
     expect(csv).toContain("2330");
     expect(markdown).toContain("# PortfolioPilot 投資報告");
     expect(markdown).toContain("資料日：2026-10-06");
