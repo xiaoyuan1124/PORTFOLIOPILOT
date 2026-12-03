@@ -1,6 +1,6 @@
 import {describe,it,expect,vi} from "vitest";
 import {emptyState} from "./demo-data";
-import {inventoryKey,missingNavDates,planNavBackfill,reconstructDailyNav,appendReconstructedNav,withInventoryCheckpoint,syncCurrentTaiwanCloses} from "./automatic-nav-backfill";
+import {inventoryKey,missingNavDates,planNavBackfill,reconstructDailyNav,reconstructDailyNavDetail,appendReconstructedNav,withInventoryCheckpoint,syncCurrentTaiwanCloses} from "./automatic-nav-backfill";
 import {appStateSchema} from "./schema";
 import type {Holding,AppState} from "./types";
 const h:Holding={id:"s",symbol:"2330",name:"台積電",type:"stock",market:"TW",currency:"TWD",quantity:2,price:999,averageCost:100,sector:"半導體",priceSource:"TWSE",priceAsOf:"2026-12-01"};
@@ -49,4 +49,34 @@ it("shares quote and history index requests with foreground research without wea
   expect(requests.filter(x=>x.includes("/index.json"))).toHaveLength(1);
   expect(requests.filter(x=>x.includes("twse-23.json"))).toHaveLength(1);
  }finally{vi.unstubAllGlobals();}
+});
+
+describe("exact missing-date valuation with incomplete inventory checkpoints",()=>{
+ it("prices every position on December 2 even when latest quotes are December 3; shows review rather than inventing inventory",()=>{
+  const second:Holding={...h,id:"etf",symbol:"0050",name:"元大台灣50",type:"etf",quantity:10,price:70,averageCost:50};
+  const current={...state,holdings:[{...h,quantity:3,price:160,priceAsOf:today},second,c],snapshots:[old,{date:today,total:1480,cost:1100,gain:380,usdTwd:32}]};
+  const plan=planNavBackfill(current,today);
+  expect(plan.jobs).toHaveLength(0);
+  expect(plan.reviewJobs.map(j=>j.date)).toEqual([date]);
+  const generation="exact-dec2",series=new Map([
+   ["TWSE:2330",{name:h.name,market:"TWSE" as const,symbol:"2330",generatedAt:generation,startDate:date,endDate:today,points:[[date,120],[today,160]] as [string,number][]}],
+   ["TWSE:0050",{name:second.name,market:"TWSE" as const,symbol:"0050",generatedAt:generation,startDate:date,endDate:today,points:[[date,60],[today,70]] as [string,number][]}]
+  ]);
+  const detail=reconstructDailyNavDetail(plan.reviewJobs[0]!,{quotes:[{market:"TWSE",code:"2330",name:h.name,date:today,close:160},{market:"TWSE",code:"0050",name:second.name,date:today,close:70}],index:{generatedAt:generation,failed:[]},series});
+  expect(detail.lines.map(x=>[x.symbol,x.quantity,x.close,x.value])).toEqual([["2330",3,120,360],["0050",10,60,600],["CASH",1,300,300]]);
+  expect(detail.row).toMatchObject({date,total:1260,cost:1100,gain:160,priceDate:date});
+  const saved=appendReconstructedNav(current,[{...detail.row,inventoryBasis:"confirmed_inventory"}],today);
+  expect(saved.snapshots.map(s=>s.date)).toEqual(["2026-12-01",date,today]);
+  expect(saved.snapshots[0]).toEqual(old);
+  expect(saved.snapshots[2]).toEqual(current.snapshots[1]);
+  expect(appStateSchema.parse(saved).snapshots[1]).toMatchObject({inventoryBasis:"confirmed_inventory",total:1260});
+  expect(saved.holdings).toBe(current.holdings);
+  expect(saved.activities).toBe(current.activities);
+  expect(()=>reconstructDailyNavDetail(plan.reviewJobs[0]!,{quotes:[],index:{generatedAt:generation,failed:[]},series:new Map([["TWSE:2330",series.get("TWSE:2330")!]])})).toThrow(/0050.*缺/);
+ });
+ it("does not use user-confirmed reconstructed inventory as independent automatic proof",()=>{
+  const s={...state,snapshots:[{...old,origin:"reconstructed" as const,inventoryBasis:"confirmed_inventory" as const}]};
+  expect(planNavBackfill(s,today).reviewJobs).toHaveLength(1);
+  expect(planNavBackfill(s,today).jobs).toHaveLength(0);
+ });
 });

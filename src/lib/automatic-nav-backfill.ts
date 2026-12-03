@@ -39,23 +39,28 @@ export function missingNavDates(state:AppState,today:string){
  return result;
 }
 type Job={date:string;holdings:Holding[];usdTwd:number};
+export type NavReviewJob=Job&{reason:string};
+export type NavValuationLine={symbol:string;name:string;market:string;quantity:number;close:number;value:number};
+export type NavReview={row:NetWorthSnapshot;lines:NavValuationLine[];reason:string};
 export function planNavBackfill(state:AppState,today:string,confirmLegacy=false){
- const jobs:Job[]=[],legacy:string[]=[],blocked:{date:string;reason:string}[]=[];
+ const jobs:Job[]=[],reviewJobs:NavReviewJob[]=[],legacy:string[]=[],blocked:{date:string;reason:string}[]=[];
  const snapshots=state.snapshots.filter(s=>validDate(s.date)).sort((a,b)=>a.date.localeCompare(b.date));
  const memo=new Map<string,ReturnType<typeof reverseInventoryAtClose>>();
  const inventoryAt=(date:string)=>{const old=memo.get(date);if(old)return old;const r=reverseInventoryAtClose(state,date,today);memo.set(date,r);return r;};
  for(const date of missingNavDates(state,today)){
   const prior=snapshots.filter(s=>s.date<date);
-  const anchor=snapshots.filter(s=>s.date<=date&&s.inventoryKey).at(-1);
-  if(!anchor&&!confirmLegacy){legacy.push(date);continue;}
+  const anchor=snapshots.filter(s=>s.date<=date&&s.inventoryKey&&s.inventoryBasis!=="confirmed_inventory").at(-1);
   try{
-   if(anchor&&inventoryKey(inventoryAt(anchor.date).holdings)!==normalizedCheckpoint(anchor.inventoryKey!))throw Error("庫存與先前紀錄不符，可能存在未記帳異動");
    const {holdings}=inventoryAt(date);
    if(holdings.some(h=>h.market!=="TW"||h.currency!=="TWD"))throw Error("含外幣或海外資產，尚不能完整回推");
-   jobs.push({date,holdings,usdTwd:prior.at(-1)?.usdTwd??state.usdTwd});
+   const job={date,holdings,usdTwd:prior.at(-1)?.usdTwd??state.usdTwd};
+   if(!anchor&&!confirmLegacy){legacy.push(date);reviewJobs.push({...job,reason:"舊快照缺少庫存核對紀錄"});continue;}
+   if(anchor){let matched=false;try{matched=inventoryKey(inventoryAt(anchor.date).holdings)===normalizedCheckpoint(anchor.inventoryKey!);}catch{/* earlier evidence may be incomplete; the requested day was independently reversed above */}
+    if(!matched){const reason="庫存與先前紀錄不符，可能存在未記帳異動";blocked.push({date,reason});reviewJobs.push({...job,reason});continue;}}
+   jobs.push(job);
   }catch(e){blocked.push({date,reason:e instanceof Error?e.message:"庫存紀錄不足"});}
  }
- return {jobs,legacy,blocked};
+ return {jobs,legacy,blocked,reviewJobs};
 }
 type Identity={market:"TWSE"|"TPEx";code:string};
 export function holdingIdentity(h:Holding,quotes:TwQuoteCache["quotes"]):Identity|null{
@@ -80,19 +85,20 @@ function officialClose(id:Identity,date:string,data:NavPriceData){
  if(!Number.isFinite(close)||close<=0)throw Error(id.code+" 官方收盤價無效");
  return close;
 }
-export function reconstructDailyNav(job:Job,data:NavPriceData):NetWorthSnapshot{
+export function reconstructDailyNavDetail(job:Job,data:NavPriceData):{row:NetWorthSnapshot;lines:NavValuationLine[]}{
  const day=new Date(ms(job.date)).getUTCDay();
  // Exact same-day closes first; weekend carry uses only verified preceding Friday, never weekday interpolation.
  const value=(priceDate:string)=>{
-  let total=0,cost=0;
+  let total=0,cost=0;const lines:NavValuationLine[]=[];
   for(const h of job.holdings){
    if(h.currency!=="TWD"||h.market!=="TW")throw Error("不支援外幣估值");
    const id=holdingIdentity(h,data.quotes),close=id?officialClose(id,priceDate,data):h.price;
    const v=h.quantity*close;
    total+=v;cost+=id?h.quantity*h.averageCost:v;
+   lines.push({symbol:h.symbol,name:h.name,market:id?.market??"TWD 現金",quantity:h.quantity,close,value:v});
   }
   if(!Number.isFinite(total)||!Number.isFinite(cost)||total<0||cost<0)throw Error("資產估值無效");
-  return {date:job.date,total,cost,gain:total-cost,usdTwd:job.usdTwd,origin:"reconstructed" as const,priceDate};
+  return {row:{date:job.date,total,cost,gain:total-cost,usdTwd:job.usdTwd,origin:"reconstructed" as const,priceDate},lines};
  };
  try{return value(job.date);}catch(e){
   if(!(e instanceof MissingOfficialClose)||(day!==0&&day!==6))throw e;
@@ -101,6 +107,7 @@ export function reconstructDailyNav(job:Job,data:NavPriceData):NetWorthSnapshot{
   return value(keyDate(ms(job.date)-(day===0?2:1)*DAY));
  }
 }
+export function reconstructDailyNav(job:Job,data:NavPriceData):NetWorthSnapshot{return reconstructDailyNavDetail(job,data).row;}
 export function syncCurrentTaiwanCloses(state:AppState,cache:TwQuoteCache|null,now=new Date()){
  const eligible=state.holdings.filter(h=>h.market==="TW"&&h.type!=="cash"&&h.priceSource!=="manual");
  const manual=state.holdings.filter(h=>h.market==="TW"&&h.type!=="cash"&&h.priceSource==="manual").length;
@@ -110,14 +117,15 @@ export function syncCurrentTaiwanCloses(state:AppState,cache:TwQuoteCache|null,n
  const warning=[r.matched<eligible.length?"部分持股未能安全匹配官方行情。":"",manual?"手動價格未自動覆寫。":""].filter(Boolean).join(" ");
  return {state:r.updated?{...state,holdings:state.holdings.map(h=>byId.get(h.id)??h)}:state,updated:r.updated,warning};
 }
-export async function fetchDailyNavBackfill(state:AppState,today:string,confirmLegacy:boolean,signal:AbortSignal,suppliedQuotes?:TwQuoteCache|null){
- const plan=planNavBackfill(state,today,confirmLegacy),rows:NetWorthSnapshot[]=[],blocked=[...plan.blocked];
- if(!plan.jobs.length)return {rows,legacy:plan.legacy,blocked};
+export async function fetchDailyNavBackfill(state:AppState,today:string,confirmLegacy:boolean,signal:AbortSignal,suppliedQuotes?:TwQuoteCache|null,forceHistory=false){
+ const plan=planNavBackfill(state,today,confirmLegacy),rows:NetWorthSnapshot[]=[],review:NavReview[]=[],details:NavReview[]=[],blocked=[...plan.blocked];
+ const allJobs=[...plan.jobs,...plan.reviewJobs];
+ if(!allJobs.length)return {rows,legacy:plan.legacy,blocked,review,details};
  const [{researchQuotes,researchHistoryIndex},{groupDecisionSymbols,loadDecisionHistoryGroup}]=await Promise.all([import("./research-data"),import("./price-history-data")]);
- const [qr,ir]=await Promise.allSettled([suppliedQuotes===undefined?researchQuotes():Promise.resolve(suppliedQuotes),researchHistoryIndex()]);
+ const [qr,ir]=await Promise.allSettled([suppliedQuotes===undefined?researchQuotes():Promise.resolve(suppliedQuotes),researchHistoryIndex(forceHistory)]);
  const quotes=qr.status==="fulfilled"?qr.value?.quotes??[]:[],index=ir.status==="fulfilled"?ir.value:null;
  const identities=new Map<string,Identity>();
- for(const job of plan.jobs)for(const h of job.holdings){try{const id=holdingIdentity(h,quotes);if(id)identities.set(id.market+":"+id.code,id);}catch{/* record per-day failure below */}}
+ for(const job of allJobs)for(const h of job.holdings){try{const id=holdingIdentity(h,quotes);if(id)identities.set(id.market+":"+id.code,id);}catch{/* record per-day failure below */}}
  const series=new Map<string,TwPriceHistorySeries>();
  if(index)for(const group of groupDecisionSymbols([...identities.values()])){
   if(signal.aborted)throw new DOMException("Aborted","AbortError");
@@ -125,10 +133,11 @@ export async function fetchDailyNavBackfill(state:AppState,today:string,confirmL
  }
  if(signal.aborted)throw new DOMException("Aborted","AbortError");
  for(const job of plan.jobs){
-  try{rows.push(reconstructDailyNav(job,{quotes,index,series}));}
+  try{const detail=reconstructDailyNavDetail(job,{quotes,index,series});rows.push(detail.row);details.push({...detail,reason:"已核對庫存"});}
   catch(e){blocked.push({date:job.date,reason:e instanceof Error?e.message:"缺少官方行情"});}
  }
- return {rows,legacy:plan.legacy,blocked};
+ for(const job of plan.reviewJobs){try{const detail=reconstructDailyNavDetail(job,{quotes,index,series});review.push({...detail,row:{...detail.row,inventoryBasis:"confirmed_inventory"},reason:job.reason});}catch(e){blocked.push({date:job.date,reason:e instanceof Error?e.message:"缺少官方行情"});}}
+ return {rows,legacy:plan.legacy,blocked,review,details};
 }
 export function appendReconstructedNav(state:AppState,rows:readonly NetWorthSnapshot[],today:string){
  const byDate=new Map(state.snapshots.map(s=>[s.date,s]));
