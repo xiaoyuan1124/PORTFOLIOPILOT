@@ -51,6 +51,8 @@ import { activityAmountTwd } from "@/lib/performance";
 import { canOfferTradeCorrection } from "@/lib/trade-correction";
 import { TradeCorrectionForm } from "./trade-correction-form";
 import { HistoricalTradeReconciliation } from "./historical-trade-reconciliation";
+import { HistoricalTradeCorrectionForm } from "./historical-trade-correction-form";
+import { canCorrectManualHistory } from "@/lib/historical-trade-correction";
 import {
   applyManagedTrade,
   applyOpeningBuy,
@@ -2028,6 +2030,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
                     {activity.note ? <p className="mt-2 text-sm leading-6 text-black/55 dark:text-white/55">{activity.note}</p> : null}
                   </div>
                   <div className="flex shrink-0 flex-col gap-2">
+                    {canCorrectManualHistory(state,activity)?<Modal title="更正歷史補登" trigger={<GhostButton className="h-11 min-h-11 w-11 px-0" aria-label="更正歷史補登"><Pencil size={15}/></GhostButton>}><HistoricalTradeCorrectionForm state={state} activity={activity} onChange={onChange}/></Modal>:null}
                     {canOfferTradeCorrection(state,activity)?<Modal title="更正交易" trigger={<GhostButton className="h-11 min-h-11 w-11 px-0" aria-label="更正交易"><Pencil size={15}/></GhostButton>}><TradeCorrectionForm state={state} activity={activity} onChange={onChange}/></Modal>:null}
                     {external ? (
                       <Modal
