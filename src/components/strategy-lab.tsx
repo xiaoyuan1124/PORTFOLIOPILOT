@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { AppState } from "@/lib/types";
+import { availableStrategyWatchStocks,watchlistKey,watchlistContains } from "@/lib/watchlist";
 import { loadBundledTwQuotes, type TwQuoteCache } from "@/lib/market-data";
 import { loadTwPriceHistory, type TwPriceHistorySeries } from "@/lib/price-history-data";
 import { loadBundledStrategyOhlcv, selectVerifiedStrategyDataset, type StrategyOhlcvCache } from "@/lib/strategy-ohlcv-data";
@@ -78,6 +79,8 @@ export function StrategyLab({
   const [refreshIndex, setRefreshIndex] = useState(0);
   const [quantOpen, setQuantOpen] = useState(Boolean(quantRequestedKey));
   const [quantKey, setQuantKey] = useState(quantRequestedKey);
+  const [selectedWatchKey,setSelectedWatchKey]=useState("");
+  const availableWatchStocks=availableStrategyWatchStocks(state.watchlist??[],config.targets);
   const [symbol, setSymbol] = useState("");
   const [name, setName] = useState("");
   const [venue, setVenue] = useState<"TWSE" | "TPEx">("TWSE");
@@ -170,14 +173,16 @@ export function StrategyLab({
     save({ ...config, profiles: config.profiles.map((p) => p.id === next.id ? next : p) });
   }
   function addTarget() {
-    const code = symbol.trim().toUpperCase(), key = venue + ":" + code;
+    const selectedWatch=selectedWatchKey?availableWatchStocks.find(item=>watchlistKey(item)===selectedWatchKey):null;
+    if(selectedWatchKey&&!selectedWatch){toast.error("自選標的已變更，請重新選擇。");return;}
+    const code = (selectedWatch?.symbol??symbol).trim().toUpperCase(), market=selectedWatch?.venue??venue, key = market + ":" + code;
     const saved = save({ ...config, targets: [...config.targets, {
-      id: key, venue, symbol: code, name: name.trim(),
+      id: key, venue:market, symbol: code, name: (selectedWatch?.name??name).trim(),
       firstPrice: Number(firstPrice), secondPrice: Number(secondPrice),
       createdAt: taipeiToday(), note: "研究觀察，非下單指示。"
     }] });
     // Retain the draft if validation or local persistence fails.
-    if (saved) { setSymbol(""); setName(""); setFirstPrice(""); setSecondPrice(""); }
+    if (saved) { setSelectedWatchKey(""); setSymbol(""); setName(""); setFirstPrice(""); setSecondPrice(""); }
   }
 
   function switchQuantTab(next: boolean) {
@@ -270,7 +275,15 @@ export function StrategyLab({
       <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-section="add-watch">
         <summary className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold">＋ 新增觀察股票</summary>
         <Card className="mt-2"><CardContent className="space-y-3 p-4 md:p-5">
+        <div data-testid="strategy-watch-picker" className="space-y-2">
+          <label className={fieldLabel}>從自選股票挑選
+            <select className="field w-full" value={selectedWatchKey} onChange={e=>setSelectedWatchKey(e.target.value)}><option value="">手動輸入其他股票</option>{availableWatchStocks.map(item=><option key={watchlistKey(item)} value={watchlistKey(item)}>{item.symbol} · {item.name} · {item.venue==="TWSE"?"上市":"上櫃"}</option>)}</select>
+          </label>
+          <p className="text-xs pp-readable-muted">{availableWatchStocks.length?"沿用自選的代號、名稱及市場，只需設定觀察價。":"目前沒有尚未設定觀察價的自選個股，仍可手動新增。"}</p>
+          <p className="text-xs pp-readable-muted">移除自選不會刪除已設定的觀察價；ETF 不列入此個股策略選單。</p>
+        </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {!selectedWatchKey&&<>
           <label className={fieldLabel}>股票代號
             <input className="field" placeholder="例：2330" value={symbol} onChange={(e) => setSymbol(e.target.value)} />
           </label>
@@ -280,6 +293,7 @@ export function StrategyLab({
           <label className={fieldLabel}>交易市場
             <select className="field" value={venue} onChange={(e) => setVenue(e.target.value as "TWSE" | "TPEx")}><option value="TWSE">上市</option><option value="TPEx">上櫃</option></select>
           </label>
+          </>}
           <label className={fieldLabel}>第一觀察價
             <input className="field" type="number" min="0.01" value={firstPrice} onChange={(e) => setFirstPrice(e.target.value)} />
           </label>
@@ -296,7 +310,7 @@ export function StrategyLab({
         {watched.map(({ target, key, close, asOf, zone, history, signal, metrics, isQuote, completeOhlcv, missingMonths }) => (
           <Card key={key}><CardContent className="p-2.5 md:p-4" data-testid="watch-target-card">
             <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0"><h4 className="truncate text-sm font-semibold">{target.symbol} · {target.name}</h4></div>
+              <div className="min-w-0"><h4 className="truncate text-sm font-semibold">{target.symbol} · {target.name}</h4>{watchlistContains(state.watchlist??[],target)?<span className="text-xs pp-readable-muted">已在自選清單</span>:null}</div>
               <Badge tone={zone === "second" || zone === "first" ? "warn" : "neutral"}>
                 {zone === "second" ? "第二階段觀察" : zone === "first" ? "第一階段觀察" : zone === "outside" ? "未進入觀察價" : "行情不足"}
               </Badge>
