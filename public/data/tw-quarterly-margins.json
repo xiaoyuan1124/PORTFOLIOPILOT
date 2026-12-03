@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T01:47:08.121Z",
+  "generatedAt": "2026-12-03T12:50:07.011Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,7 +12,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-03T01:47:08.121Z",
+      "fetchedAt": "2026-12-03T12:50:07.011Z",
       "generalRows": 1051,
       "notApplicableRows": 35
     },
@@ -22,7 +22,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-03T01:47:08.121Z",
+      "fetchedAt": "2026-12-03T12:50:07.011Z",
       "generalRows": 892,
       "notApplicableRows": 7
     },
@@ -32,7 +32,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-03T01:47:08.121Z",
+      "fetchedAt": "2026-12-03T12:50:07.011Z",
       "generalRows": 1053,
       "notApplicableRows": 35
     },
@@ -42,7 +42,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-03T01:47:08.121Z",
+      "fetchedAt": "2026-12-03T12:50:07.011Z",
       "generalRows": 892,
       "notApplicableRows": 7
     },
@@ -52,7 +52,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-03T01:47:08.121Z",
+      "fetchedAt": "2026-12-03T12:50:07.011Z",
       "generalRows": 1053,
       "notApplicableRows": 35
     },
@@ -62,7 +62,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-03T01:47:08.121Z",
+      "fetchedAt": "2026-12-03T12:50:07.011Z",
       "generalRows": 893,
       "notApplicableRows": 7
     }
@@ -91350,18 +91350,18 @@
     },
     {
       "operatingIncome": 18524,
-      "operatingMarginPct": 5.9,
+      "operatingMarginPct": 5.41,
       "netIncome": 14728,
-      "netMarginPct": 4.69,
+      "netMarginPct": 4.3,
       "cumulativeEps": 0.48,
       "code": "8421",
       "name": "旭源",
       "market": "TPEx",
       "period": "2026-Q3",
-      "revenue": 313822,
-      "operatingCost": 246519,
-      "grossProfit": 67303,
-      "grossMarginPct": 21.45,
+      "revenue": 342218,
+      "operatingCost": 266429,
+      "grossProfit": 75789,
+      "grossMarginPct": 22.15,
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {
