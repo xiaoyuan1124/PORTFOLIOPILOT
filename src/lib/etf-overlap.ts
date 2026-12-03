@@ -1,7 +1,7 @@
 import type {EtfComposition,Holding,Market} from "./types";
 import {chooseCurrentEtfCompositions} from "./etf-composition-catalog";
 import {etfCompositionSchema} from "./schema";
-type Fund={key:string;symbol:string;name:string;market:Market;coverage:number|null;asOf:string|null;sourceName:string|null;weights:Map<string,{name:string;weight:number}>};
+type Fund={key:string;symbol:string;name:string;market:Market;coverage:number|null;asOf:string|null;sourceName:string|null};
 const key=(market:Market,symbol:string)=>market+":"+symbol.trim().toUpperCase();
 export function heldEtfOverlap(holdings:readonly Holding[],compositions:EtfComposition[],asOf:string){
  const current=new Map(chooseCurrentEtfCompositions(compositions.filter(c=>c.asOf<=asOf)).map(c=>[key(c.etfMarket,c.etfSymbol),c]));
@@ -11,13 +11,13 @@ export function heldEtfOverlap(holdings:readonly Holding[],compositions:EtfCompo
   const id=key(h.market,h.symbol);
   if(funds.has(id))continue;
   const parsed=etfCompositionSchema.safeParse(current.get(id));
-  const weights:Fund["weights"]=new Map();
+  const weights=new Map<string,{name:string;weight:number}>();
   const c=parsed.success?parsed.data:null;
   if(c)for(const item of c.constituents){const k=key(item.market,item.symbol),old=weights.get(k);weights.set(k,{name:item.name,weight:(old?.weight??0)+item.weightPct});}
-  funds.set(id,{key:id,symbol:h.symbol,name:h.name,market:h.market,coverage:c?Math.min(100,[...weights.values()].reduce((s,v)=>s+v.weight,0)):null,asOf:c?.asOf??null,sourceName:c?.sourceName??null,weights});
+  funds.set(id,{key:id,symbol:h.symbol,name:h.name,market:h.market,coverage:c?Math.min(100,[...weights.values()].reduce((s,v)=>s+v.weight,0)):null,asOf:c?.asOf??null,sourceName:c?.sourceName??null});
  }
  const list=[...funds.values()].sort((a,b)=>a.key.localeCompare(b.key));
- return list.map(({weights,...meta})=>({...meta}));
+ return list;
 }
 export function compareEtfOverlap(a:{key:string},b:{key:string},compositions:EtfComposition[],asOf:string){
  if(a.key===b.key)throw Error("請選擇兩檔不同 ETF");
