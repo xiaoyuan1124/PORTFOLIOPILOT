@@ -5,7 +5,7 @@ import {calculatePortfolioStress,STRESS_PRESETS,type StressScenario} from "@/lib
 import {money} from "@/lib/utils";
 import {Card,CardContent} from "./ui";
 export function PortfolioStressTest({state}:{state:AppState}){
- const [scenario,setScenario]=useState<StressScenario>({...STRESS_PRESETS[0]});
+ const [scenario,setScenario]=useState<StressScenario>({twPct:STRESS_PRESETS[0].twPct,usPct:STRESS_PRESETS[0].usPct,fxPct:STRESS_PRESETS[0].fxPct});
  const [open,setOpen]=useState(false);
  const result=useMemo(()=>{if(!open)return null;try{return calculatePortfolioStress(state.holdings,state.usdTwd,scenario);}catch{return null;}},[open,state.holdings,state.usdTwd,scenario]);
  const labels={TW:"台股／台股 ETF",US:"美股／美股 ETF",TWD:"台幣現金",USD:"美元現金"};
