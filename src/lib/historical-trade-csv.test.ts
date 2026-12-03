@@ -446,3 +446,40 @@ describe("historical trade CSV adapter", () => {
     expect(rows.map((row) => row.market)).toEqual(["TW", "US"]);
   });
 });
+
+describe("CSV cross-source overlap safety",()=>{
+ const header="date,type,market,symbol,quantity,price,fee,tax,account,tradeId";
+ const csv=(id:string,fee=1)=>header+"\n2020-01-02,buy,TW,2330,1,100,"+fee+",0,券商A,"+id;
+ it("blocks matching manual and legacy trades even if fee or source differs",()=>{
+   const original=importHistoricalTradeCsv(state(),csv("A1"),"",null).state;
+   const existing=original.activities[0]!;
+   for(const historicalTrade of [undefined,{mode:"ledger_only" as const,market:"TW" as const,fee:1,tax:0}]){
+     const base={...original,activities:[{...existing,id:"manual",historicalTrade}]};
+     const before=JSON.stringify(base);
+     expect(()=>previewHistoricalTradeCsv(base,csv("A2",2),"",null)).toThrow(/疑似重複成交/);
+     expect(()=>importHistoricalTradeCsv(base,csv("A2",2),"",null)).toThrow(/疑似重複成交/);
+     expect(JSON.stringify(base)).toBe(before);
+   }
+ });
+ it("permits genuinely distinct explicit IDs but blocks unidentified overlap",()=>{
+   const first=importHistoricalTradeCsv(state(),csv("A1"),"",null).state;
+   expect(importHistoricalTradeCsv(first,csv("A2"),"",null).state.activities).toHaveLength(2);
+   expect(()=>previewHistoricalTradeCsv(first,csv(""),"",null)).toThrow(/疑似重複成交/);
+ });
+ it("keeps distinct accounts separate",()=>{
+   const first=importHistoricalTradeCsv(state(),csv("A1"),"",null).state;
+   expect(importHistoricalTradeCsv(first,csv("A1").replace("券商A","券商B"),"",null).state.activities).toHaveLength(2);
+ });
+ it("rejects ambiguous columns, malformed comma grouping and fractional Taiwan shares",()=>{
+   expect(()=>parseHistoricalTradeCsv("date,type,market,symbol,quantity,price,fee,tax,account,成交價\n2020-01-02,buy,TW,2330,1,100,1,0,券商A,999","",null)).toThrow(/重複/);
+   expect(()=>parseHistoricalTradeCsv(csv("A1").replace(",1,100,",',1,"1,00",'),"",null)).toThrow(/數字格式/);
+   expect(()=>parseHistoricalTradeCsv(csv("A1").replace(",1,100,",",1.5,100,"),"",null)).toThrow(/正整數/);
+ });
+});
+
+it("compares file net shares and current inventory without changing current positions",()=>{
+ const csv=["date,type,market,symbol,quantity,price,fee,tax,account","2020-01-02,buy,TW,2330,12,100,1,0,券商A","2020-01-03,sell,TW,2330,3,120,1,1,券商A"].join("\n");
+ const base=state(),before=JSON.stringify(base);
+ expect(previewHistoricalTradeCsv(base,csv,"",null).positionRows).toEqual([{market:"TW",symbol:"2330",account:"券商A",netQuantity:9,currentQuantity:10,buyQuantity:12,sellQuantity:3}]);
+ expect(JSON.stringify(base)).toBe(before);
+});
