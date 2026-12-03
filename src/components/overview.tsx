@@ -25,7 +25,8 @@ import { Badge, Card, CardContent, CardHeader, GhostButton, Metric } from "./ui"
 import { DailyPortfolioDrivers } from "./daily-portfolio-drivers";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import {WorkbenchMarket} from "./workbench-market";
-import {snapshotCoverage,snapshotPlot,snapshotComparisonLabel} from "@/lib/snapshot-history";
+import {snapshotCoverage,snapshotPlot,snapshotDateTicks,snapshotComparisonLabel} from "@/lib/snapshot-history";
+import {NavAxisTick} from "./nav-axis-tick";
 
 const ranges: Array<{ key: SnapshotRange; label: string }> = [
   { key: "1M", label: "1月" },
@@ -186,7 +187,7 @@ export function Overview({
                         <stop offset="100%" stopColor="#456b58" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <XAxis dataKey="time" type="number" domain={["dataMin","dataMax"]} tickFormatter={v=>new Date(Number(v)).toISOString().slice(5,10)} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#78817b" }} minTickGap={24} />
+                    <XAxis dataKey="time" type="number" domain={["dataMin","dataMax"]} ticks={snapshotDateTicks(trend)} interval={0} padding={{left:12,right:12}} tickFormatter={v=>new Date(Number(v)).toISOString().slice(5,10)} axisLine={false} tickLine={false} tick={<NavAxisTick/>} minTickGap={24} />
                     <YAxis width={76} domain={scale.domain} ticks={scale.ticks} tickFormatter={v=>formatAxis(Number(v),scale.step)} tick={{fontSize:11}} axisLine={false} tickLine={false}/>
                     <Tooltip
                       labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ""}
@@ -206,16 +207,16 @@ export function Overview({
                 </ResponsiveContainer>
               ) : (
                 <div className="rounded-xl border border-dashed border-current/15 px-3 py-2 text-xs">
-                  開啟網站或儲存變更時記錄本機估值；累積兩筆後顯示走勢。
+                  累積兩筆估值後顯示走勢；重開網站會檢查可補算的歷史日期。
                 </div>
               )}
             </div>
-            {selectedAsset&&<div className="mt-2 text-xs" data-testid="asset-selected-value"><p>資產日期 {selectedAsset.date} · <strong>{exactMoney(selectedAsset.value)}</strong></p>{trend.length>1&&<input aria-label="查看資產日期" type="range" className="w-full min-h-11" min={0} max={trend.length-1} value={trend.indexOf(selectedAsset)} onChange={e=>setAssetDate(trend[Number(e.target.value)]?.date??null)}/>}</div>}
+            {selectedAsset&&<div className="mt-2 text-xs" data-testid="asset-selected-value"><p>資產日期 {selectedAsset.date} · <strong>{exactMoney(selectedAsset.value)}</strong>{currentSnapshots.find(s=>s.date===selectedAsset.date)?.origin==="reconstructed"?" · 歷史收盤回推":currentSnapshots.find(s=>s.date===selectedAsset.date)?.provisional?" · 暫估（待收盤）":""}</p>{trend.length>1&&<input aria-label="查看資產日期" type="range" className="w-full min-h-11 accent-[#54836c]" min={0} max={trend.length-1} value={trend.indexOf(selectedAsset)} onChange={e=>setAssetDate(trend[Number(e.target.value)]?.date??null)}/>}</div>}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs pp-readable-muted">
               <span>{snapshots.length} 筆快照 · {range === "ALL" ? "全部期間" : ranges.find((item) => item.key === range)?.label}</span>
               {period ? <span className="tabular-nums">{period.firstDate} 起淨值變動：{percent(period.pct)}</span> : null}
             </div>
-            {coverageHistory.missing>0&&<p role="status" data-testid="snapshot-gap-notice" className="mt-2 text-xs text-amber-700 dark:text-amber-300">區間缺 {coverageHistory.missing} 個曆日快照（含休市日）；缺值不連線。可於設定補回舊備份。</p>}
+            {coverageHistory.missing>0&&<p role="status" data-testid="snapshot-gap-notice" className="mt-2 text-xs text-amber-700 dark:text-amber-300">區間缺 {coverageHistory.missing} 個曆日快照（含休市日）；缺值不連線。可自動補算已核對日期，或於設定補回舊備份。</p>}
             <p className="mt-2 text-[11px] leading-5 pp-readable-muted">淨值含入出金；投資報酬率請看「績效」。</p>
             {futureSnapshotCount > 0 ? (
               <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-5 text-[#8b6538] dark:text-[#d4ad7c]">

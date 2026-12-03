@@ -29,6 +29,7 @@ async function checkLayout(page, screen, section) {
       visualScale: window.visualViewport?.scale ?? 1,
       visualWidth: window.visualViewport?.width ?? window.innerWidth,
       deep: document.querySelector("[data-testid=etf-deep-analysis]")?.getBoundingClientRect().toJSON() ?? null,
+      overflow: root.scrollWidth>root.clientWidth+2?[...document.querySelectorAll(".app-page-content *")].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>root.clientWidth+2&&!e.closest(".overflow-x-auto");}).slice(0,12).map(e=>({tag:e.tagName,cls:e.getAttribute("class")?.slice(0,160),right:e.getBoundingClientRect().right,text:e.textContent?.slice(0,60)})):[],
       nav: navRect ? { left: navRect.left, right: navRect.right, bottom: navRect.bottom } : null,
       header: headerRect ? { left: headerRect.left, right: headerRect.right } : null
     };
@@ -157,6 +158,67 @@ async function checkAssetFirstTrade(){
  }finally{await ctx.close();}
 }
 await checkAssetFirstTrade();
+async function checkAutomaticDailyNav(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{
+  const page=await ctx.newPage();
+  await page.addInitScript(()=>{
+   if(localStorage.getItem("portfoliopilot:v1"))return;
+   const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
+   const h={id:"s",symbol:"2330",name:"台積電",type:"stock",market:"TW",currency:"TWD",quantity:2,price:999,averageCost:100,sector:"半導體",priceSource:"TWSE",priceAsOf:day(-2)};
+   localStorage.setItem("portfoliopilot:layout","classic");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[h],journal:[],activities:[],snapshots:[{date:day(-2),total:200,cost:200,gain:0,usdTwd:32,inventoryKey:JSON.stringify([["s","TW","2330","stock","TWD","",2,100]])}]}));
+  });
+  await page.route(u=>u.pathname.endsWith("/data/tw-quotes.json"),async route=>{
+   const d=new Date();d.setDate(d.getDate()-1);const date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+   await route.fulfill({json:{generatedAt:new Date().toISOString(),sources:[],quotes:[{market:"TWSE",code:"2330",name:"台積電",date,close:120}]}});
+  });
+  await page.route("**/data/tw-price-history/**",route=>route.fulfill({status:503,body:"fixture unavailable"}));
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  try{await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(s=>s.origin==="reconstructed"&&s.total===240),null,{timeout:30000});}catch(error){console.error("NAV fixture diagnostics",await page.evaluate(()=>({storage:JSON.parse(localStorage.getItem("portfoliopilot:v1")),recovery:document.querySelector("[data-testid=daily-nav-recovery]")?.textContent,body:document.body.innerText.slice(0,1500)})));throw error;}
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(saved.holdings[0].price,999,"backfill never modifies holdings");
+  assert.equal(saved.snapshots.filter(s=>s.origin==="reconstructed").length,1);
+  await page.reload({waitUntil:"domcontentloaded"});await page.locator("[data-storage-ready=true]").waitFor();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.filter(s=>s.origin==="reconstructed").length),1,"idempotent on reload");
+  const slider=page.getByRole("slider",{name:"查看資產日期"});await slider.waitFor();
+  await slider.focus();await slider.press("Home");await slider.press("ArrowRight");
+  await page.getByTestId("asset-selected-value").getByText("歷史收盤回推",{exact:false}).waitFor();
+  console.log("Automatic missed-day NAV recovery PASS");
+ }finally{await ctx.close();}
+}
+await checkAutomaticDailyNav();
+async function checkNavAxisAndLegacy(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"Asia/Taipei"});
+ try{
+  const page=await ctx.newPage();
+  const day=(offset)=>{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=t=>Number(parts.find(p=>p.type===t).value);return new Date(Date.UTC(get("year"),get("month")-1,get("day")+offset)).toISOString().slice(0,10);};
+  const dates=[day(-3),day(-2),day(-1),day(0)];
+  await page.addInitScript((dates)=>{
+   if(localStorage.getItem("portfoliopilot:v1"))return;
+   localStorage.setItem("portfoliopilot:layout","workbench");
+   localStorage.setItem("portfoliopilot:theme","tradescope");
+   const h={id:"s",symbol:"2330",name:"台積電",market:"TW",type:"stock",currency:"TWD",quantity:2,price:130,averageCost:100,sector:"半導體",priceSource:"TWSE",priceAsOf:dates[1]};
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[h],journal:[],activities:[],snapshots:[{date:dates[0],total:200,cost:200,gain:0,usdTwd:32},{date:dates[1],total:260,cost:200,gain:60,usdTwd:32}]}));
+  },dates);
+  await page.route(u=>u.pathname.endsWith("/data/tw-quotes.json"),r=>r.fulfill({json:{generatedAt:new Date().toISOString(),sources:[],quotes:[{market:"TWSE",code:"2330",name:"台積電",date:dates[2],close:120}]}}));
+  await page.route("**/data/tw-price-history/**",r=>r.fulfill({status:503,body:"fixture unavailable"}));
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  const selected=page.getByTestId("asset-selected-value");await selected.waitFor();
+  const ticks=page.getByTestId("nav-date-tick");
+  try{await ticks.first().waitFor({timeout:15000});}catch(e){console.error("NAV axis fixture diagnostics",await page.evaluate(()=>({layout:document.documentElement.className,snapshot:JSON.parse(localStorage.getItem("portfoliopilot:v1"))?.snapshots,chart:document.querySelector(".recharts-wrapper")?.outerHTML.slice(0,1500),body:document.body.innerText.slice(0,1500)})));throw e;}
+  assert.deepEqual(await ticks.allTextContents(),dates.map(d=>d.slice(5)),"calendar labels must be unique and aligned before recovery");
+  const confirm=page.getByRole("button",{name:"確認並補算缺漏日期"});await confirm.waitFor();
+  page.once("dialog",d=>d.accept());await confirm.click();
+  await page.waitForFunction(date=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(s=>s.date===date&&s.total===240&&s.origin==="reconstructed"),dates[2]);
+  assert.deepEqual(await ticks.allTextContents(),dates.map(d=>d.slice(5)));
+  await page.getByRole("slider",{name:"查看資產日期"}).focus();await page.keyboard.press("End");await page.keyboard.press("ArrowLeft");
+  assert.ok((await selected.innerText()).includes(dates[2]));assert.match(await selected.innerText(),/240.*歷史收盤回推/);
+  await checkLayout(page,"iphone-390","nav-axis-legacy-recovery");
+  console.log("NAV four-day exact axis and legacy confirmation PASS");
+ }finally{await ctx.close();}
+}
+await checkNavAxisAndLegacy();
 
 // Report actual first-use JavaScript request counts, not an assumed speedup.
 async function measureWorkspaceScripts(){
