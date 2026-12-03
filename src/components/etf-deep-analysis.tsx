@@ -122,7 +122,7 @@ function TopHoldingsChart({ rows }: { rows: Array<{ symbol: string; name: string
   }));
 
   return (
-    <div className="mt-4 h-[220px] min-w-0 max-w-full" aria-label="前八大成份股權重圖">
+    <div className="mt-4 h-[220px] w-full min-w-0 max-w-full overflow-hidden" aria-label="前八大成份股權重圖">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 12, bottom: 4, left: 0 }}>
           <XAxis type="number" domain={[0, "dataMax"]} tick={{fontSize:11}} tickFormatter={v=>Number(v).toFixed(1)+"%"}/>
@@ -149,7 +149,7 @@ function WeightChangeChart({ rows }: { rows: Array<{ symbol: string; name: strin
   if (!data.length) return null;
 
   return (
-    <div className="mt-3 h-[230px] min-w-0 max-w-full" aria-label="ETF 成份權重變化圖">
+    <div className="mt-3 h-[230px] w-full min-w-0 max-w-full overflow-hidden" aria-label="ETF 成份權重變化圖">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 12, bottom: 4, left: 0 }}>
           <XAxis type="number" tick={{ fontSize: 10 }} tickFormatter={(value) => (Number(value) >= 0 ? "+" : "") + Number(value).toFixed(1)} />
@@ -346,11 +346,11 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
               <span>前 8 大成份 · 權重 %</span>
               <span>{composition.asOf}</span>
             </div>
-            <details className="group mt-3 rounded-2xl border border-black/6 px-3 py-2 dark:border-white/8">
+            <details className="group mt-3 min-w-0 max-w-full rounded-2xl border border-black/6 px-2 py-2 sm:px-3 dark:border-white/8">
               <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-black/60 dark:text-white/60">
                 展開進階歷史成份異動圖表
               </summary>
-            <div className="mt-3 rounded-2xl border border-black/6 p-3 dark:border-white/8">
+            <div className="mt-3 min-w-0 max-w-full rounded-2xl border border-black/6 p-2 sm:p-3 dark:border-white/8 [overflow-wrap:anywhere]">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="text-xs font-semibold">歷史快照與成份異動／調倉線索</p>
@@ -372,7 +372,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                   </div>
 
                   {addedRows.length || removedRows.length ? (
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                       <div className="rounded-xl bg-black/[.025] p-3 dark:bg-white/[.035]">
                         <p className="text-xs font-semibold">新增成份股</p>
                         <div className="mt-2 space-y-1">
@@ -398,7 +398,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                     </div>
                   ) : null}
 
-                  <div className="mt-3 rounded-xl bg-black/[.025] p-3 dark:bg-white/[.035]">
+                  <div className="mt-3 min-w-0 max-w-full rounded-xl bg-black/[.025] p-2 sm:p-3 dark:bg-white/[.035]">
                     <div className="flex items-center justify-between gap-3">
                       <p className="text-xs font-semibold">權重變化最大</p>
                       <span className="text-[10px] text-black/35 dark:text-white/35">百分點</span>

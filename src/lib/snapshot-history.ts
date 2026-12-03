@@ -17,6 +17,15 @@ export function snapshotPlot<T extends {date:string;value:number}>(rows:readonly
  for(const r of sorted){const prev=result.at(-1);if(prev&&ms(r.date)-prev.time>DAY){const time=prev.time+DAY;result.push({date:new Date(time).toISOString().slice(0,10),time,value:null});}result.push({date:r.date,time:ms(r.date),value:r.value});}
  return result;
 }
+// Explicit midnight UTC ticks; numeric auto ticks may be fractional days and repeat labels.
+export function snapshotDateTicks(rows:readonly {date:string}[],maxTicks=4){
+ const dates=[...new Set(rows.map(r=>r.date))].sort();
+ if(!dates.length)return [];
+ const first=ms(dates[0]!),last=ms(dates.at(-1)!);
+ const span=Math.round((last-first)/DAY),count=Math.min(Math.max(2,maxTicks),span+1);
+ if(count===1)return [first];
+ return Array.from({length:count},(_,i)=>first+Math.round(i*span/(count-1))*DAY);
+}
 export function snapshotComparisonLabel(rows:readonly NetWorthSnapshot[]){
  const sorted=[...rows].sort((a,b)=>a.date.localeCompare(b.date));
  const last=sorted.at(-1),prior=sorted.at(-2);

@@ -25,7 +25,7 @@ import { Badge, Card, CardContent, CardHeader, GhostButton, Metric } from "./ui"
 import { DailyPortfolioDrivers } from "./daily-portfolio-drivers";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import {WorkbenchMarket} from "./workbench-market";
-import {snapshotCoverage,snapshotPlot,snapshotComparisonLabel} from "@/lib/snapshot-history";
+import {snapshotCoverage,snapshotPlot,snapshotDateTicks,snapshotComparisonLabel} from "@/lib/snapshot-history";
 
 const ranges: Array<{ key: SnapshotRange; label: string }> = [
   { key: "1M", label: "1月" },
@@ -186,7 +186,7 @@ export function Overview({
                         <stop offset="100%" stopColor="#456b58" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <XAxis dataKey="time" type="number" domain={["dataMin","dataMax"]} tickFormatter={v=>new Date(Number(v)).toISOString().slice(5,10)} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#78817b" }} minTickGap={24} />
+                    <XAxis dataKey="time" type="number" domain={["dataMin","dataMax"]} ticks={snapshotDateTicks(trend)} interval={0} tickFormatter={v=>new Date(Number(v)).toISOString().slice(5,10)} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#78817b" }} minTickGap={24} />
                     <YAxis width={76} domain={scale.domain} ticks={scale.ticks} tickFormatter={v=>formatAxis(Number(v),scale.step)} tick={{fontSize:11}} axisLine={false} tickLine={false}/>
                     <Tooltip
                       labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ""}
@@ -210,7 +210,7 @@ export function Overview({
                 </div>
               )}
             </div>
-            {selectedAsset&&<div className="mt-2 text-xs" data-testid="asset-selected-value"><p>資產日期 {selectedAsset.date} · <strong>{exactMoney(selectedAsset.value)}</strong>{currentSnapshots.find(s=>s.date===selectedAsset.date)?.origin==="reconstructed"?" · 歷史收盤回推":""}</p>{trend.length>1&&<input aria-label="查看資產日期" type="range" className="w-full min-h-11" min={0} max={trend.length-1} value={trend.indexOf(selectedAsset)} onChange={e=>setAssetDate(trend[Number(e.target.value)]?.date??null)}/>}</div>}
+            {selectedAsset&&<div className="mt-2 text-xs" data-testid="asset-selected-value"><p>資產日期 {selectedAsset.date} · <strong>{exactMoney(selectedAsset.value)}</strong>{currentSnapshots.find(s=>s.date===selectedAsset.date)?.origin==="reconstructed"?" · 歷史收盤回推":currentSnapshots.find(s=>s.date===selectedAsset.date)?.provisional?" · 暫估（待收盤）":""}</p>{trend.length>1&&<input aria-label="查看資產日期" type="range" className="w-full min-h-11 accent-[#54836c]" min={0} max={trend.length-1} value={trend.indexOf(selectedAsset)} onChange={e=>setAssetDate(trend[Number(e.target.value)]?.date??null)}/>}</div>}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs pp-readable-muted">
               <span>{snapshots.length} 筆快照 · {range === "ALL" ? "全部期間" : ranges.find((item) => item.key === range)?.label}</span>
               {period ? <span className="tabular-nums">{period.firstDate} 起淨值變動：{percent(period.pct)}</span> : null}

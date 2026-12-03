@@ -29,6 +29,7 @@ async function checkLayout(page, screen, section) {
       visualScale: window.visualViewport?.scale ?? 1,
       visualWidth: window.visualViewport?.width ?? window.innerWidth,
       deep: document.querySelector("[data-testid=etf-deep-analysis]")?.getBoundingClientRect().toJSON() ?? null,
+      overflow: root.scrollWidth>root.clientWidth+2?[...document.querySelectorAll(".app-page-content *")].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>root.clientWidth+2&&!e.closest(".overflow-x-auto");}).slice(0,12).map(e=>({tag:e.tagName,cls:e.getAttribute("class")?.slice(0,160),right:e.getBoundingClientRect().right,text:e.textContent?.slice(0,60)})):[],
       nav: navRect ? { left: navRect.left, right: navRect.right, bottom: navRect.bottom } : null,
       header: headerRect ? { left: headerRect.left, right: headerRect.right } : null
     };
@@ -148,10 +149,43 @@ async function checkAutomaticDailyNav(){
   assert.equal(saved.snapshots.filter(s=>s.origin==="reconstructed").length,1);
   await page.reload({waitUntil:"domcontentloaded"});await page.locator("[data-storage-ready=true]").waitFor();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.filter(s=>s.origin==="reconstructed").length),1,"idempotent on reload");
+  const slider=page.getByRole("slider",{name:"查看資產日期"});await slider.waitFor();
+  await slider.focus();await slider.press("Home");await slider.press("ArrowRight");
+  await page.getByTestId("asset-selected-value").getByText("歷史收盤回推",{exact:false}).waitFor();
   console.log("Automatic missed-day NAV recovery PASS");
  }finally{await ctx.close();}
 }
 await checkAutomaticDailyNav();
+async function checkNavAxisAndLegacy(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"Asia/Taipei"});
+ try{
+  const page=await ctx.newPage();
+  await page.clock.setFixedTime(new Date("2026-12-03T02:00:00Z"));
+  await page.addInitScript(()=>{
+   if(localStorage.getItem("portfoliopilot:v1"))return;
+   localStorage.setItem("portfoliopilot:layout","workbench");
+   localStorage.setItem("portfoliopilot:theme","tradescope");
+   const h={id:"s",symbol:"2330",name:"台積電",market:"TW",type:"stock",currency:"TWD",quantity:2,price:130,averageCost:100,sector:"半導體",priceSource:"TWSE",priceAsOf:"2026-12-01"};
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[h],journal:[],activities:[],snapshots:[{date:"2026-11-30",total:200,cost:200,gain:0,usdTwd:32},{date:"2026-12-01",total:260,cost:200,gain:60,usdTwd:32}]}));
+  });
+  await page.route(u=>u.pathname.endsWith("/data/tw-quotes.json"),r=>r.fulfill({json:{generatedAt:"2026-12-02T06:00:00Z",sources:[],quotes:[{market:"TWSE",code:"2330",name:"台積電",date:"2026-12-02",close:120}]}}));
+  await page.route("**/data/tw-price-history/**",r=>r.fulfill({status:503,body:"fixture unavailable"}));
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  const selected=page.getByTestId("asset-selected-value");await selected.waitFor();
+  const ticks=page.locator(".recharts-xAxis .recharts-cartesian-axis-tick-value");
+  await ticks.first().waitFor();
+  assert.deepEqual(await ticks.allTextContents(),["11-30","12-01","12-02","12-03"],"calendar labels must be unique and aligned before recovery");
+  const confirm=page.getByRole("button",{name:"確認並補算缺漏日期"});await confirm.waitFor();
+  page.once("dialog",d=>d.accept());await confirm.click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(s=>s.date==="2026-12-02"&&s.total===240&&s.origin==="reconstructed"));
+  assert.deepEqual(await ticks.allTextContents(),["11-30","12-01","12-02","12-03"]);
+  await page.getByRole("slider",{name:"查看資產日期"}).focus();await page.keyboard.press("End");await page.keyboard.press("ArrowLeft");
+  assert.match(await selected.innerText(),/2026-12-02.*240.*歷史收盤回推/);
+  await checkLayout(page,"iphone-390","nav-axis-legacy-recovery");
+  console.log("NAV four-day exact axis and legacy confirmation PASS");
+ }finally{await ctx.close();}
+}
+await checkNavAxisAndLegacy();
 
 // Report actual first-use JavaScript request counts, not an assumed speedup.
 async function measureWorkspaceScripts(){
