@@ -6,3 +6,9 @@ describe("held event digest",()=>{it("filters by venue and date, deduplicates ac
 
 it("never treats an offline same-day cache as complete",()=>{const d=heldEventDigest({...cache,offlineFallback:true},[h],"2026-11-30");expect(d.complete).toBe(false);expect(d.todayRows).toHaveLength(1);});
 it("excludes zero, negative and nonfinite positions from current holdings",()=>{const d=heldEventDigest(cache,[{...h,quantity:0},{...h,quantity:-1},{...h,quantity:NaN}],"2026-11-30");expect(d.knownCount).toBe(0);expect(d.todayRows).toHaveLength(0);expect(d.complete).toBe(false);});
+it("summary-only digest preserves exact count, latest title and offline status",()=>{
+ const summary={version:1 as const,generatedAt:cache.generatedAt,retentionDays:cache.retentionDays,sources:cache.sources,rows:[{eventId:0,market:row.market,code:row.code,name:row.name,publishedDate:row.publishedDate,publishedTime:row.publishedTime,subject:row.subject},{eventId:1,market:row.market,code:row.code,name:row.name,publishedDate:row.publishedDate,publishedTime:row.publishedTime,subject:row.subject}]};
+ const d=heldEventDigest(summary,[h],"2026-11-30");
+ expect(d.todayRows).toHaveLength(2);expect(d.preview[0]?.subject).toBe("公告");expect(d.complete).toBe(true);
+ expect(heldEventDigest({...summary,offlineFallback:true},[h],"2026-11-30").complete).toBe(false);
+});
