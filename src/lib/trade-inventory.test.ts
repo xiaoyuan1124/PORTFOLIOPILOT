@@ -681,3 +681,12 @@ describe("managed trade inventory", () => {
     expect(realizedManagedTradePnlTwd(sold.activities)).toBeCloseTo(1858.5, 8);
   });
 });
+
+it("allows rollback after a newer official quote without reverting that quote or permitting quantity/cost drift",()=>{
+ const bought=applyManagedTrade(state(),{id:"marked-buy",date:localDateKey(),type:"buy",holdingId:"h1",cashHoldingId:"cash",quantity:1,price:900,fee:0,tax:0,fxRate:1,note:""});
+ const mark={...bought,holdings:bought.holdings.map(h=>h.id==="h1"?{...h,price:1100,priceAsOf:"2026-10-01"}:h)};
+ const restored=revertManagedTrade(mark,"marked-buy");expect(restored.holdings.find(h=>h.id==="h1")).toMatchObject({quantity:10,averageCost:900,price:1100,priceAsOf:"2026-10-01",priceSource:"TWSE"});expect(restored.activities).toHaveLength(0);
+ expect(()=>revertManagedTrade({...mark,holdings:mark.holdings.map(h=>h.id==="h1"?{...h,averageCost:950}:h)},"marked-buy")).toThrow(/手動修改/);
+ expect(()=>revertManagedTrade({...mark,holdings:mark.holdings.map(h=>h.id==="h1"?{...h,priceSource:"manual" as const}:h)},"marked-buy")).toThrow(/手動修改/);
+ expect(()=>revertManagedTrade({...mark,holdings:mark.holdings.map(h=>h.id==="h1"?{...h,priceSource:"TPEx" as const}:h)},"marked-buy")).toThrow(/手動修改/);
+});

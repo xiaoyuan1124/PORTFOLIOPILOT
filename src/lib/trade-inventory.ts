@@ -244,6 +244,17 @@ export function applyManagedTrade(state: AppState, input: ManagedTradeInput): Ap
   };
 }
 
+// Market revaluation is not a trade or manual quantity/cost edit. Permit a strictly
+// newer, same-venue official mark only when every inventory field is still identical.
+function newerOfficialMarkOnly(current:Holding|null,expected:Holding|null){
+ if(!current||!expected||current.type==="cash"||expected.type==="cash"||current.market!=="TW"||expected.market!=="TW")return false;
+ if(current.priceSource!=="TWSE"&&current.priceSource!=="TPEx")return false;
+ if(expected.priceSource==="manual"||(expected.priceSource&&expected.priceSource!==current.priceSource))return false;
+ if(!current.priceAsOf||current.priceAsOf<=(expected.priceAsOf??"")||current.priceAsOf>localDateKey()||!Number.isFinite(current.price)||current.price<=0)return false;
+ const parsed=new Date(current.priceAsOf+"T00:00:00Z");
+ if(!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==current.priceAsOf)return false;
+ return current.id===expected.id&&current.symbol===expected.symbol&&current.name===expected.name&&current.type===expected.type&&current.currency===expected.currency&&current.sector===expected.sector&&current.account===expected.account&&current.quantity===expected.quantity&&current.averageCost===expected.averageCost;
+}
 export function revertManagedTrade(state: AppState, activityId: string): AppState {
   const activity = state.activities.find((item) => item.id === activityId);
   const impact = activity?.inventoryImpact;
@@ -273,7 +284,8 @@ export function revertManagedTrade(state: AppState, activityId: string): AppStat
   }
 
   const current = state.holdings.find((item) => item.id === impact.holdingId) ?? null;
-  if (!holdingSnapshotEqual(current, impact.after)) {
+  const newerMark=newerOfficialMarkOnly(current,impact.after);
+  if (!holdingSnapshotEqual(current, impact.after) && !newerMark) {
     throw new Error("目前持股已被後續手動修改或校正，無法安全自動回滾這筆交易。");
   }
 
@@ -295,7 +307,8 @@ export function revertManagedTrade(state: AppState, activityId: string): AppStat
     throw new Error("原持股帳戶已重新建立同一標的部位，無法安全還原已賣出的舊持股。");
   }
 
-  let holdings = replaceHoldingSnapshot(state.holdings, impact.holdingId, impact.before);
+  const restored=impact.before&&current&&newerMark?{...impact.before,price:current.price,priceSource:current.priceSource,priceAsOf:current.priceAsOf}:impact.before;
+  let holdings = replaceHoldingSnapshot(state.holdings, impact.holdingId, restored);
   if (cashImpact) {
     holdings = replaceHoldingSnapshot(holdings, cashImpact.cashHoldingId, cashImpact.before);
   }

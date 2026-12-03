@@ -126,6 +126,38 @@ async function checkSnapshotRecoveryAndTabs(){
  }finally{await context.close();}
 }
 await checkSnapshotRecoveryAndTabs();
+async function checkAssetFirstTrade(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{
+  const page=await ctx.newPage();
+  await page.addInitScript(()=>{if(localStorage.getItem("portfoliopilot:v1"))return;
+   const h={id:"q-h",symbol:"2330",name:"台積電",market:"TW",type:"stock",currency:"TWD",sector:"半導體",account:"券商A",quantity:10,price:110,averageCost:100};
+   localStorage.setItem("portfoliopilot:layout","workbench");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[h],journal:[],activities:[],snapshots:[]}));
+  });
+  await page.goto(url,{waitUntil:"domcontentloaded"});await page.locator(".app-mobile-nav").getByRole("button",{name:"資產",exact:true}).click();
+  const actions=page.getByTestId("asset-trade-actions");await actions.waitFor();
+  await actions.getByRole("button",{name:"賣出",exact:true}).click();
+  let form=page.getByTestId("quick-trade-form");await form.getByLabel("成交股數").fill("4");await form.getByLabel("成交價格").fill("120");
+  assert.match(await form.getByTestId("quick-trade-realized").innerText(),/\+TWD 80/);
+  await form.getByRole("button",{name:"確認記錄賣出"}).click();
+  await page.getByTestId("asset-realized-pnl").getByText("+TWD 80.00",{exact:true}).waitFor();
+  let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,6);assert.equal(saved.holdings.find(h=>h.type==="cash").price,480);assert.equal(saved.activities.length,1);
+  await actions.getByRole("button",{name:"買進",exact:true}).click();form=page.getByTestId("quick-trade-form");
+  await form.getByLabel("成交股數").fill("10");await form.getByLabel("成交價格").fill("100");
+  assert.ok(await form.getByRole("button",{name:"確認記錄買進"}).isDisabled(),"no invented funding");
+  await form.getByLabel("今日實際入金").fill("520");
+  await form.getByLabel("確認這筆入金已實際發生，尚未記帳").check();
+  await form.getByRole("button",{name:"確認記錄買進"}).click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length===3);
+  saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,16);assert.equal(saved.holdings.find(h=>h.type==="cash").price,0);assert.deepEqual(saved.activities.map(a=>a.type),["sell","deposit","buy"]);
+  await checkLayout(page,"iphone-390","asset-first-trade");
+  console.log("Asset-first buy/sell, realized PnL and explicit funding PASS");
+ }finally{await ctx.close();}
+}
+await checkAssetFirstTrade();
 async function checkAutomaticDailyNav(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
  try{
@@ -190,6 +222,29 @@ async function checkNavAxisAndLegacy(){
  }finally{await ctx.close();}
 }
 await checkNavAxisAndLegacy();
+async function checkHomeQuoteWithoutGap(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"Asia/Taipei"});
+ try{
+  const day=(offset)=>{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=t=>Number(parts.find(p=>p.type===t).value);return new Date(Date.UTC(get("year"),get("month")-1,get("day")+offset)).toISOString().slice(0,10);};
+  const dates=[day(-2),day(-1),day(0)];
+  const page=await ctx.newPage();
+  await page.addInitScript(dates=>{if(localStorage.getItem("portfoliopilot:v1"))return;
+   const h={id:"sync-h",symbol:"2330",name:"台積電",market:"TW",type:"stock",currency:"TWD",sector:"半導體",quantity:2,price:100,averageCost:90,priceSource:"TWSE",priceAsOf:dates[0]};
+   localStorage.setItem("portfoliopilot:layout","workbench");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[h],journal:[],activities:[],snapshots:[{date:dates[1],total:200,cost:180,gain:20,usdTwd:32}]}));
+  },dates);
+  await page.route(u=>u.pathname.endsWith("/data/tw-quotes.json"),r=>r.fulfill({json:{generatedAt:new Date().toISOString(),sources:[],quotes:[{market:"TWSE",code:"2330",name:"台積電",date:dates[1],close:120}]}}));
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings[0]?.price===120,null,{timeout:30000});
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(saved.holdings[0].quantity,2);assert.equal(saved.holdings[0].averageCost,90);assert.equal(saved.activities.length,0);
+  assert.equal(saved.snapshots.find(s=>s.date===dates[1]).total,200,"never overwrite legacy close without evidence");
+  assert.equal(saved.snapshots.find(s=>s.date===dates[2]).total,240);
+  await page.getByTestId("workbench-networth").getByText("$240",{exact:true}).waitFor();
+  console.log("Foreground quote sync without historical gap PASS");
+ }finally{await ctx.close();}
+}
+await checkHomeQuoteWithoutGap();
 
 // Report actual first-use JavaScript request counts, not an assumed speedup.
 async function measureWorkspaceScripts(){
