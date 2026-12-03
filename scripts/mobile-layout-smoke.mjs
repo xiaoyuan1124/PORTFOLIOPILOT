@@ -1033,6 +1033,20 @@ try {
     await checkLayout(page,viewport.name,"workbench-watch");
     await nav.getByRole("button",{name:"紀錄",exact:true}).click();
     await page.getByRole("group",{name:"紀錄分類"}).waitFor();
+    const recordActions=page.getByTestId("ledger-record-actions");
+    const specialist=recordActions.getByTestId("ledger-special-actions");
+    await recordActions.getByRole("button",{name:"新增紀錄",exact:true}).waitFor();
+    assert.equal(await specialist.getAttribute("open"),null,"specialist ledger actions default collapsed");
+    const specialSummary=specialist.locator(":scope > summary");
+    await specialSummary.click();
+    for(const [label,title] of [["補歷史買賣","補登歷史買賣"],["首次買進","首次買進新標的"],["換匯","內部換匯"],["移轉持股","持股帳戶移轉"]]){
+      await specialist.getByRole("button",{name:label,exact:true}).click();
+      const dialog=page.getByRole("dialog",{name:title,exact:true});
+      await dialog.waitFor();
+      await dialog.getByRole("button",{name:"關閉",exact:true}).click();
+    }
+    await specialSummary.click();
+    assert.equal(await specialist.getAttribute("open"),null);
     await page.getByRole("button",{name:"投資筆記",exact:true}).click();
     await page.getByRole("button",{name:"返回交易紀錄",exact:false}).click();
     await checkLayout(page,viewport.name,"workbench-records");
