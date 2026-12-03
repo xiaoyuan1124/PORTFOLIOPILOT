@@ -52,7 +52,7 @@ describe("Taiwan price-history client cache", () => {
       const payload = url.includes("/index.json")
         ? indexPayload(generation)
         : bucketPayload(generation, close);
-      return { ok: true, json: async () => payload } as Response;
+      return { ok: true, headers: new Headers(), json: async () => payload } as Response;
     });
     vi.stubGlobal("fetch", fetchMock);
 
@@ -78,14 +78,14 @@ describe("Taiwan price-history client cache", () => {
 
   it("rejects a bucket returned for the wrong market and retries rather than caching it",async()=>{
     let wrong=true;
-    vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL)=>({ok:true,json:async()=>String(input).includes("/index.json")?indexPayload("g"):{...bucketPayload("g",100),market:wrong?"TPEx":"TWSE"}} as Response)));
+    vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL)=>({ok:true,headers:new Headers(),json:async()=>String(input).includes("/index.json")?indexPayload("g"):{...bucketPayload("g",100),market:wrong?"TPEx":"TWSE"}} as Response)));
     const {loadTwPriceHistory}=await import("./price-history-data");
     await expect(loadTwPriceHistory("TWSE","2330")).rejects.toThrow("市場或分組");
     wrong=false;
     expect((await loadTwPriceHistory("TWSE","2330")).points[0]?.[1]).toBe(100);
   });
   it("rejects mixed-generation scan buckets",async()=>{
-    vi.stubGlobal("fetch",vi.fn(async()=>({ok:true,json:async()=>bucketPayload("g2",100)} as Response)));
+    vi.stubGlobal("fetch",vi.fn(async()=>({ok:true,headers:new Headers(),json:async()=>bucketPayload("g2",100)} as Response)));
     const {loadDecisionHistoryGroup}=await import("./price-history-data");
     await expect(loadDecisionHistoryGroup([{market:"TWSE",code:"2330"}],indexPayload("g1") as Parameters<typeof loadDecisionHistoryGroup>[1])).rejects.toThrow("版本或市場");
   });
@@ -96,7 +96,7 @@ describe("Taiwan price-history client cache", () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/index.json")) throw new Error("offline");
-      return { ok: true, json: async () => bucketPayload("cached-generation", 100) } as Response;
+      return { ok: true, headers: new Headers(), json: async () => bucketPayload("cached-generation", 100) } as Response;
     });
     vi.stubGlobal("fetch", fetchMock);
 
@@ -120,4 +120,4 @@ describe("Taiwan price-history client cache", () => {
   });
 });
 
-it("returns security-specific date range and rejects mixed-generation single-symbol buckets",async()=>{let old=true;vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL)=>({ok:true,json:async()=>String(input).includes("/index.json")?{...indexPayload("new"),tradingDates:["2026-09-30","2026-10-01"]}:{...bucketPayload(old?"old":"new",100),startDate:"2025-01-01",endDate:"2026-12-01"}} as Response)));const {loadTwPriceHistory}=await import("./price-history-data");await expect(loadTwPriceHistory("TWSE","2330")).rejects.toThrow("版本不一致");old=false;const result=await loadTwPriceHistory("TWSE","2330");expect(result.startDate).toBe("2026-10-01");expect(result.endDate).toBe("2026-10-01");expect(result.tradingDates).toEqual(["2026-09-30","2026-10-01"]);});
+it("returns security-specific date range and rejects mixed-generation single-symbol buckets",async()=>{let old=true;vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL)=>({ok:true,headers:new Headers(),json:async()=>String(input).includes("/index.json")?{...indexPayload("new"),tradingDates:["2026-09-30","2026-10-01"]}:{...bucketPayload(old?"old":"new",100),startDate:"2025-01-01",endDate:"2026-12-01"}} as Response)));const {loadTwPriceHistory}=await import("./price-history-data");await expect(loadTwPriceHistory("TWSE","2330")).rejects.toThrow("版本不一致");old=false;const result=await loadTwPriceHistory("TWSE","2330");expect(result.startDate).toBe("2026-10-01");expect(result.endDate).toBe("2026-10-01");expect(result.tradingDates).toEqual(["2026-09-30","2026-10-01"]);});
