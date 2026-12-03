@@ -81,7 +81,14 @@ export function parseHoldingsCsv(text: string): Holding[] {
     throw new Error(`CSV 解析失敗：${parsed.errors[0]?.message ?? "格式錯誤"}`);
   }
 
+  const headers=Papa.parse<string[]>(text,{preview:1,skipEmptyLines:true}).data[0]?.map(h=>h.trim().replace(/^\uFEFF/,""))??[];
+  if(new Set(headers).size!==headers.length)throw Error("持股 CSV 含重複欄位，請確認唯一欄位。");
+  if(!parsed.data.length)throw Error("持股 CSV 沒有可匯入的資料列。");
   const holdings = parsed.data.map((row, index) => {
+    for(const field of ["quantity","price","averageCost"]){
+      if(typeof row[field]!=="string"||!row[field].trim())throw Error(`CSV 第 ${index+2} 列的 ${field} 不可空白，零值請明確填 0。`);
+      if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(row[field].trim()))throw Error(`CSV 第 ${index+2} 列的 ${field} 數字格式無效。`);
+    }
     const result = holdingCsvRowSchema.safeParse(row);
     if (!result.success) {
       throw new Error(`CSV 第 ${index + 2} 列格式不正確：${result.error.issues[0]?.message ?? "欄位錯誤"}`);
