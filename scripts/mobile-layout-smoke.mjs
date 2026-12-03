@@ -877,6 +877,21 @@ try {
     await page.getByRole("button",{name:"個股研究",exact:true}).click();
     await page.getByPlaceholder("搜尋股票／ETF 代號、名稱或產業").fill("2330");
     await page.getByRole("button",{name:/2330.*台積電/}).first().click({timeout:20000});
+    // The selected security must replace the browse list, not push the chart down.
+    const browse=page.getByTestId("stock-research-browse");
+    const summary=page.getByTestId("stock-research-price-summary");
+    await summary.waitFor();
+    assert.equal(await browse.count(),0,"stock browse list collapses after selection");
+    assert.equal(await page.getByPlaceholder("搜尋股票／ETF 代號、名稱或產業").inputValue(),"");
+    await page.getByRole("button",{name:"瀏覽標的",exact:true}).click();
+    await browse.waitFor();
+    await page.getByRole("button",{name:"收起標的",exact:true}).click();
+    assert.equal(await browse.count(),0);
+    await page.getByPlaceholder("搜尋股票／ETF 代號、名稱或產業").fill("zzzz-no-stock-fixture");
+    await browse.getByText("找不到符合的標的，請修改搜尋或篩選條件。",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"收起標的",exact:true}).click();
+    await summary.waitFor();
+    await checkLayout(page,viewport.name,"compact-stock-overview");
     const securityTabs=page.getByRole("group",{name:"個股研究分類"});
     await securityTabs.getByRole("button",{name:"財務",exact:true}).click();
     await page.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
@@ -929,6 +944,14 @@ try {
     await priceChart.getByRole("button",{name:"切換簡易圖",exact:true}).click();
     const simpleChart=priceChart.getByTestId("simple-workbench-price-chart");
     await simpleChart.waitFor();
+    const chartOptions=simpleChart.getByTestId("simple-chart-options");
+    assert.equal(await chartOptions.getAttribute("open"),null,"advanced chart options default collapsed");
+    await chartOptions.locator(":scope > summary").click();
+    const countSelect=chartOptions.getByLabel("圖表筆數");
+    const priorCount=await countSelect.inputValue();
+    await countSelect.selectOption(priorCount==="30"?"60":"30");
+    await countSelect.selectOption(priorCount);
+    await chartOptions.locator(":scope > summary").click();
     await simpleChart.getByRole("button",{name:"週K",exact:true}).click();
     const plot= simpleChart.getByTestId("static-price-plot");
     const plotBefore=await plot.innerHTML();
