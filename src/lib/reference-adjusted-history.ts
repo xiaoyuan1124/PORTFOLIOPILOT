@@ -66,10 +66,11 @@ export function buildAdjustedResearchHistory(
     if (event.effectiveDate <= first || event.effectiveDate > asOf) continue;
     if (eventDates.has(event.effectiveDate)) throw new Error("同日權息事件須先合併核實");
     eventDates.add(event.effectiveDate);
-    const previous = points.findLast(p => p[0] < event.effectiveDate);
+    const previous = points.filter(p => p[0] < event.effectiveDate).at(-1);
     const session = points.find(p => p[0] === event.effectiveDate);
-    if (!previous || !session ||
-        (raw.tradingDates && raw.tradingDates.some(d => d > previous[0] && d < event.effectiveDate))) {
+    if (!previous || !session || !raw.tradingDates ||
+        !raw.tradingDates.includes(previous[0]) || !raw.tradingDates.includes(event.effectiveDate) ||
+        raw.tradingDates.some(d => d > previous[0] && d < event.effectiveDate)) {
       throw new Error("權息事件前後缺少可核對行情");
     }
     let factor: number;
