@@ -11,6 +11,7 @@ export const SOURCES=[
  ...[["00731","復華富時高息低波"],["00924","復華S&P500成長"],["00949","復華日本龍頭"],["00409A","主動復華全球50"],["00998A","主動復華金融股息"]].map(([symbol,name])=>({symbol,name,issuer:"復華投信",kind:"assets",url:"https://www.fhtrust.com.tw/ETF/trade_list"})),
  ...[["00939","統一台灣高息動能"],["00981A","主動統一台股增長"],["00403A","主動統一升級50"],["00757","統一FANG+"],["009811","統一美國50"],["00988A","主動統一全球創新"]].map(([symbol,name])=>({symbol,name,issuer:"統一投信",kind:"pcf",url:"https://www.ezmoney.com.tw/ETF/Transaction/PCF"})),
  {symbol:"00413A",name:"主動玉山關鍵科技",issuer:"玉山投信",kind:"assets",url:"https://www.esunam.com/ETF/trad-info",fundType:5542},
+ ...[["009827","玉山未來全球算力"],["009803","玉山市值動能50"],["009810","玉山全球藍籌100"]].map(([symbol,name])=>({symbol,name,issuer:"玉山投信",kind:"assets",url:"https://www.esunam.com/ETF/trad-info"})),
  ...[["0050","元大台灣50"],["0051","元大中型100"],["0055","元大MSCI金融"],["0056","元大高股息"],["00713","元大台灣高息低波"],["00850","元大臺灣ESG永續"],["00940","元大台灣價值高息"],["00646","元大S&P500"],["00762","元大全球AI"],["009820","元大納斯達克精選"],["00990A","主動元大AI新經濟"]].map(([symbol,name])=>({symbol,name,issuer:"元大投信",kind:"assets",url:"https://www.yuantaetf.com/product/detail/"+symbol+"/ratio"}))
 ];
 export function disclosureDate(v){
