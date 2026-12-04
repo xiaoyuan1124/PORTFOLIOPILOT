@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir,writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const url = process.env.PORTFOLIOPILOT_MOBILE_URL ?? "http://127.0.0.1:4173/PORTFOLIOPILOT/";
@@ -93,6 +93,20 @@ async function checkColdSearchBudget(){
  }finally{await context.close();}
 }
 await checkColdSearchBudget();
+
+// Report actual synthetic task timings; no fabricated performance targets or sleeps.
+async function measureAssetTaskTiming(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+ try{
+  const page=await ctx.newPage();const start=performance.now();await page.goto(url,{waitUntil:"domcontentloaded"});const home=page.getByTestId("classic-home");await home.waitFor();await home.getByTestId("home-holdings-summary").waitFor();const homeMs=performance.now()-start;
+  const tradeStart=performance.now();await home.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();await page.getByTestId("quick-trade-form").getByLabel("搜尋買進標的").waitFor();const tradeMs=performance.now()-tradeStart;
+  await page.getByRole("button",{name:"關閉",exact:true}).click();const portfolioStart=performance.now();await home.getByRole("button",{name:/全部 .* 筆持倉/}).click();await page.getByTestId("holdings-display-list").waitFor();const firstPortfolioMs=performance.now()-portfolioStart;
+  const nav=page.locator(".app-mobile-nav");await nav.getByRole("button",{name:"總覽",exact:true}).click();await home.waitFor();const warmStart=performance.now();await home.getByRole("button",{name:/全部 .* 筆持倉/}).click();await page.getByTestId("holdings-display-list").waitFor();const warmPortfolioMs=performance.now()-warmStart;
+  const timings={viewport:"390x844",environment:"headless Chromium; local build, reduced motion; empty local portfolio",homeMs:Math.round(homeMs),tradeEntryMs:Math.round(tradeMs),firstPortfolioMs:Math.round(firstPortfolioMs),warmPortfolioMs:Math.round(warmPortfolioMs),tradeClicks:1,portfolioClicks:1};
+  await writeFile("mobile-artifacts/asset-task-timings.json",JSON.stringify(timings,null,2));console.log("Asset task timing",JSON.stringify(timings));
+ }finally{await ctx.close();}
+}
+await measureAssetTaskTiming();
 
 async function checkHomeDeferredRevenue(){
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
