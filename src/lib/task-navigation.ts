@@ -9,7 +9,7 @@ export const TASKS:readonly Task[]=[
  {id:"portfolio.performance",label:"資產績效",detail:"資產走勢與報酬",aliases:"績效 淨值 報酬 獲利 今日損益",target:{kind:"portfolio",tab:"performance"}},
  {id:"portfolio.lookthrough",label:"ETF 穿透與重複持股",detail:"ETF 成分與重疊曝險",aliases:"etf ETF重複持股 重複持股 成分 穿透 重疊",target:{kind:"portfolio",tab:"lookthrough"}},
  {id:"portfolio.risk",label:"風險曝險",detail:"集中度、產業、配置風險",aliases:"風險 曝險 集中度 分散",target:{kind:"portfolio",tab:"risk"}},
- {id:"portfolio.targets",label:"配置目標",detail:"投資配置與目標比例",aliases:"配置 比例 再平衡 定期定額",target:{kind:"portfolio",tab:"targets"}},
+ {id:"portfolio.targets",label:"配置目標",detail:"投資配置與目標比例",aliases:"配置 比例 再平衡 定期定額 模擬 倉位 試算 調倉",target:{kind:"portfolio",tab:"targets"}},
  {id:"portfolio.report",label:"投資報告",detail:"績效報告、CSV 與列印",aliases:"報告 csv markdown pdf 匯出績效",target:{kind:"portfolio",tab:"report"}},
  {id:"records.new",label:"新增交易紀錄",detail:"直接開啟新增交易／現金流表單",aliases:"新增紀錄 新增交易 記帳 買入 買進 賣出 入金 出金 交易 現金流",target:{kind:"portfolio",tab:"activity",newRecord:true}},
  {id:"records",label:"交易／現金流",detail:"查看歷史紀錄",aliases:"交易 紀錄 現金流 買賣 歷史",target:{kind:"portfolio",tab:"activity"}},

@@ -79,12 +79,14 @@ export function EtfResearch({
   }, [heldEtfKeys, state.etfCompositions, officialCache]);
   const [manualSelectedKey, setManualSelectedKey] = useState<string | null>(null);
   const [constituentQuery,setConstituentQuery]=useState("");
+  const [focus,setFocus]=useState("all");
+  const show=(id:string)=>focus==="all"||focus===id;
   // The requested ETF might only appear after the issuer bundle loads.
   // Resolve the requested symbol after loading, unless the user chose a tab.
   const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes,validDisclosures),[state.holdings,state.watchlist,compositions,quotes,validDisclosures]);
   const selectedKey=manualSelectedKey??(resolveRequestedEtf(directory,requestedKey)??directory.find(x=>!x.ambiguous&&(x.hasComposition||x.disclosureKind))?.key??directory.find(x=>!x.ambiguous)?.key??"");
   const selectedEntry=directory.find(x=>x.key===selectedKey)??null;
-  function selectEtf(key:string){setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
+  function selectEtf(key:string){setFocus("all");setConstituentQuery("");setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
   const selectedQuote=selectedEntry?.venue?quotes?.quotes.filter(q=>q.market===selectedEntry.venue&&q.code===selectedEntry.symbol):undefined;
   const quote=selectedQuote?.length===1?selectedQuote[0]:null;
 
@@ -248,10 +250,10 @@ export function EtfResearch({
           <div className="min-w-0"><p className="text-xs pp-readable-muted">最大產業</p><strong className="block break-words text-sm">{result.topSector?.sector??"—"}</strong><p className="text-xs pp-readable-muted">{result.topSector?result.topSector.weightPct.toFixed(1)+"% 權重":"無產業資料"}</p></div>
           <div className="min-w-0"><p className="text-xs pp-readable-muted">直接持股重疊</p><strong className="block text-lg tabular-nums">{result.directPortfolioOverlapWeightPct.toFixed(1)}%</strong><p className="break-words text-xs pp-readable-muted">{result.directPortfolioOverlapSymbols.length?result.directPortfolioOverlapSymbols.join("、"):"沒有直接持股重疊"}</p></div>
         </div>
-        {quotes&&<button type="button" className="mt-2 flex min-h-11 w-full items-center justify-between rounded-xl border border-current/15 px-3 text-sm font-semibold" onClick={()=>{const target=document.getElementById("etf-history-price");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start",behavior:"instant"});}}>查看歷史價格走勢 <ArrowDownRight size={16}/></button>}
+        {quotes&&<button type="button" className="mt-2 flex min-h-11 w-full items-center justify-between rounded-xl border border-current/15 px-3 text-sm font-semibold" onClick={()=>setFocus("etf-history-price")}>查看歷史價格走勢 <ArrowDownRight size={16}/></button>}
       </CardContent></Card>}
-      {selected&&<div role="group" aria-label="ETF 研究區段" className="flex gap-1 overflow-x-auto rounded-xl border border-current/10 p-1">{([["etf-constituent-list","成分股"],["etf-change-panel","持股異動"],["etf-contribution-panel","當日貢獻"],["etf-sector-panel","產業"],...(quotes?[["etf-history-price","績效"],["etf-analysis-panel","風險分析"]]:[])] as string[][]).map(([id,label])=><button type="button" key={id} className="min-h-11 shrink-0 rounded-lg px-3 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/8" onClick={()=>document.getElementById(id)?.scrollIntoView({block:"start",behavior:"instant"})}>{label}</button>)}</div>}
-      {selected&&<Card id="etf-constituent-list" className="pp-section-anchor min-w-0 max-w-full" data-testid="etf-constituents-primary"><CardContent className="p-3 sm:p-4">
+      {selected&&<div role="group" aria-label="ETF 研究區段" className="flex gap-1 overflow-x-auto rounded-xl border border-current/10 p-1">{([["all","總覽"],["etf-constituent-list","成分股"],["etf-change-panel","持股異動"],["etf-contribution-panel","當日貢獻"],["etf-sector-panel","產業"],...(quotes?[["etf-history-price","績效"],["etf-analysis-panel","風險分析"]]:[])] as string[][]).map(([id,label])=><button type="button" key={id} aria-pressed={focus===id} className={"min-h-11 shrink-0 rounded-lg px-3 text-xs font-medium "+(focus===id?"bg-black/8 dark:bg-white/10":"pp-readable-muted")} onClick={()=>setFocus(id)}>{label}</button>)}</div>}
+      {selected&&show("etf-constituent-list")&&<Card id="etf-constituent-list" className="pp-section-anchor min-w-0 max-w-full" data-testid="etf-constituents-primary"><CardContent className="p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">成份股與 ETF 的關聯（{sortedConstituents.length} 檔）</h3><span className="text-xs pp-readable-muted">{selected.asOf} · {selected.sourceName}</span></div>
         <input className="field mt-2" aria-label="搜尋 ETF 成份股" placeholder="搜尋成份股名稱、代號或產業" value={constituentQuery} onChange={ev=>setConstituentQuery(ev.target.value)}/>
         {(()=>{
@@ -266,10 +268,10 @@ export function EtfResearch({
           return <><div className="mt-2 flex justify-between border-b border-current/10 py-1 text-xs pp-readable-muted"><span>標的 · {filtered.length} 檔</span><span>權重由高至低</span></div><div className="divide-y divide-current/10">{filtered.slice(0,needle?filtered.length:10).map(renderRow)}</div>{!filtered.length&&<p role="status" className="py-2 text-xs pp-readable-muted">沒有符合的成份股。</p>}{!needle&&filtered.length>10&&<details className="mt-2"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">查看全部 {filtered.length} 檔成份股</summary><div className="divide-y divide-current/10">{filtered.slice(10).map((item,index)=>renderRow(item,index+10))}</div></details>}</>;
         })()}
       </CardContent></Card>}
-      {selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&(selectedEntry.disclosureKind||disclosures?.sources.some(s=>s.symbol===selectedEntry.symbol))&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol} data={disclosures} error={disclosureError}/>}
+      {show("etf-constituent-list")&&selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&(selectedEntry.disclosureKind||disclosures?.sources.some(s=>s.symbol===selectedEntry.symbol))&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol} data={disclosures} error={disclosureError}/>}
       {!selected&&selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">可查詢原始官方資料：<a className="inline-flex min-h-11 min-w-11 items-center underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
       {!selected&&selectedEntry?.venue&&<SecurityPriceHistoryCard market={selectedEntry.venue} symbol={selectedEntry.symbol}/>}
-      {selected ? (
+      {selected&&show("etf-change-panel") ? (
         <div id="etf-change-panel" className="pp-section-anchor"><EtfCompositionTracker key={compositionKey(selected)}
           selected={selected}
           snapshots={[...compositions, ...compositionHistory]}
@@ -282,7 +284,7 @@ export function EtfResearch({
         <>
 
 
-          <div id="etf-contribution-panel" className="pp-section-anchor">{quotes ? (
+          {show("etf-contribution-panel")&&<div id="etf-contribution-panel" className="pp-section-anchor">{quotes ? (
           <Card className="min-w-0 max-w-full">
             <CardContent>
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -366,9 +368,9 @@ export function EtfResearch({
                 </p>
               </CardContent>
             </Card>
-          )}</div>
+          )}</div>}
 
-          <section id="etf-sector-panel" className="pp-section-anchor min-w-0">
+          {show("etf-sector-panel")&&<section id="etf-sector-panel" className="pp-section-anchor min-w-0">
             <Card className="min-w-0 max-w-full">
               <CardContent>
                 <h3 className="font-semibold">產業權重</h3>
@@ -376,15 +378,15 @@ export function EtfResearch({
                   {result.sectorWeights.slice(0, 12).map((sector) => (
                     <div key={sector.sector}>
                       <div className="mb-1.5 flex justify-between gap-3 text-xs"><span>{sector.sector}</span><strong>{sector.weightPct.toFixed(1)}%</strong></div>
-                      <div className="h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/8"><div className="h-full rounded-full bg-[#456b58]" style={{ width: `${Math.min(100, sector.weightPct)}%` }} /></div>
+                      <div className="h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/8"><div className="pp-exposure-bar h-full rounded-full bg-[#456b58]" style={{ width: `${Math.min(100, sector.weightPct)}%` }} /></div>
                     </div>
                   ))}
                 </div>
               </CardContent>
             </Card>
-          </section>
+          </section>}
 
-          {quotes ? <div id="etf-analysis-panel" className="pp-section-anchor"><EtfDeepAnalysis composition={selected} compositions={[...compositions, ...compositionHistory]} quotes={quotes} /></div> : null}
+          {quotes&&(show("etf-analysis-panel")||show("etf-history-price")) ? <div id="etf-analysis-panel" data-etf-focus={focus} className="pp-section-anchor"><EtfDeepAnalysis composition={selected} compositions={[...compositions, ...compositionHistory]} quotes={quotes} /></div> : null}
 
           <Card className="min-w-0 max-w-full">
             <CardContent>
