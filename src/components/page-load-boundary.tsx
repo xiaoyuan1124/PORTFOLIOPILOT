@@ -1,6 +1,6 @@
 "use client";
 import {Component,type ReactNode} from "react";
-export function PageLoading(){return <div role="status" data-testid="workspace-loading" className="rounded-2xl border border-current/10 p-4 text-sm pp-readable-muted">正在載入此功能…</div>;}
+export function PageLoading(){return <div role="status" data-testid="workspace-loading" className="pp-motion-loading flex items-center gap-2 rounded-xl border border-current/10 p-4 text-sm pp-readable-muted">正在載入此功能…</div>;}
 export class PageLoadBoundary extends Component<{children:ReactNode},{failed:boolean}>{
  state={failed:false};
  static getDerivedStateFromError(){return {failed:true};}

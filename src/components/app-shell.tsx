@@ -9,6 +9,7 @@ import { Capacitor } from "@capacitor/core";
 import { BarChart3, Moon, Palette, Search, Settings as SettingsIcon, Sun } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import type { AppState } from "@/lib/types";
+import {APP_MOTION_KEY,parseAppMotion,type AppMotion} from "@/lib/app-motion";
 import {APP_LAYOUT_KEY,APP_LAYOUT_LABELS,parseAppLayout,workbenchPage,type AppLayout,type WorkbenchPage} from "@/lib/app-layout";
 import { APP_THEME_LABELS, nextAppTheme, parseAppTheme, themeClassState, type AppTheme } from "@/lib/app-theme";
 import type { HoldingLookupCandidate } from "@/lib/holding-autofill";
@@ -63,6 +64,7 @@ export function AppShell() {
   const webBaseline=useRef<string|null|undefined>(undefined);
   const [staleTab,setStaleTab]=useState(false);
   const [theme, setTheme] = useState<AppTheme>("light");
+  const [motion,setMotion]=useState<AppMotion>("standard");
   const [layout,setLayout]=useState<AppLayout>("classic");
   const [homePrefs,setHomePrefs]=useState<HomePreferences>(DEFAULT_HOME);
   const workbench=layout==="workbench";
@@ -143,6 +145,10 @@ export function AppShell() {
           }
           const initialTheme = parseAppTheme(saved, window.matchMedia("(prefers-color-scheme: dark)").matches);
           setTheme(initialTheme);
+          let initialMotion:AppMotion="standard";
+          try{initialMotion=parseAppMotion(window.localStorage.getItem(APP_MOTION_KEY));}catch{}
+          setMotion(initialMotion);
+          document.documentElement.dataset.ppMotion=initialMotion;
           let storedLayout:AppLayout="classic";
           try{storedLayout=parseAppLayout(window.localStorage.getItem(APP_LAYOUT_KEY));}catch{}
           setLayout(storedLayout);
@@ -395,6 +401,10 @@ export function AppShell() {
     const safe=parseHomePreferences(next);setHomePrefs(safe);
     try{window.localStorage.setItem(HOME_PREF_KEY,JSON.stringify(safe));}catch{toast.info("首頁偏好已套用，但無法記住設定。");}
   }
+  function chooseMotion(next:AppMotion){
+    setMotion(next);document.documentElement.dataset.ppMotion=next;
+    try{window.localStorage.setItem(APP_MOTION_KEY,next);}catch{toast.info("動效已套用，但無法記住偏好。");}
+  }
   function chooseLayout(next:AppLayout){
     setLayout(next);
     document.documentElement.classList.toggle("layout-workbench",next==="workbench");
@@ -502,7 +512,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <div className="app-page-content mx-auto max-w-[1360px] py-5 md:py-8">
+        <div key={section} className="app-page-content pp-page-enter mx-auto max-w-[1360px] py-5 md:py-8">
           {hasRecoveryBackup || storageWriteBlocked || nativeStorageDegraded ? (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] px-4 py-3 text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
               <div>
@@ -548,6 +558,7 @@ export function AppShell() {
               onChange={updateState}
               theme={theme}
               onThemeChange={chooseTheme}
+              motion={motion} onMotionChange={chooseMotion}
               layout={layout}
               onLayoutChange={chooseLayout}
               homePrefs={homePrefs} onHomePrefsChange={chooseHomePrefs}

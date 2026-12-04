@@ -31,7 +31,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 }
 
 export function Metric({ label, value, helper }: { label: string; value: string; helper?: string }) {
-  return <div><p className="text-xs font-medium tracking-wide text-black/65 dark:text-white/70">{label}</p><p className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">{value}</p>{helper ? <p className="mt-1 text-xs text-black/45 dark:text-white/45">{helper}</p> : null}</div>;
+  return <div><p className="text-xs font-medium tracking-wide text-black/65 dark:text-white/70">{label}</p><p key={value} className="pp-motion-value mt-2 text-2xl font-semibold tracking-tight md:text-3xl">{value}</p>{helper ? <p className="mt-1 text-xs text-black/45 dark:text-white/45">{helper}</p> : null}</div>;
 }
 
 
@@ -74,7 +74,7 @@ export function Modal({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-sm" />
+        <Dialog.Overlay className="pp-motion-overlay fixed inset-0 z-50 bg-black/35 backdrop-blur-sm" />
         <Dialog.Content className="app-modal-sheet pp-modal fixed bottom-0 left-0 right-0 z-50 max-h-[calc(100dvh-.75rem)] overflow-y-auto overscroll-contain rounded-t-[28px] border border-black/10 bg-[#f8f7f3] p-0 shadow-2xl outline-none dark:border-white/10 dark:bg-[#111614] md:bottom-auto md:left-1/2 md:right-auto md:top-1/2 md:max-h-[88vh] md:w-[560px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px]">
           <div className="sticky top-0 z-10 flex items-center justify-between border-b border-black/5 bg-[#f8f7f3]/96 px-5 py-4 backdrop-blur dark:border-white/6 dark:bg-[#111614]/96 md:px-6">
             <Dialog.Title className="min-w-0 break-words pr-3 text-xl font-semibold">{title}</Dialog.Title>

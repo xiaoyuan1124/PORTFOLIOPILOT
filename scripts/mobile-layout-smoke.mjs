@@ -1296,6 +1296,26 @@ try {
   assert.ok(await desktopPage.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),"desktop workbench must not overflow");
   await desktopPage.screenshot({path:"mobile-artifacts/desktop-workbench.png",animations:"disabled"});
   await desktop.close();
+  // Device-local motion preference and OS reduced-motion always take precedence.
+  for(const reducedMotion of ["no-preference","reduce"]){
+    const motionCtx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion,serviceWorkers:"block"});
+    const motionPage=await motionCtx.newPage();await motionPage.goto(url,{waitUntil:"domcontentloaded"});
+    await motionPage.getByTestId("classic-home").waitFor();
+    const nav=motionPage.locator(".app-mobile-nav");await nav.getByRole("button",{name:"我的",exact:true}).click();
+    const group=motionPage.getByRole("group",{name:"介面動畫"});await group.waitFor();
+    const dataBefore=await motionPage.evaluate(()=>localStorage.getItem("portfoliopilot:v1"));
+    await group.getByRole("button",{name:"流暢",exact:true}).click();
+    assert.equal(await motionPage.locator("html").getAttribute("data-pp-motion"),"expressive");
+    assert.equal(await motionPage.evaluate(()=>getComputedStyle(document.querySelector(".app-page-content")).animationName),reducedMotion==="reduce"?"none":"pp-page-in");
+    await group.getByRole("button",{name:"關閉",exact:true}).click();
+    assert.equal(await motionPage.evaluate(()=>getComputedStyle(document.querySelector(".app-page-content")).animationName),"none");
+    assert.equal(await motionPage.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),dataBefore,"motion must not alter financial storage");
+    await motionPage.reload({waitUntil:"domcontentloaded"});await motionPage.getByTestId("classic-home").waitFor();
+    assert.equal(await motionPage.locator("html").getAttribute("data-pp-motion"),"off");
+    await motionPage.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();
+    assert.equal(await motionPage.locator(".pp-modal").evaluate(el=>getComputedStyle(el).animationName),"none");
+    await motionCtx.close();
+  }
   // Tablet home geometry and shared trade entry, in both layouts.
   for(const v of [{name:"ipad-portrait",width:820,height:1180},{name:"ipad-landscape",width:1180,height:820}]){
     for(const layout of ["classic","workbench"]){

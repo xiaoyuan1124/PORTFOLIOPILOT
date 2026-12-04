@@ -101,8 +101,8 @@ export function QuickSearch({
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/35 backdrop-blur-sm" />
-        <Dialog.Content className="fixed left-1/2 top-[10vh] z-50 w-[calc(100%-1.5rem)] max-w-[680px] -translate-x-1/2 overflow-hidden rounded-[26px] border border-black/10 bg-[#f8f7f3] shadow-2xl outline-none dark:border-white/10 dark:bg-[#111614]">
+        <Dialog.Overlay className="pp-motion-overlay fixed inset-0 z-50 bg-black/35 backdrop-blur-sm" />
+        <Dialog.Content className="pp-motion-search fixed left-1/2 top-[10vh] z-50 w-[calc(100%-1.5rem)] max-w-[680px] -translate-x-1/2 overflow-hidden rounded-[26px] border border-black/10 bg-[#f8f7f3] shadow-2xl outline-none dark:border-white/10 dark:bg-[#111614]">
           <Dialog.Title className="sr-only">快速搜尋與前往</Dialog.Title>
           <Dialog.Description className="sr-only">搜尋持股、官方個股或 ETF，也可快速前往主要功能。</Dialog.Description>
           <div className="flex items-center gap-3 border-b border-black/6 px-4 dark:border-white/8">

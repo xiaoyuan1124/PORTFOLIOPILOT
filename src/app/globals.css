@@ -599,3 +599,27 @@ html.theme-tradescope .pp-readable-muted{color:#b4b7aa;}
  .pp-holdings-mobile-label{display:none;}
 }
 @container(min-width:900px){.pp-holdings-detail{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}}
+
+/* Motion system: presentation only, no timers, new dependencies or animated financial values. */
+:root{--pp-motion-page:180ms;--pp-motion-sheet:220ms;--pp-motion-value:240ms;--pp-motion-distance:8px;--pp-motion-ease:cubic-bezier(.2,.75,.25,1);}
+html[data-pp-motion="expressive"]{--pp-motion-page:240ms;--pp-motion-sheet:280ms;--pp-motion-value:300ms;--pp-motion-distance:16px;}
+@keyframes pp-page-in{from{opacity:.88}to{opacity:1}}
+@keyframes pp-overlay-in{from{opacity:0}to{opacity:1}}
+@keyframes pp-sheet-in{from{opacity:.85;transform:translateY(var(--pp-motion-distance))}to{opacity:1;transform:none}}
+@keyframes pp-value-in{from{opacity:.65}to{opacity:1}}
+@keyframes pp-nav-in{from{scale:.94}to{scale:1}}
+@keyframes pp-loader-spin{to{rotate:360deg}}
+.pp-motion-loading::before{content:"";width:16px;height:16px;flex:0 0 16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-pp-motion="off"]) .pp-page-enter{animation:pp-page-in var(--pp-motion-page) var(--pp-motion-ease);}
+ html:not([data-pp-motion="off"]) .pp-motion-overlay[data-state="open"]{animation:pp-overlay-in 140ms ease-out;}
+ html:not([data-pp-motion="off"]) :is(.pp-modal,.pp-motion-search)[data-state="open"]{animation:pp-sheet-in var(--pp-motion-sheet) var(--pp-motion-ease);}
+ html:not([data-pp-motion="off"]) .pp-motion-value{animation:pp-value-in var(--pp-motion-value) ease-out;}
+ html:not([data-pp-motion="off"]) :is(.app-desktop-sidebar,.app-mobile-nav) button[aria-current="page"] svg{animation:pp-nav-in var(--pp-motion-normal) var(--pp-motion-ease);}
+ html:not([data-pp-motion="off"]) .pp-disclosure[open]>div{animation:pp-page-in 160ms ease-out;}
+ html:not([data-pp-motion="off"]) .pp-motion-loading::before{animation:pp-loader-spin 850ms linear infinite;}
+ html:not([data-pp-motion="off"]) :is(.app-mobile-nav button,.app-desktop-sidebar nav button,.pp-home-holding-row){transition:scale var(--pp-motion-fast) var(--pp-motion-ease);}
+ html:not([data-pp-motion="off"]) :is(.app-mobile-nav button,.app-desktop-sidebar nav button,.pp-home-holding-row):active{scale:.98;}
+}
+html[data-pp-motion="off"] *,html[data-pp-motion="off"] *::before,html[data-pp-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}
+@media(prefers-reduced-motion:reduce){html *,html *::before,html *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
