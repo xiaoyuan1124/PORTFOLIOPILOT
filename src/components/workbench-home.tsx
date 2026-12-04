@@ -70,7 +70,7 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
       {current.length!==state.snapshots.length?<p role="status" className="text-xs text-amber-700 dark:text-amber-300">已排除未來日期的淨值快照。</p>:null}
       <button type="button" data-action-id="portfolio.performance" onClick={()=>onAsset("performance")} className="min-h-11 text-left text-xs underline underline-offset-2">查看扣除入出金影響的投資報酬</button>
       {!state.holdings.length?<button type="button" onClick={()=>onAsset("holdings")} className="min-h-11 w-full rounded-lg border border-current/15 text-sm font-semibold">新增第一筆持股 <ArrowRight className="inline" size={14}/></button>:null}
-    </CardContent></Card><HomeHoldingsSummary state={state} hidden={hidden} onChange={onChange} onOpen={()=>onAsset("holdings")} onResearch={onNavigate}/></div>
+    </CardContent></Card><HomeHoldingsSummary state={state} risk={risk} hidden={hidden} onChange={onChange} onOpen={()=>onAsset("holdings")} onResearch={onNavigate}/></div>
     <HomeModuleStack prefs={homePrefs} modules={modules}/>
   </div>;
 }

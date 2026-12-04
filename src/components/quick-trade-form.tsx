@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import type {AppState,Holding} from "@/lib/types";
-import {accountName,holdingIdentityKey} from "@/lib/local-data";
+import {accountName} from "@/lib/local-data";
+import {matchesVerifiedSecurity,candidateAccountMatch} from "@/lib/contextual-trade";
 import {localDateKey} from "@/lib/calc";
 import {applyQuickTrade,quickTradeAmounts,sameAccountCash} from "@/lib/quick-trade";
 import {researchQuotes as loadBundledTwQuotes,researchRevenue as loadBundledRevenue} from "@/lib/research-data";
@@ -11,9 +12,9 @@ import {toast} from "sonner";
 import {Button,GhostButton} from "./ui";
 
 export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,initialCandidate}:{state:AppState;type:"buy"|"sell";onChange:(s:AppState)=>boolean;onDone:()=>void;initialHoldingId?:string;initialCandidate?:HoldingLookupCandidate}){
- const holdings=state.holdings.filter(h=>h.type!=="cash");
+ const holdings=state.holdings.filter(h=>h.type!=="cash"&&(!initialCandidate||type!=="sell"||matchesVerifiedSecurity(h,initialCandidate)));
  const initialHeld=holdings.find(h=>h.id===initialHoldingId);
- const seeded=type==="buy"&&!initialHeld?initialCandidate:undefined;
+ const seeded=type==="buy"?initialCandidate:undefined;
  const [mode,setMode]=useState<"existing"|"new">(seeded?"new":type==="sell"||holdings.length?"existing":"new");
  const [id,setId]=useState(initialHeld?.id??(!initialCandidate&&holdings.length===1?holdings[0]!.id:""));
  const [query,setQuery]=useState(seeded?seeded.code+" "+seeded.name:""),[candidate,setCandidate]=useState<HoldingLookupCandidate|null>(seeded??null);
@@ -23,16 +24,18 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
  const [account,setAccount]=useState(initialHeld?accountName(initialHeld.account):accounts.length===2?accounts[1]!:"預設帳戶");
  const [quantity,setQuantity]=useState(""),[price,setPrice]=useState(""),[fee,setFee]=useState(""),[tax,setTax]=useState(""),[funding,setFunding]=useState(""),[confirmed,setConfirmed]=useState(false);
  const [fx,setFx]=useState(String(state.usdTwd)),[note,setNote]=useState(""),[error,setError]=useState("");
+ const needsCatalog=type==="buy"&&!initialCandidate&&query.trim().length>0;
  useEffect(()=>{
-  if(type!=="buy")return;
+  if(!needsCatalog)return;
   let cancelled=false;
-  Promise.all([loadBundledTwQuotes(),loadBundledRevenue()]).then(([q,r])=>{if(!cancelled){setCatalog(buildHoldingLookupCatalog(q,r));setStatus("ready");}}).catch(()=>{if(!cancelled)setStatus("error");});
+  Promise.all([loadBundledTwQuotes(retry>0),loadBundledRevenue(retry>0)]).then(([q,r])=>{if(!cancelled){setCatalog(buildHoldingLookupCatalog(q,r));setStatus("ready");}}).catch(()=>{if(!cancelled)setStatus("error");});
   return()=>{cancelled=true;};
- },[type,retry]);
+ },[needsCatalog,retry]);
  const choices=useMemo(()=>query.trim()?searchHoldingLookupCatalog(catalog,query).slice(0,8):[],[catalog,query]);
  const matchingHoldings=holdings.filter(h=>!query.trim()||`${h.symbol} ${h.name} ${accountName(h.account)}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0,8);
- const held=mode==="existing"?holdings.find(h=>h.id===id):candidate?holdings.find(h=>holdingIdentityKey(h)===holdingIdentityKey({market:"TW",symbol:candidate.code,account})):undefined;
- const newSecurity:Omit<Holding,"id"|"quantity"|"averageCost">|undefined=mode==="new"&&candidate&&!held?{symbol:candidate.code,name:candidate.name,market:"TW",type:candidate.type,currency:"TWD",sector:candidate.industry||"未分類",account,price:candidate.close,priceSource:candidate.venue,priceAsOf:candidate.date}:undefined;
+ const matchedAccount=mode==="new"&&candidate?candidateAccountMatch(state.holdings,candidate,account):null;
+ const held=mode==="existing"?holdings.find(h=>h.id===id):matchedAccount?.holding;
+ const newSecurity:Omit<Holding,"id"|"quantity"|"averageCost">|undefined=mode==="new"&&candidate&&!held&&!matchedAccount?.conflict?{symbol:candidate.code,name:candidate.name,market:"TW",type:candidate.type,currency:"TWD",sector:candidate.industry||"未分類",account,price:candidate.close,priceSource:candidate.venue,priceAsOf:candidate.date}:undefined;
  const security=held??newSecurity,currency=security?.currency??"TWD";
  let cash:Holding|undefined,cashError="";
  try{if(security)cash=sameAccountCash(state,security);}catch(e){cashError=e instanceof Error?e.message:"現金帳戶無法確認";}
@@ -53,7 +56,7 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
  return <form onSubmit={submit} className="space-y-3" data-testid="quick-trade-form">
   <p className="text-xs pp-readable-muted">記錄今日已成交的交易，不會向券商下單。現金採成交日記帳，並非券商實際交割後的可動用餘額。</p>
   {type==="sell"?<label className="block text-sm font-medium">股票名稱／代號<select aria-label="買賣標的" className="field mt-1 min-w-0 max-w-full" value={id} onChange={e=>{setId(e.target.value);resetSelection();}}><option value="">選擇持股</option>{holdings.map(h=><option key={h.id} value={h.id}>{h.symbol} · {h.name} · {accountName(h.account)} · {h.quantity} 股</option>)}</select></label>:<>
-   <label className="block text-sm font-medium">股票名稱／代號<input className="field mt-1" aria-label="搜尋買進標的" value={query} onChange={e=>{setQuery(e.target.value);setId("");setCandidate(null);setMode("existing");resetSelection();}} placeholder="搜尋持股或新台股標的"/></label>
+   {initialCandidate?<p className="text-sm font-medium">{initialCandidate.code} · {initialCandidate.name}</p>:<label className="block text-sm font-medium">股票名稱／代號<input className="field mt-1" aria-label="搜尋買進標的" value={query} onChange={e=>{setQuery(e.target.value);setId("");setCandidate(null);setMode("existing");resetSelection();}} placeholder="搜尋持股或新台股標的"/></label>}
    {(!held&&!candidate)||query.trim()&&!candidate&&mode==="existing"&&!id?<div className="max-h-56 overflow-y-auto divide-y divide-current/10">
      {matchingHoldings.map(h=><button key={h.id} type="button" onClick={()=>{setMode("existing");setId(h.id);setQuery("");setCandidate(null);resetSelection();}} className="flex min-h-11 w-full items-center justify-between gap-2 px-1 text-left text-sm"><span className="min-w-0 break-words">{h.symbol} · {h.name}<span className="block text-xs pp-readable-muted">{accountName(h.account)} · {h.quantity} 股</span></span><span className="shrink-0 text-xs pp-readable-muted">加碼</span></button>)}
      {query.trim()&&choices.map(c=><button key={c.venue+":"+c.code} type="button" onClick={()=>{setMode("new");setCandidate(c);setId("");setQuery(c.code+" "+c.name);resetSelection();}} className="flex min-h-11 w-full items-center justify-between gap-2 px-1 text-left text-sm"><span className="min-w-0 break-words">{c.code} · {c.name}</span><span className="shrink-0 text-xs pp-readable-muted">選擇帳戶</span></button>)}
@@ -62,7 +65,8 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
    {query.trim()&&!candidate&&!held&&status==="idle"&&<p role="status" className="text-xs pp-readable-muted">載入台股官方標的…</p>}
    {query.trim()&&!candidate&&!held&&status==="error"&&<div role="alert" className="text-xs">台股官方標的暫時無法讀取；既有持股仍可使用。<GhostButton type="button" onClick={()=>{setStatus("idle");setRetry(x=>x+1);}}>重試</GhostButton></div>}
    {candidate&&<><p className="text-xs pp-readable-muted">官方參考價 {candidate.close}（{candidate.date}）；成交價請自行輸入。</p><label className="block text-sm font-medium">券商／帳戶<select aria-label="買進帳戶" className="field mt-1" value={account} onChange={e=>{setAccount(e.target.value);resetSelection();}}>{accounts.map(a=><option key={a}>{a}</option>)}</select></label>{held&&<p className="text-xs pp-readable-muted">此帳戶已有該標的，本次將加碼。</p>}</>}
-   {(held||candidate)&&<button type="button" className="min-h-11 text-xs underline" onClick={()=>{setId("");setQuery("");setCandidate(null);setMode("existing");resetSelection();}}>更換標的／帳戶</button>}
+   {matchedAccount?.conflict&&<p role="alert" className="text-xs text-amber-700 dark:text-amber-300">此帳戶存在重複部位或市場身分衝突，請先核對持倉。</p>}
+   {!initialCandidate&&(held||candidate)&&<button type="button" className="min-h-11 text-xs underline" onClick={()=>{setId("");setQuery("");setCandidate(null);setMode("existing");resetSelection();}}>更換標的／帳戶</button>}
   </>}
   {security&&<div className="rounded-xl border border-current/10 p-3 text-xs"><strong className="block text-sm">{security.symbol} · {security.name}</strong><p className="mt-1 pp-readable-muted">{accountName(security.account)} · {currency}{held?" · 持有 "+held.quantity+" 股 · 均價 "+held.averageCost.toFixed(2):""}</p></div>}
   <div className="grid min-w-0 grid-cols-2 gap-2">

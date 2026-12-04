@@ -223,7 +223,7 @@ export function Overview({
           </CardContent>
         </Card>
 
-      </section><HomeHoldingsSummary state={state} onChange={onChange} onOpen={()=>onTask("holdings")} onResearch={onNavigate}/></div>
+      </section><HomeHoldingsSummary state={state} risk={risk} onChange={onChange} onOpen={()=>onTask("holdings")} onResearch={onNavigate}/></div>
 
       {!state.holdings.length ? (
         <Card data-ux-role="home-first-run">

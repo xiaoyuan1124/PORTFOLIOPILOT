@@ -1304,6 +1304,8 @@ try {
     const nav=motionPage.locator(".app-mobile-nav");await nav.getByRole("button",{name:"我的",exact:true}).click();
     const group=motionPage.getByRole("group",{name:"介面動畫"});await group.waitFor();
     const dataBefore=await motionPage.evaluate(()=>localStorage.getItem("portfoliopilot:v1"));
+    const density=motionPage.getByRole("group",{name:"資訊密度"});await density.getByRole("button",{name:"專業",exact:true}).click();
+    assert.equal(await motionPage.locator("html").getAttribute("data-pp-density"),"professional");
     await group.getByRole("button",{name:"流暢",exact:true}).click();
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-motion"),"expressive");
     assert.equal(await motionPage.evaluate(()=>getComputedStyle(document.querySelector(".app-page-content")).animationName),reducedMotion==="reduce"?"none":"pp-page-in");
@@ -1312,6 +1314,7 @@ try {
     assert.equal(await motionPage.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),dataBefore,"motion must not alter financial storage");
     await motionPage.reload({waitUntil:"domcontentloaded"});await motionPage.getByTestId("classic-home").waitFor();
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-motion"),"off");
+    assert.equal(await motionPage.locator("html").getAttribute("data-pp-density"),"professional");
     await motionPage.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();
     assert.equal(await motionPage.locator(".pp-modal").evaluate(el=>getComputedStyle(el).animationName),"none");
     await motionCtx.close();

@@ -2,15 +2,14 @@
 import {useState} from "react";
 import type {AppState} from "@/lib/types";
 import {topHoldings} from "@/lib/calc";
-import {calculatePortfolioRisk} from "@/lib/portfolio-risk";
+import type {PortfolioRiskResult} from "@/lib/portfolio-risk";
 import {money,percent} from "@/lib/utils";
 import {positionProfit,taiwanPnlClass} from "@/lib/position-profit";
 import {Card,CardContent,Modal} from "./ui";
 import {QuickTradeForm} from "./quick-trade-form";
 
-export function HomeHoldingsSummary({state,hidden=false,onOpen,onResearch,onChange}:{state:AppState;hidden?:boolean;onOpen:()=>void;onResearch?:(section:"portfolio"|"research",key?:string,type?:"stock"|"etf")=>void;onChange:(state:AppState)=>boolean}){
+export function HomeHoldingsSummary({state,risk,hidden=false,onOpen,onResearch,onChange}:{state:AppState;risk:PortfolioRiskResult;hidden?:boolean;onOpen:()=>void;onResearch?:(section:"portfolio"|"research",key?:string,type?:"stock"|"etf")=>void;onChange:(state:AppState)=>boolean}){
  const [trade,setTrade]=useState<"buy"|"sell"|null>(null);
- const risk=calculatePortfolioRisk(state.holdings,state.etfCompositions,state.usdTwd);
  const positions=topHoldings(state.holdings.filter(h=>h.quantity>0),state.usdTwd,5);
  const count=state.holdings.filter(h=>h.type!=="cash"&&h.quantity>0).length;
  if(hidden)return <Card><CardContent className="p-3 text-sm pp-readable-muted">持倉已隱藏</CardContent></Card>;
