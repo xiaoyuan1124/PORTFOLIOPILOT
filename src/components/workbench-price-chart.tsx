@@ -1,5 +1,6 @@
 "use client";
-import {memo,useMemo,useState} from "react";
+import {memo,useMemo,useState,type PointerEvent} from "react";
+import {observedBarIndex} from "@/lib/chart-pointer";
 import {CHART_KEYS,parseSimplePreferences,parseChartMode,readChartPreference,writeChartPreference} from "@/lib/chart-preferences";
 import {useChartPreference} from "./use-chart-preference";
 import {HistoryCoverageNote} from "./history-coverage-note";
@@ -29,6 +30,7 @@ function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
  const min=lo-pad,max=hi+pad;
  const x=(i:number)=>15+(i+.5)*490/Math.max(1,rows.length);
  const selectedIndex=selected?rows.indexOf(selected):-1;
+ function selectPointer(event:PointerEvent<SVGSVGElement>){const svg=event.currentTarget,matrix=svg.getScreenCTM();if(!matrix)return;const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;const local=point.matrixTransform(matrix.inverse());if(local.y<8||local.y>222)return;const index=observedBarIndex(local.x,15,505,rows.length);if(index>=0)setCursor(rows[index]?.date??null);}
  if(!rows.length)return <p role="status" className="p-3 text-xs">歷史價格缺少有效資料或存在衝突，暫不繪圖。</p>;
  return <section className="space-y-2" data-testid="simple-workbench-price-chart">
   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -42,12 +44,12 @@ function SimpleWorkbenchPriceChart({history}:{history:TwPriceHistorySeries}){
   </div></details>
   <p className="text-xs opacity-75">{rows[0]?.start} ～ {rows.at(-1)?.date} · {rows.length} 筆 · {candleCount} 筆有完整區間OHLCV</p>
   {mode==="candle"&&candleCount<rows.length?<p className="text-xs text-amber-700 dark:text-amber-300" role="status">缺少開高低或成交量的期間僅畫收盤點，不以收盤價捏造 K 線。週／月為快取內可見交易日聚合，首尾可能是未完整週期。</p>:null}
-  <svg role="img" aria-label="官方歷史價格、日均線與成交股數圖" viewBox="0 0 590 246" className="w-full overflow-visible" style={{maxHeight:340}}>
+  <svg role="img" aria-label="官方歷史價格、日均線與成交股數圖" viewBox="0 0 590 246" className="pp-chart-scrub w-full overflow-visible" style={{maxHeight:340}} onPointerDown={e=>{if(e.button!==0)return;selectPointer(e);try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}}} onPointerMove={e=>{if(e.pointerType==="mouse"||e.currentTarget.hasPointerCapture(e.pointerId))selectPointer(e);}}>
    <StaticPricePlot rows={rows} mode={mode} mas={mas} min={min} max={max}/>
    {selectedIndex>=0?<line x1={x(selectedIndex)} x2={x(selectedIndex)} y1={12} y2={216} stroke="currentColor" strokeDasharray="3 3" opacity=".55"/>:null}
    <text x="15" y="237" fontSize="13" fill="currentColor">{rows[0]?.date.slice(5)}</text><text x="505" y="237" fontSize="13" textAnchor="end" fill="currentColor">{rows.at(-1)?.date.slice(5)}</text><text x="514" y="208" fontSize="11" fill="currentColor">量（股）</text>
   </svg>
-  <label className="block text-xs">查看日期：{selected?.date}<input type="range" min={0} max={Math.max(0,rows.length-1)} value={Math.max(0,selectedIndex)} onChange={e=>setCursor(rows[Number(e.target.value)]?.date??null)} className="block min-h-11 w-full" aria-label="查看圖表日期"/></label>
+  <label className="block text-xs">查看日期：<span data-testid="simple-selected-date">{selected?.date}</span><input type="range" min={0} max={Math.max(0,rows.length-1)} value={Math.max(0,selectedIndex)} onChange={e=>setCursor(rows[Number(e.target.value)]?.date??null)} className="block min-h-11 w-full" aria-label="查看圖表日期"/></label>
   {selected?<div className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-5">{[["開",selected.open],["高",selected.high],["低",selected.low],["收",selected.close],["成交股數",selected.volume]].map(([label,value])=><div key={String(label)} className="mini-metric"><span>{label}</span><strong>{fmt(value as number|null)}</strong></div>)}</div>:null}
   <HistoryCoverageNote history={history}/>
  </section>;

@@ -6,9 +6,10 @@ import { PageLoadBoundary, PageLoading } from "./page-load-boundary";
 import {scheduleScroll} from "@/lib/navigation-scroll";
 import {DEFAULT_HOLDING_VIEW,RECENT_KEY,parseRecent,rememberSecurity,type HoldingView,type RecentSecurity,type TaskTarget} from "@/lib/task-navigation";
 import { Capacitor } from "@capacitor/core";
-import { BarChart3, Moon, Palette, Search, Settings as SettingsIcon, Sun } from "lucide-react";
+import { BarChart3, Moon, Palette, Search, Settings as SettingsIcon, Sun, PanelLeft } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import type { AppState } from "@/lib/types";
+import {SIDEBAR_KEY,parseSidebarMode,nextSidebarMode,type SidebarMode} from "@/lib/sidebar-preference";
 import {DENSITY_KEY,parseDensity,type Density} from "@/lib/app-density";
 import {APP_MOTION_KEY,parseAppMotion,type AppMotion} from "@/lib/app-motion";
 import {APP_LAYOUT_KEY,APP_LAYOUT_LABELS,parseAppLayout,workbenchPage,type AppLayout,type WorkbenchPage} from "@/lib/app-layout";
@@ -66,6 +67,7 @@ export function AppShell() {
   const [staleTab,setStaleTab]=useState(false);
   const [theme, setTheme] = useState<AppTheme>("light");
   const [motion,setMotion]=useState<AppMotion>("standard");
+  const [sidebar,setSidebar]=useState<SidebarMode>("auto");
   const [density,setDensity]=useState<Density>("standard");
   const [layout,setLayout]=useState<AppLayout>("classic");
   const [homePrefs,setHomePrefs]=useState<HomePreferences>(DEFAULT_HOME);
@@ -151,6 +153,7 @@ export function AppShell() {
           try{initialMotion=parseAppMotion(window.localStorage.getItem(APP_MOTION_KEY));}catch{}
           setMotion(initialMotion);
           document.documentElement.dataset.ppMotion=initialMotion;
+          try{setSidebar(parseSidebarMode(localStorage.getItem(SIDEBAR_KEY)));}catch{}
           let initialDensity:Density="standard";try{initialDensity=parseDensity(localStorage.getItem(DENSITY_KEY));}catch{}
           setDensity(initialDensity);document.documentElement.dataset.ppDensity=initialDensity;
           let storedLayout:AppLayout="classic";
@@ -406,6 +409,8 @@ export function AppShell() {
     try{window.localStorage.setItem(HOME_PREF_KEY,JSON.stringify(safe));}catch{toast.info("首頁偏好已套用，但無法記住設定。");}
   }
   function chooseDensity(next:Density){setDensity(next);document.documentElement.dataset.ppDensity=next;try{localStorage.setItem(DENSITY_KEY,next);}catch{toast.info("密度已套用，但無法保存偏好。");}}
+  function chooseSidebar(next:SidebarMode){setSidebar(next);try{localStorage.setItem(SIDEBAR_KEY,next);}catch{toast.info("側欄偏好無法保存。");}}
+  function toggleSidebar(){const rail=document.querySelector(".app-desktop-sidebar");if(rail)chooseSidebar(nextSidebarMode(rail.getBoundingClientRect().width>100));}
   function chooseMotion(next:AppMotion){
     setMotion(next);document.documentElement.dataset.ppMotion=next;
     try{window.localStorage.setItem(APP_MOTION_KEY,next);}catch{toast.info("動效已套用，但無法記住偏好。");}
@@ -468,7 +473,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh text-[#1b241f] dark:text-[#e7eee9]" data-app-layout={layout} data-storage-ready={storageReady}>
+    <div className="min-h-dvh text-[#1b241f] dark:text-[#e7eee9]" data-app-layout={layout} data-sidebar-mode={sidebar} data-storage-ready={storageReady}>
       <Toaster
         theme={theme === "light" ? "light" : "dark"}
         position="top-center"
@@ -496,6 +501,7 @@ export function AppShell() {
           })}
           {workbench?<button type="button" data-action-id="settings" aria-label="設定與資料" title="設定與資料" onClick={()=>navigate("settings")} aria-current={section==="settings"?"page":undefined} className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-current/10 px-3 text-left text-sm"><SettingsIcon size={18}/><span>設定與資料</span></button>:null}
         </nav>
+        <button type="button" aria-label="切換側欄寬度" title="展開／收合側欄" onClick={toggleSidebar} className="pp-sidebar-toggle mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl border border-current/10 px-3 text-xs"><PanelLeft size={18}/><span>切換側欄</span></button>
       </aside>
 
       <main className="app-mobile-main min-h-dvh md:ml-[248px]">

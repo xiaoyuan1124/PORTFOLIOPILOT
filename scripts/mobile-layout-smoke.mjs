@@ -1214,6 +1214,11 @@ try {
     const plotBefore=await plot.innerHTML();
     await simpleChart.getByRole("slider",{name:"查看圖表日期"}).fill("0");
     assert.equal(await plot.innerHTML(),plotBefore,"changing the cursor must not change candle/MA/volume geometry");
+    const dateLabel=simpleChart.getByTestId("simple-selected-date"),firstDate=await dateLabel.innerText();
+    const svg=simpleChart.getByRole("img",{name:"官方歷史價格、日均線與成交股數圖"});await svg.scrollIntoViewIfNeeded();
+    await svg.evaluate(el=>{const p=el.createSVGPoint();p.x=490;p.y=100;const pt=p.matrixTransform(el.getScreenCTM());el.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,pointerType:"mouse",button:0,clientX:pt.x,clientY:pt.y}));});
+    assert.ok((await dateLabel.innerText())>=firstDate,"chart selects a real observed date via pointer");
+    assert.equal(await plot.innerHTML(),plotBefore,"pointer cursor does not alter actual price geometry");
     assert.equal(await simpleChart.getByRole("button",{name:"週K",exact:true}).getAttribute("aria-pressed"),"true");
     await priceChart.getByRole("button",{name:"開啟專業技術分析",exact:true}).click();
     await proChart.waitFor();
@@ -1342,6 +1347,7 @@ try {
       });
       assert.ok(geometry.width<=geometry.viewport+2,"tablet root overflow "+JSON.stringify(geometry));
       assert.ok(geometry.rail<=65,"tablet rail must be compact");
+      if(v.name==="ipad-landscape"&&layout==="workbench"){const rail=p.locator(".app-desktop-sidebar");const toggle=rail.getByRole("button",{name:"切換側欄寬度"});await toggle.click();await p.waitForFunction(()=>document.querySelector(".app-desktop-sidebar").getBoundingClientRect().width>=205);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"expanded rail must not overflow");await toggle.click();await p.waitForFunction(()=>document.querySelector(".app-desktop-sidebar").getBoundingClientRect().width<=65);assert.equal(await p.evaluate(()=>localStorage.getItem("portfoliopilot:sidebar:v1")),"collapsed");}
       assert.ok(geometry.asset&&geometry.holdings,"core summary missing");
       if(v.name==="ipad-landscape")assert.ok(geometry.holdings.left>geometry.asset.left,"wide tablet uses parallel core panels");
       else assert.ok(geometry.holdings.top>=geometry.asset.bottom-2,"portrait preserves asset-first reading order");

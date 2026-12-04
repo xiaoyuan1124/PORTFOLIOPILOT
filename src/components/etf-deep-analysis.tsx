@@ -278,6 +278,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
       ? priceHistoryChartWindow(historyMetrics.points, selectedChartWindow)
       : historyMetrics.points
     : [];
+  const chartScaleForRange=chartScale(chartPoints.map(p=>p[1]));
   const chartRangeLabel = CHART_RANGES.find((range) => range.key === activeChartRange)?.label ?? "全部";
 
   const priceBenchmark = benchmarkCache ? benchmarkById(benchmarkCache, "TWSE:TAIEX-PRICE") : null;
@@ -552,13 +553,13 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={chartPoints.map(([date, close]) => ({ date, close }))} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
                       <XAxis dataKey="date" axisLine={false} tickLine={false} minTickGap={32} tick={{ fontSize: 10 }} tickFormatter={(value) => String(value).slice(5)} />
-                      <YAxis width={64} domain={chartScale(chartPoints.map(p=>p[1])).domain} ticks={chartScale(chartPoints.map(p=>p[1])).ticks} tickFormatter={v=>formatAxis(Number(v),chartScale(chartPoints.map(p=>p[1])).step)} tick={{fontSize:11}}/>
+                      <YAxis width={64} domain={chartScaleForRange.domain} ticks={chartScaleForRange.ticks} tickFormatter={v=>formatAxis(Number(v),chartScaleForRange.step)} tick={{fontSize:11}}/>
                       <Tooltip
                         labelFormatter={(label) => String(label)}
                         formatter={(value) => [Number(value).toFixed(2), "收盤價"]}
                         contentStyle={{ borderRadius: 12, fontSize: 12 }}
                       />
-                      <Area type="monotone" dataKey="close" stroke="#456b58" strokeWidth={2} fill="#456b58" fillOpacity={0.12} />
+                      <Area type="linear" dataKey="close" stroke="#456b58" strokeWidth={2} fill="#456b58" fillOpacity={0.12} isAnimationActive={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>

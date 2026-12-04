@@ -226,13 +226,15 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
             <label className="mt-3 block text-xs font-semibold">搜尋異動成份<input type="search" aria-label="搜尋異動成份" className="field mt-1 w-full min-w-0 max-w-full" placeholder="代號、名稱或市場" value={query} onChange={e=>setQuery(e.target.value)}/></label>
             {filtered.length ? (
               <div className="mt-2 space-y-1.5">
+                <p className="text-xs pp-readable-muted">上：前期公布權重 · 下：本期公布權重；未列入不代表實際零持股。長條以 100% 為滿格。</p>
                 {filtered.slice(0, 12).map((row) => (
                   <div key={`${row.market}:${row.symbol}`} className="flex min-w-0 items-start justify-between gap-3 rounded-xl bg-black/[.025] px-3 py-2.5 dark:bg-white/[.035]">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="break-words text-sm font-semibold">{row.symbol} · {row.name}</p>
-                      <p className="mt-1 text-[11px] text-black/45 dark:text-white/45">
-                        {labels[row.changeType]} · {row.previousWeightPct.toFixed(2)}% → {row.currentWeightPct.toFixed(2)}%
+                      <p className="mt-1 text-[11px] pp-readable-muted">
+                        {labels[row.changeType]} · {row.changeType==="added"?"未列入":row.previousWeightPct.toFixed(2)+"%"} → {row.changeType==="removed"?"未列入":row.currentWeightPct.toFixed(2)+"%"}
                       </p>
+                      <div className="mt-2 space-y-1" aria-hidden="true"><div className="pp-weight-track"><span className="bg-current/30" style={{width:row.changeType==="added"?"0%":Math.max(0,Math.min(100,row.previousWeightPct))+"%"}}/></div><div className="pp-weight-track"><span className="bg-[#54836c]" style={{width:row.changeType==="removed"?"0%":Math.max(0,Math.min(100,row.currentWeightPct))+"%"}}/></div></div>
                     </div>
                     <strong className={`shrink-0 text-xs tabular-nums ${row.changePctPoints >= 0
                       ? "text-[#315f49] dark:text-[#a9d7b7]"
@@ -261,7 +263,7 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
 
             <details className="mt-3 min-w-0 max-w-full rounded-xl border border-current/15 px-3" data-testid="etf-weight-observations"><summary className="flex min-h-11 items-center cursor-pointer text-sm font-semibold">查看單一成份各期權重</summary>
               <label className="block text-xs font-medium">選擇成份股<select aria-label="選擇權重歷史成份" className="field mt-1 w-full min-w-0 max-w-full" value={focused?focus:""} onChange={e=>setFocus(e.target.value)}><option value="">選擇代號</option>{selectedPair.rows.map(r=><option key={r.market+":"+r.symbol} value={r.market+":"+r.symbol}>{r.symbol} · {r.name} · {r.market}</option>)}</select></label>
-              {focused&&<><p className="mt-2 text-xs pp-readable-muted">每個資料日的公布權重；未列入不等於實際持有零股。</p><div data-testid="etf-observation-rows" className="my-2 max-h-60 overflow-y-auto">{observations.map(o=><div key={o.date} className="grid grid-cols-[6.5rem_1fr] items-center gap-2 border-t border-current/10 py-2 text-xs"><span>{o.date}</span><div className="min-w-0"><strong>{o.weight===null?"未列入":o.weight.toFixed(2)+"%"}</strong>{o.weight!==null&&<div className="mt-1 h-1.5 rounded bg-current/10"><div className="h-full rounded bg-[#54836c]" style={{width:Math.min(100,o.weight)+"%"}}/></div>}</div></div>)}</div></>}
+              {focused&&<><p className="mt-2 text-xs pp-readable-muted">每個資料日的公布權重；未列入不等於實際持有零股。</p><div data-testid="etf-observation-rows" className="my-2 max-h-60 overflow-y-auto">{observations.map(o=><div key={o.date} className="grid grid-cols-[6.5rem_1fr] items-center gap-2 border-t border-current/10 py-2 text-xs"><span>{o.date}</span><div className="min-w-0"><strong>{o.weight===null?"未列入":o.weight.toFixed(2)+"%"}</strong>{o.weight!==null&&<div className="mt-1 h-1.5 rounded bg-current/10"><div className="pp-exposure-bar h-full rounded bg-[#54836c]" style={{width:Math.min(100,o.weight)+"%"}}/></div>}</div></div>)}</div></>}
             </details>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 text-[11px] leading-5 text-black/45 dark:text-white/45">
