@@ -88,11 +88,13 @@ async function fetchEsun(source){
  const post=async (method,json)=>{const result=await (await get(base+"/ETFAPI/"+method,{json,headers:{referer:base+"/ETF/trad-info",origin:base}})).json();if(result.StatusCode!==0)throw Error("E.SUN "+method+" failed");return result;};
  let types=source.fundType?[source.fundType]:[];
  if(!types.length){const entries=(await post("GetETFFundTypes",{})).Entries;if(!Array.isArray(entries)||entries.length>12)throw Error("E.SUN fund types schema changed");types=[...new Set(entries.map(t=>t.TypeID??t.TypeId??t.ID??t.Id).map(Number).filter(n=>Number.isSafeInteger(n)&&n>0))];if(!types.length)throw Error("E.SUN no valid fund type IDs");}
- const found=new Set();for(const TypeID of types){const entries=(await post("GetETFFundSelectList",{TypeID})).Entries;if(!Array.isArray(entries))throw Error("E.SUN fund directory invalid");for(const e of entries)if(String(e.FundShortName??"").trim()===source.name&&e.FundNo)found.add(String(e.FundNo));}
- if(found.size!==1)throw Error("E.SUN no unique exact fund name "+source.name);
- return fromEsun(source,await post("GetFundTradeInfo",{FundNo:[...found][0],Date:null}),today);
+ const found=new Map(),names=new Set();for(const TypeID of types){const entries=(await post("GetETFFundSelectList",{TypeID})).Entries;if(!Array.isArray(entries))throw Error("E.SUN fund directory invalid");for(const e of entries){const name=String(e.FundShortName??"").trim();if(name)names.add(name);if([source.name,...(source.fundAliases??[])].includes(name)&&e.FundNo){const fund=String(e.FundNo);if(found.has(fund)&&found.get(fund)!==name)throw Error("E.SUN conflicting directory names");found.set(fund,name);}}}
+ if(found.size!==1)throw Error("E.SUN no unique exact fund name "+source.name+"; issuer directory names: "+[...names].slice(0,30).join(" / "));
+ const [FundNo,matchedName]=[...found.entries()][0];const payload=await post("GetFundTradeInfo",{FundNo,Date:null});
+ if(String(payload.Entries?.CFundShortName??"").trim()!==matchedName)throw Error("E.SUN directory/response identity mismatch");
+ return fromEsun(source,payload,today);
 }
-async function fetchYuanta(source){const base="https://www.yuantaetf.com",get=session(base);return fromYuanta(source,textFromHtml(await (await get(source.url)).text()),today);}
+async function fetchYuanta(source){const base="https://www.yuantaetfs.com",get=session(base);return fromYuanta(source,textFromHtml(await (await get(source.url)).text()),today);}
 const only=process.env.ETF_DISCLOSURE_SYMBOLS?.split(",").map(s=>s.trim()).filter(Boolean);
 if(only?.some(code=>!SOURCES.some(s=>s.symbol===code)))throw Error("Unknown requested issuer");
 const selected=only?SOURCES.filter(s=>only.includes(s.symbol)):SOURCES;
