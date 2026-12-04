@@ -12,7 +12,7 @@ const slash=s=>s.replaceAll("-","/");
 const roc=s=>String(Number(s.slice(0,4))-1911)+"/"+slash(s.slice(5));
 // Ordinary public-site sessions only. Respect HTTP failures; no CAPTCHA or WAF bypass.
 function session(origin){
- const jar=new Map();
+ const jar=new Map(),deadline=Date.now()+45_000;
  return async (url,{json,headers={}}={})=>{
   let current=new URL(url),body=json;
   for(let redirects=0;redirects<=3;redirects++){
@@ -20,7 +20,8 @@ function session(origin){
    let r;
    for(let attempt=0;attempt<2;attempt++){
     try{
-     r=await fetch(current,{method:body===undefined?"GET":"POST",redirect:"manual",headers:{"user-agent":"PortfolioPilot public research (+https://github.com/xiaoyuan1124/PORTFOLIOPILOT)",accept:body===undefined?"application/json,text/html":"application/json",...(body===undefined?{}:{"content-type":"application/json"}),...(jar.size?{cookie:[...jar].map(([k,v])=>k+"="+v).join("; ")}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(12_000)});
+     const remaining=deadline-Date.now();if(remaining<=0)throw Error("Issuer deadline exceeded");
+     r=await fetch(current,{method:body===undefined?"GET":"POST",redirect:"manual",headers:{"user-agent":"PortfolioPilot public research (+https://github.com/xiaoyuan1124/PORTFOLIOPILOT)",accept:body===undefined?"application/json,text/html":"application/json",...(body===undefined?{}:{"content-type":"application/json"}),...(jar.size?{cookie:[...jar].map(([k,v])=>k+"="+v).join("; ")}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(Math.min(12_000,remaining))});
      break;
     }catch(e){
      if(attempt===1)throw Error("Issuer network "+current.hostname+current.pathname+": "+String(e)+" ("+String(e.cause?.code??e.cause?.message??"unknown")+")");
@@ -41,7 +42,7 @@ function session(origin){
  };
 }
 function unique(rows,pred,label){const matches=rows.filter(pred);if(matches.length!==1)throw Error("No unique "+label);return matches[0];}
-async function recent(fetchDate){const errors=[];for(const date of dates){try{return await fetchDate(date);}catch(e){errors.push(String(e));if(/HTTP (401|403|429)/.test(String(e)))throw e;}}throw Error(errors.at(-1)??"No recent disclosure");}
+async function recent(fetchDate){const errors=[];for(const date of dates){try{return await fetchDate(date);}catch(e){errors.push(String(e));if(/HTTP (401|403|429)|Issuer network|Issuer deadline/.test(String(e)))throw e;}}throw Error(errors.at(-1)??"No recent disclosure");}
 async function fetchFuhhwa(source){
  const base="https://www.fhtrust.com.tw",get=session(base),list=await (await get(base+"/api/fundList?ec001=3")).json();
  const fund=unique(list.result??[],x=>String(x.etf002).trim()===source.symbol,"Fuhhwa fund");
