@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-04T19:23:08.774Z",
+  "generatedAt": "2026-12-04T21:10:59.091Z",
   "sources": [
     {
       "name": "TWSE",
       "url": "https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL",
-      "fetchedAt": "2026-12-04T19:23:08.774Z",
+      "fetchedAt": "2026-12-04T21:10:59.091Z",
       "asOf": "2026-12-03",
       "rowCount": 1087
     },
     {
       "name": "TPEx",
       "url": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis",
-      "fetchedAt": "2026-12-04T19:23:08.774Z",
+      "fetchedAt": "2026-12-04T21:10:59.091Z",
       "asOf": "2026-12-04",
       "rowCount": 897
     }
