@@ -1,64 +1,7 @@
 name: Native iOS Smoke Gate
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - "capacitor.config.ts"
-      - "package.json"
-      - "package-lock.json"
-      - "next.config.mjs"
-      - "scripts/build-native.mjs"
-      - "src/app/page.tsx"
-      - "src/components/native-runtime-bridge.tsx"
-      - "src/components/native-notification-settings.tsx"
-      - "src/components/native-privacy-settings.tsx"
-      - "src/components/settings.tsx"
-      - "src/components/use-resume-refresh-key.ts"
-      - "src/lib/native-deep-link.ts"
-      - "src/lib/native-notifications.ts"
-      - "src/lib/native-privacy.ts"
-      - "src/lib/native-widget-sync.ts"
-      - "src/lib/widget-snapshot.ts"
-      - "src/lib/widget-snapshot.test.ts"
-      - "src/components/native-widget-settings.tsx"
-      - "src/components/app-shell.tsx"
-      - "src/components/strategy-lab.tsx"
-      - "src/components/strategy-backtest.tsx"
-      - "src/lib/strategy-backtest.ts"
-      - "src/lib/strategy-ohlcv-data.ts"
-      - "src/lib/storage.ts"
-      - "src/lib/durable-storage.ts"
-      - "native/ios/PrivacyInfo.xcprivacy"
-      - "native/ios/App.entitlements"
-      - "native/ios/widget/**"
-      - "native/app-store.json"
-      - "assets/logo.svg"
-      - "src/app/privacy/page.tsx"
-      - "src/app/support/page.tsx"
-      - "scripts/configure-ios-native.mjs"
-      - "scripts/install-ios-widget.mjs"
-      - "scripts/verify-ios-widget.mjs"
-      - "scripts/verify-ios-packaging.mjs"
-      - "scripts/archive-ios-unsigned.mjs"
-      - "scripts/verify-ios-archive.mjs"
-      - "scripts/widget-signing-contract.mjs"
-      - "scripts/widget-signing-contract.check.mjs"
-      - "scripts/verify-ios-signed-widget.mjs"
-      - "scripts/ios-signing-policy.mjs"
-      - "scripts/ios-signing-policy.check.mjs"
-      - "scripts/ios-manual-signing-contract.mjs"
-      - "scripts/ios-manual-signing-contract.check.mjs"
-      - "scripts/ios-provisioning-paths.mjs"
-      - "scripts/ios-provisioning-paths.check.mjs"
-      - "scripts/prepare-ios-manual-signing.mjs"
-      - "scripts/configure-ios-manual-signing.mjs"
-      - "scripts/cleanup-ios-manual-signing.mjs"
-      - "scripts/create-testflight-export-options.mjs"
-      - "scripts/archive-ios-signed.mjs"
-      - "scripts/upload-ios-testflight.mjs"
-      - ".github/workflows/testflight-upload.yml"
-      - ".github/workflows/native-ios.yml"
+  # Web/PWA is the current product. Native verification is opt-in only.
   workflow_dispatch:
 
 permissions:
@@ -69,6 +12,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  native-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Parse TestFlight PowerShell helper
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("scripts/bootstrap-testflight.ps1", [ref]$tokens, [ref]$errors) > $null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+      - name: Validate App Store release identity and manual signing safeguards
+        run: |
+          node scripts/release-preflight.mjs
+          node --test scripts/release-preflight.check.mjs
+      - run: npm ci --legacy-peer-deps
+      - name: Check signed WidgetKit provisioning contract
+        run: |
+          npm run native:ios:widget:signing:test
+          node --test scripts/ios-signing-policy.check.mjs
+          node --test scripts/ios-manual-signing-contract.check.mjs
+          node --test scripts/ios-provisioning-paths.check.mjs
+          node --check scripts/prepare-ios-manual-signing.mjs
+          node --check scripts/configure-ios-manual-signing.mjs
+          node --check scripts/cleanup-ios-manual-signing.mjs
+          node --check scripts/verify-ios-signed-widget.mjs
   ios-smoke:
     runs-on: macos-26
     timeout-minutes: 30
