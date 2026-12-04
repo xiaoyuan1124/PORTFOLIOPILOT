@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T08:08:53.649Z",
+  "generatedAt": "2026-12-04T15:49:47.378Z",
   "tradingDates": [
     "2026-12-04",
     "2026-12-03",
@@ -357,7 +357,7 @@
       "market": "TWSE",
       "foreign10d": 0,
       "trust10d": 0,
-      "observedDays": 9
+      "observedDays": 10
     },
     {
       "code": "00637L",
@@ -525,7 +525,7 @@
       "market": "TWSE",
       "foreign10d": 0,
       "trust10d": 0,
-      "observedDays": 9
+      "observedDays": 10
     },
     {
       "code": "00660",
@@ -597,7 +597,7 @@
       "market": "TWSE",
       "foreign10d": 0,
       "trust10d": 0,
-      "observedDays": 9
+      "observedDays": 10
     },
     {
       "code": "00669R",
@@ -3460,7 +3460,7 @@
       "name": "南亞",
       "market": "TWSE",
       "foreign10d": -22632026,
-      "trust10d": 17630416,
+      "trust10d": 17098416,
       "observedDays": 10
     },
     {
@@ -5252,7 +5252,7 @@
       "name": "川湖",
       "market": "TWSE",
       "foreign10d": -1328150,
-      "trust10d": 479407,
+      "trust10d": 442407,
       "observedDays": 10
     },
     {
@@ -5652,7 +5652,7 @@
       "name": "台達電",
       "market": "TWSE",
       "foreign10d": -7635786,
-      "trust10d": 1984759,
+      "trust10d": 2489759,
       "observedDays": 10
     },
     {
@@ -5740,7 +5740,7 @@
       "name": "台積電",
       "market": "TWSE",
       "foreign10d": -67771045,
-      "trust10d": 8772611,
+      "trust10d": 8765071,
       "observedDays": 10
     },
     {
@@ -6044,7 +6044,7 @@
       "name": "台光電",
       "market": "TWSE",
       "foreign10d": -8100030,
-      "trust10d": 5894843,
+      "trust10d": 6264843,
       "observedDays": 10
     },
     {
@@ -8220,7 +8220,7 @@
       "name": "台灣大",
       "market": "TWSE",
       "foreign10d": 9893778,
-      "trust10d": 20084285,
+      "trust10d": 20081696,
       "observedDays": 10
     },
     {
@@ -8380,7 +8380,7 @@
       "name": "聯亞",
       "market": "TPEx",
       "foreign10d": 2181619,
-      "trust10d": -1001861,
+      "trust10d": -1487861,
       "observedDays": 10
     },
     {
@@ -9268,7 +9268,7 @@
       "name": "玉晶光",
       "market": "TWSE",
       "foreign10d": 1090151,
-      "trust10d": -913180,
+      "trust10d": -711180,
       "observedDays": 10
     },
     {
@@ -10060,7 +10060,7 @@
       "name": "世芯-KY",
       "market": "TWSE",
       "foreign10d": 992887,
-      "trust10d": 1626600,
+      "trust10d": 1706600,
       "observedDays": 10
     },
     {
@@ -12284,7 +12284,7 @@
       "name": "信驊",
       "market": "TPEx",
       "foreign10d": -193086,
-      "trust10d": 155492,
+      "trust10d": 162492,
       "observedDays": 10
     },
     {
@@ -14820,7 +14820,7 @@
       "name": "精測",
       "market": "TPEx",
       "foreign10d": 237761,
-      "trust10d": -221431,
+      "trust10d": -272431,
       "observedDays": 10
     },
     {
