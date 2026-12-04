@@ -10,11 +10,11 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 }
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-3 pt-3 sm:px-4 sm:pt-4", className)} {...props} />;
+  return <div className={cn("pp-density-header px-3 pt-3 sm:px-4 sm:pt-4", className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-3 sm:p-4", className)} {...props} />;
+  return <div className={cn("pp-density-content p-3 sm:p-4", className)} {...props} />;
 }
 
 export function Button({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {

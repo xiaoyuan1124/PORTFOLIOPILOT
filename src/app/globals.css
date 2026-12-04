@@ -623,3 +623,12 @@ html[data-pp-motion="expressive"]{--pp-motion-page:240ms;--pp-motion-sheet:280ms
 }
 html[data-pp-motion="off"] *,html[data-pp-motion="off"] *::before,html[data-pp-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}
 @media(prefers-reduced-motion:reduce){html *,html *::before,html *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
+
+/* User-selectable spacing. Keep text sizes and minimum touch targets intact. */
+html[data-pp-density="comfortable"]{--pp-density-gap:16px;--pp-density-padding:16px;}
+html[data-pp-density="professional"]{--pp-density-gap:8px;--pp-density-padding:8px;}
+html:is([data-pp-density="comfortable"],[data-pp-density="professional"]) :is(.pp-home-page,.pp-home-core,.pp-home-module-stack,.pp-home-lane,.pp-home-module-custom){gap:var(--pp-density-gap);}
+html:is([data-pp-density="comfortable"],[data-pp-density="professional"]) .pp-density-content{padding:var(--pp-density-padding);}
+html:is([data-pp-density="comfortable"],[data-pp-density="professional"]) .pp-density-header{padding-inline:var(--pp-density-padding);padding-top:var(--pp-density-padding);}
+.pp-exposure-bar{transition:width var(--pp-motion-normal) var(--pp-motion-ease);}
+.pp-security-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}

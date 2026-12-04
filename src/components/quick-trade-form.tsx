@@ -4,22 +4,23 @@ import type {AppState,Holding} from "@/lib/types";
 import {accountName,holdingIdentityKey} from "@/lib/local-data";
 import {localDateKey} from "@/lib/calc";
 import {applyQuickTrade,quickTradeAmounts,sameAccountCash} from "@/lib/quick-trade";
-import {loadBundledTwQuotes} from "@/lib/market-data";
-import {loadBundledRevenue} from "@/lib/revenue-data";
+import {researchQuotes as loadBundledTwQuotes,researchRevenue as loadBundledRevenue} from "@/lib/research-data";
 import {buildHoldingLookupCatalog,searchHoldingLookupCatalog,type HoldingLookupCandidate} from "@/lib/holding-autofill";
 import {signedAmount,taiwanPnlClass} from "@/lib/position-profit";
 import {toast} from "sonner";
 import {Button,GhostButton} from "./ui";
 
-export function QuickTradeForm({state,type,onChange,onDone}:{state:AppState;type:"buy"|"sell";onChange:(s:AppState)=>boolean;onDone:()=>void}){
+export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,initialCandidate}:{state:AppState;type:"buy"|"sell";onChange:(s:AppState)=>boolean;onDone:()=>void;initialHoldingId?:string;initialCandidate?:HoldingLookupCandidate}){
  const holdings=state.holdings.filter(h=>h.type!=="cash");
- const [mode,setMode]=useState<"existing"|"new">(type==="sell"||holdings.length?"existing":"new");
- const [id,setId]=useState(holdings.length===1?holdings[0]!.id:"");
- const [query,setQuery]=useState(""),[candidate,setCandidate]=useState<HoldingLookupCandidate|null>(null);
+ const initialHeld=holdings.find(h=>h.id===initialHoldingId);
+ const seeded=type==="buy"&&!initialHeld?initialCandidate:undefined;
+ const [mode,setMode]=useState<"existing"|"new">(seeded?"new":type==="sell"||holdings.length?"existing":"new");
+ const [id,setId]=useState(initialHeld?.id??(!initialCandidate&&holdings.length===1?holdings[0]!.id:""));
+ const [query,setQuery]=useState(seeded?seeded.code+" "+seeded.name:""),[candidate,setCandidate]=useState<HoldingLookupCandidate|null>(seeded??null);
  const [catalog,setCatalog]=useState<HoldingLookupCandidate[]>([]),[status,setStatus]=useState<"idle"|"ready"|"error">("idle");
  const [retry,setRetry]=useState(0);
  const accounts=[...new Set(["預設帳戶",...state.holdings.map(h=>accountName(h.account))])];
- const [account,setAccount]=useState(accounts.length===2?accounts[1]!:"預設帳戶");
+ const [account,setAccount]=useState(initialHeld?accountName(initialHeld.account):accounts.length===2?accounts[1]!:"預設帳戶");
  const [quantity,setQuantity]=useState(""),[price,setPrice]=useState(""),[fee,setFee]=useState(""),[tax,setTax]=useState(""),[funding,setFunding]=useState(""),[confirmed,setConfirmed]=useState(false);
  const [fx,setFx]=useState(String(state.usdTwd)),[note,setNote]=useState(""),[error,setError]=useState("");
  useEffect(()=>{

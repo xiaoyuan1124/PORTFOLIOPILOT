@@ -2,6 +2,7 @@
 import {useState} from "react";
 import type {AppState} from "@/lib/types";
 import {topHoldings} from "@/lib/calc";
+import {calculatePortfolioRisk} from "@/lib/portfolio-risk";
 import {money,percent} from "@/lib/utils";
 import {positionProfit,taiwanPnlClass} from "@/lib/position-profit";
 import {Card,CardContent,Modal} from "./ui";
@@ -9,6 +10,7 @@ import {QuickTradeForm} from "./quick-trade-form";
 
 export function HomeHoldingsSummary({state,hidden=false,onOpen,onResearch,onChange}:{state:AppState;hidden?:boolean;onOpen:()=>void;onResearch?:(section:"portfolio"|"research",key?:string,type?:"stock"|"etf")=>void;onChange:(state:AppState)=>boolean}){
  const [trade,setTrade]=useState<"buy"|"sell"|null>(null);
+ const risk=calculatePortfolioRisk(state.holdings,state.etfCompositions,state.usdTwd);
  const positions=topHoldings(state.holdings.filter(h=>h.quantity>0),state.usdTwd,5);
  const count=state.holdings.filter(h=>h.type!=="cash"&&h.quantity>0).length;
  if(hidden)return <Card><CardContent className="p-3 text-sm pp-readable-muted">持倉已隱藏</CardContent></Card>;
@@ -20,5 +22,6 @@ export function HomeHoldingsSummary({state,hidden=false,onOpen,onResearch,onChan
    return <button type="button" key={h.id} onClick={()=>h.market==="TW"&&(venue==="TWSE"||venue==="TPEx")&&onResearch?onResearch("research",venue+":"+h.symbol,h.type==="etf"?"etf":"stock"):onOpen()} className="pp-home-holding-row w-full min-h-11 py-2 text-left"><span className="min-w-0"><strong className="block truncate text-sm">{h.symbol} {h.name}</strong><span className="block truncate text-xs pp-readable-muted">{h.quantity.toLocaleString("zh-TW")} 股{h.account?" · "+h.account:""}</span></span><span className="text-right text-xs tabular-nums">{h.price>0?money(value):"—"}</span><span className={"text-right text-xs font-semibold tabular-nums "+(profit?taiwanPnlClass(profit.pct):"")}>{profit?percent(profit.pct):"—"}</span></button>;
   })}</div></>:<p className="py-2 text-xs pp-readable-muted">尚無持股。可記錄買進，或前往資產匯入既有庫存。</p>}
   {count>5&&<p className="text-xs pp-readable-muted">依市值顯示前 5 筆；其餘請查看全部持倉。</p>}
+  {risk.investedValueTwd>0&&<details className="border-t border-current/10"><summary className="min-h-11 flex items-center cursor-pointer text-sm font-medium">實際公司曝險 · 已知覆蓋 {risk.riskCoveragePct.toFixed(1)}%</summary><div className="space-y-2 pb-2">{risk.companyExposures.slice(0,5).map(x=><div key={x.market+":"+x.symbol}><div className="flex justify-between gap-2 text-xs"><span className="min-w-0 truncate">{x.symbol} {x.name}</span><strong className="tabular-nums">{x.portfolioPct.toFixed(1)}%</strong></div><div className="mt-1 flex h-2 overflow-hidden rounded-full bg-black/8 dark:bg-white/10"><div className="pp-exposure-bar bg-[#456b58]" style={{width:Math.max(0,Math.min(100,risk.portfolioValueTwd>0?x.directValueTwd/risk.portfolioValueTwd*100:0))+"%"}}/><div className="pp-exposure-bar bg-[#7998b5]" style={{width:Math.max(0,Math.min(100,risk.portfolioValueTwd>0?x.implicitValueTwd/risk.portfolioValueTwd*100:0))+"%"}}/></div></div>)}<p className="text-xs pp-readable-muted">直接持股（深色）／ETF 間接持股（藍色）；未解析 ETF 占總資產 {risk.unresolvedEtfPct.toFixed(1)}%，不猜測缺失成分。</p></div></details>}
  </CardContent></Card>;
 }

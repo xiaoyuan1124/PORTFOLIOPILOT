@@ -9,6 +9,7 @@ import { Capacitor } from "@capacitor/core";
 import { BarChart3, Moon, Palette, Search, Settings as SettingsIcon, Sun } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import type { AppState } from "@/lib/types";
+import {DENSITY_KEY,parseDensity,type Density} from "@/lib/app-density";
 import {APP_MOTION_KEY,parseAppMotion,type AppMotion} from "@/lib/app-motion";
 import {APP_LAYOUT_KEY,APP_LAYOUT_LABELS,parseAppLayout,workbenchPage,type AppLayout,type WorkbenchPage} from "@/lib/app-layout";
 import { APP_THEME_LABELS, nextAppTheme, parseAppTheme, themeClassState, type AppTheme } from "@/lib/app-theme";
@@ -65,6 +66,7 @@ export function AppShell() {
   const [staleTab,setStaleTab]=useState(false);
   const [theme, setTheme] = useState<AppTheme>("light");
   const [motion,setMotion]=useState<AppMotion>("standard");
+  const [density,setDensity]=useState<Density>("standard");
   const [layout,setLayout]=useState<AppLayout>("classic");
   const [homePrefs,setHomePrefs]=useState<HomePreferences>(DEFAULT_HOME);
   const workbench=layout==="workbench";
@@ -149,6 +151,8 @@ export function AppShell() {
           try{initialMotion=parseAppMotion(window.localStorage.getItem(APP_MOTION_KEY));}catch{}
           setMotion(initialMotion);
           document.documentElement.dataset.ppMotion=initialMotion;
+          let initialDensity:Density="standard";try{initialDensity=parseDensity(localStorage.getItem(DENSITY_KEY));}catch{}
+          setDensity(initialDensity);document.documentElement.dataset.ppDensity=initialDensity;
           let storedLayout:AppLayout="classic";
           try{storedLayout=parseAppLayout(window.localStorage.getItem(APP_LAYOUT_KEY));}catch{}
           setLayout(storedLayout);
@@ -401,6 +405,7 @@ export function AppShell() {
     const safe=parseHomePreferences(next);setHomePrefs(safe);
     try{window.localStorage.setItem(HOME_PREF_KEY,JSON.stringify(safe));}catch{toast.info("首頁偏好已套用，但無法記住設定。");}
   }
+  function chooseDensity(next:Density){setDensity(next);document.documentElement.dataset.ppDensity=next;try{localStorage.setItem(DENSITY_KEY,next);}catch{toast.info("密度已套用，但無法保存偏好。");}}
   function chooseMotion(next:AppMotion){
     setMotion(next);document.documentElement.dataset.ppMotion=next;
     try{window.localStorage.setItem(APP_MOTION_KEY,next);}catch{toast.info("動效已套用，但無法記住偏好。");}
@@ -558,7 +563,7 @@ export function AppShell() {
               onChange={updateState}
               theme={theme}
               onThemeChange={chooseTheme}
-              motion={motion} onMotionChange={chooseMotion}
+              motion={motion} onMotionChange={chooseMotion} density={density} onDensityChange={chooseDensity}
               layout={layout}
               onLayoutChange={chooseLayout}
               homePrefs={homePrefs} onHomePrefsChange={chooseHomePrefs}
