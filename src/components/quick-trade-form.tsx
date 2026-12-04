@@ -55,7 +55,7 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
   try{
    const txId="quick-"+crypto.randomUUID(),date=localDateKey();
    const next=applyQuickTrade(state,{id:txId,date,type,...(held?{holdingId:held.id}:{position:{...newSecurity!,id:txId+"-security"}}),quantity:q,price:p,fee:f,tax:t,fxRate:rate,funding:type==="buy"?fund:0,fundingConfirmed:confirmed,note});
-   if(!onChange(next)){submitted.current=false;setError("未能安全儲存，請檢查資料狀態。原有庫存未變更。");return;}
+   if(!onChange(next)){submitted.current=false;setError("未能安全儲存，請檢查資料狀態。請先確認目前庫存再重試。");return;}
    toast.success(type==="buy"?"買進已記錄，庫存與現金已更新":"賣出已記錄，損益與現金已更新",{description:security.symbol+" · "+accountName(security.account),icon:<CheckCircle2 className="pp-success-icon" size={20}/>,duration:3500});onDone();
   }catch(e){submitted.current=false;setError(e instanceof Error?e.message:"交易未儲存");}
  }

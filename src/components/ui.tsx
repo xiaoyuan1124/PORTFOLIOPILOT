@@ -31,7 +31,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 }
 
 export function EmptyState({title,description,action,compact=false}:{title:string;description:string;action?:ReactNode;compact?:boolean}){
- return <div className={"pp-empty-state flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-current/15 text-center "+(compact?"p-3":"px-4 py-7")} data-testid="empty-state"><Inbox size={compact?20:26} strokeWidth={1.5} className="pp-readable-muted" aria-hidden="true"/><p className="text-sm font-semibold">{title}</p><p className="max-w-sm text-xs leading-5 pp-readable-muted">{description}</p>{action}</div>;
+ return <div className={"pp-empty-state flex rounded-xl border border-dashed border-current/15 "+(compact?"items-center gap-2 p-2 text-left":"flex-col items-center justify-center gap-2 px-4 py-7 text-center")} data-testid="empty-state"><Inbox size={compact?20:26} strokeWidth={1.5} className="pp-readable-muted" aria-hidden="true"/><div className="min-w-0"><p className="text-sm font-semibold">{title}</p><p className="max-w-sm text-xs leading-5 pp-readable-muted">{description}</p></div>{action}</div>;
 }
 
 export function Metric({ label, value, helper }: { label: string; value: string; helper?: string }) {
