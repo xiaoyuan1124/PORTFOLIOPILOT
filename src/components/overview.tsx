@@ -46,7 +46,7 @@ export function Overview({
   state: AppState;
   onChange:(state:AppState)=>boolean;
   navRecovery?:ReactNode;
-  homePrefs?:HomePreferences;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"])=>void;
+  homePrefs?:HomePreferences;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"]|"performance")=>void;
   onNavigate?: (section: "portfolio" | "research" | "lab", researchKey?: string, researchType?: "stock" | "etf") => void;
 }) {
   const [range, setRange] = useState<SnapshotRange>("3M");
