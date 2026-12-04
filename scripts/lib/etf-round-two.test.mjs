@@ -20,7 +20,8 @@ describe("second ETF source round",()=>{
  it("keeps Yuanta top rows explicitly partial, uses only the stock block and date",()=>{
   const r=fromYuanta(yuanta,text,today);
   expect(r).toMatchObject({asOf:date,coverageScope:"partial_or_unverified",stockWeightPct:85});
-  expect(r.holdings).toHaveLength(5);expect(r.holdings.some(h=>h.code==="TX")).toBe(false);
+  expect(r.holdings).toHaveLength(5);
+  expect(fromYuanta(yuanta,text.replace("基金簡稱","Fund Simple Name").replace("交易日期","Trade Date"),today).holdings).toHaveLength(5);expect(r.holdings.some(h=>h.code==="TX")).toBe(false);
   expect(()=>fromYuanta(yuanta,text.replace("0050基金簡稱","0056基金簡稱"),today)).toThrow(/identity/);
   expect(()=>fromYuanta(yuanta,text.replace("2026/12/03","2026/12/05"),today)).toThrow(/future/);
  });
