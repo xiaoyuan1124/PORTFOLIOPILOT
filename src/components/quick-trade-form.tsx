@@ -11,8 +11,8 @@ import {signedAmount,taiwanPnlClass} from "@/lib/position-profit";
 import {toast} from "sonner";
 import {Button,GhostButton} from "./ui";
 
-export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,initialCandidate}:{state:AppState;type:"buy"|"sell";onChange:(s:AppState)=>boolean;onDone:()=>void;initialHoldingId?:string;initialCandidate?:HoldingLookupCandidate}){
- const holdings=state.holdings.filter(h=>h.type!=="cash"&&(!initialCandidate||type!=="sell"||matchesVerifiedSecurity(h,initialCandidate)));
+export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,initialCandidate,lockHolding=false}:{state:AppState;type:"buy"|"sell";onChange:(s:AppState)=>boolean;onDone:()=>void;initialHoldingId?:string;initialCandidate?:HoldingLookupCandidate;lockHolding?:boolean}){
+ const holdings=state.holdings.filter(h=>h.type!=="cash"&&(!lockHolding||h.id===initialHoldingId)&&(!initialCandidate||type!=="sell"||matchesVerifiedSecurity(h,initialCandidate)));
  const initialHeld=holdings.find(h=>h.id===initialHoldingId);
  const seeded=type==="buy"?initialCandidate:undefined;
  const [mode,setMode]=useState<"existing"|"new">(seeded?"new":type==="sell"||holdings.length?"existing":"new");
@@ -24,7 +24,7 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
  const [account,setAccount]=useState(initialHeld?accountName(initialHeld.account):accounts.length===2?accounts[1]!:"預設帳戶");
  const [quantity,setQuantity]=useState(""),[price,setPrice]=useState(""),[fee,setFee]=useState(""),[tax,setTax]=useState(""),[funding,setFunding]=useState(""),[confirmed,setConfirmed]=useState(false);
  const [fx,setFx]=useState(String(state.usdTwd)),[note,setNote]=useState(""),[error,setError]=useState("");
- const needsCatalog=type==="buy"&&!initialCandidate&&query.trim().length>0;
+ const needsCatalog=type==="buy"&&!initialCandidate&&!lockHolding&&query.trim().length>0;
  useEffect(()=>{
   if(!needsCatalog)return;
   let cancelled=false;
@@ -56,7 +56,7 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
  return <form onSubmit={submit} className="space-y-3" data-testid="quick-trade-form">
   <p className="text-xs pp-readable-muted">記錄今日已成交的交易，不會向券商下單。現金採成交日記帳，並非券商實際交割後的可動用餘額。</p>
   {type==="sell"?<label className="block text-sm font-medium">股票名稱／代號<select aria-label="買賣標的" className="field mt-1 min-w-0 max-w-full" value={id} onChange={e=>{setId(e.target.value);resetSelection();}}><option value="">選擇持股</option>{holdings.map(h=><option key={h.id} value={h.id}>{h.symbol} · {h.name} · {accountName(h.account)} · {h.quantity} 股</option>)}</select></label>:<>
-   {initialCandidate?<p className="text-sm font-medium">{initialCandidate.code} · {initialCandidate.name}</p>:<label className="block text-sm font-medium">股票名稱／代號<input className="field mt-1" aria-label="搜尋買進標的" value={query} onChange={e=>{setQuery(e.target.value);setId("");setCandidate(null);setMode("existing");resetSelection();}} placeholder="搜尋持股或新台股標的"/></label>}
+   {initialCandidate||lockHolding?<p className="text-sm font-medium">{initialCandidate?.code??initialHeld?.symbol} · {initialCandidate?.name??initialHeld?.name}</p>:<label className="block text-sm font-medium">股票名稱／代號<input className="field mt-1" aria-label="搜尋買進標的" value={query} onChange={e=>{setQuery(e.target.value);setId("");setCandidate(null);setMode("existing");resetSelection();}} placeholder="搜尋持股或新台股標的"/></label>}
    {(!held&&!candidate)||query.trim()&&!candidate&&mode==="existing"&&!id?<div className="max-h-56 overflow-y-auto divide-y divide-current/10">
      {matchingHoldings.map(h=><button key={h.id} type="button" onClick={()=>{setMode("existing");setId(h.id);setQuery("");setCandidate(null);resetSelection();}} className="flex min-h-11 w-full items-center justify-between gap-2 px-1 text-left text-sm"><span className="min-w-0 break-words">{h.symbol} · {h.name}<span className="block text-xs pp-readable-muted">{accountName(h.account)} · {h.quantity} 股</span></span><span className="shrink-0 text-xs pp-readable-muted">加碼</span></button>)}
      {query.trim()&&choices.map(c=><button key={c.venue+":"+c.code} type="button" onClick={()=>{setMode("new");setCandidate(c);setId("");setQuery(c.code+" "+c.name);resetSelection();}} className="flex min-h-11 w-full items-center justify-between gap-2 px-1 text-left text-sm"><span className="min-w-0 break-words">{c.code} · {c.name}</span><span className="shrink-0 text-xs pp-readable-muted">選擇帳戶</span></button>)}
@@ -66,7 +66,7 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
    {query.trim()&&!candidate&&!held&&status==="error"&&<div role="alert" className="text-xs">台股官方標的暫時無法讀取；既有持股仍可使用。<GhostButton type="button" onClick={()=>{setStatus("idle");setRetry(x=>x+1);}}>重試</GhostButton></div>}
    {candidate&&<><p className="text-xs pp-readable-muted">官方參考價 {candidate.close}（{candidate.date}）；成交價請自行輸入。</p><label className="block text-sm font-medium">券商／帳戶<select aria-label="買進帳戶" className="field mt-1" value={account} onChange={e=>{setAccount(e.target.value);resetSelection();}}>{accounts.map(a=><option key={a}>{a}</option>)}</select></label>{held&&<p className="text-xs pp-readable-muted">此帳戶已有該標的，本次將加碼。</p>}</>}
    {matchedAccount?.conflict&&<p role="alert" className="text-xs text-amber-700 dark:text-amber-300">此帳戶存在重複部位或市場身分衝突，請先核對持倉。</p>}
-   {!initialCandidate&&(held||candidate)&&<button type="button" className="min-h-11 text-xs underline" onClick={()=>{setId("");setQuery("");setCandidate(null);setMode("existing");resetSelection();}}>更換標的／帳戶</button>}
+   {!initialCandidate&&!lockHolding&&(held||candidate)&&<button type="button" className="min-h-11 text-xs underline" onClick={()=>{setId("");setQuery("");setCandidate(null);setMode("existing");resetSelection();}}>更換標的／帳戶</button>}
   </>}
   {security&&<div className="rounded-xl border border-current/10 p-3 text-xs"><strong className="block text-sm">{security.symbol} · {security.name}</strong><p className="mt-1 pp-readable-muted">{accountName(security.account)} · {currency}{held?" · 持有 "+held.quantity+" 股 · 均價 "+held.averageCost.toFixed(2):""}</p></div>}
   <div className="grid min-w-0 grid-cols-2 gap-2">

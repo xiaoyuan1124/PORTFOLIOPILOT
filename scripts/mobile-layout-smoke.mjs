@@ -786,7 +786,11 @@ try {
     assert.equal(await page.getByTestId("etf-quick-switch").getAttribute("open"),null,"duplicate directory chips collapsed");
     await clickWithinContent(page,summary.getByRole("button",{name:"查看歷史價格走勢"}));
     const priceCard=page.getByTestId("etf-history-price");await priceCard.waitFor();
-    assert.ok(await priceCard.evaluate(el=>{const r=el.getBoundingClientRect(),h=document.querySelector(".app-topbar")?.getBoundingClientRect().bottom??0;return r.top>=h-4&&r.top<innerHeight;}),"one-tap price jump must reach actual visible chart card");
+    await page.waitForFunction(()=>{const el=document.getElementById("etf-history-price");if(!el)return false;const r=el.getBoundingClientRect(),h=document.querySelector(".app-topbar")?.getBoundingClientRect().bottom??0;return r.top>=h-4&&r.top<innerHeight;});
+    const focusTabs=page.getByRole("group",{name:"ETF 研究區段"});assert.equal(await focusTabs.getByRole("button",{name:"績效",exact:true}).getAttribute("aria-pressed"),"true");
+    assert.equal(await page.getByTestId("etf-constituents-primary").count(),0,"performance focus avoids mounting constituent list");
+    await clickWithinContent(page,focusTabs.getByRole("button",{name:"總覽",exact:true}));
+    await page.getByTestId("etf-constituents-primary").waitFor();
     assert.equal(await page.locator("[data-testid^=etf-secondary-][open]").count(),0,"secondary ETF detail cards default collapsed");
     const quality=page.getByTestId("etf-secondary-5");await clickWithinContent(page,quality.locator("summary"));await quality.getByText("加權營收 YoY",{exact:true}).waitFor();await clickWithinContent(page,quality.locator("summary"));
     const tracker=page.getByTestId("etf-composition-compare");await tracker.waitFor();

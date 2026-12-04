@@ -81,6 +81,7 @@ export function EtfResearch({
   const [constituentQuery,setConstituentQuery]=useState("");
   const [focus,setFocus]=useState("all");
   const show=(id:string)=>focus==="all"||focus===id;
+  useEffect(()=>{if(focus!=="etf-history-price")return;const frame=requestAnimationFrame(()=>{const target=document.getElementById("etf-history-price");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start",behavior:"instant"});});return()=>cancelAnimationFrame(frame);},[focus]);
   // The requested ETF might only appear after the issuer bundle loads.
   // Resolve the requested symbol after loading, unless the user chose a tab.
   const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes,validDisclosures),[state.holdings,state.watchlist,compositions,quotes,validDisclosures]);

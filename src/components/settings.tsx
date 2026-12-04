@@ -52,6 +52,7 @@ import { recoverMissingSnapshots } from "@/lib/snapshot-history";
 import { NativeNotificationSettings } from "./native-notification-settings";
 import { NativePrivacySettings } from "./native-privacy-settings";
 import { NativeWidgetSettings } from "./native-widget-settings";
+import {PortfolioSourceCenter} from "./portfolio-source-center";
 import { MarketDataQuality } from "./market-data-quality";
 import { Badge, Button, Card, CardContent, GhostButton } from "./ui";
 
@@ -606,6 +607,7 @@ export function Settings({
                 </div>
               )}
               <MarketDataQuality />
+              <PortfolioSourceCenter state={state}/>
             </div>
           </div>
         </CardContent>

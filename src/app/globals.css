@@ -645,3 +645,11 @@ html:is([data-pp-density="comfortable"],[data-pp-density="professional"]) .pp-de
 @container(min-width:850px){.pp-inspecting [data-columns] .pp-holdings-head,.pp-inspecting [data-columns] .pp-holdings-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;}}
 [data-etf-focus="etf-history-price"] .pp-card:not(#etf-history-price){display:none;}
 [data-etf-focus="etf-analysis-panel"] #etf-history-price{display:none;}
+
+.pp-holdings-head .pp-head-name{grid-column:1;}.pp-holdings-head .pp-head-pnl{grid-column:2;}
+@container(min-width:680px){.pp-holdings-head .pp-head-prices{grid-column:2;}.pp-holdings-head .pp-head-pnl{grid-column:3;}.pp-holdings-head .pp-head-weight{grid-column:4;}}
+@container(min-width:850px){.pp-inspecting .pp-holdings-head .pp-head-pnl{grid-column:2;}}
+@container(max-width:849px){.pp-holdings-inspection.pp-inspecting>[data-testid="holding-inspector"]{order:-1;}}
+[data-columns]:not([data-columns~="gain"]):not([data-columns~="return"]) .pp-holding-pnl [data-testid="holding-monetary-pnl"]{display:none;}
+[data-etf-focus="etf-history-price"] [data-testid="etf-deep-analysis"]>section{display:block;}
+[data-etf-focus="etf-history-price"] #etf-history-price{width:100%;}
