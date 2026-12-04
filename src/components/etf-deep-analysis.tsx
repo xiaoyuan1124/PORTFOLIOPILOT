@@ -29,6 +29,7 @@ type Props = {
   composition: EtfComposition;
   compositions: EtfComposition[];
   quotes: TwQuoteCache;
+  mode?:"all"|"price"|"risk";
 };
 
 type SourceData = {
@@ -169,7 +170,8 @@ function WeightChangeChart({ rows }: { rows: Array<{ symbol: string; name: strin
   );
 }
 
-export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
+export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }: Props) {
+  const showRisk=mode!=="price",showPrice=mode!=="risk";
   const [sourceData, setSourceData] = useState<SourceData>({
     valuations: null,
     revenueHistory: null,
@@ -186,6 +188,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
   const resumeRefreshKey = useResumeRefreshKey();
 
   useEffect(() => {
+    if(!showRisk)return;
     let active = true;
     Promise.allSettled([
       loadBundledValuations(),
@@ -201,9 +204,10 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
       setLoaded(true);
     });
     return () => { active = false; };
-  }, []);
+  }, [showRisk]);
 
   useEffect(() => {
+    if(!showPrice)return;
     let active = true;
     void loadBundledBenchmarks()
       .then((cache) => {
@@ -213,7 +217,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
         if (active) setBenchmarkCache(null);
       });
     return () => { active = false; };
-  }, [resumeRefreshKey]);
+  }, [resumeRefreshKey,showPrice]);
 
   const historyVenue = useMemo(() => {
     if (composition.etfMarket !== "TW") return null;
@@ -228,7 +232,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
     : "";
 
   useEffect(() => {
-    if (!historyVenue) return;
+    if (!historyVenue||!showPrice) return;
     let active = true;
     void loadTwPriceHistory(historyVenue, composition.etfSymbol)
       .then((history) => {
@@ -244,7 +248,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
         });
       });
     return () => { active = false; };
-  }, [composition.etfSymbol, historyKey, historyVenue, resumeRefreshKey]);
+  }, [composition.etfSymbol, historyKey, historyVenue, resumeRefreshKey,showPrice]);
 
   const currentHistoryState = historyKey && historyState.key === historyKey ? historyState : null;
   const priceHistory = currentHistoryState?.history ?? null;
@@ -328,7 +332,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
       </details>
 
       <section className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2 items-start">
-        <Card className="min-w-0 max-w-full">
+        {showRisk&&<><Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={1} title="成份股結構" status="available" />
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -509,7 +513,8 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </details></CardContent>
         </Card>
 
-        <Card id="etf-history-price" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-4 focus:outline-none" data-testid="etf-history-price">
+        </>}
+        {showPrice&&<Card id="etf-history-price" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-4 focus:outline-none" data-testid="etf-history-price">
           <CardContent>
             <SectionTitle
               number={7}
@@ -582,7 +587,8 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </CardContent>
         </Card>
 
-        <Card className="min-w-0 max-w-full">
+        }
+        {showRisk&&<><Card className="min-w-0 max-w-full">
           <CardContent className="p-3 md:p-5"><details data-testid="etf-secondary-8"><summary className="min-h-11 cursor-pointer list-none py-2 [&::-webkit-details-marker]:hidden">
             <SectionTitle number={8} title="ETF ↔ 成份股今日漲跌貢獻" status="available" /><span className="mt-1 block text-xs pp-readable-muted">展開完整分析</span></summary>
             <InfoDisclosure summary="今日歸因計算方式" className="mt-3">
@@ -701,6 +707,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
             </InfoDisclosure>
           </details></CardContent>
         </Card>
+        </>}
       </section>
     </div>
   );

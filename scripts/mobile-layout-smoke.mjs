@@ -800,12 +800,13 @@ try {
     await page.getByTestId("etf-constituents-primary").waitFor();
     assert.ok(await page.getByTestId("etf-constituents-primary").evaluate(el=>{const t=document.querySelector('[data-testid="etf-composition-compare"]');return t&&Boolean(el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING);}),"constituents precede historical research");
     const summary=page.getByTestId("etf-summary");await summary.waitFor();
-    assert.equal(await page.getByTestId("etf-quick-switch").getAttribute("open"),null,"duplicate directory chips collapsed");
+    assert.equal(await page.getByTestId("etf-quick-switch").count(),0,"single ETF directory, no duplicate chips");
     await clickWithinContent(page,summary.getByRole("button",{name:"查看歷史價格走勢"}));
     const priceCard=page.getByTestId("etf-history-price");await priceCard.waitFor();
     await page.waitForFunction(()=>{const el=document.getElementById("etf-history-price");if(!el)return false;const r=el.getBoundingClientRect(),h=document.querySelector(".app-topbar")?.getBoundingClientRect().bottom??0;return r.top>=h-4&&r.top<innerHeight;});
     const focusTabs=page.getByRole("group",{name:"ETF 研究區段"});assert.equal(await focusTabs.getByRole("button",{name:"績效",exact:true}).getAttribute("aria-pressed"),"true");
     assert.equal(await page.getByTestId("etf-constituents-primary").count(),0,"performance focus avoids mounting constituent list");
+    assert.equal(await page.getByTestId("etf-secondary-5").count(),0,"performance focus avoids mounting risk cards");
     await clickWithinContent(page,focusTabs.getByRole("button",{name:"總覽",exact:true}));
     await page.getByTestId("etf-constituents-primary").waitFor();
     assert.equal(await page.locator("[data-testid^=etf-secondary-][open]").count(),0,"secondary ETF detail cards default collapsed");
@@ -1169,6 +1170,7 @@ try {
     const securityTabs=page.getByRole("group",{name:"個股研究分類"});
     await securityTabs.getByRole("button",{name:"財務",exact:true}).click();
     await page.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
+    assert.equal(await page.getByTestId("workbench-price-chart").count(),0,"financial tab unmounts chart");
     await securityTabs.getByRole("button",{name:"籌碼",exact:true}).click();
     await page.getByRole("heading",{name:"法人最近 10 個交易日",exact:true}).waitFor();
     await securityTabs.getByRole("button",{name:"事件",exact:true}).click();
