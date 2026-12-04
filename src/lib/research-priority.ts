@@ -32,7 +32,7 @@ export function etfDirectory(holdings:readonly Holding[],watchlist:readonly Watc
  for(const c of compositions)add(c.etfMarket,c.etfSymbol,c.etfName,null,{hasComposition:true});
  for(const w of watchlist)if(w.type==="etf")add("TW",w.symbol,w.name,w.venue,{watched:true});
  for(const h of holdings)if(h.type==="etf"&&h.quantity>0)add(h.market,h.symbol,h.name,h.priceSource==="TWSE"||h.priceSource==="TPEx"?h.priceSource:null,{held:true});
- for(const d of [...disclosures].sort((a,b)=>b.asOf.localeCompare(a.asOf))){add("TW",d.symbol,d.name,null);const entry=map.get("TW:"+d.symbol.trim().toUpperCase());if(entry&&!entry.ambiguous&&!entry.disclosureKind)entry.disclosureKind=d.kind;}
+ for(const d of [...disclosures].sort((a,b)=>b.asOf.localeCompare(a.asOf))){const key="TW:"+d.symbol.trim().toUpperCase();if(map.get(key)?.disclosureKind)continue;add("TW",d.symbol,d.name,null);const entry=map.get(key);if(entry&&!entry.ambiguous)entry.disclosureKind=d.kind;}
 
  return [...map.values()].sort((a,b)=>Number(b.held)-Number(a.held)||Number(b.watched)-Number(a.watched)||a.symbol.localeCompare(b.symbol));
 }
