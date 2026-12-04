@@ -2,6 +2,10 @@
 
 PortfolioPilot is a **zero-cost, local-first, mobile-first investment portfolio PWA** for personal use on phones and desktop browsers.
 
+## Current development scope
+
+Web/PWA first: responsive browser experience, offline recovery and official public-data updates. App Store submission is not planned. Native code and manual iOS verification are retained for possible future use; web CI and mobile smoke are the release gates. No private portfolio upload or new paid services.
+
 ## Current self-use build
 
 - Decision-cockpit dashboard with net-worth range controls, cash level, account distribution, top positions and data freshness

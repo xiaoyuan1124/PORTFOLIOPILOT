@@ -281,10 +281,53 @@ async function checkAssetFirstTrade(){
   assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,15);
   assert.equal(saved.holdings.find(h=>h.type==="cash").price,100);
   console.log("Atomic latest trade correction PASS");
+  const review=page.getByTestId("decision-review");
+  await review.waitFor();
+  const reviewToggle=review.getByRole("button",{name:/投資決策回顧/});
+  assert.equal(await reviewToggle.getAttribute("aria-expanded"),"false");
+  await clickWithinContent(page,reviewToggle);
+  await review.getByText("納入 1 筆 · 排除 0 筆（未連動 0、異常或未來 0）",{exact:true}).waitFor();
+  assert.match(await review.innerText(),/100\.00%/);
+  await review.getByLabel("決策回顧期間").selectOption("year");
+  assert.match(await review.innerText(),/納入 1 筆/);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length),3);
+  await checkLayout(page,"iphone-390","decision-review");
+  console.log("Verified decision review, period filter and read-only ledger PASS");
+
 
  }finally{await ctx.close();}
 }
 await checkAssetFirstTrade();
+async function checkManualHistoryCorrection(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{
+  const page=await ctx.newPage();
+  await page.addInitScript(()=>{if(localStorage.getItem("portfoliopilot:v1"))return;
+   localStorage.setItem("portfoliopilot:layout","workbench");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[],journal:[],snapshots:[],activities:[{id:"manual-history",date:"2020-01-02",type:"buy",symbol:"2330",amount:1002,currency:"TWD",fxRate:1,quantity:10,price:100,note:"original",account:"A",historicalTrade:{mode:"ledger_only",market:"TW",fee:2,tax:0}}]}));
+  });
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"紀錄",exact:true}).click();
+  await clickWithinContent(page,page.getByRole("button",{name:"更正歷史補登",exact:true}));
+  const form=page.getByRole("dialog",{name:"更正歷史補登"});
+  await form.getByLabel("成交股數").fill("12");
+  await form.getByLabel("成交價格").fill("110");
+  await form.getByLabel("手續費").fill("3");
+  await form.getByLabel("備註").fill("corrected");
+  assert.match(await form.getByRole("status").innerText(),/1,323/);
+  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(before.activities[0].amount,1002);
+  page.once("dialog",d=>d.accept());
+  await form.getByRole("button",{name:"確認更正歷史補登"}).click();
+  await form.getByText("歷史補登已更正，未修改持股、現金或淨值快照。",{exact:true}).waitFor();
+  const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(after.activities.length,1);assert.equal(after.activities[0].id,"manual-history");
+  assert.equal(after.activities[0].amount,1323);assert.equal(after.activities[0].quantity,12);
+  assert.deepEqual(after.holdings,before.holdings);assert.deepEqual(after.snapshots,before.snapshots);
+  console.log("Manual history correction preview and persistence without balance mutation PASS");
+ }finally{await ctx.close();}
+}
+await checkManualHistoryCorrection();
 async function checkAutomaticDailyNav(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
  try{

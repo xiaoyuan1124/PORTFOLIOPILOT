@@ -21,22 +21,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Parse TestFlight PowerShell helper
-        shell: pwsh
-        run: |
-          $tokens = $null
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile("scripts/bootstrap-testflight.ps1", [ref]$tokens, [ref]$errors) > $null
-          if ($errors.Count -gt 0) {
-            $errors | ForEach-Object { Write-Error $_.Message }
-            exit 1
-          }
       - name: Audit zero-cost GitHub Actions and standard runners
         run: node scripts/audit-free-github-actions.mjs
-      - name: Validate App Store release identity and manual signing safeguards
-        run: |
-          node scripts/release-preflight.mjs
-          node --test scripts/release-preflight.check.mjs
       - run: npm ci --legacy-peer-deps
       - name: Audit resolved production and development dependencies
         run: node scripts/web-dependency-audit.mjs
@@ -57,17 +43,6 @@ jobs:
         run: node --test scripts/lib/strategy-ohlcv.check.mjs
       - name: Test PilotQuant v0.2 bundle, sources, close-only and holdout
         run: node scripts/check-quant-lab.mjs
-      - name: Check signed WidgetKit provisioning contract
-        run: |
-          npm run native:ios:widget:signing:test
-          node --test scripts/ios-signing-policy.check.mjs
-          node --test scripts/ios-manual-signing-contract.check.mjs
-          node --test scripts/ios-provisioning-paths.check.mjs
-          node --check scripts/prepare-ios-manual-signing.mjs
-          node --check scripts/configure-ios-manual-signing.mjs
-          node --check scripts/cleanup-ios-manual-signing.mjs
-          node --check scripts/verify-ios-signed-widget.mjs
       - run: npm run build
       - name: Verify actual built release evidence
         run: node scripts/web-publication.mjs stamp "$(git rev-parse HEAD)"
-      - run: npm run native:build
