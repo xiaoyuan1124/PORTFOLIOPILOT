@@ -1,7 +1,8 @@
 import {readFile,writeFile,rename} from "node:fs/promises";
 import {validateOfficialEtfAsOf,applySectorMap} from "./lib/etf-composition-data.mjs";
 import {mergeEtfCompositionHistory} from "./lib/etf-composition-history.mjs";
-import {SOURCES,fromFuhhwa,fromAllianz,fromPresident,mergeDisclosures,presidentFundList,fromFubon,fromCathay} from "./lib/etf-global-disclosures.mjs";
+import {SOURCES,fromFuhhwa,fromAllianz,fromPresident,mergeDisclosures,presidentFundList,fromFubon,fromCathay,fromEsun,fromYuanta} from "./lib/etf-global-disclosures.mjs";
+import {textFromHtml} from "./lib/etf-composition-data.mjs";
 const dir="public/data",path=dir+"/tw-etf-disclosures.json",compositionPath=dir+"/tw-etf-compositions.json";
 const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const prior=async p=>{try{return JSON.parse(await readFile(p,"utf8"));}catch(e){if(e.code==="ENOENT")return null;throw e;}};
@@ -11,8 +12,9 @@ const dates=Array.from({length:8},(_,i)=>{const d=new Date(today+"T00:00:00Z");d
 const slash=s=>s.replaceAll("-","/");
 const roc=s=>String(Number(s.slice(0,4))-1911)+"/"+slash(s.slice(5));
 // Ordinary public-site sessions only. Respect HTTP failures; no CAPTCHA or WAF bypass.
+const updateDeadline=Date.now()+195_000;
 function session(origin){
- const jar=new Map(),deadline=Date.now()+45_000;
+ const jar=new Map(),deadline=Math.min(Date.now()+45_000,updateDeadline);
  return async (url,{json,headers={}}={})=>{
   let current=new URL(url),body=json;
   for(let redirects=0;redirects<=3;redirects++){
@@ -81,22 +83,33 @@ async function fetchCathay(source){
  const [stocks,weights]=await Promise.all([read("BuySale/GetStocksList",{...params,SearchDate:String(pcf.date)}),read("ETF/GetIndexStockWeights",{fundCode:fund.fundCode,status:"1"})]);
  return fromCathay(source,pcf,stocks,weights,today);
 }
+async function fetchEsun(source){
+ const base="https://www.esunam.com",get=session(base);
+ const post=async (method,json)=>{const result=await (await get(base+"/ETFAPI/"+method,{json,headers:{referer:base+"/ETF/trad-info",origin:base}})).json();if(result.StatusCode!==0)throw Error("E.SUN "+method+" failed");return result;};
+ let types=source.fundType?[source.fundType]:[];
+ if(!types.length){const entries=(await post("GetETFFundTypes",{})).Entries;if(!Array.isArray(entries)||entries.length>12)throw Error("E.SUN fund types schema changed");types=[...new Set(entries.map(t=>t.TypeID??t.TypeId??t.ID??t.Id).map(Number).filter(n=>Number.isSafeInteger(n)&&n>0))];if(!types.length)throw Error("E.SUN no valid fund type IDs");}
+ const found=new Set();for(const TypeID of types){const entries=(await post("GetETFFundSelectList",{TypeID})).Entries;if(!Array.isArray(entries))throw Error("E.SUN fund directory invalid");for(const e of entries)if(String(e.FundShortName??"").trim()===source.name&&e.FundNo)found.add(String(e.FundNo));}
+ if(found.size!==1)throw Error("E.SUN no unique exact fund name "+source.name);
+ return fromEsun(source,await post("GetFundTradeInfo",{FundNo:[...found][0],Date:null}),today);
+}
+async function fetchYuanta(source){const base="https://www.yuantaetf.com",get=session(base);return fromYuanta(source,textFromHtml(await (await get(source.url)).text()),today);}
 const only=process.env.ETF_DISCLOSURE_SYMBOLS?.split(",").map(s=>s.trim()).filter(Boolean);
 if(only?.some(code=>!SOURCES.some(s=>s.symbol===code)))throw Error("Unknown requested issuer");
 const selected=only?SOURCES.filter(s=>only.includes(s.symbol)):SOURCES;
 const fetched=[],statuses=(previous.sources??[]).filter(s=>!selected.some(x=>x.symbol===s.symbol));
 async function refreshSource(source){
  try{
-  const result=await (source.issuer==="復華投信"?fetchFuhhwa(source):source.issuer==="安聯投信"?fetchAllianz(source):source.issuer==="富邦投信"?fetchFubon(source):source.issuer==="國泰投信"?fetchCathay(source):fetchPresident(source));
+  if(Date.now()>=updateDeadline)throw Error("ETF update time budget exhausted");
+  const result=await (source.issuer==="玉山投信"?fetchEsun(source):source.issuer==="元大投信"?fetchYuanta(source):source.issuer==="復華投信"?fetchFuhhwa(source):source.issuer==="安聯投信"?fetchAllianz(source):source.issuer==="富邦投信"?fetchFubon(source):source.issuer==="國泰投信"?fetchCathay(source):fetchPresident(source));
   const latest=previous.history.filter(d=>d.symbol===source.symbol).sort((a,b)=>b.asOf.localeCompare(a.asOf))[0];
   if(latest&&latest.asOf>result.asOf)throw Error("Issuer returned older date");
   fetched.push(result);statuses.push({...source,status:"ok",asOf:result.asOf});
   console.log(source.symbol,result.asOf,result.holdings.length,"stock rows",result.stockWeightPct.toFixed(2),"%");
- }catch(e){statuses.push({...source,status:previous.history.some(d=>d.symbol===source.symbol)?"stale":"error",error:String(e)});console.warn(source.symbol,String(e));}
+ }catch(e){statuses.push({...source,status:previous.history.some(d=>d.symbol===source.symbol)?"stale":"error",error:String(e)});console.warn(source.symbol,String(e));if(/HTTP (401|403|429)/.test(String(e)))return "blocked";}
 }
 // Bound concurrency across issuers; never send parallel requests to the same issuer.
 const issuerGroups=Map.groupBy(selected,s=>s.issuer);
-await Promise.all([...issuerGroups.values()].map(async group=>{for(const source of group)await refreshSource(source);}));
+await Promise.all([...issuerGroups.values()].map(async group=>{for(const source of group){const outcome=await refreshSource(source);if(outcome==="blocked"){for(const rest of group.slice(group.indexOf(source)+1))statuses.push({...rest,status:previous.history.some(d=>d.symbol===rest.symbol)?"stale":"error",error:"Issuer access denied or rate limited; no further requests attempted"});break;}}}));
 statuses.sort((a,b)=>a.symbol.localeCompare(b.symbol));fetched.sort((a,b)=>a.symbol.localeCompare(b.symbol));
 const history=mergeDisclosures(previous.history,fetched);
 const atomic=async (p,data)=>{await writeFile(p+".tmp",JSON.stringify(data)+"\n","utf8");await rename(p+".tmp",p);};
@@ -104,7 +117,7 @@ await atomic(path,{version:1,generatedAt:new Date().toISOString(),sources:status
 // Existing Taiwan-only composition engine: only the domestic fund, only
 // unambiguous official Taiwan securities, never truncate foreign rows.
 let compositionCache=previousCompositions;
-for(const domestic of fetched.filter(d=>d.kind==="assets"&&["00418A","006208","0052","00692","0057","00929","00991A","00984A","00993A"].includes(d.symbol))){
+for(const domestic of fetched.filter(d=>d.kind==="assets"&&!d.coverageScope&&["00418A","006208","0052","00692","0057","00929","00991A","00984A","00993A","00730","00733","00892","00900","009802","009809","00405A","00731","00998A","00413A","009803"].includes(d.symbol))){
  if(!compositionCache)break;
  const rev=await prior(dir+"/tw-revenue.json"),q=await prior(dir+"/tw-quotes.json");
  const known=new Map();for(const row of q?.quotes??[]){const code=row.code;known.set(code,(known.get(code)??0)+1);}
