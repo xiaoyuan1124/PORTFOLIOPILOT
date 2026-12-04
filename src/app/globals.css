@@ -700,3 +700,12 @@ html:not(.layout-workbench):not(.theme-tradescope) .pp-card{border-radius:var(--
 @media(max-width:767px){.pp-home-page .pp-home-core .pp-density-content{padding:10px;}.pp-home-page .pp-home-core .pp-home-holdings .pp-empty-state{padding:6px 8px;}}
 html[data-pp-density="comfortable"] .pp-home-page .pp-home-core .pp-density-content{padding:16px;}
 html[data-pp-density="professional"] .pp-home-page .pp-home-core .pp-density-content{padding:8px;}
+
+/* Settings filters preserve mounted drafts and always-visible recovery warnings. */
+.pp-settings-grid[data-settings-focus="appearance"]>[data-settings-section]:not([data-settings-section="appearance"]){display:none;}
+.pp-settings-grid[data-settings-focus="trust"]>[data-settings-section]:not([data-settings-section="trust"]){display:none;}
+.pp-settings-grid[data-settings-focus="data"]>[data-settings-section]:not([data-settings-section="data"]){display:none;}
+.pp-settings-grid[data-settings-focus="device"]>[data-settings-section]:not([data-settings-section="device"]){display:none;}
+.pp-settings-grid[data-settings-focus="fx"]>[data-settings-section]:not([data-settings-section="fx"]){display:none;}
+.pp-settings-grid[data-settings-focus="danger"]>[data-settings-section]:not([data-settings-section="danger"]){display:none;}
+.pp-settings-grid[data-settings-pending="true"]>[data-settings-section="data"]{display:block!important;}

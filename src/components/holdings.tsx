@@ -781,6 +781,7 @@ export function HoldingsPanel({
 }) {
   const [columns,setColumns]=useState<HoldingColumn[]>(()=>{try{return parseHoldingColumns(JSON.parse(localStorage.getItem(HOLDING_COLUMNS_KEY)??"null"));}catch{return parseHoldingColumns(null);}});
   const [inspected,setInspected]=useState("");
+  const [rowLimit,setRowLimit]=useState(50);
   const [split,setSplit]=useState(62);
   function toggleColumn(c:HoldingColumn){const next=columns.includes(c)?columns.filter(x=>x!==c):[...columns,c];setColumns(next);try{localStorage.setItem(HOLDING_COLUMNS_KEY,JSON.stringify(next));}catch{}}
   const [localQuery, setLocalQuery] = useState("");
@@ -792,11 +793,11 @@ export function HoldingsPanel({
   const [localDisplay,setLocalDisplay]=useState<"compact"|"detail"|"allocation">(workbench?"compact":"detail");
   const display=view?.display??localDisplay;
   const query=view?.query??localQuery,sort=view?.sort??localSort,account=view?.account??localAccount;
-  function setQuery(q:string){if(onViewChange)onViewChange({query:q,sort,account,display});else setLocalQuery(q);}
+  function setQuery(q:string){setRowLimit(50);if(onViewChange)onViewChange({query:q,sort,account,display});else setLocalQuery(q);}
   const {listRef,capture}=useHoldingSortMotion(sort);
   function setSort(s:SortMode){if(s===sort)return;capture();if(onViewChange)onViewChange({query,sort:s,account,display});else setLocalSort(s);}
-  function setAccount(a:string){if(onViewChange)onViewChange({query,sort,account:a,display});else setLocalAccount(a);}
-  function clearFilters(){if(onViewChange)onViewChange({query:"",sort,account:"all",display});else{setLocalQuery("");setLocalAccount("all");}}
+  function setAccount(a:string){setRowLimit(50);if(onViewChange)onViewChange({query,sort,account:a,display});else setLocalAccount(a);}
+  function clearFilters(){setRowLimit(50);if(onViewChange)onViewChange({query:"",sort,account:"all",display});else{setLocalQuery("");setLocalAccount("all");}}
   const [refreshing, setRefreshing] = useState(false);
   const [refreshFeedback, setRefreshFeedback] = useState<RefreshFeedback | null>(null);
   const refreshInFlight = useRef(false);
@@ -1143,7 +1144,7 @@ export function HoldingsPanel({
       <div className={"pp-holdings-inspection "+(sorted.some(h=>h.id===inspected&&h.type!=="cash")?"pp-inspecting":"")} style={{"--pp-inspector-split":split+"%"} as React.CSSProperties}>
       <div ref={listRef} data-columns={columns.join(" ")} data-testid="holdings-display-list" data-display-mode={display} className={display==="compact"?"workbench-holdings":display==="detail"?"grid gap-2 pp-holdings-detail":"grid gap-2"}>
         {display==="compact"&&sorted.length?<div className="pp-holdings-head items-center gap-2 px-1 py-2 text-xs pp-readable-muted"><span className="pp-head-name">標的<span className="pp-holdings-mobile-label pp-optional-prices">／均價與現價</span></span><span className="pp-head-prices pp-holdings-wide-label pp-optional-prices text-right">均價／現價</span><span className="pp-head-pnl text-right">市值{columns.includes("gain")||columns.includes("return")?"／損益":""}</span><span className="pp-head-weight pp-holdings-wide-label pp-optional-weight text-right">占比</span><span className="sr-only">操作</span></div>:null}
-        {sorted.map((holding) => {
+        {sorted.slice(0,rowLimit).map((holding) => {
           const value = holdingValueTwd(holding, state.usdTwd);
           const cost = holdingCostTwd(holding, state.usdTwd);
           const profit=positionProfit(holding,state.usdTwd);
@@ -1223,6 +1224,7 @@ export function HoldingsPanel({
       </div>
       {sorted.filter(h=>h.id===inspected&&h.type!=="cash").map(h=><HoldingInspector key={h.id} state={state} holding={h} onChange={onChange} onResearch={onResearch}/>)}
       </div>
+      {sorted.length>50&&<div className="flex flex-wrap items-center justify-between gap-2 text-xs pp-readable-muted" data-testid="holding-row-pagination"><span>顯示 {Math.min(rowLimit,sorted.length)} / {sorted.length} 筆 · 統計仍以全部部位計算</span>{rowLimit<sorted.length&&<GhostButton type="button" onClick={()=>setRowLimit(v=>v+50)}>顯示更多持股</GhostButton>}{rowLimit>50&&<GhostButton type="button" onClick={()=>setRowLimit(50)}>收合清單</GhostButton>}</div>}
       {!sorted.length ? (
         <EmptyState title={state.holdings.length?"找不到符合條件的部位":"尚無持股"} description={state.holdings.length?"可清除搜尋與帳戶篩選，查看所有部位。":"使用上方買進記帳，或從進階管理匯入既有庫存。"} action={state.holdings.length&&(query||account!=="all")?<GhostButton type="button" onClick={clearFilters}>清除搜尋與帳戶篩選</GhostButton>:undefined}/>
       ) : null}

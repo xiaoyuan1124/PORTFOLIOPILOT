@@ -108,6 +108,19 @@ async function measureAssetTaskTiming(){
 }
 await measureAssetTaskTiming();
 
+async function measureLargeHoldingList(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+ try{
+  await ctx.addInitScript(()=>{localStorage.setItem("portfoliopilot:layout","classic");localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings:Array.from({length:120},(_,i)=>({id:"synthetic-"+i,symbol:"SYN"+String(i).padStart(3,"0"),name:"Synthetic "+i,market:"US",currency:"USD",type:"stock",sector:"未分類",account:"A",quantity:1,price:i+1,averageCost:1,priceSource:"manual"})),journal:[],activities:[],snapshots:[],etfCompositions:[]}));});
+  const page=await ctx.newPage();await page.goto(url,{waitUntil:"domcontentloaded"});await page.getByTestId("classic-home").waitFor();await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings.length===120);
+  const start=performance.now();await page.locator(".app-mobile-nav").getByRole("button",{name:"投資組合",exact:true}).click();const list=page.getByTestId("holdings-display-list");await list.waitFor();const firstMs=Math.round(performance.now()-start);
+  assert.equal(await list.locator("[data-holding-motion-id]").count(),50);const pagination=page.getByTestId("holding-row-pagination");await pagination.getByRole("button",{name:"顯示更多持股"}).click();assert.equal(await list.locator("[data-holding-motion-id]").count(),100);await pagination.getByRole("button",{name:"顯示更多持股"}).click();assert.equal(await list.locator("[data-holding-motion-id]").count(),120);await pagination.getByRole("button",{name:"收合清單"}).click();assert.equal(await list.locator("[data-holding-motion-id]").count(),50);
+  await page.getByLabel("持股排序").selectOption("name");assert.ok((await list.locator("[data-holding-motion-id]").first().innerText()).includes("SYN000"));assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings.length),120);await checkLayout(page,"synthetic-120","holdings");
+  const result={kind:"synthetic demo",totalHoldings:120,initialRows:50,firstMs};await writeFile("mobile-artifacts/large-holdings-timing.json",JSON.stringify(result,null,2));console.log("Large holdings timing",JSON.stringify(result));
+ }finally{await ctx.close();}
+}
+await measureLargeHoldingList();
+
 // Network status is advisory; going offline must not delete local assets.
 async function verifyOfflineFeedback(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
@@ -954,6 +967,7 @@ try {
     await nav.getByRole("button", { name: "我的", exact: true }).click();
     await page.getByRole("heading", { name: "設定與資料" }).waitFor();
     await page.locator('[data-ux-role="settings-backup-entry"]').waitFor();
+    const settingsTabs=page.getByRole("group",{name:"設定分類捷徑"});await settingsTabs.getByRole("button",{name:"外觀與版型",exact:true}).click();await page.getByRole("heading",{name:"外觀主題",exact:true}).waitFor();assert.equal(await page.locator("#settings-trust").isVisible(),false);await settingsTabs.getByRole("button",{name:"全部",exact:true}).click();await page.locator("#settings-trust").waitFor();
     const dataTools = page.locator('[data-ux-role="settings-data-tools"]');
     await dataTools.waitFor();
     assert.equal(await dataTools.getAttribute("open"), null, "low-frequency CSV tools should be folded");
