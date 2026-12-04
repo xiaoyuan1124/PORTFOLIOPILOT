@@ -6,7 +6,12 @@ export const SOURCES=[
  ...[["00929","復華台灣科技優息"],["00991A","主動復華未來50"]].map(([symbol,name])=>({symbol,name,issuer:"復華投信",kind:"assets",url:"https://www.fhtrust.com.tw/ETF/trade_list"})),
  ...[["00984A","主動安聯台灣高息"],["00993A","主動安聯台灣"],["00402A","主動安聯美國科技"]].map(([symbol,name])=>({symbol,name,issuer:"安聯投信",kind:"assets",url:"https://etf.allianzgi.com.tw/list-trade"})),
  ...[["006208","富邦台50"],["0052","富邦科技"],["00692","富邦公司治理"],["0057","富邦摩台"]].map(([symbol,name])=>({symbol,name,issuer:"富邦投信",kind:"assets",url:"https://websys.fsit.com.tw/FubonETF/Trade/Assets.aspx?stkId="+symbol+"&lan=TW"})),
- {symbol:"00878",name:"國泰永續高股息",issuer:"國泰投信",kind:"pcf",url:"https://www.cathaysite.com.tw/ETF/detail/ECN"}
+ {symbol:"00878",name:"國泰永續高股息",issuer:"國泰投信",kind:"pcf",url:"https://www.cathaysite.com.tw/ETF/detail/ECN"},
+ ...[["00730","富邦臺灣優質高息"],["00733","富邦臺灣中小"],["00892","富邦台灣半導體"],["00900","富邦特選高股息30"],["009802","富邦旗艦50"],["009809","富邦淨零ESG50"],["00405A","主動富邦台灣龍耀"]].map(([symbol,name])=>({symbol,name,issuer:"富邦投信",kind:"assets",url:"https://websys.fsit.com.tw/FubonETF/Trade/Assets.aspx?stkId="+symbol+"&lan=TW"})),
+ ...[["00731","復華富時高息低波"],["00924","復華S&P500成長"],["00949","復華日本龍頭"],["00409A","主動復華全球50"],["00998A","主動復華金融股息"]].map(([symbol,name])=>({symbol,name,issuer:"復華投信",kind:"assets",url:"https://www.fhtrust.com.tw/ETF/trade_list"})),
+ ...[["00939","統一台灣高息動能"],["00981A","主動統一台股增長"],["00403A","主動統一升級50"],["00757","統一FANG+"],["009811","統一美國50"],["00988A","主動統一全球創新"]].map(([symbol,name])=>({symbol,name,issuer:"統一投信",kind:"pcf",url:"https://www.ezmoney.com.tw/ETF/Transaction/PCF"})),
+ {symbol:"00413A",name:"主動玉山關鍵科技",issuer:"玉山投信",kind:"assets",url:"https://www.esunam.com/ETF/trad-info",fundType:5542},
+ ...[["0050","元大台灣50"],["0051","元大中型100"],["0055","元大MSCI金融"],["0056","元大高股息"],["00713","元大台灣高息低波"],["00850","元大臺灣ESG永續"],["00940","元大台灣價值高息"],["00646","元大S&P500"],["00762","元大全球AI"],["009820","元大納斯達克精選"],["00990A","主動元大AI新經濟"]].map(([symbol,name])=>({symbol,name,issuer:"元大投信",kind:"assets",url:"https://www.yuantaetf.com/product/detail/"+symbol+"/ratio"}))
 ];
 export function disclosureDate(v){
  const s=String(v??"");
@@ -124,4 +129,43 @@ export function fromCathay(source,pcf,stocks,weights,today){
   return {code:c,name:r.prodName,shares:r.basketShares,weight:byCode.get(c)};
  });
  return validatedDisclosure({...source,kind:"pcf",shareBasis:"basket",weightBasis:"issuer_table"},date,rows,today);
+}
+
+export function fromEsun(source,payload,today){
+ const e=payload?.Entries;
+ if(payload?.StatusCode!==0||String(e?.CFundShortName??"").trim()!==source.name||!e?.CNavDt)throw Error("E.SUN fund identity or NAV date mismatch");
+ const tables=(e.DynamicTableData??[]).filter(t=>String(t.TableTitle??"").trim()==="股票");
+ if(tables.length!==1)throw Error("E.SUN missing unique stock table");
+ const t=tables[0],names=(t.Columns??[]).map(c=>String(c.Name??"").trim().replaceAll("（","(").replaceAll("）",")"));
+ const required=["股票代號","股票名稱","股數","權重(%)"];
+ const indices=required.map(label=>{const matches=names.map((n,i)=>n===label?i:-1).filter(i=>i>=0);if(matches.length!==1)throw Error("E.SUN ambiguous column "+label);return matches[0];});
+ return validatedDisclosure(source,e.CNavDt,(t.Rows??[]).map(r=>({code:r[indices[0]],name:r[indices[1]],shares:r[indices[2]],weight:r[indices[3]]})),today);
+}
+
+// Only parse the dated official stock section, never the futures/ETF/region
+// blocks. A visible top-five subset is NOT a full holdings table.
+export function fromYuanta(source,text,today){
+ const clean=String(text).replace(/\u00a0/g," ").replace(/\s+/g," ").trim();
+ if(!new RegExp("(?:^|\\s)"+source.symbol+"\\s*基金簡稱").test(clean))throw Error("Yuanta fund identity missing");
+ const sections=clean.split(/基金權重\s*[-－]\s*股票/);
+ if(sections.length!==2)throw Error("Yuanta stock section ambiguous");
+ const section=sections[1].split(/基金權重\s*[-－]|投資區域|產業分布|產業分佈/)[0];
+ const dates=[...new Set([...section.matchAll(/交易日期\s*[:：]\s*(20\d{2}\/\d{2}\/\d{2})/g)].map(m=>disclosureDate(m[1])))];
+ if(dates.length!==1||!dates[0])throw Error("Yuanta stock date missing");
+ const rows=[];
+ // Responsive display exposes either repeated field labels or a simple row grid.
+ const labeled=/商品代碼\s+([\w.\-]+(?:\s+[A-Z]{2,3})?)\s+商品名稱\s+(.+?)\s+商品數量\s+([\d,.]+)\s+商品權重\s+([\d,.]+)\s*%?/g;
+ for(const m of section.matchAll(labeled))rows.push({code:m[1],name:m[2],shares:m[3],weight:m[4]});
+ if(!rows.length){
+  const header=/商品代碼\s+商品名稱\s+商品數量\s+商品權重/;
+  const body=section.split(header);
+  if(body.length!==2)throw Error("Yuanta stock table header missing");
+  const grid=/(?:^|\s)([\w.\-]+(?:\s+[A-Z]{2,3})?)\s+([^\d][^]*?)\s+([\d,]+(?:\.\d+)?)\s+([\d]+(?:\.\d+)?)\s*%?(?=\s|$)/g;
+  for(const m of body[1].matchAll(grid))rows.push({code:m[1],name:m[2],shares:m[3],weight:m[4]});
+ }
+ const result=validatedDisclosure(source,dates[0],rows,today);
+ // Without an explicit matching stock count we cannot attest a full list.
+ // A partial or uncertain disclosure is browse-only and never projected into
+ // the domestic composition/overlap engine.
+ return {...result,coverageScope:"partial_or_unverified"};
 }
