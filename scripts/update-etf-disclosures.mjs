@@ -117,8 +117,10 @@ await atomic(path,{version:1,generatedAt:new Date().toISOString(),sources:status
 // Existing Taiwan-only composition engine: only the domestic fund, only
 // unambiguous official Taiwan securities, never truncate foreign rows.
 let compositionCache=previousCompositions;
-for(const domestic of fetched.filter(d=>d.kind==="assets"&&!d.coverageScope&&["00418A","006208","0052","00692","0057","00929","00991A","00984A","00993A","00730","00733","00892","00900","009802","009809","00405A","00731","00998A","00413A","009803"].includes(d.symbol))){
+const domesticCodes=new Set(["00418A","006208","0052","00692","0057","00929","00991A","00984A","00993A","00730","00733","00892","00900","009802","009809","00405A","00731","00998A","00413A","009803"]);
+for(const domestic of fetched.filter(d=>d.kind==="assets"&&!d.coverageScope&&domesticCodes.has(d.symbol))){
  if(!compositionCache)break;
+ try{
  const rev=await prior(dir+"/tw-revenue.json"),q=await prior(dir+"/tw-quotes.json");
  const known=new Map();for(const row of q?.quotes??[]){const code=row.code;known.set(code,(known.get(code)??0)+1);}
  const mapped=domestic.holdings.map(r=>({...r,symbol:r.code.replace(/\s+(TT|TW)$/i,"")}));
@@ -130,5 +132,10 @@ for(const domestic of fetched.filter(d=>d.kind==="assets"&&!d.coverageScope&&["0
   compositionCache={...compositionCache,compositions,sources,history:mergeEtfCompositionHistory([...compositionCache.history,...compositionCache.compositions],compositions)};
   await atomic(compositionPath,compositionCache);
   console.log(domestic.symbol+" integrated into domestic composition cache");
- }else console.warn(domestic.symbol+" domestic mapping not fully verified; preserve raw disclosure only");
+ }else throw Error("Domestic identity or stock-weight mapping not fully verified; raw disclosure retained");
+ }catch(e){console.warn(domestic.symbol+" domestic mapping: "+String(e));if(compositionCache.sources.some(s=>s.symbol===domestic.symbol)){compositionCache={...compositionCache,sources:compositionCache.sources.map(s=>s.symbol===domestic.symbol?{...s,status:"stale",error:String(e),fetchedAt:new Date().toISOString()}:s)};}}
+}
+if(compositionCache){const failed=new Map(statuses.filter(s=>domesticCodes.has(s.symbol)&&s.status!=="ok").map(s=>[s.symbol,s]));
+ compositionCache={...compositionCache,sources:compositionCache.sources.map(s=>failed.has(s.symbol)?{...s,status:"stale",error:failed.get(s.symbol).error,fetchedAt:new Date().toISOString()}:s)};
+ await atomic(compositionPath,compositionCache);
 }
