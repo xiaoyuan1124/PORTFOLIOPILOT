@@ -6,6 +6,7 @@ import { ArrowDownUp, ListChecks, MoreHorizontal, Pencil, Plus, RefreshCw, Searc
 import { toast } from "sonner";
 import type { AppState, AssetType, Currency, Holding, Market } from "@/lib/types";
 import {HOLDING_COLUMNS,HOLDING_COLUMNS_KEY,parseHoldingColumns,type HoldingColumn} from "@/lib/holding-columns";
+import {useHoldingSortMotion} from "./use-holding-sort-motion";
 import {HoldingInspector} from "./holding-inspector";
 import type {HoldingView} from "@/lib/task-navigation";
 import { holdingCostTwd, holdingValueTwd, portfolioSummary } from "@/lib/calc";
@@ -792,7 +793,8 @@ export function HoldingsPanel({
   const display=view?.display??localDisplay;
   const query=view?.query??localQuery,sort=view?.sort??localSort,account=view?.account??localAccount;
   function setQuery(q:string){if(onViewChange)onViewChange({query:q,sort,account,display});else setLocalQuery(q);}
-  function setSort(s:SortMode){if(onViewChange)onViewChange({query,sort:s,account,display});else setLocalSort(s);}
+  const {listRef,capture}=useHoldingSortMotion(sort);
+  function setSort(s:SortMode){if(s===sort)return;capture();if(onViewChange)onViewChange({query,sort:s,account,display});else setLocalSort(s);}
   function setAccount(a:string){if(onViewChange)onViewChange({query,sort,account:a,display});else setLocalAccount(a);}
   function clearFilters(){if(onViewChange)onViewChange({query:"",sort,account:"all",display});else{setLocalQuery("");setLocalAccount("all");}}
   const [refreshing, setRefreshing] = useState(false);
@@ -1139,7 +1141,7 @@ export function HoldingsPanel({
       {sorted.some(h=>h.type!=="cash")&&<div className="flex items-center gap-2"><label className="min-w-0 flex-1 text-xs">檢視部位<select className="field mt-1" value={inspected} onChange={e=>setInspected(e.target.value)}><option value="">關閉詳細檢視</option>{sorted.filter(h=>h.type!=="cash").map(h=><option key={h.id} value={h.id}>{h.symbol} {h.name} · {accountName(h.account)}</option>)}</select></label></div>}
       {sorted.some(h=>h.id===inspected&&h.type!=="cash")&&<label className="pp-inspector-resize text-xs">清單寬度 <input type="range" min={45} max={72} value={split} onChange={e=>setSplit(Number(e.target.value))} aria-label="持股清單寬度"/></label>}
       <div className={"pp-holdings-inspection "+(sorted.some(h=>h.id===inspected&&h.type!=="cash")?"pp-inspecting":"")} style={{"--pp-inspector-split":split+"%"} as React.CSSProperties}>
-      <div data-columns={columns.join(" ")} data-testid="holdings-display-list" data-display-mode={display} className={display==="compact"?"workbench-holdings":display==="detail"?"grid gap-2 pp-holdings-detail":"grid gap-2"}>
+      <div ref={listRef} data-columns={columns.join(" ")} data-testid="holdings-display-list" data-display-mode={display} className={display==="compact"?"workbench-holdings":display==="detail"?"grid gap-2 pp-holdings-detail":"grid gap-2"}>
         {display==="compact"&&sorted.length?<div className="pp-holdings-head items-center gap-2 px-1 py-2 text-xs pp-readable-muted"><span className="pp-head-name">標的<span className="pp-holdings-mobile-label pp-optional-prices">／均價與現價</span></span><span className="pp-head-prices pp-holdings-wide-label pp-optional-prices text-right">均價／現價</span><span className="pp-head-pnl text-right">市值{columns.includes("gain")||columns.includes("return")?"／損益":""}</span><span className="pp-head-weight pp-holdings-wide-label pp-optional-weight text-right">占比</span><span className="sr-only">操作</span></div>:null}
         {sorted.map((holding) => {
           const value = holdingValueTwd(holding, state.usdTwd);
@@ -1151,8 +1153,8 @@ export function HoldingsPanel({
           const isCash = holding.type === "cash";
           const nativeCashBalance = isCash ? holding.quantity * holding.price : 0;
           const researchTarget=holdingResearchTarget(holding);
-          if(display==="allocation")return <div key={holding.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-current/10 px-2 py-1"><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-semibold">{isCash?holding.currency+" 現金":holding.symbol+" "+holding.name}</span><strong className="shrink-0 text-sm tabular-nums">{pct.toFixed(1)}%</strong></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-black/8 dark:bg-white/10"><div className="pp-exposure-bar h-full rounded-full bg-[#456b58]" style={{width:Math.max(0,Math.min(100,pct))+"%"}}/></div><p className="mt-1 text-xs pp-readable-muted">{money(value)} · {accountName(holding.account)}</p></div><HoldingActions holding={holding} state={state} onChange={onChange} onSave={upsert} onResearch={onResearch} compact/></div>;
-          if(display==="compact")return <div key={holding.id} className="workbench-holding-row" data-testid="workbench-holding-row">
+          if(display==="allocation")return <div key={holding.id} data-holding-motion-id={holding.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-current/10 px-2 py-1"><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-semibold">{isCash?holding.currency+" 現金":holding.symbol+" "+holding.name}</span><strong className="shrink-0 text-sm tabular-nums">{pct.toFixed(1)}%</strong></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-black/8 dark:bg-white/10"><div className="pp-exposure-bar h-full rounded-full bg-[#456b58]" style={{width:Math.max(0,Math.min(100,pct))+"%"}}/></div><p className="mt-1 text-xs pp-readable-muted">{money(value)} · {accountName(holding.account)}</p></div><HoldingActions holding={holding} state={state} onChange={onChange} onSave={upsert} onResearch={onResearch} compact/></div>;
+          if(display==="compact")return <div key={holding.id} data-holding-motion-id={holding.id} className="workbench-holding-row" data-testid="workbench-holding-row">
             <div className="pp-holdings-row gap-x-2 gap-y-1 items-center">
               <div className="pp-holding-name min-w-0">
                 {researchTarget&&onResearch?<button type="button" aria-label={`研究 ${holding.name}`} className="min-h-11 w-full break-words text-left text-sm font-semibold underline-offset-2 hover:underline" onClick={()=>onResearch(researchTarget,holding.type==="etf"?"etf":"stock")}>{holding.symbol} {holding.name}</button>:<strong className="block break-words text-sm">{isCash?holding.currency+" 現金":holding.symbol+" "+holding.name}</strong>}
@@ -1175,7 +1177,7 @@ export function HoldingsPanel({
             </div><p className="mt-2 text-xs opacity-70">{holding.sector} · {holding.market} · {holding.currency}{!isCash&&holding.priceSource&&holding.priceAsOf?" · "+holding.priceSource+" · "+closingPriceStatusLabel(holding.priceAsOf):""}</p></details>
           </div>;
           return (
-            <Card key={holding.id}>
+            <Card key={holding.id} data-holding-motion-id={holding.id}>
               <CardContent className="p-4 md:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

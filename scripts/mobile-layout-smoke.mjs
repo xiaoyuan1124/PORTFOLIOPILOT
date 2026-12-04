@@ -1321,6 +1321,11 @@ try {
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-density"),"professional");
     await motionPage.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();
     assert.equal(await motionPage.locator(".pp-modal").evaluate(el=>getComputedStyle(el).animationName),"none");
+    const us=motionPage.getByRole("group",{name:"買進市場"});await us.getByRole("button",{name:"新增美股（手動）"}).click();
+    const usForm=motionPage.getByTestId("manual-us-trade");await usForm.waitFor();
+    await usForm.getByLabel("美股代號").fill("VOO");await usForm.getByLabel("美股名稱").fill("Vanguard S&P 500 ETF");
+    await usForm.getByLabel("類型").selectOption("etf");await motionPage.getByLabel("成交股數").fill("0.5");await motionPage.getByLabel("成交價格").fill("500");
+    assert.equal(await motionPage.getByRole("button",{name:"確認記錄買進"}).isDisabled(),true,"manual US entry requires identity and actual funding confirmation");
     await motionCtx.close();
   }
   // Tablet home geometry and shared trade entry, in both layouts.
