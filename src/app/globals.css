@@ -693,3 +693,10 @@ html:not(.layout-workbench):not(.theme-tradescope) .pp-card{border-radius:var(--
  html:not([data-pp-motion="off"]) .pp-motion-overlay[data-state="closed"]{animation:pp-overlay-in 120ms ease-in reverse;}
  html:not([data-pp-motion="off"]) :is(.pp-modal,.pp-motion-search)[data-state="closed"]{animation:pp-sheet-out 140ms ease-in;}
 }
+
+/* Compact home hierarchy: use a single holding summary and show financial metrics before the chart. */
+.pp-home-page .pp-home-core .pp-density-content{padding:12px;}
+.pp-home-page .pp-home-holding-row{gap:5px;}
+@media(max-width:767px){.pp-home-page .pp-home-core .pp-density-content{padding:10px;}.pp-home-page .pp-home-core .pp-home-holdings .pp-empty-state{padding:6px 8px;}}
+html[data-pp-density="comfortable"] .pp-home-page .pp-home-core .pp-density-content{padding:16px;}
+html[data-pp-density="professional"] .pp-home-page .pp-home-core .pp-density-content{padding:8px;}

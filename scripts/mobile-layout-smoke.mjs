@@ -665,13 +665,9 @@ try {
     assert.notEqual(await selectedIndex.innerText(),lastIndex,"index history date and value must change");
     await checkLayout(page, viewport.name, "home");
     const assetSummary=page.getByTestId("classic-asset-summary");await assetSummary.getByTestId("asset-key-metrics").waitFor();
-    const onboarding = page.locator('[data-ux-role="home-first-run"]');
-    if(await onboarding.count())assert.ok(await onboarding.evaluate(el=>el.getBoundingClientRect().top>document.querySelector("[data-testid=classic-asset-summary]").getBoundingClientRect().top),"asset summary precedes onboarding");
-    if (await onboarding.count()) {
-      assert.equal(await onboarding.locator('[data-ux-role="home-first-run-help"]').getAttribute("open"), null,
-        "first-run instructions are optional details");
-      await onboarding.getByRole("button", { name: /新增持股/ }).waitFor();
-    }
+    assert.equal(await page.locator('[data-ux-role="home-first-run"]').count(),0,"no duplicate onboarding card");
+    await page.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).waitFor();
+    assert.ok(await assetSummary.getByTestId("asset-key-metrics").evaluate(el=>el.getBoundingClientRect().top<document.querySelector("[data-testid=home-holdings-summary]").getBoundingClientRect().bottom),"key financial metrics precede secondary research");
     const homeSecondary = page.locator('[data-ux-role="home-allocation-details"]');
     await homeSecondary.waitFor();
     assert.equal(await homeSecondary.getAttribute("open"), null, "secondary holdings and sectors should not dominate the first viewport");
