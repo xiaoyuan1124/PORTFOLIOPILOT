@@ -3,6 +3,8 @@
 import { Fragment,useMemo,useState,type ReactNode } from "react";
 import {DEFAULT_HOME,type HomePreferences,type HomeModule} from "@/lib/home-modules";
 import {MarketStatusCenter} from "./market-status-center";
+import {DailyPriority} from "./daily-priority";
+import type {PriorityTask} from "@/lib/daily-priority";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, ArrowRight, ArrowUpRight, Landmark, Layers3, WalletCards } from "lucide-react";
 import type { AppState } from "@/lib/types";
@@ -38,11 +40,11 @@ const ranges: Array<{ key: SnapshotRange; label: string }> = [
 
 export function Overview({
   state,
-  onNavigate,homePrefs=DEFAULT_HOME,onOpenEvents,navRecovery
+  onNavigate,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery
 }: {
   state: AppState;
   navRecovery?:ReactNode;
-  homePrefs?:HomePreferences;onOpenEvents?:()=>void;
+  homePrefs?:HomePreferences;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"])=>void;
   onNavigate?: (section: "portfolio" | "research" | "lab", researchKey?: string, researchType?: "stock" | "etf") => void;
 }) {
   const [range, setRange] = useState<SnapshotRange>("3M");
@@ -72,25 +74,7 @@ export function Overview({
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
   const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
         <CardContent className="space-y-2.5 p-3.5 md:p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">今天先看這些</h2>
-            <span className="text-[11px] pp-readable-muted">持股與官方資料狀態</span>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10">
-              <span className="pp-readable-muted">最大公司曝險</span>
-              <p className="mt-1 font-semibold">{risk.largestCompany
-                ? `${risk.largestCompany.name} · ${risk.largestCompany.portfolioPct.toFixed(1)}%`
-                : "尚無持股"}</p>
-            </div>
-            <div className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10">
-              <span className="pp-readable-muted">官方台股報價</span>
-              <p className="mt-1 font-semibold">{priceCoverage.total === 0 ? "尚無台股報價" :
-                `${priceCoverage.covered}/${priceCoverage.total} 檔有官方價格`}</p>
-              {priceCoverage.manualOrUnknown > 0 || (priceCoverage.covered > 0 && !priceCoverage.aligned) ?
-                <p className="mt-1 text-amber-700 dark:text-amber-300" role="status">有未確認來源或不同交易日報價，請先核對</p> : null}
-            </div>
-          </div>
+          <DailyPriority state={state} risk={risk} onTask={onTask}/>
           <details className="rounded-xl border border-black/8 px-3 py-2 dark:border-white/10" data-ux-role="home-trust-details">
             <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">計算依據</summary>
             <div className="mt-2 space-y-2 text-xs leading-5 text-black/55 dark:text-white/55">

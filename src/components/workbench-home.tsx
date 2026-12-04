@@ -4,8 +4,10 @@ import {NavAxisTick} from "./nav-axis-tick";
 import {Fragment,useMemo,useState,type ReactNode} from "react";
 import {DEFAULT_HOME,defaultHomeLayout,type HomePreferences,type HomeModule} from "@/lib/home-modules";
 import {MarketStatusCenter} from "./market-status-center";
+import {DailyPriority} from "./daily-priority";
+import type {PriorityTask} from "@/lib/daily-priority";
 import {Area,AreaChart,ResponsiveContainer,Tooltip,XAxis,YAxis,CartesianGrid} from "recharts";
-import {ArrowRight,Eye,EyeOff,ShieldAlert,Wallet} from "lucide-react";
+import {ArrowRight,Eye,EyeOff} from "lucide-react";
 import type {AppState} from "@/lib/types";
 import {allocationByAccount,dailySnapshotDelta,localDateKey,officialPriceCoverage,portfolioCashSummary,portfolioSummary,snapshotsForRange,snapshotsThroughDate,topHoldings,type SnapshotRange} from "@/lib/calc";
 import {calculatePortfolioRisk} from "@/lib/portfolio-risk";
@@ -17,7 +19,7 @@ import {Card,CardContent} from "./ui";
 import type {PortfolioTab} from "./portfolio";
 
 const ranges:[SnapshotRange,string][]=[["1M","1月"],["3M","3月"],["YTD","今年"],["1Y","1年"],["ALL","全部"]];
-export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,onOpenEvents,navRecovery}:{state:AppState;navRecovery?:ReactNode;homePrefs?:HomePreferences;onOpenEvents?:()=>void;onNavigate:(section:"portfolio"|"research"|"lab",key?:string,type?:"stock"|"etf")=>void;onAsset:(tab:PortfolioTab)=>void}){
+export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery}:{state:AppState;navRecovery?:ReactNode;homePrefs?:HomePreferences;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"])=>void;onNavigate:(section:"portfolio"|"research"|"lab",key?:string,type?:"stock"|"etf")=>void;onAsset:(tab:PortfolioTab)=>void}){
   const [range,setRange]=useState<SnapshotRange>("3M");
   const [hidden,setHidden]=useState(false);
   const [chartMetric,setChartMetric]=useState<"total"|"cost"|"gain">("total");
@@ -37,9 +39,7 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
   const [assetDate,setAssetDate]=useState<string|null>(null);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
   const modules:Record<HomeModule,ReactNode>={drivers:(<div className="workbench-drivers min-w-0">{hidden?<Card><CardContent className="p-4 text-xs">今日損益貢獻已隱藏。</CardContent></Card>:<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>}</div>),priority:(<Card className="workbench-priority min-w-0"><CardContent className="space-y-2 p-4">
-      <h2 className="text-sm font-semibold">需要注意</h2>
-      <button type="button" data-action-id="portfolio.risk" onClick={()=>onAsset("risk")} className="workbench-link-row"><ShieldAlert size={18}/><span className="min-w-0 flex-1"><strong className="block text-sm">最大公司曝險</strong><span className="block break-words text-xs opacity-70">{hidden?"金額及比重已隱藏":risk.largestCompany?risk.largestCompany.name+" · "+risk.largestCompany.portfolioPct.toFixed(1)+"%":"尚無持股"}</span></span><ArrowRight size={15}/></button>
-      <button type="button" data-action-id="holdings" onClick={()=>onAsset("holdings")} className="workbench-link-row"><Wallet size={18}/><span className="min-w-0 flex-1"><strong className="block text-sm">官方台股報價</strong><span className="block text-xs opacity-70">{coverage.covered}/{coverage.total} 檔有官方價格</span>{coverage.manualOrUnknown>0||(coverage.covered>0&&!coverage.aligned)?<span className="block text-xs text-amber-700 dark:text-amber-300">來源或交易日不一致，請核對。</span>:null}</span><ArrowRight size={15}/></button>
+      <DailyPriority state={state} risk={risk} hidden={hidden} onTask={onTask}/>
     {homePrefs.hidden.includes("market")&&<MarketStatusCenter/>}
     </CardContent></Card>),market:(<div className="workbench-market min-w-0"><WorkbenchMarket/></div>),allocation:(<Card className="workbench-home-wide min-w-0"><CardContent className="space-y-2 p-4">
       <details><summary className="min-h-11 flex items-center cursor-pointer text-sm font-semibold">帳戶、產業與最大持股</summary>
