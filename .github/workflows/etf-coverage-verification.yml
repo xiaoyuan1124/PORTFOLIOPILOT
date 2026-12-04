@@ -1,0 +1,38 @@
+name: ETF Constituent Coverage Verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/update-etf-disclosures.mjs"
+      - "scripts/lib/etf-global-disclosures.mjs"
+      - ".github/workflows/etf-coverage-verification.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: etf-coverage-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Fetch and verify new official ETF disclosures (read-only)
+        env:
+          ETF_DISCLOSURE_SYMBOLS: "006208,0052,00692,0057,00929,00991A,00984A,00993A,00402A,00878"
+        run: |
+          timeout 300s node scripts/update-etf-disclosures.mjs
+          node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("public/data/tw-etf-disclosures.json"));const c=JSON.parse(fs.readFileSync("public/data/tw-etf-compositions.json"));const codes=process.env.ETF_DISCLOSURE_SYMBOLS.split(",");const verified=[];for(const code of codes){const s=d.sources.find(r=>r.symbol===code);const r=d.history.filter(r=>r.symbol===code).sort((a,b)=>b.asOf.localeCompare(a.asOf))[0];const ok=s?.status==="ok"&&r?.holdings.length>=5&&s.asOf===r.asOf;if(ok)verified.push(code);console.log(JSON.stringify({code,status:s?.status,asOf:r?.asOf,kind:r?.kind,rows:r?.holdings.length,weight:r?.stockWeightPct,composition:c.compositions.some(x=>x.etfSymbol===code),error:s?.error}));}console.log("New official disclosure coverage",verified.length+"/"+codes.length,verified.join(","));if(!["006208","0052","00692"].every(code=>verified.includes(code)))process.exitCode=1;'
+      - name: Preserve verified source evidence (no production write)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: etf-coverage-source-evidence
+          path: |
+            public/data/tw-etf-disclosures.json
+            public/data/tw-etf-compositions.json
+          retention-days: 7
