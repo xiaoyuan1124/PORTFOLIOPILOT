@@ -1296,6 +1296,30 @@ try {
   assert.ok(await desktopPage.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),"desktop workbench must not overflow");
   await desktopPage.screenshot({path:"mobile-artifacts/desktop-workbench.png",animations:"disabled"});
   await desktop.close();
+  // Tablet home geometry and shared trade entry, in both layouts.
+  for(const v of [{name:"ipad-portrait",width:820,height:1180},{name:"ipad-landscape",width:1180,height:820}]){
+    for(const layout of ["classic","workbench"]){
+      const ctx=await browser.newContext({viewport:{width:v.width,height:v.height},hasTouch:true,serviceWorkers:"block"});
+      await ctx.addInitScript(layout=>{localStorage.setItem("portfoliopilot:layout",layout);},layout);
+      const p=await ctx.newPage();await p.goto(url,{waitUntil:"domcontentloaded"});
+      const home=p.getByTestId(layout==="classic"?"classic-home":"workbench-home");await home.waitFor({timeout:30000});
+      await home.getByTestId("home-holdings-summary").waitFor();
+      const geometry=await p.evaluate(()=>{
+        const core=document.querySelector(".pp-home-core"),asset=core?.firstElementChild?.getBoundingClientRect(),holdings=document.querySelector('[data-testid="home-holdings-summary"]')?.getBoundingClientRect(),rail=document.querySelector(".app-desktop-sidebar")?.getBoundingClientRect();
+        return {width:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,asset:asset?.toJSON(),holdings:holdings?.toJSON(),rail:rail?.width,columns:getComputedStyle(core).gridTemplateColumns};
+      });
+      assert.ok(geometry.width<=geometry.viewport+2,"tablet root overflow "+JSON.stringify(geometry));
+      assert.ok(geometry.rail<=65,"tablet rail must be compact");
+      assert.ok(geometry.asset&&geometry.holdings,"core summary missing");
+      if(v.name==="ipad-landscape")assert.ok(geometry.holdings.left>geometry.asset.left,"wide tablet uses parallel core panels");
+      else assert.ok(geometry.holdings.top>=geometry.asset.bottom-2,"portrait preserves asset-first reading order");
+      await home.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();
+      await p.getByTestId("quick-trade-form").getByLabel("搜尋買進標的").waitFor();
+      await p.getByRole("button",{name:"關閉",exact:true}).click();
+      await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}.png`,animations:"disabled"});
+      await ctx.close();
+    }
+  }
 } finally {
   await browser.close();
 }

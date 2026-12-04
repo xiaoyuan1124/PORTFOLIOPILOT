@@ -23,12 +23,13 @@ export function QuickTradeForm({state,type,onChange,onDone}:{state:AppState;type
  const [quantity,setQuantity]=useState(""),[price,setPrice]=useState(""),[fee,setFee]=useState(""),[tax,setTax]=useState(""),[funding,setFunding]=useState(""),[confirmed,setConfirmed]=useState(false);
  const [fx,setFx]=useState(String(state.usdTwd)),[note,setNote]=useState(""),[error,setError]=useState("");
  useEffect(()=>{
-  if(mode!=="new"||type!=="buy")return;
+  if(type!=="buy")return;
   let cancelled=false;
   Promise.all([loadBundledTwQuotes(),loadBundledRevenue()]).then(([q,r])=>{if(!cancelled){setCatalog(buildHoldingLookupCatalog(q,r));setStatus("ready");}}).catch(()=>{if(!cancelled)setStatus("error");});
   return()=>{cancelled=true;};
- },[mode,type,retry]);
+ },[type,retry]);
  const choices=useMemo(()=>query.trim()?searchHoldingLookupCatalog(catalog,query).slice(0,8):[],[catalog,query]);
+ const matchingHoldings=holdings.filter(h=>!query.trim()||`${h.symbol} ${h.name} ${accountName(h.account)}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0,8);
  const held=mode==="existing"?holdings.find(h=>h.id===id):candidate?holdings.find(h=>holdingIdentityKey(h)===holdingIdentityKey({market:"TW",symbol:candidate.code,account})):undefined;
  const newSecurity:Omit<Holding,"id"|"quantity"|"averageCost">|undefined=mode==="new"&&candidate&&!held?{symbol:candidate.code,name:candidate.name,market:"TW",type:candidate.type,currency:"TWD",sector:candidate.industry||"未分類",account,price:candidate.close,priceSource:candidate.venue,priceAsOf:candidate.date}:undefined;
  const security=held??newSecurity,currency=security?.currency??"TWD";
@@ -50,22 +51,24 @@ export function QuickTradeForm({state,type,onChange,onDone}:{state:AppState;type
  }
  return <form onSubmit={submit} className="space-y-3" data-testid="quick-trade-form">
   <p className="text-xs pp-readable-muted">記錄今日已成交的交易，不會向券商下單。現金採成交日記帳，並非券商實際交割後的可動用餘額。</p>
-  {type==="buy"&&<div className="grid grid-cols-2 gap-1" role="group" aria-label="買進標的類型">{([["existing","已有持股／加碼"],["new","首次買進／新標的"]] as const).map(([k,l])=><GhostButton type="button" key={k} aria-pressed={mode===k} disabled={k==="existing"&&!holdings.length} className={mode===k?"border-current/40":""} onClick={()=>{setMode(k);resetSelection();}}>{l}</GhostButton>)}</div>}
-  {mode==="existing"?<label className="block text-sm font-medium">股票名稱／代號<select aria-label="買賣標的" className="field mt-1 min-w-0 max-w-full" value={id} onChange={e=>{setId(e.target.value);resetSelection();}}><option value="">選擇持股</option>{holdings.map(h=><option key={h.id} value={h.id}>{h.symbol} · {h.name} · {accountName(h.account)} · {h.quantity} 股</option>)}</select></label>:<>
-   <label className="block text-sm font-medium">股票名稱／代號<input className="field mt-1" aria-label="搜尋買進標的" value={query} onChange={e=>{setQuery(e.target.value);setCandidate(null);resetSelection();}} placeholder="例如 2330 或台積電"/></label>
-   {status==="idle"&&<p role="status" className="text-xs pp-readable-muted">載入台股官方標的…</p>}
-   {status==="error"&&<div role="alert" className="text-xs">官方標的暫時無法讀取。<GhostButton type="button" onClick={()=>{setStatus("idle");setRetry(x=>x+1);}}>重試</GhostButton></div>}
-   {status==="ready"&&!candidate&&query.trim()&&<div className="max-h-52 overflow-y-auto">{choices.length?choices.map(c=><button key={c.venue+":"+c.code} type="button" className="flex min-h-11 w-full min-w-0 items-center justify-between gap-2 border-b border-current/10 px-1 text-left text-sm" onClick={()=>{setCandidate(c);setQuery(c.code+" "+c.name);resetSelection();}}><span className="min-w-0 break-words">{c.code} · {c.name}</span><span className="shrink-0 text-xs pp-readable-muted">{c.venue}</span></button>):<p className="text-xs pp-readable-muted">沒有符合的官方標的。</p>}</div>}
-   {candidate&&<p className="text-xs pp-readable-muted">已選 {candidate.code} · {candidate.name}，官方參考價 {candidate.close}（{candidate.date}）；成交價請自行輸入。</p>}
-   <label className="block text-sm font-medium">券商／帳戶<select aria-label="買進帳戶" className="field mt-1" value={account} onChange={e=>{setAccount(e.target.value);resetSelection();}}>{accounts.map(a=><option key={a}>{a}</option>)}</select></label>
-   {held&&<p className="text-xs pp-readable-muted">此帳戶已有該標的，本次將加碼而非重複建立部位。</p>}
+  {type==="sell"?<label className="block text-sm font-medium">股票名稱／代號<select aria-label="買賣標的" className="field mt-1 min-w-0 max-w-full" value={id} onChange={e=>{setId(e.target.value);resetSelection();}}><option value="">選擇持股</option>{holdings.map(h=><option key={h.id} value={h.id}>{h.symbol} · {h.name} · {accountName(h.account)} · {h.quantity} 股</option>)}</select></label>:<>
+   <label className="block text-sm font-medium">股票名稱／代號<input className="field mt-1" aria-label="搜尋買進標的" value={query} onChange={e=>{setQuery(e.target.value);setId("");setCandidate(null);setMode("existing");resetSelection();}} placeholder="搜尋持股或新台股標的"/></label>
+   {(!held&&!candidate)||query.trim()&&!candidate&&mode==="existing"&&!id?<div className="max-h-56 overflow-y-auto divide-y divide-current/10">
+     {matchingHoldings.map(h=><button key={h.id} type="button" onClick={()=>{setMode("existing");setId(h.id);setQuery("");setCandidate(null);resetSelection();}} className="flex min-h-11 w-full items-center justify-between gap-2 px-1 text-left text-sm"><span className="min-w-0 break-words">{h.symbol} · {h.name}<span className="block text-xs pp-readable-muted">{accountName(h.account)} · {h.quantity} 股</span></span><span className="shrink-0 text-xs pp-readable-muted">加碼</span></button>)}
+     {query.trim()&&choices.map(c=><button key={c.venue+":"+c.code} type="button" onClick={()=>{setMode("new");setCandidate(c);setId("");setQuery(c.code+" "+c.name);resetSelection();}} className="flex min-h-11 w-full items-center justify-between gap-2 px-1 text-left text-sm"><span className="min-w-0 break-words">{c.code} · {c.name}</span><span className="shrink-0 text-xs pp-readable-muted">選擇帳戶</span></button>)}
+     {query.trim()&&status==="ready"&&!matchingHoldings.length&&!choices.length&&<p className="py-2 text-xs pp-readable-muted">沒有符合的持股或台股官方標的。</p>}
+   </div>:null}
+   {query.trim()&&!candidate&&!held&&status==="idle"&&<p role="status" className="text-xs pp-readable-muted">載入台股官方標的…</p>}
+   {query.trim()&&!candidate&&!held&&status==="error"&&<div role="alert" className="text-xs">台股官方標的暫時無法讀取；既有持股仍可使用。<GhostButton type="button" onClick={()=>{setStatus("idle");setRetry(x=>x+1);}}>重試</GhostButton></div>}
+   {candidate&&<><p className="text-xs pp-readable-muted">官方參考價 {candidate.close}（{candidate.date}）；成交價請自行輸入。</p><label className="block text-sm font-medium">券商／帳戶<select aria-label="買進帳戶" className="field mt-1" value={account} onChange={e=>{setAccount(e.target.value);resetSelection();}}>{accounts.map(a=><option key={a}>{a}</option>)}</select></label>{held&&<p className="text-xs pp-readable-muted">此帳戶已有該標的，本次將加碼。</p>}</>}
+   {(held||candidate)&&<button type="button" className="min-h-11 text-xs underline" onClick={()=>{setId("");setQuery("");setCandidate(null);setMode("existing");resetSelection();}}>更換標的／帳戶</button>}
   </>}
   {security&&<div className="rounded-xl border border-current/10 p-3 text-xs"><strong className="block text-sm">{security.symbol} · {security.name}</strong><p className="mt-1 pp-readable-muted">{accountName(security.account)} · {currency}{held?" · 持有 "+held.quantity+" 股 · 均價 "+held.averageCost.toFixed(2):""}</p></div>}
   <div className="grid min-w-0 grid-cols-2 gap-2">
    <label className="min-w-0 text-sm font-medium">股數<input aria-label="成交股數" type="number" min={security?.market==="TW"?1:0.000001} step={security?.market==="TW"?1:"any"} inputMode="decimal" className="field mt-1" value={quantity} onChange={e=>setQuantity(e.target.value)} placeholder="0"/></label>
    <label className="min-w-0 text-sm font-medium">成交價格（{currency}）<input aria-label="成交價格" type="number" min="0.000001" step="any" inputMode="decimal" className="field mt-1" value={price} onChange={e=>setPrice(e.target.value)} placeholder="0.00"/></label>
   </div>
-  {type==="sell"&&held&&<GhostButton type="button" className="w-full" onClick={()=>setQuantity(String(held.quantity))}>全部賣出 · {held.quantity} 股</GhostButton>}
+  {type==="sell"&&held&&<div className="grid grid-cols-4 gap-1" role="group" aria-label="快速賣出股數">{[25,50,75,100].map(pct=><GhostButton key={pct} type="button" className="px-1 text-xs" onClick={()=>setQuantity(String(pct===100?held.quantity:held.market==="TW"?Math.floor(held.quantity*pct/100):Math.floor(held.quantity*pct/100*1e6)/1e6))}>{pct===100?"全部":pct+"%"}</GhostButton>)}</div>}
   <details className="rounded-xl border border-current/10 px-3"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">費稅、匯率及備註{f+t>0?" · 已填":""}</summary><div className="grid grid-cols-2 gap-2 pb-3"><label className="text-xs">手續費<input aria-label="手續費" type="number" min="0" step="any" className="field mt-1" value={fee} onChange={e=>setFee(e.target.value)} placeholder="0"/></label><label className="text-xs">交易稅<input aria-label="交易稅" type="number" min="0" step="any" className="field mt-1" value={tax} onChange={e=>setTax(e.target.value)} placeholder="0"/></label>{currency==="USD"&&<label className="col-span-2 text-xs">成交時匯率<input aria-label="成交匯率" type="number" min="0.000001" step="any" className="field mt-1" value={fx} onChange={e=>setFx(e.target.value)}/></label>}<label className="col-span-2 text-xs">備註<input className="field mt-1" value={note} onChange={e=>setNote(e.target.value)}/></label><p className="col-span-2 text-xs pp-readable-muted">費稅未填以 0 計算，請以實際成交單為準。</p></div></details>
   {security&&<div className="rounded-xl border border-current/10 p-3 text-sm">
    <div className="flex justify-between gap-2"><span>{type==="buy"?"成交總支出":"成交淨收入"}</span><strong className="tabular-nums" data-testid="quick-trade-net">{currency} {Number.isFinite(amounts.net)?amounts.net.toLocaleString("zh-TW",{maximumFractionDigits:2}):"—"}</strong></div>

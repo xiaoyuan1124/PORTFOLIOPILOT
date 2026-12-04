@@ -570,3 +570,15 @@ html.theme-tradescope .pp-readable-muted{color:#b4b7aa;}
  .app-page-content{padding-inline:16px;padding-top:12px;}
  .app-topbar{padding-inline:16px;padding-block:8px;}
 }
+
+/* Wide research view uses the existing stock browser as a persistent master pane. */
+.pp-stock-research{container-type:inline-size;min-width:0;}
+.pp-stock-split,.pp-stock-detail,.pp-stock-browser{min-width:0;}
+.pp-stock-browser-compact-hidden{display:none;}
+@container(min-width:860px){
+ .pp-stock-split{display:grid;grid-template-columns:minmax(175px,1fr) minmax(0,3.6fr);gap:12px;align-items:start;}
+ .pp-stock-browser-compact-hidden{display:block;}
+ .pp-stock-browser{max-height:calc(100dvh - 140px);overflow:auto;position:sticky;top:80px;}
+ .pp-stock-list{display:flex;flex-direction:column;overflow-x:hidden;gap:4px;}
+ .pp-stock-list>button{min-width:0;padding:8px;}
+}

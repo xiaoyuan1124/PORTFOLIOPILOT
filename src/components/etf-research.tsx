@@ -75,6 +75,7 @@ export function EtfResearch({
     });
   }, [heldEtfKeys, state.etfCompositions, officialCache]);
   const [manualSelectedKey, setManualSelectedKey] = useState<string | null>(null);
+  const [constituentQuery,setConstituentQuery]=useState("");
   // The requested ETF might only appear after the issuer bundle loads.
   // Resolve the requested symbol after loading, unless the user chose a tab.
   const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes,validDisclosures),[state.holdings,state.watchlist,compositions,quotes,validDisclosures]);
@@ -245,44 +246,21 @@ export function EtfResearch({
         </div>
         {quotes&&<button type="button" className="mt-2 flex min-h-11 w-full items-center justify-between rounded-xl border border-current/15 px-3 text-sm font-semibold" onClick={()=>{const target=document.getElementById("etf-history-price");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start",behavior:"instant"});}}>查看歷史價格走勢 <ArrowDownRight size={16}/></button>}
       </CardContent></Card>}
-      {selected&&<Card className="min-w-0 max-w-full" data-testid="etf-constituents-primary">
-              <CardContent>
-                <p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">Constituents</p>
-                <h3 className="mt-1 font-semibold">成份股與 ETF 的關聯（{sortedConstituents.length} 檔）</h3><p className="text-xs pp-readable-muted">{selected.asOf} · {selected.sourceName} · 權重由高至低</p>
-                <div className="mt-4 space-y-2">
-                  {sortedConstituents.slice(0, 10).map((item, index) => (
-                    <div key={`${item.market}:${item.symbol}:${index}`} className="flex items-center gap-3 rounded-xl border border-black/5 px-3 py-2 dark:border-white/6">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-black/[.04] text-[11px] font-semibold dark:bg-white/[.06]">{index + 1}</span>
-                      <span className="min-w-0 flex-1">
-                        <strong className="block truncate text-sm">{item.symbol} · {item.name}</strong>
-                        <span className="text-[11px] text-black/38 dark:text-white/38">{item.sector || "未分類"} · {item.market}</span>
-                      </span>
-                      <strong className="shrink-0 text-sm tabular-nums">{item.weightPct.toFixed(2)}%</strong>
-                    </div>
-                  ))}
-                </div>
-                {sortedConstituents.length > 10 ? (
-                  <details className="group mt-3 rounded-xl border border-black/6 dark:border-white/7">
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-xs font-semibold text-black/50 dark:text-white/50">
-                      查看全部 {sortedConstituents.length} 檔成份股
-                      <span className="text-[11px] font-normal">前 10 大已顯示</span>
-                    </summary>
-                    <div className="space-y-2 border-t border-black/5 p-3 dark:border-white/6">
-                      {sortedConstituents.slice(10).map((item, index) => (
-                        <div key={`${item.market}:${item.symbol}:all:${index}`} className="flex items-center gap-3 rounded-xl border border-black/5 px-3 py-2 dark:border-white/6">
-                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-black/[.04] text-[11px] font-semibold dark:bg-white/[.06]">{index + 11}</span>
-                          <span className="min-w-0 flex-1">
-                            <strong className="block truncate text-sm">{item.symbol} · {item.name}</strong>
-                            <span className="text-[11px] text-black/38 dark:text-white/38">{item.sector || "未分類"} · {item.market}</span>
-                          </span>
-                          <strong className="shrink-0 text-sm tabular-nums">{item.weightPct.toFixed(2)}%</strong>
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                ) : null}
-              </CardContent>
-            </Card>}
+      {selected&&<Card className="min-w-0 max-w-full" data-testid="etf-constituents-primary"><CardContent className="p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">成份股與 ETF 的關聯（{sortedConstituents.length} 檔）</h3><span className="text-xs pp-readable-muted">{selected.asOf} · {selected.sourceName}</span></div>
+        <input className="field mt-2" aria-label="搜尋 ETF 成份股" placeholder="搜尋成份股名稱、代號或產業" value={constituentQuery} onChange={ev=>setConstituentQuery(ev.target.value)}/>
+        {(()=>{
+          const needle=constituentQuery.trim().toLowerCase(),filtered=sortedConstituents.filter(item=>!needle||`${item.symbol} ${item.name} ${item.sector}`.toLowerCase().includes(needle));
+          const renderRow=(item:EtfComposition["constituents"][number],index:number)=>{
+            const matches=item.market==="TW"?quotes?.quotes.filter(q=>q.code===item.symbol)??[]:[];
+            const venue=matches.length===1?matches[0]?.market:null;
+            return <div key={`${item.market}:${item.symbol}:${index}`} className="grid min-h-11 grid-cols-[24px_minmax(0,1fr)_80px] items-center gap-2 py-1 text-sm">
+              <span className="text-xs pp-readable-muted">{index+1}</span><span className="min-w-0">{venue&&onOpenStock?<button type="button" className="block min-h-11 w-full text-left" onClick={()=>onOpenStock(venue+":"+item.symbol)}><strong className="block break-words underline underline-offset-2">{item.symbol} · {item.name}</strong><span className="block text-xs pp-readable-muted">{item.sector||"未分類"} · {item.market}</span></button>:<><strong className="block break-words">{item.symbol} · {item.name}</strong><span className="block text-xs pp-readable-muted">{item.sector||"未分類"} · {item.market}</span></>}</span><strong className="text-right tabular-nums">{item.weightPct.toFixed(2)}%</strong>
+            </div>;
+          };
+          return <><div className="mt-2 flex justify-between border-b border-current/10 py-1 text-xs pp-readable-muted"><span>標的 · {filtered.length} 檔</span><span>權重由高至低</span></div><div className="divide-y divide-current/10">{filtered.slice(0,needle?filtered.length:10).map(renderRow)}</div>{!filtered.length&&<p role="status" className="py-2 text-xs pp-readable-muted">沒有符合的成份股。</p>}{!needle&&filtered.length>10&&<details className="mt-2"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">查看全部 {filtered.length} 檔成份股</summary><div className="divide-y divide-current/10">{filtered.slice(10).map((item,index)=>renderRow(item,index+10))}</div></details>}</>;
+        })()}
+      </CardContent></Card>}
       {selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&(selectedEntry.disclosureKind||disclosures?.sources.some(s=>s.symbol===selectedEntry.symbol))&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol} data={disclosures} error={disclosureError}/>}
       {!selected&&selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">可查詢原始官方資料：<a className="inline-flex min-h-11 min-w-11 items-center underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
       {!selected&&selectedEntry?.venue&&<SecurityPriceHistoryCard market={selectedEntry.venue} symbol={selectedEntry.symbol}/>}

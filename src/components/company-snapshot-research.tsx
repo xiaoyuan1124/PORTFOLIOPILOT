@@ -189,7 +189,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
   const revenueSource = selected?.revenue && caches ? caches.revenue.sources.find((source) => source.name.toUpperCase().includes(selected.market.toUpperCase())) ?? null : null;
   const valuationMeta = selected && caches ? valuationSource(caches.valuations, selected.market) : null;
 
-  return <div className="space-y-4" data-testid="company-snapshot-research" aria-busy={loading}>
+  return <div className="space-y-3 pp-stock-research" data-testid="company-snapshot-research" aria-busy={loading}>
     {!workbench?<div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">標的總覽</h3><span className="text-xs pp-readable-muted">{loading?"讀取官方資料":error&&!caches?"行情暫缺":`${snapshots.length} 檔可研究標的`}</span></div>:null}
 
     <div className="space-y-2">
@@ -215,7 +215,8 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
       </div>
     ) : null}
 
-    {showBrowse && !loading && !error ? <div id="stock-research-browse" data-testid="stock-research-browse" className="flex max-w-full gap-2 overflow-x-auto pb-1">
+    <div className="pp-stock-split"><div className={"pp-stock-browser "+(showBrowse?"":"pp-stock-browser-compact-hidden")}>
+    {!loading && !error ? <div id={showBrowse?"stock-research-browse":"tablet-stock-browse"} data-testid={showBrowse?"stock-research-browse":"tablet-stock-browse"} className="pp-stock-list flex max-w-full gap-2 overflow-x-auto pb-1">
       {visible.slice(0, 16).map((row) => {
         const rowKey = `${row.market}:${row.code}`;
         const active = selected ? `${selected.market}:${selected.code}` === rowKey : false;
@@ -224,6 +225,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
       {visible.length===0?<p role="status" className="py-2 text-sm pp-readable-muted">找不到符合的標的，請修改搜尋或篩選條件。</p>:null}
     </div> : null}
 
+    </div><div className="pp-stock-detail space-y-3">
     {requestedMissing ? (
       <div className="rounded-2xl border border-[#b98b57]/20 bg-[#f8f1e8] p-6 text-center text-[#6f4c26] dark:border-[#b98b57]/15 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
         <Search className="mx-auto opacity-50" size={28} />
@@ -240,7 +242,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
       <ResearchCost holdings={state.holdings} symbol={selected.code} market="TW" venue={selected.market} identities={snapshots} close={selected.quote?.close}/>
       {workbench?<><div className="workbench-tabs" role="group" aria-label="個股研究分類">{[{key:"overview",label:"總覽"},{key:"financial",label:"財務"},{key:"flow",label:"籌碼"},{key:"events",label:"事件"}].map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>setSecurityTab(item.key as typeof securityTab)}>{item.label}</button>)}</div></>:null}
       <div className={workbench&&securityTab!=="overview"?"hidden":"space-y-4"}>
-      {workbench?<SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench/>:null}
+      <SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench={workbench}/>
       <StockDecisionPanel onRefresh={reload} onWatch={onChange && selected.quote ? addSelectedToWatchlist : undefined} watched={watched} key={selected.market + ":" + selected.code} snapshot={selected} peers={snapshots} state={state} latestMarketDate={caches ? cacheMarketFreshness(caches.quotes)[selected.market] : null} offline={Boolean(!caches || caches.quotes.offlineFallback || !Number.isFinite(Date.parse(caches.quotes.generatedAt)) || shouldRejectStaleClosingCache(caches.quotes) || error || loading)} />
 
       {onQuantResearch ? (
@@ -251,7 +253,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
         </button>
       ) : null}
 
-      {!workbench?<SecurityPriceHistoryCard market={selected.market} symbol={selected.code} />:null}
+
       </div>
       {workbench&&securityTab==="events"?<MaterialEventsResearch state={state} security={{market:selected.market,code:selected.code,name:selected.name}}/>:null}
       <div className={workbench?"workbench-security-data grid gap-3 xl:grid-cols-2":"grid gap-4 xl:grid-cols-2"}>
@@ -268,5 +270,6 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
         <Card className={workbench&&securityTab!=="flow"?"hidden":undefined}><CardContent className="p-4 md:p-5"><SectionHeader title="四關 Scanner" detail="描述條件，不是買賣建議" />{selected.strategy ? <><div className="mt-4 grid grid-cols-2 gap-2"><div className="rounded-xl border border-black/6 p-3 dark:border-white/8"><p className="text-xs pp-readable-muted">3 月營收</p><div className="mt-2"><StatusBadge status={selected.strategy.revenueGate.status} /></div></div><div className="rounded-xl border border-black/6 p-3 dark:border-white/8"><p className="text-xs pp-readable-muted">3 季毛利率</p><div className="mt-2"><StatusBadge status={selected.strategy.grossMarginGate.status} /></div></div><div className="rounded-xl border border-black/6 p-3 dark:border-white/8"><p className="text-xs pp-readable-muted">外資 10D</p><div className="mt-2"><StatusBadge status={selected.strategy.foreignGate.status} /></div></div><div className="rounded-xl border border-black/6 p-3 dark:border-white/8"><p className="text-xs pp-readable-muted">投信 10D</p><div className="mt-2"><StatusBadge status={selected.strategy.trustGate.status} /></div></div></div><div className="mt-4 flex items-center justify-between rounded-xl bg-black/[0.025] p-3 dark:bg-white/[0.03]"><div><p className="text-xs pp-readable-muted">整體狀態</p><p className="mt-1 text-sm font-semibold">{selected.strategy.passedGateCount} / 4 關通過</p></div><StatusBadge status={selected.strategy.overallStatus} /></div></> : <p className="mt-4 text-sm pp-readable-muted">{selected.type === "etf" ? "ETF 不套用公司型四關 Scanner。" : "策略資料不足。"}</p>}</CardContent></Card>
       </div>
     </> : null}
+  </div></div>
   </div>;
 }
