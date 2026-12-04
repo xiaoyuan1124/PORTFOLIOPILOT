@@ -1,0 +1,38 @@
+name: ETF Round Two Official Coverage
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/update-etf-disclosures.mjs"
+      - "scripts/lib/etf-global-disclosures.mjs"
+      - ".github/workflows/etf-round-two-verification.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: etf-round-two-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Retrieve actual issuer stock disclosures
+        env:
+          ETF_DISCLOSURE_SYMBOLS: "00730,00733,00892,00900,009802,009809,00405A,00731,00924,00949,00409A,00998A,00939,00981A,00403A,00757,009811,00988A,00413A,009827,009803,009810,0050,0051,0055,0056,00713,00850,00940,00646,00762,009820,00990A"
+        run: |
+          timeout 240s node scripts/update-etf-disclosures.mjs
+          node --input-type=module -e 'import fs from "node:fs";const d=JSON.parse(fs.readFileSync("public/data/tw-etf-disclosures.json"));const c=JSON.parse(fs.readFileSync("public/data/tw-etf-compositions.json"));const codes=process.env.ETF_DISCLOSURE_SYMBOLS.split(",");let assets=0,pcf=0,partial=0,missing=0,rows=0,mapped=0;for(const code of codes){const s=d.sources.find(x=>x.symbol===code);const r=d.history.filter(x=>x.symbol===code).sort((a,b)=>b.asOf.localeCompare(a.asOf))[0];const ok=s?.status==="ok"&&r?.holdings.length>=5&&s.asOf===r.asOf;const composition=!!r&&c.compositions.some(x=>x.etfSymbol===code&&x.asOf===r.asOf);if(ok){rows+=r.holdings.length;if(r.coverageScope)partial++;else if(r.kind==="pcf")pcf++;else assets++;if(composition)mapped++;}else missing++;console.log(JSON.stringify({code,status:s?.status,asOf:r?.asOf,kind:r?.kind,scope:r?.coverageScope,rows:r?.holdings.length,weight:r?.stockWeightPct,composition,error:s?.error}));}console.log("Round two verified",JSON.stringify({candidates:codes.length,assets,pcf,partial,missing,rows,mapped}));if(assets<5||mapped<3||missing===codes.length)process.exitCode=1;'
+      - name: Retain issuer verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: etf-round-two-evidence
+          path: |
+            public/data/tw-etf-disclosures.json
+            public/data/tw-etf-compositions.json
+          retention-days: 7
