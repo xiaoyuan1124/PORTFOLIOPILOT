@@ -9,3 +9,19 @@ describe("research priority",()=>{
 });
 
 describe("ETF exchange identity",()=>{it("does not let quotes override an explicitly different held or watched venue",()=>{const q={generatedAt:"g",sources:[],quotes:[{market:"TWSE" as const,code:"0050",name:"50",close:100,date:"2026-11-30"}]};const rows=etfDirectory([{...h(10,100,"TPEx"),type:"etf",symbol:"0050"}],[],[],q);expect(rows[0]).toMatchObject({venue:null,ambiguous:true,hasComposition:false});expect(resolveRequestedEtf(rows,"TWSE:0050")).toBe("");expect(resolveRequestedEtf(rows,"TPEx:0050")).toBe("");});it("resolves the full requested key, not just symbol, and refuses ambiguous cross-market codes",()=>{const tw={...h(10,100),type:"etf" as const,symbol:"0050"};const us={...tw,id:"us",market:"US" as const,currency:"USD" as const,priceSource:"manual" as const};const rows=etfDirectory([tw,us],[],[],null);expect(resolveRequestedEtf(rows,"TWSE:0050")).toBe("TW:0050");expect(resolveRequestedEtf(rows,"US:0050")).toBe("US:0050");expect(resolveRequestedEtf(rows,"TPEx:0050")).toBe("");expect(resolveRequestedEtf(rows,"0050")).toBe("");expect(resolveRequestedEtf(rows,"unknown:0050")).toBe("");});});
+describe("ETF disclosure availability",()=>{
+ it("distinguishes assets, PCF and quote-only records and keeps the newest snapshot type",()=>{
+  const q={generatedAt:"g",sources:[],quotes:[{market:"TWSE" as const,code:"0050",name:"50",close:100,date:"2026-12-04"},{market:"TWSE" as const,code:"00412A",name:"active",close:10,date:"2026-12-04"}]};
+  const entries=etfDirectory([],[],[],q,[{symbol:"00412A",name:"active",kind:"assets",asOf:"2026-12-04"},{symbol:"00412A",name:"active old",kind:"pcf",asOf:"2026-12-03"},{symbol:"00411A",name:"PCF",kind:"pcf",asOf:"2026-12-04"}]);
+  expect(entries.find(x=>x.symbol==="00412A")).toMatchObject({disclosureKind:"assets",hasComposition:false});
+  expect(entries.find(x=>x.symbol==="00411A")).toMatchObject({disclosureKind:"pcf",hasComposition:false});
+  expect(entries.find(x=>x.symbol==="0050")?.disclosureKind).toBeUndefined();
+  expect(resolveRequestedEtf(entries,"TWSE:00412A")).toBe("TW:00412A");
+ });
+ it("never grants disclosed status to ambiguous markets",()=>{
+  const q={generatedAt:"g",sources:[],quotes:[{market:"TWSE" as const,code:"0050",name:"50",close:100,date:"2026-12-04"},{market:"TPEx" as const,code:"0050",name:"other",close:100,date:"2026-12-04"}]};
+  const entries=etfDirectory([],[],[],q,[{symbol:"0050",name:"50",kind:"assets",asOf:"2026-12-04"}]);
+  expect(entries[0]).toMatchObject({ambiguous:true,hasComposition:false});
+  expect(entries[0]?.disclosureKind).toBeUndefined();
+ });
+});

@@ -766,7 +766,22 @@ try {
     // and percentage-point strings must not widen the document viewport.
     const etfPicker=page.getByRole("combobox",{name:"選擇 ETF",exact:true});
     await etfPicker.waitFor();
+    const coverage=page.getByTestId("etf-coverage-count");
+    await coverage.waitFor();assert.match(await coverage.innerText(),/有成分分析 \d+ 檔/);
+    assert.ok(await etfPicker.locator('optgroup[label^="有成分或官方股票揭露"]').count(),"real-data ETFs grouped separately");
+    await etfPicker.selectOption("TW:00412A");
+    const disclosure=page.getByTestId("etf-global-disclosure");
+    await disclosure.waitFor();await disclosure.getByText(/基金股票資產.*檔/).waitFor();
+    assert.match(await etfPicker.locator('option[value="TW:00412A"]').innerText(),/官方股票揭露/);
+    assert.equal(await page.getByText("00412A 尚無官方成份資料",{exact:true}).count(),0,"do not hide actual overseas disclosure");
+    await clickWithinContent(page,disclosure.getByRole("button",{name:"展開全部股票"}));
+    await checkLayout(page,viewport.name,"etf-official-overseas-all");
+    await etfPicker.selectOption("TW:00411A");
+    await disclosure.getByText(/PCF 申贖揭露（非完整基金持股）/).waitFor();
+    assert.match(await etfPicker.locator('option[value="TW:00411A"]').innerText(),/PCF 揭露/);
     await etfPicker.selectOption("TW:00935");
+    await page.getByTestId("etf-constituents-primary").waitFor();
+    assert.ok(await page.getByTestId("etf-constituents-primary").evaluate(el=>{const t=document.querySelector('[data-testid="etf-composition-compare"]');return t&&Boolean(el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING);}),"constituents precede historical research");
     const summary=page.getByTestId("etf-summary");await summary.waitFor();
     assert.equal(await page.getByTestId("etf-quick-switch").getAttribute("open"),null,"duplicate directory chips collapsed");
     await clickWithinContent(page,summary.getByRole("button",{name:"查看歷史價格走勢"}));
