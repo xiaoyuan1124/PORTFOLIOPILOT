@@ -147,6 +147,7 @@ export function AppShell() {
           try{storedLayout=parseAppLayout(window.localStorage.getItem(APP_LAYOUT_KEY));}catch{}
           setLayout(storedLayout);
           try{setHomePrefs(parseHomePreferences(JSON.parse(window.localStorage.getItem(HOME_PREF_KEY)??"null")));}catch{}
+          try{const display=window.localStorage.getItem("portfoliopilot:holdings-display");if(display==="compact"||display==="detail"||display==="allocation")setHoldingView(v=>({...v,display}));}catch{}
           try{const restored=parseRecent(JSON.parse(window.localStorage.getItem(RECENT_KEY)??"[]"));recentRef.current=restored;setRecent(restored);}catch{}
           document.documentElement.classList.toggle("layout-workbench",storedLayout==="workbench");
           const classes = themeClassState(initialTheme);

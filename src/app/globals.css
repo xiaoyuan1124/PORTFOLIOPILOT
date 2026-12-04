@@ -582,3 +582,5 @@ html.theme-tradescope .pp-readable-muted{color:#b4b7aa;}
  .pp-stock-list{display:flex;flex-direction:column;overflow-x:hidden;gap:4px;}
  .pp-stock-list>button{min-width:0;padding:8px;}
 }
+
+.pp-section-anchor{scroll-margin-top:96px;}

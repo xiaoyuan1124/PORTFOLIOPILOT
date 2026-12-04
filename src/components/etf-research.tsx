@@ -151,7 +151,7 @@ export function EtfResearch({
     : [];
 
   return (
-    <div className="w-full min-w-0 max-w-full space-y-4 md:space-y-6">
+    <div className="w-full min-w-0 max-w-full space-y-3">
       <div className="rounded-[24px] border border-black/6 bg-[#1f332a] p-3.5 md:p-5 text-white shadow-sm dark:border-white/8 dark:bg-[#dce9e2] dark:text-[#122018]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -246,7 +246,8 @@ export function EtfResearch({
         </div>
         {quotes&&<button type="button" className="mt-2 flex min-h-11 w-full items-center justify-between rounded-xl border border-current/15 px-3 text-sm font-semibold" onClick={()=>{const target=document.getElementById("etf-history-price");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start",behavior:"instant"});}}>查看歷史價格走勢 <ArrowDownRight size={16}/></button>}
       </CardContent></Card>}
-      {selected&&<Card className="min-w-0 max-w-full" data-testid="etf-constituents-primary"><CardContent className="p-3 sm:p-4">
+      {selected&&<div role="group" aria-label="ETF 研究區段" className="flex gap-1 overflow-x-auto rounded-xl border border-current/10 p-1">{([["etf-constituent-list","成分股"],["etf-change-panel","持股異動"],["etf-contribution-panel","當日貢獻"],["etf-sector-panel","產業"],...(quotes?[["etf-history-price","績效"],["etf-analysis-panel","風險分析"]]:[])] as string[][]).map(([id,label])=><button type="button" key={id} className="min-h-11 shrink-0 rounded-lg px-3 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/8" onClick={()=>document.getElementById(id)?.scrollIntoView({block:"start",behavior:"instant"})}>{label}</button>)}</div>}
+      {selected&&<Card id="etf-constituent-list" className="pp-section-anchor min-w-0 max-w-full" data-testid="etf-constituents-primary"><CardContent className="p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">成份股與 ETF 的關聯（{sortedConstituents.length} 檔）</h3><span className="text-xs pp-readable-muted">{selected.asOf} · {selected.sourceName}</span></div>
         <input className="field mt-2" aria-label="搜尋 ETF 成份股" placeholder="搜尋成份股名稱、代號或產業" value={constituentQuery} onChange={ev=>setConstituentQuery(ev.target.value)}/>
         {(()=>{
@@ -265,19 +266,19 @@ export function EtfResearch({
       {!selected&&selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">可查詢原始官方資料：<a className="inline-flex min-h-11 min-w-11 items-center underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
       {!selected&&selectedEntry?.venue&&<SecurityPriceHistoryCard market={selectedEntry.venue} symbol={selectedEntry.symbol}/>}
       {selected ? (
-        <EtfCompositionTracker key={compositionKey(selected)}
+        <div id="etf-change-panel" className="pp-section-anchor"><EtfCompositionTracker key={compositionKey(selected)}
           selected={selected}
           snapshots={[...compositions, ...compositionHistory]}
           loading={loading}
           error={historyError}
-        />
+        /></div>
       ) : null}
 
       {selected && result ? (
         <>
 
 
-          {quotes ? (
+          <div id="etf-contribution-panel" className="pp-section-anchor">{quotes ? (
           <Card className="min-w-0 max-w-full">
             <CardContent>
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -361,13 +362,12 @@ export function EtfResearch({
                 </p>
               </CardContent>
             </Card>
-          )}
+          )}</div>
 
-          <section className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)]">
+          <section id="etf-sector-panel" className="pp-section-anchor min-w-0">
             <Card className="min-w-0 max-w-full">
               <CardContent>
-                <p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">Sector weights</p>
-                <h3 className="mt-1 font-semibold">產業權重</h3>
+                <h3 className="font-semibold">產業權重</h3>
                 <div className="mt-4 space-y-3">
                   {result.sectorWeights.slice(0, 12).map((sector) => (
                     <div key={sector.sector}>
@@ -380,7 +380,7 @@ export function EtfResearch({
             </Card>
           </section>
 
-          {quotes ? <EtfDeepAnalysis composition={selected} compositions={[...compositions, ...compositionHistory]} quotes={quotes} /> : null}
+          {quotes ? <div id="etf-analysis-panel" className="pp-section-anchor"><EtfDeepAnalysis composition={selected} compositions={[...compositions, ...compositionHistory]} quotes={quotes} /></div> : null}
 
           <Card className="min-w-0 max-w-full">
             <CardContent>

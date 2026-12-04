@@ -1,6 +1,6 @@
 import type {PortfolioTab} from "../components/portfolio";
 import type {ResearchTab} from "../components/research";
-export type HoldingView={query:string;sort:"value"|"gain"|"return"|"name";account:string};
+export type HoldingView={query:string;sort:"value"|"gain"|"return"|"name";account:string;display?:"compact"|"detail"|"allocation"};
 export const DEFAULT_HOLDING_VIEW:HoldingView={query:"",sort:"value",account:"all"};
 export type TaskTarget={kind:"portfolio";tab:PortfolioTab;newRecord?:true}|{kind:"research";tab:ResearchTab}|{kind:"settings"};
 type Task={id:string;label:string;detail:string;aliases:string;target:TaskTarget};

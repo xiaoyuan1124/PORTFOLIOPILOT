@@ -422,8 +422,9 @@ export function Settings({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card className="lg:col-span-2">
+    <div className="grid gap-3 lg:grid-cols-2">
+      <div className="lg:col-span-2 flex gap-1 overflow-x-auto rounded-xl border border-current/10 p-1" role="group" aria-label="設定分類捷徑">{([["settings-appearance","外觀"],["settings-layout","版型"],["settings-trust","資料狀態"],["settings-data","備份與匯入"],["settings-device","裝置"],["settings-fx","匯率"]] as const).map(([id,label])=><button type="button" key={id} className="min-h-11 shrink-0 rounded-lg px-3 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/8" onClick={()=>{const target=document.getElementById(id);if(target instanceof HTMLDetailsElement)target.open=true;target?.scrollIntoView({block:"start",behavior:"instant"});}}>{label}</button>)}</div>
+      <Card id="settings-appearance" className="pp-section-anchor min-w-0">
         <CardContent className="space-y-3 p-4 md:p-5">
           <div>
             <h2 className="text-lg font-semibold">外觀主題</h2>
@@ -448,7 +449,7 @@ export function Settings({
           </div>
         </CardContent>
       </Card>
-      <Card className="lg:col-span-2">
+      <Card id="settings-layout" className="pp-section-anchor min-w-0">
         <CardContent className="space-y-3 p-4 md:p-5">
           <h2 className="text-lg font-semibold">介面版型</h2>
           <p className="text-xs leading-5 opacity-65">只改變畫面與導覽，保留持股、交易、自選、配色及所有設定。可隨時切回。</p>
@@ -511,7 +512,7 @@ export function Settings({
           </CardContent>
         </Card>
       ) : null}
-      <Card className="lg:col-span-2">
+      <Card id="settings-trust" className="pp-section-anchor lg:col-span-2">
         <CardContent>
           <div className="flex items-start gap-3">
             <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${
@@ -603,7 +604,7 @@ export function Settings({
         </CardContent>
       </Card>
 
-      <details className="lg:col-span-2 rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-device-support">
+      <details id="settings-device" className="pp-section-anchor lg:col-span-2 rounded-xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-device-support">
         <summary className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold">裝置功能、隱私與支援</summary>
         <div className="mt-2 grid gap-3 lg:grid-cols-2">
           <Card className="lg:col-span-2"><CardContent>
@@ -659,7 +660,7 @@ export function Settings({
         <Button onClick={exportJson}><Download size={16} />匯出完整 JSON 備份</Button>
         <p className="text-xs pp-readable-muted">換手機或匯入前請備份；資料僅存於本機。</p>
       </div>
-      <details className="lg:col-span-2 rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-data-tools"
+      <details id="settings-data" className="pp-section-anchor lg:col-span-2 rounded-xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-data-tools"
         open={pendingHoldingsCsv || pendingTradeCsv || holdingsImportUndo || restorePreview ? true : undefined}>
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2 text-sm font-semibold">
           <span>資料匯入／匯出與 CSV 工具</span>
@@ -1042,7 +1043,7 @@ export function Settings({
         </div>
       </details>
 
-      <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-fx">
+      <details id="settings-fx" className="pp-section-anchor rounded-xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-fx">
         <summary className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold">USD／TWD 匯率設定 · {state.usdTwd.toFixed(2)}</summary>
         <div className="mt-2">
           <Card><CardContent>
