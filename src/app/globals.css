@@ -584,3 +584,18 @@ html.theme-tradescope .pp-readable-muted{color:#b4b7aa;}
 }
 
 .pp-section-anchor{scroll-margin-top:96px;}
+
+/* Tablet holdings: independent responsive table columns without duplicated values. */
+.pp-holdings-panel{container-type:inline-size;min-width:0;}
+.pp-holdings-head,.pp-holdings-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;}
+.pp-holdings-row{grid-template-areas:"name pnl actions" "prices pnl actions";}
+.pp-holding-name{grid-area:name}.pp-holding-prices{grid-area:prices}.pp-holding-pnl{grid-area:pnl}.pp-holding-actions{grid-area:actions}.pp-holding-weight{grid-area:weight;display:none;}
+.pp-holdings-wide-label{display:none;}
+@container(min-width:680px){
+ .pp-holdings-head,.pp-holdings-row{grid-template-columns:minmax(0,1.3fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,.45fr) 44px;}
+ .pp-holdings-row{grid-template-areas:"name prices pnl weight actions";}
+ .pp-holding-prices{text-align:right;}
+ .pp-holding-weight,.pp-holdings-wide-label{display:block;}
+ .pp-holdings-mobile-label{display:none;}
+}
+@container(min-width:900px){.pp-holdings-detail{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}}

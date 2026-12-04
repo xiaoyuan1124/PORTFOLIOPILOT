@@ -326,7 +326,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </div>
       </details>
 
-      <section className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2">
+      <section className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2 items-start">
         <Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={1} title="成份股結構" status="available" />

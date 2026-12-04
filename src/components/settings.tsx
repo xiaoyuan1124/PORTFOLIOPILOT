@@ -422,7 +422,7 @@ export function Settings({
   }
 
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
+    <div className="grid gap-3 lg:grid-cols-2 items-start">
       <div className="lg:col-span-2 flex gap-1 overflow-x-auto rounded-xl border border-current/10 p-1" role="group" aria-label="設定分類捷徑">{([["settings-appearance","外觀"],["settings-layout","版型"],["settings-trust","資料狀態"],["settings-data","備份與匯入"],["settings-device","裝置"],["settings-fx","匯率"]] as const).map(([id,label])=><button type="button" key={id} className="min-h-11 shrink-0 rounded-lg px-3 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/8" onClick={()=>{const target=document.getElementById(id);if(target instanceof HTMLDetailsElement)target.open=true;target?.scrollIntoView({block:"start",behavior:"instant"});}}>{label}</button>)}</div>
       <Card id="settings-appearance" className="pp-section-anchor min-w-0">
         <CardContent className="space-y-3 p-4 md:p-5">

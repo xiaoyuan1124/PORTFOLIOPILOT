@@ -1317,6 +1317,14 @@ try {
       await p.getByTestId("quick-trade-form").getByLabel("搜尋買進標的").waitFor();
       await p.getByRole("button",{name:"關閉",exact:true}).click();
       await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}.png`,animations:"disabled"});
+      await home.getByRole("button",{name:/全部 .* 筆持倉/}).click();
+      const modes=p.getByRole("group",{name:"持股顯示模式"});await modes.waitFor();
+      for(const [mode,label] of [["compact","精簡"],["allocation","配置"],["detail","詳細"]]){
+        await modes.getByRole("button",{name:label,exact:true}).click();
+        assert.equal(await p.getByTestId("holdings-display-list").getAttribute("data-display-mode"),mode);
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"tablet holdings root overflow "+mode);
+        await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}-holdings-${mode}.png`,animations:"disabled"});
+      }
       await ctx.close();
     }
   }
