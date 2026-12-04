@@ -1,6 +1,7 @@
 "use client";
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {ConnectionStatus} from "./connection-status";
 import {DailyNavRecovery} from "./daily-nav-recovery";
 import { PageLoadBoundary, PageLoading } from "./page-load-boundary";
 import {scheduleScroll} from "@/lib/navigation-scroll";
@@ -524,6 +525,7 @@ export function AppShell() {
         </header>
 
         <div key={section} className="app-page-content pp-page-enter mx-auto max-w-[1360px] py-5 md:py-8">
+          <ConnectionStatus/>
           {hasRecoveryBackup || storageWriteBlocked || nativeStorageDegraded ? (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] px-4 py-3 text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
               <div>

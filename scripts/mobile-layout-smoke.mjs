@@ -108,6 +108,13 @@ async function measureAssetTaskTiming(){
 }
 await measureAssetTaskTiming();
 
+// Network status is advisory; going offline must not delete local assets.
+async function verifyOfflineFeedback(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{const page=await ctx.newPage();await page.goto(url,{waitUntil:"domcontentloaded"});await page.getByTestId("classic-home").waitFor();const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").holdings??[]);await ctx.setOffline(true);await page.getByTestId("offline-notice").waitFor();await page.getByTestId("home-holdings-summary").waitFor();assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").holdings??[]),before);await ctx.setOffline(false);await page.getByTestId("offline-notice").waitFor({state:"detached"});}finally{await ctx.close();}
+}
+await verifyOfflineFeedback();
+
 async function checkHomeDeferredRevenue(){
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
  try{

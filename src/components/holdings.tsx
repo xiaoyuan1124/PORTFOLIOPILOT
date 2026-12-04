@@ -17,7 +17,7 @@ import { applyTwQuotes, cacheFreshnessLabel, cacheMarketFreshness, closingPriceS
 import { applyHeldEtfCompositions, loadBundledEtfCompositions } from "@/lib/etf-composition-data";
 import { loadBundledRevenue } from "@/lib/revenue-data";
 import { buildHoldingLookupCatalog, findExactHoldingLookupCandidate, searchHoldingLookupCatalog, type HoldingLookupCandidate } from "@/lib/holding-autofill";
-import { Badge, Button, Card, CardContent, GhostButton, Modal } from "./ui";
+import { Badge, Button, Card, CardContent, GhostButton, Modal, EmptyState } from "./ui";
 import {HoldingTradeForm} from "./activity-ledger";
 import {QuickTradeForm} from "./quick-trade-form";
 import {realizedManagedTradePnlTwd} from "@/lib/trade-inventory";
@@ -1224,12 +1224,7 @@ export function HoldingsPanel({
       {sorted.filter(h=>h.id===inspected&&h.type!=="cash").map(h=><HoldingInspector key={h.id} state={state} holding={h} onChange={onChange} onResearch={onResearch}/>)}
       </div>
       {!sorted.length ? (
-        <div className="py-8 text-center">
-          <p className="text-sm pp-readable-muted">{state.holdings.length ? "沒有符合搜尋或帳戶條件的部位。" : "目前沒有持股。按「買進」記錄第一筆成交，或從進階管理匯入既有庫存。"}</p>
-          {state.holdings.length && (query || account !== "all") ? (
-            <GhostButton className="mt-4" onClick={clearFilters}>清除搜尋與帳戶篩選</GhostButton>
-          ) : null}
-        </div>
+        <EmptyState title={state.holdings.length?"找不到符合條件的部位":"尚無持股"} description={state.holdings.length?"可清除搜尋與帳戶篩選，查看所有部位。":"使用上方買進記帳，或從進階管理匯入既有庫存。"} action={state.holdings.length&&(query||account!=="all")?<GhostButton type="button" onClick={clearFilters}>清除搜尋與帳戶篩選</GhostButton>:undefined}/>
       ) : null}
     </div>
   );

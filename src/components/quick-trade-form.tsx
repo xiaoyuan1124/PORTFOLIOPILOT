@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import type {AppState,Holding} from "@/lib/types";
 import {accountName} from "@/lib/local-data";
 import {matchesVerifiedSecurity,candidateAccountMatch} from "@/lib/contextual-trade";
@@ -10,6 +10,7 @@ import {researchQuotes as loadBundledTwQuotes,researchRevenue as loadBundledReve
 import {buildHoldingLookupCatalog,searchHoldingLookupCatalog,type HoldingLookupCandidate} from "@/lib/holding-autofill";
 import {signedAmount,taiwanPnlClass} from "@/lib/position-profit";
 import {toast} from "sonner";
+import {CheckCircle2,AlertCircle} from "lucide-react";
 import {Button,GhostButton} from "./ui";
 
 export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,initialCandidate,lockHolding=false}:{state:AppState;type:"buy"|"sell";onChange:(s:AppState)=>boolean;onDone:()=>void;initialHoldingId?:string;initialCandidate?:HoldingLookupCandidate;lockHolding?:boolean}){
@@ -25,6 +26,7 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
  const [account,setAccount]=useState(initialHeld?accountName(initialHeld.account):accounts.length===2?accounts[1]!:"預設帳戶");
  const [quantity,setQuantity]=useState(""),[price,setPrice]=useState(""),[fee,setFee]=useState(""),[tax,setTax]=useState(""),[funding,setFunding]=useState(""),[confirmed,setConfirmed]=useState(false);
  const [usSymbol,setUsSymbol]=useState(""),[usName,setUsName]=useState(""),[usType,setUsType]=useState<"stock"|"etf">("stock"),[usConfirmed,setUsConfirmed]=useState(false);
+ const submitted=useRef(false);
  const [fx,setFx]=useState(String(state.usdTwd)),[note,setNote]=useState(""),[error,setError]=useState("");
  const needsCatalog=type==="buy"&&mode!=="us"&&!initialCandidate&&!lockHolding&&query.trim().length>0;
  useEffect(()=>{
@@ -48,13 +50,14 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
  const valid=!!security&&(mode!=="us"||usConfirmed)&&!cashError&&[q,p,f,t,fund,rate,amounts.net].every(Number.isFinite)&&q>0&&p>0&&f>=0&&t>=0&&fund>=0&&rate>0&&amounts.net>0&&(security.market!=="TW"||Number.isInteger(q))&&(type==="sell"?!!held&&q<=held.quantity+1e-9:(!needsFunding||fund>=shortfall-1e-9)&&(fund===0||confirmed));
  function resetSelection(){setQuantity("");setPrice("");setFunding("");setConfirmed(false);setError("");}
  function submit(e:React.FormEvent){
-  e.preventDefault();if(!valid||!security)return;
+  e.preventDefault();if(!valid||!security||submitted.current)return;
+  submitted.current=true;
   try{
    const txId="quick-"+crypto.randomUUID(),date=localDateKey();
    const next=applyQuickTrade(state,{id:txId,date,type,...(held?{holdingId:held.id}:{position:{...newSecurity!,id:txId+"-security"}}),quantity:q,price:p,fee:f,tax:t,fxRate:rate,funding:type==="buy"?fund:0,fundingConfirmed:confirmed,note});
-   if(!onChange(next)){setError("未能安全儲存，請檢查資料狀態。");return;}
-   toast.success(type==="buy"?"買進已記錄，庫存與現金已更新":"賣出已記錄，損益與現金已更新");onDone();
-  }catch(e){setError(e instanceof Error?e.message:"交易未儲存");}
+   if(!onChange(next)){submitted.current=false;setError("未能安全儲存，請檢查資料狀態。原有庫存未變更。");return;}
+   toast.success(type==="buy"?"買進已記錄，庫存與現金已更新":"賣出已記錄，損益與現金已更新",{description:security.symbol+" · "+accountName(security.account),icon:<CheckCircle2 className="pp-success-icon" size={20}/>,duration:3500});onDone();
+  }catch(e){submitted.current=false;setError(e instanceof Error?e.message:"交易未儲存");}
  }
  return <form onSubmit={submit} className="space-y-3" data-testid="quick-trade-form">
   <p className="text-xs pp-readable-muted">記錄今日已成交的交易，不會向券商下單。現金採成交日記帳，並非券商實際交割後的可動用餘額。</p>
@@ -88,7 +91,7 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
    {type==="sell"&&held&&q>held.quantity&&<p role="alert" className="text-xs text-amber-700 dark:text-amber-300">賣出股數不可超過持有股數。</p>}
    {type==="buy"&&(needsFunding||fund>0)&&<div className="mt-3 space-y-2"><p className="text-xs text-amber-700 dark:text-amber-300">現金不足 {currency} {shortfall.toLocaleString("zh-TW",{maximumFractionDigits:2})}。若今天確有入金，可一併記錄；不會自動創造資金。</p><label className="block text-xs font-medium">今日實際入金<input aria-label="今日實際入金" type="number" min="0" step="any" className="field mt-1" value={funding} onChange={e=>{setFunding(e.target.value);setConfirmed(false);}} placeholder="實際入金金額"/></label><label className="flex min-h-11 items-start gap-2 text-xs"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>確認這筆入金已實際發生，尚未記帳</label></div>}
   </div>}
-  {error&&<p role="alert" className="text-sm text-amber-700 dark:text-amber-300">{error}</p>}
+  {error&&<div role="alert" className="pp-status-panel flex items-start gap-2 p-3 text-sm"><AlertCircle size={18} className="mt-0.5 shrink-0"/><p>{error}</p></div>}
   <Button type="submit" className="w-full" disabled={!valid}>確認記錄{type==="buy"?"買進":"賣出"}</Button>
  </form>;
 }
