@@ -162,17 +162,17 @@ async function checkMarketQualityRetry(){
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"Asia/Taipei"});
   try {
     const page=await ctx.newPage();
+    const quotePath=u=>u.pathname.endsWith("/data/tw-quotes.json");
+    const indexPath=u=>u.pathname.endsWith("/data/tw-price-history/index.json");
+    let indexUnavailable=true;
+    await page.route(quotePath,r=>r.fulfill({json:{generatedAt:"2025-01-03T08:00:00Z",sources:[],quotes:[{market:"TWSE",code:"2330",name:"fixture",date:"2025-01-03",close:100},{market:"TPEx",code:"1234",name:"fixture",date:"2025-01-02",close:50}]}}));
+    await page.route(indexPath,r=>indexUnavailable?r.fulfill({status:503,body:"fixture unavailable"}):r.fulfill({json:{version:1,generatedAt:"2025-01-03T08:00:00Z",calendarDays:700,startDate:"2025-01-02",endDate:"2025-01-03",targetEndDate:"2025-01-03",markets:{TWSE:{symbols:1,points:10,buckets:1,candles:9},TPEx:{symbols:1,points:10,buckets:1,candles:8}},failed:[]}}));
     await page.goto(url,{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"投資總覽"}).waitFor();
     await page.locator(".app-mobile-nav").getByRole("button",{name:"我的",exact:true}).click();
     await page.getByRole("heading",{name:"設定與資料"}).waitFor();
     const marketQuality=page.getByTestId("market-data-quality");
     assert.equal(await marketQuality.getAttribute("open"),null,"market diagnostics default collapsed");
-    const quotePath=u=>u.pathname.endsWith("/data/tw-quotes.json");
-    const indexPath=u=>u.pathname.endsWith("/data/tw-price-history/index.json");
-    let indexUnavailable=true;
-    await page.route(quotePath,r=>r.fulfill({json:{generatedAt:"2025-01-03T08:00:00Z",sources:[],quotes:[{market:"TWSE",code:"2330",name:"fixture",date:"2025-01-03",close:100},{market:"TPEx",code:"1234",name:"fixture",date:"2025-01-02",close:50}]}}));
-    await page.route(indexPath,r=>indexUnavailable?r.fulfill({status:503,body:"fixture unavailable"}):r.fulfill({json:{version:1,generatedAt:"2025-01-03T08:00:00Z",calendarDays:700,startDate:"2025-01-02",endDate:"2025-01-03",targetEndDate:"2025-01-03",markets:{TWSE:{symbols:1,points:10,buckets:1,candles:9},TPEx:{symbols:1,points:10,buckets:1,candles:8}},failed:[]}}));
     try {
       await marketQuality.locator(":scope > summary").click();
       await marketQuality.getByText("歷史行情範圍未確認",{exact:true}).waitFor();
@@ -1370,7 +1370,7 @@ try {
   for(const v of [{name:"ipad-portrait",width:820,height:1180},{name:"ipad-landscape",width:1180,height:820}]){
     for(const layout of ["classic","workbench"]){
       const ctx=await browser.newContext({viewport:{width:v.width,height:v.height},hasTouch:true,serviceWorkers:"block"});
-      await ctx.addInitScript(layout=>{localStorage.setItem("portfoliopilot:layout",layout);},layout);
+      await ctx.addInitScript(layout=>{localStorage.setItem("portfoliopilot:layout",layout);localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings:[{id:"tablet-tw",symbol:"2330",name:"台積電",market:"TW",type:"stock",quantity:2,price:1000,averageCost:900,currency:"TWD",sector:"半導體",account:"A",priceSource:"TWSE",priceAsOf:"2026-11-27"},{id:"tablet-us",symbol:"QQQM",name:"測試 ETF",market:"US",type:"etf",quantity:2,price:90,averageCost:100,currency:"USD",sector:"ETF",account:"A",priceSource:"manual"}],journal:[],activities:[],snapshots:[],etfCompositions:[]}));},layout);
       const p=await ctx.newPage();await p.goto(url,{waitUntil:"domcontentloaded"});
       const home=p.getByTestId(layout==="classic"?"classic-home":"workbench-home");await home.waitFor({timeout:30000});
       await home.getByTestId("home-holdings-summary").waitFor();
@@ -1396,6 +1396,13 @@ try {
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"tablet holdings root overflow "+mode);
         await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}-holdings-${mode}.png`,animations:"disabled"});
       }
+      await modes.getByRole("button",{name:"精簡",exact:true}).click();
+      const list=p.getByTestId("holdings-display-list");assert.equal(await list.locator("[data-holding-motion-id]").count(),2);
+      await p.getByText("自訂持股欄位",{exact:true}).click();const columns=p.getByRole("group",{name:"自訂持股欄位"});const priceColumn=columns.getByRole("button",{name:"均價／現價",exact:true});await priceColumn.click();assert.equal(await priceColumn.getAttribute("aria-pressed"),"false");await priceColumn.click();
+      await p.getByLabel("檢視部位").selectOption("tablet-tw");const inspector=p.getByTestId("holding-inspector");await inspector.waitFor();await inspector.getByLabel("並排比較").selectOption("tablet-us");await inspector.getByText("QQQM 測試 ETF",{exact:true}).waitFor();
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"tablet populated inspector overflow");
+      await inspector.getByTestId("security-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();await p.getByTestId("quick-trade-form").waitFor();await p.getByRole("button",{name:"關閉",exact:true}).click();assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length),0,"cancelled tablet trade does not mutate ledger");
+      await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}-comparison.png`,animations:"disabled"});
       await ctx.close();
     }
   }
