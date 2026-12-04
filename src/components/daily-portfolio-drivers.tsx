@@ -122,7 +122,7 @@ export function DailyPortfolioDrivers({
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4 pt-4">
+      <CardContent className="space-y-2 pt-2">
         {quoteError ? (
           <div className="flex gap-2 rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] p-4 text-sm text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
             <AlertTriangle size={17} className="mt-0.5 shrink-0" />
@@ -142,7 +142,6 @@ export function DailyPortfolioDrivers({
             <span className="mt-1 block text-xs opacity-90">{eventStatus}</span>
           </div>
         </div>
-        {(digest.knownCount>0||digest.unknown>0)&&<section aria-label="持股公告摘要" className="rounded-xl border border-current/10 p-3" data-testid="held-event-digest"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{digest.todayRows.length?"今日已取得公告":"近期已取得公告"}</h3>{onOpenEvents&&<button type="button" className="min-h-11 text-xs underline" onClick={onOpenEvents}>查看完整公告</button>}</div>{digest.preview.map(row=><div key={JSON.stringify([row.market,row.code,row.publishedDate,row.publishedTime,row.subject,"eventId" in row?row.eventId:row.detail])} className="border-t border-current/10 py-2"><p className="text-xs opacity-90">{row.code} {row.name} · {row.market} · {row.publishedDate} {row.publishedTime.slice(0,5)}</p><p className="mt-1 line-clamp-2 break-words text-sm font-medium">{row.subject}</p></div>)}{!digest.preview.length&&<p className="text-xs opacity-90">{digest.complete?"目前快取未列出持股公告，非即時監控。":"資料不足，不能判定沒有公告。"}</p>}<p className="mt-2 text-xs opacity-90">{digest.sourceDates.map(x=>x.market+" "+(x.day??"未知")).join(" · ")||"來源日期未知"}{digest.unknown?" · "+digest.unknown+" 個部位市場未確認":""}</p></section>}
         {drivers?.excludedDifferentDate ? (
           <p className="flex items-start gap-1.5 text-[11px] leading-5 text-[#8b6538] dark:text-[#d4ad7c]">
             <AlertTriangle className="mt-0.5 shrink-0" size={13} />
@@ -158,6 +157,7 @@ export function DailyPortfolioDrivers({
 
 
         {!!drivers?.rows.length&&<div className="divide-y divide-current/10" data-testid="home-holding-drivers">{drivers.rows.slice(0,3).map(r=><button key={r.holdingId} type="button" onClick={()=>onNavigate?.("research",r.venue+":"+r.symbol,r.holdingType)} className="flex w-full min-h-11 items-center gap-2 text-left text-sm"><span className="min-w-0 flex-1 break-words">{r.symbol} {r.name}</span><span className={"shrink-0 tabular-nums "+(r.impactTwd>0?"wb-price-up":r.impactTwd<0?"wb-price-down":"")}>{r.impactTwd>0?"+":""}{money(r.impactTwd)}</span></button>)}</div>}
+        {(digest.knownCount>0||digest.unknown>0)&&<details aria-label="持股公告摘要" className="rounded-xl border border-current/10 p-3" data-testid="held-event-digest"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">持股公告 · {visibleCount} 筆 · {eventStatus}</summary><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{digest.todayRows.length?"今日已取得公告":"近期已取得公告"}</h3>{onOpenEvents&&<button type="button" className="min-h-11 text-xs underline" onClick={onOpenEvents}>查看完整公告</button>}</div>{digest.preview.map(row=><div key={JSON.stringify([row.market,row.code,row.publishedDate,row.publishedTime,row.subject,"eventId" in row?row.eventId:row.detail])} className="border-t border-current/10 py-2"><p className="text-xs opacity-90">{row.code} {row.name} · {row.market} · {row.publishedDate} {row.publishedTime.slice(0,5)}</p><p className="mt-1 line-clamp-2 break-words text-sm font-medium">{row.subject}</p></div>)}{!digest.preview.length&&<p className="text-xs opacity-90">{digest.complete?"目前快取未列出持股公告，非即時監控。":"資料不足，不能判定沒有公告。"}</p>}<p className="mt-2 text-xs opacity-90">{digest.sourceDates.map(x=>x.market+" "+(x.day??"未知")).join(" · ")||"來源日期未知"}{digest.unknown?" · "+digest.unknown+" 個部位市場未確認":""}</p></details>}
         <details className="rounded-xl border border-black/8 px-3 py-2.5 text-xs dark:border-white/10" data-ux-role="daily-drivers-details" onToggle={e=>{const open=e.currentTarget.open;setDetailsOpen(open);if(open)setRevenueLoading(true);}}>
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold">查看變動明細與計算依據</summary>
           {detailsOpen&&<div className="mt-3 space-y-4">

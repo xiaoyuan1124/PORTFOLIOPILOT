@@ -1056,7 +1056,7 @@ try {
       await page.getByTestId("workbench-home").waitFor();
       assert.equal(await page.getByTestId("home-market-summary").count(),0);
       assert.equal(await page.getByTestId("public-data-health").count(),1,"market health remains visible");
-      assert.equal(await page.locator(".workbench-home > .workbench-priority").count(),1);
+      assert.equal(await page.locator(".workbench-home .workbench-priority").count(),1);
       assert.ok(await page.locator(".workbench-priority").evaluate(el=>el.getBoundingClientRect().top < document.querySelector(".workbench-drivers").getBoundingClientRect().top));
       await page.reload({waitUntil:"domcontentloaded"});
       await page.getByTestId("workbench-home").waitFor();

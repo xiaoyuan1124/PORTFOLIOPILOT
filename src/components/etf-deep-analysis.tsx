@@ -321,10 +321,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
   return (
     <div className="w-full min-w-0 max-w-full space-y-4" data-testid="etf-deep-analysis">
       <Card className="min-w-0 max-w-full">
-        <CardContent>
-          <p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">ETF Analysis V0.80</p>
-          <h3 className="mt-1 text-lg font-semibold">先看結構，再深入細節</h3>
-          <p className="mt-2 text-xs leading-5 text-black/45 dark:text-white/45">先用圖表與關鍵數字抓重點；完整口徑、門檻與資料限制需要時再展開。</p>
+        <CardContent className="p-3 sm:p-4">
           <InfoDisclosure summary="分析口徑與資料邊界" className="mt-3">
             PortfolioPilot 的門檻只描述 ETF 結構與資料完整度，不是買賣建議或投資評級。加權數據會保留覆蓋率；缺資料維持 unavailable，不以 0 補值。
           </InfoDisclosure>

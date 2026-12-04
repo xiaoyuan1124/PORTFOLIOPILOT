@@ -6,15 +6,15 @@ import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("pp-card rounded-[24px] border border-black/6 bg-white/88 shadow-[0_14px_40px_rgba(31,51,42,0.06)] backdrop-blur dark:border-white/8 dark:bg-[#151a18]/92", className)} {...props} />;
+  return <div className={cn("pp-card rounded-xl border border-black/6 bg-white/88 shadow-[0_14px_40px_rgba(31,51,42,0.06)] backdrop-blur dark:border-white/8 dark:bg-[#151a18]/92", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-5 pt-5 md:px-6 md:pt-6", className)} {...props} />;
+  return <div className={cn("px-3 pt-3 sm:px-4 sm:pt-4", className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-5 md:p-6", className)} {...props} />;
+  return <div className={cn("p-3 sm:p-4", className)} {...props} />;
 }
 
 export function Button({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {

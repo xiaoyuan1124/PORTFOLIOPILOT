@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment,useMemo,useState,type ReactNode } from "react";
+import { useMemo,useState,type ReactNode } from "react";
 import {DEFAULT_HOME,type HomePreferences,type HomeModule} from "@/lib/home-modules";
 import {MarketStatusCenter} from "./market-status-center";
 import {DailyPriority} from "./daily-priority";
@@ -29,6 +29,8 @@ import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import {WorkbenchMarket} from "./workbench-market";
 import {snapshotCoverage,snapshotPlot,snapshotDateTicks,snapshotComparisonLabel} from "@/lib/snapshot-history";
 import {NavAxisTick} from "./nav-axis-tick";
+import {HomeHoldingsSummary} from "./home-holdings-summary";
+import {HomeModuleStack} from "./home-module-stack";
 
 const ranges: Array<{ key: SnapshotRange; label: string }> = [
   { key: "1M", label: "1月" },
@@ -40,9 +42,10 @@ const ranges: Array<{ key: SnapshotRange; label: string }> = [
 
 export function Overview({
   state,
-  onNavigate,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery
+  onNavigate,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery,onChange
 }: {
   state: AppState;
+  onChange:(state:AppState)=>boolean;
   navRecovery?:ReactNode;
   homePrefs?:HomePreferences;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"])=>void;
   onNavigate?: (section: "portfolio" | "research" | "lab", researchKey?: string, researchType?: "stock" | "etf") => void;
@@ -139,7 +142,7 @@ export function Overview({
         </div>
       </details>)};
   return (
-    <div className="space-y-4 md:space-y-6" data-testid="classic-home">
+    <div className="pp-home-page" data-testid="classic-home">
       {state.dataMode === "demo" ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] px-4 py-3 text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
           <div>
@@ -150,7 +153,7 @@ export function Overview({
         </div>
       ) : null}
 
-      <section className="grid min-w-0 gap-2" data-testid="classic-asset-summary">
+      <div className="pp-home-core"><section className="grid min-w-0 gap-2" data-testid="classic-asset-summary">
         <Card className="min-w-0">
           <CardContent className="p-4 md:p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -220,7 +223,7 @@ export function Overview({
           </CardContent>
         </Card>
 
-      </section>
+      </section><HomeHoldingsSummary state={state} onChange={onChange} onOpen={()=>onTask("holdings")} onResearch={onNavigate}/></div>
 
       {!state.holdings.length ? (
         <Card data-ux-role="home-first-run">
@@ -244,7 +247,7 @@ export function Overview({
         </Card>
       ) : null}
 
-      {homePrefs.order.filter(id=>!homePrefs.hidden.includes(id)).map(id=><Fragment key={id}>{modules[id]}</Fragment>)}
+      <HomeModuleStack prefs={homePrefs} modules={modules}/>
     </div>
   );
 }

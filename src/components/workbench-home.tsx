@@ -1,8 +1,8 @@
 "use client";
 import {snapshotCoverage,snapshotPlot,snapshotDateTicks,snapshotComparisonLabel} from "@/lib/snapshot-history";
 import {NavAxisTick} from "./nav-axis-tick";
-import {Fragment,useMemo,useState,type ReactNode} from "react";
-import {DEFAULT_HOME,defaultHomeLayout,type HomePreferences,type HomeModule} from "@/lib/home-modules";
+import {useMemo,useState,type ReactNode} from "react";
+import {DEFAULT_HOME,type HomePreferences,type HomeModule} from "@/lib/home-modules";
 import {MarketStatusCenter} from "./market-status-center";
 import {DailyPriority} from "./daily-priority";
 import type {PriorityTask} from "@/lib/daily-priority";
@@ -17,9 +17,11 @@ import {DailyPortfolioDrivers} from "./daily-portfolio-drivers";
 import {WorkbenchMarket} from "./workbench-market";
 import {Card,CardContent} from "./ui";
 import type {PortfolioTab} from "./portfolio";
+import {HomeHoldingsSummary} from "./home-holdings-summary";
+import {HomeModuleStack} from "./home-module-stack";
 
 const ranges:[SnapshotRange,string][]=[["1M","1月"],["3M","3月"],["YTD","今年"],["1Y","1年"],["ALL","全部"]];
-export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery}:{state:AppState;navRecovery?:ReactNode;homePrefs?:HomePreferences;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"])=>void;onNavigate:(section:"portfolio"|"research"|"lab",key?:string,type?:"stock"|"etf")=>void;onAsset:(tab:PortfolioTab)=>void}){
+export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery,onChange}:{state:AppState;onChange:(state:AppState)=>boolean;navRecovery?:ReactNode;homePrefs?:HomePreferences;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"])=>void;onNavigate:(section:"portfolio"|"research"|"lab",key?:string,type?:"stock"|"etf")=>void;onAsset:(tab:PortfolioTab)=>void}){
   const [range,setRange]=useState<SnapshotRange>("3M");
   const [hidden,setHidden]=useState(false);
   const [chartMetric,setChartMetric]=useState<"total"|"cost"|"gain">("total");
@@ -51,9 +53,9 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
       </details>
       <details><summary className="min-h-11 flex items-center cursor-pointer text-xs opacity-90">資料與計算依據</summary><p className="mt-2 text-xs leading-5 opacity-70">使用既有本機持股、匯率與官方 TWSE／TPEx／MOPS 快取。淨值包含入出金；投資報酬請查看資產・績效。此頁非即時報價或交易建議。</p></details>
     </CardContent></Card>)};
-  return <div className={"workbench-home"+(defaultHomeLayout(homePrefs)?"":" workbench-home-custom")} data-testid="workbench-home">
+  return <div className="workbench-home pp-home-page" data-testid="workbench-home">
     {state.dataMode==="demo"?<p role="status" className="workbench-home-wide rounded-lg border border-amber-500/30 p-3 text-xs">DEMO 示範資料，並非真實資產。</p>:null}
-    <Card className="workbench-networth min-w-0"><CardContent className="space-y-2 p-4">
+    <div className="pp-home-core"><Card className="workbench-networth min-w-0"><CardContent className="space-y-2 p-4">
       <div className="flex items-center justify-between"><h2 className="text-sm font-medium opacity-70">總資產淨值</h2><button type="button" className="grid h-11 w-11 place-items-center" aria-label={hidden?"顯示資產金額":"隱藏資產金額"} onClick={()=>setHidden(v=>!v)}>{hidden?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
       <p className="break-all text-3xl font-semibold tabular-nums sm:text-4xl" data-testid="workbench-networth">{mask(summary.total)}</p>
       {!hidden&&coverage.total>0&&<p className="text-xs pp-readable-muted">台股估值：{coverage.newestDate?(coverage.aligned?coverage.newestDate:coverage.oldestDate+" 至 "+coverage.newestDate)+" 收盤":"尚無官方收盤價"}{coverage.manualOrUnknown>0?" · "+coverage.manualOrUnknown+" 檔手動／未匹配":""}{current.at(-1)?.provisional?" · 今日暫估":""}</p>}
@@ -68,8 +70,7 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
       {current.length!==state.snapshots.length?<p role="status" className="text-xs text-amber-700 dark:text-amber-300">已排除未來日期的淨值快照。</p>:null}
       <button type="button" data-action-id="portfolio.performance" onClick={()=>onAsset("performance")} className="min-h-11 text-left text-xs underline underline-offset-2">查看扣除入出金影響的投資報酬</button>
       {!state.holdings.length?<button type="button" onClick={()=>onAsset("holdings")} className="min-h-11 w-full rounded-lg border border-current/15 text-sm font-semibold">新增第一筆持股 <ArrowRight className="inline" size={14}/></button>:null}
-    </CardContent></Card>
-    
-    {homePrefs.order.filter(id=>!homePrefs.hidden.includes(id)).map(id=><Fragment key={id}>{modules[id]}</Fragment>)}
+    </CardContent></Card><HomeHoldingsSummary state={state} hidden={hidden} onChange={onChange} onOpen={()=>onAsset("holdings")} onResearch={onNavigate}/></div>
+    <HomeModuleStack prefs={homePrefs} modules={modules}/>
   </div>;
 }

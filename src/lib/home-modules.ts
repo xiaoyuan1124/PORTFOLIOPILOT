@@ -1,5 +1,5 @@
 /** Local presentation only: never included in investment backup or financial state. */
-export const HOME_MODULES=["drivers","priority","market","allocation"] as const;
+export const HOME_MODULES=["drivers","priority","allocation","market"] as const;
 export type HomeModule=typeof HOME_MODULES[number];
 export type HomePreferences={order:HomeModule[];hidden:HomeModule[]};
 export const HOME_PREF_KEY="portfoliopilot:home-modules:v1";

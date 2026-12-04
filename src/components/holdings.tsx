@@ -1031,8 +1031,8 @@ export function HoldingsPanel({
   }
 
   return (
-    <div className="space-y-4 md:space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="space-y-3">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-sm pp-readable-muted">目前總淨值</p>
           <p className="mt-1 text-3xl font-semibold tracking-tight">{money(summary.total)}</p>
@@ -1125,7 +1125,7 @@ export function HoldingsPanel({
         </div>
       </div>
 
-      <details className="rounded-lg border border-current/10 px-3"><summary className="flex min-h-11 items-center cursor-pointer text-xs font-medium">未實現損益計算方式</summary><p className="pb-3 text-xs opacity-90">（目前價格－持有均價）×股數；美元部位以目前匯率換算，不含賣出費稅、股息或歷史匯兌損益。紅色獲利，綠色虧損。缺少有效成本或價格時顯示「—」。</p></details>
+      <details className="px-1"><summary className="flex min-h-11 items-center cursor-pointer text-xs font-medium">未實現損益計算方式</summary><p className="pb-3 text-xs opacity-90">（目前價格－持有均價）×股數；美元部位以目前匯率換算，不含賣出費稅、股息或歷史匯兌損益。紅色獲利，綠色虧損。缺少有效成本或價格時顯示「—」。</p></details>
       <div className={workbench?"workbench-holdings":"grid gap-3"}>
         {workbench&&sorted.length?<div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px] items-center gap-2 px-1 py-3 text-xs opacity-80"><span>標的／均價與現價</span><span className="text-right">市值／未實現損益</span><span className="sr-only">操作</span></div>:null}
         {sorted.map((holding) => {
