@@ -1143,6 +1143,7 @@ try {
     await page.getByRole("group",{name:"資產分類"}).waitFor();
     await checkLayout(page,viewport.name,"workbench-assets");
     await clickWithinContent(page,page.getByRole("group",{name:"資產分類"}).getByRole("button",{name:"風險",exact:true}));
+    const diagnosis=page.getByTestId("risk-diagnosis");await diagnosis.waitFor();assert.match(await diagnosis.innerText(),/以全部帳面資產為分母/);if(await diagnosis.getByTestId("risk-part-direct").count()){const parts=await diagnosis.locator('[data-testid^="risk-part-"]').allTextContents();assert.ok(Math.abs(parts.reduce((n,s)=>n+parseFloat(s),0)-100)<.1,"risk diagnosis partitions total assets");}assert.match(await diagnosis.innerText(),/ETF 未解析|暫不顯示比例圖/);
     const stress=page.getByTestId("portfolio-stress-test");
     await stress.waitFor();
     assert.equal(await stress.getByTestId("stress-result").count(),0,"stress scenario is collapsed by default");

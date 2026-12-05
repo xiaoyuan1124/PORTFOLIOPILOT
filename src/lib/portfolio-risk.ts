@@ -212,3 +212,13 @@ export function buildPortfolioRiskNotices(risk: PortfolioRiskResult): PortfolioR
 
   return notices;
 }
+
+/** Read-only decomposition. All shares use total portfolio value, not just resolved assets. */
+export function riskDecomposition(risk:PortfolioRiskResult){
+ const total=risk.portfolioValueTwd;
+ const direct=risk.companyExposures.reduce((n,r)=>n+r.directValueTwd,0),indirect=risk.companyExposures.reduce((n,r)=>n+r.implicitValueTwd,0);
+ const rows=[{key:"direct",label:"直接持股",value:direct},{key:"indirect",label:"ETF 已解析",value:indirect},{key:"unknown",label:"ETF 未解析",value:risk.unresolvedEtfValueTwd},{key:"cash",label:"現金",value:risk.cashValueTwd}].map(r=>({...r,pct:total>0?r.value/total*100:0}));
+ const valid=Number.isFinite(total)&&total>0&&rows.every(r=>Number.isFinite(r.value)&&r.value>=0)&&Math.abs(rows.reduce((n,r)=>n+r.value,0)-total)<=Math.max(.01,total*.0001);
+ const duplicate=risk.companyExposures.filter(r=>r.implicitValueTwd>0&&(r.directValueTwd>0||new Set(r.contributions.filter(c=>c.valueTwd>0).map(c=>c.etfMarket+":"+c.etfSymbol)).size>1));
+ return {valid,rows,duplicate,coverage:risk.investedValueTwd>0?risk.riskCoveragePct:null};
+}

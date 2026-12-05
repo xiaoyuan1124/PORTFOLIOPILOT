@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPortfolioRiskNotices, calculatePortfolioRisk } from "./portfolio-risk";
+import { buildPortfolioRiskNotices, calculatePortfolioRisk, riskDecomposition } from "./portfolio-risk";
 import type { EtfComposition, Holding } from "./types";
 
 const holdings: Holding[] = [
@@ -109,4 +109,10 @@ describe("portfolio risk", () => {
     expect(coverage?.detail).toContain("50.0%");
     expect(coverage?.detail).toContain("44.7%");
   });
+});
+
+describe("risk diagnosis decomposition",()=>{
+ it("keeps cash and unknown assets separate, using total portfolio denominator",()=>{const r=riskDecomposition(calculatePortfolioRisk(holdings,compositions,32));expect(r.valid).toBe(true);expect(r.rows.map(x=>x.value)).toEqual([4200,4100,100,1000]);expect(r.rows.reduce((n,x)=>n+x.pct,0)).toBeCloseTo(100);expect(r.duplicate.map(x=>x.symbol)).toEqual(["NVDA","2330"]);});
+ it("does not claim 0% coverage for an empty or cash-only portfolio",()=>{const empty=riskDecomposition(calculatePortfolioRisk([],[],32));expect(empty.valid).toBe(false);expect(empty.coverage).toBeNull();const cash=riskDecomposition(calculatePortfolioRisk(holdings.filter(h=>h.type==="cash"),[],32));expect(cash.valid).toBe(true);expect(cash.coverage).toBeNull();expect(cash.rows.find(x=>x.key==="cash")?.pct).toBe(100);});
+ it("identifies the same security through distinct ETFs but not separate accounts of the same ETF",()=>{const clone={...compositions[0]!,id:"other",etfSymbol:"009998"};const h=holdings.find(x=>x.id==="tw-etf")!;const both=riskDecomposition(calculatePortfolioRisk([h,{...h,id:"second",symbol:"009998"}],[...compositions,clone],32));expect(both.duplicate.map(r=>r.symbol)).toContain("2330");const same=riskDecomposition(calculatePortfolioRisk([h,{...h,id:"other-account",account:"B"}],compositions,32));expect(same.duplicate).toHaveLength(0);});
 });
