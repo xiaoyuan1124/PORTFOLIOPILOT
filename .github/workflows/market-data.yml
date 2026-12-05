@@ -91,11 +91,11 @@ jobs:
         env:
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
         run: timeout 45s node scripts/update-sec-candidates.mjs
-      - name: Acquire pinned historical SEC fund archives
+      - name: Discover and acquire historical SEC fund archives
         continue-on-error: true
         env:
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
-        run: timeout 105s python3 scripts/update-nport-archive.py
+        run: timeout 180s python3 scripts/update-nport-archive.py
       - name: Fetch official MOPS / TWSE / TPEx material events
         id: material_events
         continue-on-error: true
