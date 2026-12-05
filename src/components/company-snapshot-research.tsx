@@ -248,9 +248,9 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
       <ResearchCost holdings={state.holdings} symbol={selected.code} market="TW" venue={selected.market} identities={snapshots} close={selected.quote?.close}/>
       {<div className="workbench-tabs" role="group" aria-label="個股研究分類">{[...(presentation.showAllTab?[{key:"all",label:"全部"}]:[]),{key:"overview",label:"總覽"},{key:"financial",label:"財務"},{key:"flow",label:"籌碼"},{key:"events",label:"事件"}].map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>setSecurityTab(item.key as typeof securityTab)}>{item.label}</button>)}</div>}
       {showSecurity("overview")&&<div className="space-y-3">
-      {!presentation.decisionFirst&&<SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench={workbench}/>}
+      {!presentation.decisionFirst&&<div data-testid="stock-research-price-history"><SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench={workbench}/></div>}
       <StockDecisionPanel onRefresh={reload} onWatch={onChange && selected.quote ? addSelectedToWatchlist : undefined} watched={watched} key={selected.market + ":" + selected.code} snapshot={selected} peers={snapshots} state={state} latestMarketDate={caches ? cacheMarketFreshness(caches.quotes)[selected.market] : null} offline={Boolean(!caches || caches.quotes.offlineFallback || !Number.isFinite(Date.parse(caches.quotes.generatedAt)) || shouldRejectStaleClosingCache(caches.quotes) || error || loading)} />
-      {presentation.decisionFirst&&<SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench={workbench}/>}
+      {presentation.decisionFirst&&<div data-testid="stock-research-price-history"><SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench={workbench}/></div>}
 
       {onQuantResearch ? (
         <button type="button" onClick={() => onQuantResearch(selected.market + ":" + selected.code)}
