@@ -93,6 +93,46 @@ async function checkColdSearchBudget(){
  }finally{await context.close();}
 }
 await checkColdSearchBudget();
+
+// Tracked research is an optional history, not a barrier in front of search.
+async function checkTrackedResearchPresentation(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+ try{
+  await ctx.addInitScript(()=>{
+   localStorage.setItem("portfoliopilot:layout","classic");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings:[],watchlist:Array.from({length:18},(_,i)=>({id:"tracked-"+i,market:"TW",venue:"TWSE",symbol:String(8000+i),name:"測試標的 "+i,type:"stock",industry:"未分類",addedAt:"2026-11-27"})),journal:[],activities:[],snapshots:[],etfCompositions:[]}));
+  });
+  const page=await ctx.newPage();
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.getByTestId("classic-home").waitFor();
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"研究",exact:true}).click();
+  const workspace=page.getByTestId("research-workspace");
+  const primary=workspace.getByTestId("company-snapshot-research");
+  const tracked=workspace.getByTestId("tracked-research");
+  await tracked.waitFor();
+  await primary.getByPlaceholder("搜尋股票／ETF 代號、名稱或產業").waitFor();
+  assert.ok(await primary.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('[data-testid="tracked-research"]'))&Node.DOCUMENT_POSITION_FOLLOWING)),"primary search precedes optional tracked history");
+  const rows=tracked.getByTestId("tracked-research-row");
+  const summary=tracked.locator(":scope > summary");
+  assert.equal(await rows.count(),0,"collapsed tracked history must not mount rows");
+  await clickWithinContent(page,summary);
+  await rows.first().waitFor();
+  assert.equal(await rows.count(),8);
+  await clickWithinContent(page,tracked.getByRole("button",{name:"顯示更多快照",exact:true}));
+  assert.equal(await rows.count(),16);
+  await clickWithinContent(page,tracked.getByRole("button",{name:"顯示更多快照",exact:true}));
+  assert.equal(await rows.count(),18);
+  await clickWithinContent(page,tracked.getByRole("button",{name:"收合至前八檔",exact:true}));
+  assert.equal(await rows.count(),8);
+  await clickWithinContent(page,summary);
+  await rows.first().waitFor({state:"detached"});
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).watchlist.length),18);
+  await checkLayout(page,"iphone-390","tracked-research-presentation");
+  console.log("Primary research precedes lazy paginated tracked snapshots PASS");
+ }finally{await ctx.close();}
+}
+await checkTrackedResearchPresentation();
+
  
 // Independent synthetic portfolio: no private data or dependency on today's issuer archive.
 async function checkGlobalEtfExposureSupplement(){
