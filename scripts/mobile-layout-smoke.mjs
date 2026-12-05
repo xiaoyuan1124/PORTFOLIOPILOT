@@ -684,20 +684,45 @@ async function checkNavAxisAndLegacy(){
   assert.match(await amount.innerText(),/240\.00/);
   await next.click();
   assert.equal(await next.isDisabled(),true);
-  await page.locator(".recharts-reference-line").first().waitFor();
   const chart=page.locator(".recharts-wrapper").filter({has:ticks.first()}).first();
   await chart.scrollIntoViewIfNeeded();
+  // A vertical SVG line has zero geometric width. Playwright's visibility
+  // predicate is not appropriate here: assert the actual drawn line geometry,
+  // nontransparent stroke and alignment with the selected calendar date.
+  async function assertNavReferenceLine(index){
+   const line=chart.locator(".recharts-reference-line line").first();
+   await line.waitFor({state:"attached"});
+   const geometry=await line.evaluate((el,index)=>{
+    const svg=el.ownerSVGElement, tick=svg?.querySelectorAll('[data-testid="nav-date-tick"]')[index];
+    const matrix=el.getScreenCTM();
+    const x1=Number(el.getAttribute("x1")),x2=Number(el.getAttribute("x2")),y1=Number(el.getAttribute("y1")),y2=Number(el.getAttribute("y2"));
+    const s=getComputedStyle(el),parent=getComputedStyle(el.parentElement);
+    const p=svg?.createSVGPoint();
+    if(!p||!matrix||!tick)return null;
+    p.x=x1;p.y=y1;
+    const screen=p.matrixTransform(matrix),bounds=tick.getBoundingClientRect();
+    return {x1,x2,y1,y2,screenX:screen.x,tickX:bounds.x+bounds.width/2,stroke:s.stroke,strokeWidth:parseFloat(s.strokeWidth),strokeOpacity:parseFloat(s.strokeOpacity),visibility:s.visibility,display:s.display,parentDisplay:parent.display};
+   },index);
+   assert.ok(geometry,"reference line and selected tick must exist");
+   assert.ok(Math.abs(geometry.x1-geometry.x2)<.1&&Math.abs(geometry.y2-geometry.y1)>20,"reference line must be a nonempty vertical segment "+JSON.stringify(geometry));
+   assert.ok(geometry.stroke!=="none"&&geometry.strokeWidth>0&&geometry.strokeOpacity>0&&geometry.visibility==="visible"&&geometry.display!=="none"&&geometry.parentDisplay!=="none","reference line must have a visible stroke "+JSON.stringify(geometry));
+   assert.ok(Math.abs(geometry.screenX-geometry.tickX)<3,"reference line must align with selected date "+JSON.stringify(geometry));
+  }
+  await assertNavReferenceLine(3);
   const tickBounds=await ticks.nth(1).boundingBox();
   const gridBounds=await chart.locator(".recharts-cartesian-grid").boundingBox();
   assert.ok(tickBounds&&gridBounds,"real plotted coordinates required");
   await page.touchscreen.tap(tickBounds.x+tickBounds.width/2,gridBounds.y+gridBounds.height/2);
   await page.waitForFunction(date=>document.querySelector('[data-testid="nav-selected-date"]')?.textContent.includes(date),dates[1]);
   assert.match(await amount.innerText(),/260\.00/);
+  await assertNavReferenceLine(1);
   const difference=selected.getByTestId("nav-observed-change");
   assert.match(await difference.innerText(),/60\.00/);
   assert.match(await difference.innerText(),/非投資報酬率/);
   await next.click();
   assert.match(await difference.innerText(),/20\.00/);
+  await assertNavReferenceLine(2);
+  assert.match(await chart.evaluate(el=>getComputedStyle(el).touchAction),/pan-y/);
 
   assert.deepEqual(await page.evaluate(date=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.find(s=>s.date===date),dates[2]),recovered,"chart selection must not rewrite reconstructed NAV");
   await checkLayout(page,"iphone-390","nav-axis-legacy-recovery");
