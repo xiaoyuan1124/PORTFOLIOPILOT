@@ -1,4 +1,6 @@
 "use client";
+import {OptionalResearchCard} from "./optional-research-card";
+import {RESEARCH_COLLAPSE_KEY,parseResearchCollapse,collapseResearchCard} from "@/lib/research-card-collapse";
 import {researchEtfs as loadBundledEtfCompositions, researchQuotes as loadBundledTwQuotes} from "@/lib/research-data";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -89,6 +91,7 @@ export function EtfResearch({
   const presentation=etfResearchPresentation(density);
   const [savedCardOrder,setSavedCardOrder]=useState<EtfResearchCard[]>(()=>{try{return parseEtfCardOrder(typeof window==="undefined"?null:window.localStorage.getItem(ETF_CARD_ORDER_KEY));}catch{return parseEtfCardOrder(null);}});
   const cardOrder=etfCardOrder(density,savedCardOrder);
+  const [collapsedCards]=useState(()=>{try{return parseResearchCollapse(typeof window==="undefined"?null:window.localStorage.getItem(RESEARCH_COLLAPSE_KEY));}catch{return [];}});
   function saveCardOrder(next:EtfResearchCard[],reset=false){
     try{
       if(reset)window.localStorage.removeItem(ETF_CARD_ORDER_KEY);
@@ -389,7 +392,7 @@ export function EtfResearch({
             </Card>
           </section>,
             analysis: quotes&&(show("etf-analysis-panel")||show("etf-history-price")) ? <div data-etf-research-card="analysis" id="etf-analysis-panel" data-etf-focus={focus} className="pp-section-anchor"><EtfDeepAnalysis composition={selected} compositions={[...compositions, ...compositionHistory]} quotes={quotes} mode={focus==="etf-history-price"?"price":focus==="etf-analysis-panel"?"risk":"all"} /></div> : null
-          };return cardOrder.map(id=><Fragment key={id}>{cards[id]}</Fragment>);})()}
+          };return cardOrder.map(id=><Fragment key={id}>{cards[id]&&(collapseResearchCard(density,focus==="all",collapsedCards,id)?<OptionalResearchCard label={ETF_RESEARCH_CARDS.find(card=>card.key===id)!.label}>{cards[id]}</OptionalResearchCard>:cards[id])}</Fragment>);})()}
           <Card className="min-w-0 max-w-full">
             <CardContent>
               <InfoDisclosure summary="資料邊界與官方來源">
