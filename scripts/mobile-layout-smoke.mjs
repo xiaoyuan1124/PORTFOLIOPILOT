@@ -2092,6 +2092,22 @@ try {
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"tablet populated inspector overflow");
       await inspector.getByTestId("security-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();await p.getByTestId("quick-trade-form").waitFor();await p.getByRole("button",{name:"關閉",exact:true}).click();assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length),0,"cancelled tablet trade does not mutate ledger");
       await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}-comparison.png`,animations:"disabled"});
+      await p.locator(".app-desktop-sidebar").getByRole("button",{name:layout==="classic"?"研究":"探索",exact:true}).click();
+      const research=p.getByTestId("research-workspace");await research.waitFor();
+      await research.getByRole("button",{name:"ETF 深度",exact:true}).click();
+      const workspace=research.getByTestId("etf-responsive-workspace");await workspace.waitFor();
+      await workspace.getByLabel("搜尋 ETF 目錄").waitFor();
+      const etfGeometry=await workspace.evaluate(el=>{
+        const browser=el.querySelector('[data-testid="etf-browser-pane"]').getBoundingClientRect(),detail=el.querySelector('[data-testid="etf-detail-pane"]').getBoundingClientRect();
+        return {width:el.getBoundingClientRect().width,browser:browser.toJSON(),detail:detail.toJSON(),rootOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
+      });
+      if(etfGeometry.width>=880)assert.ok(etfGeometry.detail.left>=etfGeometry.browser.right+8,"wide ETF workspace uses two independent panes");
+      else assert.ok(etfGeometry.detail.top>=etfGeometry.browser.bottom,"narrow ETF workspace preserves browser-first order");
+      assert.ok(etfGeometry.rootOverflow<=2,"ETF workspace does not overflow viewport");
+      assert.equal(await workspace.getByLabel("選擇 ETF",{exact:true}).count(),1,"single directory, no duplicate controls");
+      assert.ok(await workspace.getByLabel("搜尋 ETF 目錄").evaluate(el=>el.getBoundingClientRect().height>=44),"ETF search retains touch height");
+      await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}-etf-workspace.png`,animations:"disabled"});
+      console.log("ETF responsive workspace",v.name,layout,JSON.stringify(etfGeometry));
       await ctx.close();
     }
   }
