@@ -30,3 +30,13 @@ export function navObservedChange(points:readonly NavPoint[],index:number){
  const pct=previous.value>0?amount/previous.value*100:null;
  return {from:previous.date,to:current.date,days,amount,pct:pct!==null&&Number.isFinite(pct)?pct:null};
 }
+
+/** Convert a screen coordinate on the linear UTC calendar axis into a real observation.
+ * Round to the nearest calendar day, not the nearest observed record: missing days
+ * remain unselectable rather than silently jumping across a gap. */
+export function navDateAtPosition(x:number,first:{x:number;time:number},last:{x:number;time:number},points:readonly NavPoint[]){
+ if(![x,first.x,last.x,first.time,last.time].every(Number.isFinite)||last.x<=first.x||last.time<=first.time||x<first.x-1||x>last.x+1)return null;
+ const fraction=Math.max(0,Math.min(1,(x-first.x)/(last.x-first.x)));
+ const day=86_400_000;
+ return navDateFromChartLabel(Math.round((first.time+fraction*(last.time-first.time))/day)*day,points);
+}
