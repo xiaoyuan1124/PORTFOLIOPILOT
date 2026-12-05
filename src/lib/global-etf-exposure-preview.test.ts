@@ -2,6 +2,7 @@ import {describe,expect,it} from "vitest";
 import type {AppState,Holding,EtfComposition} from "./types";
 import {previewAdditionalEtfExposure} from "./global-etf-exposure-preview";
 import {calculatePortfolioRisk} from "./portfolio-risk";
+import {REVIEWED_00412A_US,reviewedUsMatches,currentReviewedUsMatches} from "./reviewed-us-fund-evidence";
 const holding=(id:string,symbol:string,type:Holding["type"],price:number,extra:Partial<Holding>={}):Holding=>({id,symbol,name:symbol,type,price,quantity:1,averageCost:price,market:"TW",currency:"TWD",sector:"未分類",...extra});
 const state:AppState={holdings:[holding("a","00412A","etf",10000),holding("b","00412A","etf",5000),holding("c","2330","stock",2000),holding("d","cash","cash",3000)],etfCompositions:[],journal:[],activities:[],snapshots:[],usdTwd:32};
 const row=(code:string,weightPct:number)=>({code,name:code,weightPct,shares:100});
@@ -56,5 +57,42 @@ describe("read-only ETF exposure supplement",()=>{
   const p=previewAdditionalEtfExposure(state,[newest,snapshot],sources,quotes,today);
   expect(p.funds[0]?.asOf).toBe(newest.asOf);
   expect(p.funds[0]?.coveredValueTwd).toBeCloseTo(750);
+ });
+});
+
+describe("snapshot-bound US common-stock evidence",()=>{
+ const evidence=REVIEWED_00412A_US;
+ const reviewed={...snapshot,name:"主動安聯亞半導體",issuer:evidence.issuer,url:evidence.sourceUrl,asOf:evidence.asOf,holdings:[row("2330",9.33),...evidence.rows.map(r=>({code:r.code,name:r.name,shares:r.shares,weightPct:r.weightPct}))],stockWeightPct:22.02};
+ const current=[{symbol:"00412A",status:"ok" as const,asOf:evidence.asOf}];
+ it("matches exact issuer rows and keeps dated official common-stock provenance",()=>{
+  const rows=reviewedUsMatches(reviewed);
+  expect(rows).toHaveLength(10);
+  expect(rows.reduce((sum,r)=>sum+r.weightPct,0)).toBeCloseTo(12.69);
+  expect(rows.every(r=>r.filedOn<=reviewed.asOf&&r.filingUrl.startsWith("https://www.sec.gov/Archives/edgar/data/")&&r.securityClass==="common_stock")).toBe(true);
+ });
+ it("uses dated evidence for current estimates and merges direct US positions without changing assets",()=>{
+  const base={...state,holdings:[...state.holdings,holding("us","NVDA","stock",10,{market:"US",currency:"USD"})]};
+  const original=JSON.stringify(base);
+  const p=previewAdditionalEtfExposure(base,[reviewed],current,quotes,today);
+  expect(p.funds[0]?.twWeightPct).toBeCloseTo(9.33);
+  expect(p.funds[0]?.reviewedUsWeightPct).toBeCloseTo(12.69);
+  expect(p.after.coveredEtfValueTwd).toBeCloseTo(3303);
+  expect(p.after.unresolvedEtfValueTwd).toBeCloseTo(11697);
+  const nvda=p.after.exposures.find(r=>r.market==="US"&&r.symbol==="NVDA");
+  expect(nvda?.directValueTwd).toBeCloseTo(320);
+  expect(nvda?.implicitValueTwd).toBeCloseTo(232.5);
+  expect(nvda?.totalValueTwd).toBeCloseTo(552.5);
+  expect(p.after.portfolioValueTwd).toBe(p.before.portfolioValueTwd);
+  expect(JSON.stringify(base)).toBe(original);
+ });
+ it("fails closed on date, stale source, PCF, changed row or duplicate identity",()=>{
+  const changed={...reviewed,holdings:reviewed.holdings.map(r=>r.code==="NVDA US"?{...r,shares:r.shares+1}:r)};
+  for(const s of [{...reviewed,asOf:"2026-12-03"},{...reviewed,kind:"pcf"},changed,{...reviewed,holdings:[...reviewed.holdings,reviewed.holdings[1]!]}])expect(reviewedUsMatches(s)).toHaveLength(0);
+  expect(currentReviewedUsMatches(reviewed,undefined,today)).toHaveLength(0);
+  expect(currentReviewedUsMatches(reviewed,evidence.asOf,"2026-12-10")).toHaveLength(0);
+  expect(currentReviewedUsMatches(reviewed,evidence.asOf,"2026-12-04")).toHaveLength(0);
+  const p=previewAdditionalEtfExposure(state,[reviewed],[{symbol:"00412A",status:"ok"}],quotes,today);
+  expect(p.funds[0]?.reviewedUsWeightPct).toBe(0);
+  expect(p.funds[0]?.weightPct).toBeCloseTo(9.33);
  });
 });
