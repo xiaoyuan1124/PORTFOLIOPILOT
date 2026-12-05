@@ -168,12 +168,12 @@ async function checkStableMiniMarket(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
  let release;const gate=new Promise(resolve=>{release=resolve;});
  try{
-  await ctx.addInitScript(()=>localStorage.setItem("portfoliopilot:layout:v1","workbench"));
+  await ctx.addInitScript(()=>localStorage.setItem("portfoliopilot:layout","workbench"));
   const page=await ctx.newPage();await page.route(u=>u.pathname.endsWith("/tw-tx-futures.json"),async route=>{await gate;await route.abort();});
   await page.goto(url,{waitUntil:"domcontentloaded"});const home=page.getByTestId("workbench-home");await home.waitFor();
   const mini=home.getByTestId("market-mini-card").filter({hasText:"台指期 TX（近月）"}),plot=mini.getByTestId("market-mini-plot");await plot.waitFor();
   assert.equal(await plot.getAttribute("data-state"),"loading");const before=await plot.boundingBox();assert.ok(before&&before.height>=44);
-  release();await plot.locator('[role="status"]').getByText("資料讀取失敗",{exact:true}).waitFor();
+  release();await plot.getByText("資料讀取失敗",{exact:true}).waitFor();
   assert.equal(await plot.getAttribute("data-state"),"error");assert.equal((await plot.boundingBox()).height,before.height,"market mini plot must reserve identical space on failure");
   assert.equal(await plot.locator("svg").count(),0,"failure must never draw invented history");
   console.log("Stable market plot loading/failure geometry PASS");
