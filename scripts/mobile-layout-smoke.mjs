@@ -1095,14 +1095,14 @@ try {
       const prefs=page.getByRole("group",{name:"首頁模組"});
       assert.ok(await prefs.getByRole("checkbox",{name:/風險與資料狀態/}).isDisabled());
       await prefs.getByRole("checkbox",{name:"市場收盤",exact:true}).uncheck();
-      await prefs.getByRole("button",{name:"上移 風險與資料狀態"}).click();
+      await prefs.getByRole("button",{name:"下移 風險與資料狀態"}).click();
       assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),originalData);
       await nav.getByRole("button",{name:"今日",exact:true}).click();
       await page.getByTestId("workbench-home").waitFor();
       assert.equal(await page.getByTestId("home-market-summary").count(),0);
       assert.equal(await page.getByTestId("public-data-health").count(),1,"market health remains visible");
       assert.equal(await page.locator(".workbench-home .workbench-priority").count(),1);
-      assert.ok(await page.locator(".workbench-priority").evaluate(el=>el.getBoundingClientRect().top < document.querySelector(".workbench-drivers").getBoundingClientRect().top));
+      assert.equal(await page.locator(".workbench-drivers").count(),0,"Today excludes daily contribution");assert.equal(await page.getByTestId("home-holdings-summary").count(),0,"Today excludes holdings duplicate");
       await page.reload({waitUntil:"domcontentloaded"});
       await page.getByTestId("workbench-home").waitFor();
       assert.equal(await page.getByTestId("home-market-summary").count(),0,"home preferences survive reload");
@@ -1382,22 +1382,33 @@ try {
       await ctx.addInitScript(layout=>{localStorage.setItem("portfoliopilot:layout",layout);localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings:[{id:"tablet-tw",symbol:"2330",name:"台積電",market:"TW",type:"stock",quantity:2,price:1000,averageCost:900,currency:"TWD",sector:"半導體",account:"A",priceSource:"TWSE",priceAsOf:"2026-11-27"},{id:"tablet-us",symbol:"QQQM",name:"測試 ETF",market:"US",type:"etf",quantity:2,price:90,averageCost:100,currency:"USD",sector:"ETF",account:"A",priceSource:"manual"}],journal:[],activities:[],snapshots:[],etfCompositions:[]}));},layout);
       const p=await ctx.newPage();await p.goto(url,{waitUntil:"domcontentloaded"});
       const home=p.getByTestId(layout==="classic"?"classic-home":"workbench-home");await home.waitFor({timeout:30000});
-      await home.getByTestId("home-holdings-summary").waitFor();
+      if(layout==="classic")await home.getByTestId("home-holdings-summary").waitFor();else{await home.getByTestId("today-asset-core").waitFor();assert.equal(await home.getByTestId("home-holdings-summary").count(),0);assert.equal(await home.locator('[data-ux-role="daily-key-metrics"]').count(),0);}
       const geometry=await p.evaluate(()=>{
         const core=document.querySelector(".pp-home-core"),asset=core?.firstElementChild?.getBoundingClientRect(),holdings=document.querySelector('[data-testid="home-holdings-summary"]')?.getBoundingClientRect(),rail=document.querySelector(".app-desktop-sidebar")?.getBoundingClientRect();
-        return {width:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,asset:asset?.toJSON(),holdings:holdings?.toJSON(),rail:rail?.width,columns:getComputedStyle(core).gridTemplateColumns};
+        return {width:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,asset:asset?.toJSON(),core:core?.getBoundingClientRect().toJSON(),home:document.querySelector(".pp-home-page")?.getBoundingClientRect().toJSON(),holdings:holdings?.toJSON(),rail:rail?.width,columns:getComputedStyle(core).gridTemplateColumns};
       });
       assert.ok(geometry.width<=geometry.viewport+2,"tablet root overflow "+JSON.stringify(geometry));
       assert.ok(geometry.rail<=65,"tablet rail must be compact");
       if(v.name==="ipad-landscape"&&layout==="workbench"){const rail=p.locator(".app-desktop-sidebar");const toggle=rail.getByRole("button",{name:"切換側欄寬度"});await toggle.click();await p.waitForFunction(()=>document.querySelector(".app-desktop-sidebar").getBoundingClientRect().width>=205);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"expanded rail must not overflow");await toggle.click();await p.waitForFunction(()=>document.querySelector(".app-desktop-sidebar").getBoundingClientRect().width<=65);assert.equal(await p.evaluate(()=>localStorage.getItem("portfoliopilot:sidebar:v1")),"collapsed");}
-      assert.ok(geometry.asset&&geometry.holdings,"core summary missing");
-      if(v.name==="ipad-landscape")assert.ok(geometry.holdings.left>geometry.asset.left,"wide tablet uses parallel core panels");
-      else assert.ok(geometry.holdings.top>=geometry.asset.bottom-2,"portrait preserves asset-first reading order");
-      await home.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();
-      await p.getByTestId("quick-trade-form").getByLabel("搜尋買進標的").waitFor();
-      await p.getByRole("button",{name:"關閉",exact:true}).click();
-      await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}.png`,animations:"disabled"});
-      await home.getByRole("button",{name:/全部 .* 筆持倉/}).click();
+      if(layout==="classic"){
+        assert.ok(geometry.asset&&geometry.holdings,"core summary missing");
+        if(v.name==="ipad-landscape")assert.ok(geometry.holdings.left>geometry.asset.left,"wide tablet uses parallel core panels");
+        else assert.ok(geometry.holdings.top>=geometry.asset.bottom-2,"portrait preserves asset-first reading order");
+        await home.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();
+        await p.getByTestId("quick-trade-form").getByLabel("搜尋買進標的").waitFor();
+        await p.getByRole("button",{name:"關閉",exact:true}).click();
+        await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}.png`,animations:"disabled"});
+        await home.getByRole("button",{name:/全部 .* 筆持倉/}).click();
+      }else{
+        assert.ok(geometry.asset&&geometry.core&&geometry.home,"focused Today core missing");
+        assert.ok(Math.abs(geometry.asset.width-geometry.core.width)<3&&Math.abs(geometry.core.width-geometry.home.width)<3,"Today asset card must fill content width");
+        assert.ok(geometry.viewport-geometry.asset.right<=40,"Today right side must not leave an unused column");
+        await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}.png`,animations:"disabled"});
+        await home.getByRole("button",{name:"前往資產・持股",exact:true}).click();
+        await p.getByTestId("asset-trade-actions").getByRole("button",{name:"買進",exact:true}).click();
+        await p.getByTestId("quick-trade-form").getByLabel("搜尋買進標的").waitFor();
+        await p.getByRole("button",{name:"關閉",exact:true}).click();
+      }
       const modes=p.getByRole("group",{name:"持股顯示模式"});await modes.waitFor();
       for(const [mode,label] of [["compact","精簡"],["allocation","配置"],["detail","詳細"]]){
         await modes.getByRole("button",{name:label,exact:true}).click();

@@ -709,3 +709,14 @@ html[data-pp-density="professional"] .pp-home-page .pp-home-core .pp-density-con
 .pp-settings-grid[data-settings-focus="fx"]>[data-settings-section]:not([data-settings-section="fx"]){display:none;}
 .pp-settings-grid[data-settings-focus="danger"]>[data-settings-section]:not([data-settings-section="danger"]){display:none;}
 .pp-settings-grid[data-settings-pending="true"]>[data-settings-section="data"]{display:block!important;}
+
+/* Focused Today page: no empty grid tracks or orphaned lanes. Full width follows actual viewport/rail. */
+html.layout-workbench .app-page-content:has(.pp-today-focused){max-width:none;width:100%;}
+.pp-today-focused .pp-home-core{grid-template-columns:minmax(0,1fr);}
+.pp-today-focused .pp-home-core>.workbench-networth{grid-column:1/-1;width:100%;}
+.pp-today-secondary{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%;}
+.pp-today-secondary>*{min-width:0;width:100%;}
+.pp-today-chart{height:176px;}
+@container(min-width:640px){.pp-today-chart{height:clamp(210px,26cqw,300px);}}
+@container(min-width:1050px){.pp-today-chart{height:clamp(260px,23cqw,340px);}}
+@media(max-height:550px) and (orientation:landscape){.pp-today-chart{height:180px;}}

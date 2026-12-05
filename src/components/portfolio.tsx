@@ -13,6 +13,7 @@ import { HoldingsPanel } from "./holdings";
 import { PortfolioRisk } from "./portfolio-risk";
 import { PortfolioReportView } from "./portfolio-report";
 import { Performance } from "./performance";
+import {DailyPortfolioDrivers} from "./daily-portfolio-drivers";
 
 export type PortfolioTab = "holdings" | "lookthrough" | "risk" | "targets" | "dividends" | "activity" | "performance" | "report";
 type PortfolioArea = "overview" | "activity" | "performance" | "planning";
@@ -120,7 +121,7 @@ export function Portfolio({
       {tab === "targets" ? <><PositionSimulator state={state}/><AllocationTargets state={state} onChange={onChange} /></> : null}
       {tab === "dividends" ? <DividendCenter state={state} /> : null}
       {tab === "activity" ? <ActivityLedger state={state} onChange={onChange} openNewRecord={openNewRecord} onNewRecordConsumed={onNewRecordConsumed} /> : null}
-      {tab === "performance" ? <Performance state={state} /> : null}
+      {tab === "performance" ? <><Performance state={state} />{workbench&&<DailyPortfolioDrivers state={state} onNavigate={(_,key,type)=>{if(key&&type)onResearch?.(key,type);}}/>}</> : null}
       {tab === "report" ? <PortfolioReportView state={state} /> : null}
     </div>
   );
