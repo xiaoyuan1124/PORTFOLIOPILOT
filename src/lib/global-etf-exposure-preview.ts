@@ -36,5 +36,5 @@ export function previewAdditionalEtfExposure(state:AppState,history:readonly Off
   const lots=after.etfs.filter(e=>e.market==="TW"&&normalized(e.symbol)===c.etfSymbol);
   return {symbol:c.etfSymbol,asOf:c.asOf,sourceName:c.sourceName,sourceUrl:c.sourceUrl,weightPct:c.constituents.reduce((n,r)=>n+r.weightPct,0),coveredValueTwd:lots.reduce((n,e)=>n+e.coveredValueTwd,0),valueTwd:lots.reduce((n,e)=>n+e.valueTwd,0)};
  });
- return {before,after,rows,funds,skipped};
+ return {before,after,rows,funds,skipped,supplemental};
 }
