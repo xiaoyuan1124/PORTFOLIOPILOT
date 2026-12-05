@@ -685,6 +685,20 @@ async function checkNavAxisAndLegacy(){
   await next.click();
   assert.equal(await next.isDisabled(),true);
   await page.locator(".recharts-reference-line").first().waitFor();
+  const chart=page.locator(".recharts-wrapper").filter({has:ticks.first()}).first();
+  await chart.scrollIntoViewIfNeeded();
+  const tickBounds=await ticks.nth(1).boundingBox();
+  const gridBounds=await chart.locator(".recharts-cartesian-grid").boundingBox();
+  assert.ok(tickBounds&&gridBounds,"real plotted coordinates required");
+  await page.touchscreen.tap(tickBounds.x+tickBounds.width/2,gridBounds.y+gridBounds.height/2);
+  await page.waitForFunction(date=>document.querySelector('[data-testid="nav-selected-date"]')?.textContent.includes(date),dates[1]);
+  assert.match(await amount.innerText(),/260\.00/);
+  const difference=selected.getByTestId("nav-observed-change");
+  assert.match(await difference.innerText(),/60\.00/);
+  assert.match(await difference.innerText(),/非投資報酬率/);
+  await next.click();
+  assert.match(await difference.innerText(),/20\.00/);
+
   assert.deepEqual(await page.evaluate(date=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.find(s=>s.date===date),dates[2]),recovered,"chart selection must not rewrite reconstructed NAV");
   await checkLayout(page,"iphone-390","nav-axis-legacy-recovery");
   console.log("NAV exact historical bucket (not current quote), preview, confirmed persistence and calendar axis PASS");
