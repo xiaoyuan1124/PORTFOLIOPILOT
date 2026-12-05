@@ -422,7 +422,35 @@ async function checkGlobalEtfExposureSupplement(){
     await stock.getByTestId("stock-research-price-summary").waitFor();
     assert.equal(await stockTabs.getByRole("button",{name:"全部",exact:true}).getAttribute("aria-pressed"),"true");
     console.log("Explicit professional stock default, reload and reset PASS");
-   }else assert.equal(await stock.getByTestId("stock-research-default").count(),0);
+    const editor=stock.getByTestId("stock-card-order");
+    const cardKeys=()=>stock.locator("[data-stock-research-card]").evaluateAll(els=>els.map(el=>el.getAttribute("data-stock-research-card")));
+    const defaults=["valuation","revenue","revenueHistory","margin","institutional","scanner"];
+    assert.deepEqual(await cardKeys(),defaults);
+    await clickWithinContent(page,editor.locator(":scope > summary"));
+    await clickWithinContent(page,editor.getByRole("button",{name:"上移 法人最近 10 個交易日",exact:true}));
+    const moved=["valuation","revenue","revenueHistory","institutional","margin","scanner"];
+    assert.deepEqual(await cardKeys(),moved);
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:stock-card-order:v1"))),moved);
+    await stock.getByTestId("stock-decision-panel").waitFor();
+    await clickWithinContent(page,stockTabs.getByRole("button",{name:"籌碼",exact:true}));
+    assert.deepEqual(await cardKeys(),["institutional","scanner"]);
+    await clickWithinContent(page,stockTabs.getByRole("button",{name:"全部",exact:true}));
+    assert.deepEqual(await cardKeys(),moved);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.locator("html[data-pp-density='professional']").waitFor();
+    await page.locator(".app-mobile-nav").getByRole("button",{name:"研究",exact:true}).click();
+    await stock.getByTestId("stock-research-price-summary").waitFor();
+    assert.deepEqual(await cardKeys(),moved);
+    await clickWithinContent(page,editor.locator(":scope > summary"));
+    await clickWithinContent(page,editor.getByRole("button",{name:"恢復研究卡片排序",exact:true}));
+    assert.deepEqual(await cardKeys(),defaults);
+    assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:stock-card-order:v1")),null);
+    assert.equal(await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings)),holdingsBefore);
+    console.log("Professional stock card DOM ordering, tab filter, reload and reset PASS");
+   }else{
+    assert.equal(await stock.getByTestId("stock-research-default").count(),0);
+    assert.equal(await stock.getByTestId("stock-card-order").count(),0);
+   }
   }
   console.log("Search selection stability and density-specific research defaults PASS");
 
