@@ -28,3 +28,13 @@ export function findSecListingCandidate(row:{code:string;name:string},listings:r
  if(normalizeName(row.name)!==normalizeName(listing.name))return {status:"name_mismatch" as const};
  return {status:"listing_candidate" as const,listing,source:SEC_LISTING_SOURCE};
 }
+
+export type SecCandidateCache={version:1;sourceUrl:typeof SEC_LISTING_SOURCE;fetchedAt:string;fields:string[];data:unknown[][]};
+type Disclosure={kind:string;holdings:readonly {code:string;name:string}[]};
+export function makeSecCandidateCache(directory:unknown,history:readonly Disclosure[],fetchedAt:string):SecCandidateCache{
+ const listings=parseSecListingDirectory(directory);
+ if(listings.length<1000||!Number.isFinite(Date.parse(fetchedAt)))throw Error("SEC directory incomplete or timestamp invalid");
+ const tickers=new Set(history.filter(s=>s.kind==="assets").flatMap(s=>s.holdings.flatMap(row=>{const m=/^([A-Z0-9][A-Z0-9.-]{0,30})\s+US$/.exec(row.code.trim().toUpperCase());return m?[m[1]!]:[];})));
+ const raw=directory as {fields:string[];data:unknown[][]};
+ return {version:1,sourceUrl:SEC_LISTING_SOURCE,fetchedAt,fields:raw.fields,data:raw.data.filter(row=>typeof row[2]==="string"&&tickers.has(row[2].trim().toUpperCase()))};
+}
