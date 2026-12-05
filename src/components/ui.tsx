@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, X, Inbox } from "lucide-react";
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import {createContext,useCallback,useContext,useEffect,useRef,type ButtonHTMLAttributes,type HTMLAttributes,type ReactNode} from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -35,7 +35,9 @@ export function EmptyState({title,description,action,compact=false}:{title:strin
 }
 
 export function Metric({ label, value, helper }: { label: string; value: string; helper?: string }) {
-  return <div><p className="text-xs font-medium tracking-wide text-black/65 dark:text-white/70">{label}</p><p key={value} className="pp-motion-value mt-2 text-2xl font-semibold tabular-nums tracking-tight md:text-3xl">{value}</p>{helper ? <p className="mt-1 text-xs text-black/45 dark:text-white/45">{helper}</p> : null}</div>;
+  const numberRef=useRef<HTMLParagraphElement>(null),previous=useRef(value);
+  useEffect(()=>{const el=numberRef.current;if(previous.current===value||!el)return;previous.current=value;el.removeAttribute("data-value-changed");const frame=requestAnimationFrame(()=>el.setAttribute("data-value-changed","true"));return()=>{cancelAnimationFrame(frame);el.removeAttribute("data-value-changed");};},[value]);
+  return <div className="pp-financial-metric min-w-0"><p className="pp-metric-label font-medium pp-readable-muted">{label}</p><p ref={numberRef} onAnimationEnd={()=>numberRef.current?.removeAttribute("data-value-changed")} className="pp-motion-value pp-metric-number mt-1 font-semibold tabular-nums tracking-tight">{value}</p>{helper ? <p className="pp-metric-helper mt-1 pp-readable-muted">{helper}</p> : null}</div>;
 }
 
 
@@ -61,6 +63,13 @@ export function InfoDisclosure({
   );
 }
 
+// Each controlled modal has its own optional draft guard. Successful saves close directly.
+const ModalDraftContext=createContext<((guard:(()=>boolean)|null)=>void)|null>(null);
+export function useModalDraftGuard(dirty:boolean){
+ const register=useContext(ModalDraftContext);
+ useEffect(()=>{if(!register||!dirty)return;register(()=>window.confirm("尚有未儲存的交易內容，確定捨棄並關閉？"));return()=>register(null);},[register,dirty]);
+}
+
 export function Modal({
   trigger,
   title,
@@ -74,21 +83,24 @@ export function Modal({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const closeGuard=useRef<(()=>boolean)|null>(null);
+  const registerGuard=useCallback((guard:(()=>boolean)|null)=>{closeGuard.current=guard;},[]);
+  function changeOpen(next:boolean){if(!next&&open!==undefined&&closeGuard.current&&!closeGuard.current())return;onOpenChange?.(next);}
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="pp-motion-overlay fixed inset-0 z-50 bg-black/35 backdrop-blur-sm" />
-        <Dialog.Content className="app-modal-sheet pp-modal fixed bottom-0 left-0 right-0 z-50 max-h-[calc(100dvh-.75rem)] overflow-y-auto overscroll-contain rounded-t-[28px] border border-black/10 bg-[#f8f7f3] p-0 shadow-2xl outline-none dark:border-white/10 dark:bg-[#111614] md:bottom-auto md:left-1/2 md:right-auto md:top-1/2 md:max-h-[88vh] md:w-[560px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px]">
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-black/5 bg-[#f8f7f3]/96 px-5 py-4 backdrop-blur dark:border-white/6 dark:bg-[#111614]/96 md:px-6">
+        <Dialog.Overlay className="pp-motion-overlay fixed inset-0 z-50 bg-black/40" />
+        <Dialog.Content className="app-modal-sheet pp-modal fixed bottom-0 left-0 right-0 z-50 max-h-[calc(100dvh-.75rem)] overflow-y-auto overscroll-contain rounded-t-[28px] border border-black/10 bg-[#f8f7f3] p-0 shadow-2xl outline-none dark:border-white/10 dark:bg-[#111614] md:bottom-auto md:left-1/2 md:right-auto md:top-1/2 md:max-h-[88dvh] md:w-[min(560px,calc(100vw-2rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px]">
+          <div className="pp-modal-header sticky top-0 z-10 flex items-center justify-between border-b border-black/5 bg-[#f8f7f3]/96 px-5 py-4 backdrop-blur dark:border-white/6 dark:bg-[#111614]/96 md:px-6">
             <Dialog.Title className="min-w-0 break-words pr-3 text-xl font-semibold">{title}</Dialog.Title>
             <Dialog.Description className="sr-only">{title}操作視窗</Dialog.Description>
             <Dialog.Close asChild>
               <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/8" aria-label="關閉"><X size={20} /></button>
             </Dialog.Close>
           </div>
-          <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 md:px-6 md:pb-6">
-            {children}
+          <div className="pp-modal-body px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 md:px-6 md:pb-6">
+            <ModalDraftContext.Provider value={registerGuard}>{children}</ModalDraftContext.Provider>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

@@ -119,14 +119,14 @@ export function SecurityPriceHistoryCard({
             {!workbench&&legacyScale?<div className="mt-4 h-[210px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={legacyPlot} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
-                  <XAxis dataKey="date" axisLine={false} tickLine={false} minTickGap={32} tick={{ fontSize: 10 }} tickFormatter={(value) => String(value).slice(5)} />
-                  <YAxis width={62} domain={legacyScale.domain} ticks={legacyScale.ticks} tickFormatter={v=>formatAxis(Number(v),legacyScale.step)} tick={{fontSize:11}}/>
+                  <XAxis dataKey="date" axisLine={false} tickLine={false} minTickGap={32} tick={{ fontSize: 12 }} tickFormatter={(value) => String(value).slice(5)} />
+                  <YAxis width={62} domain={legacyScale.domain} ticks={legacyScale.ticks} tickFormatter={v=>formatAxis(Number(v),legacyScale.step)} tick={{fontSize:12}}/>
                   <Tooltip
                     labelFormatter={(label) => String(label)}
                     formatter={(value) => [Number(value).toFixed(2), "收盤價"]}
                     contentStyle={{ borderRadius: 12, fontSize: 12 }}
                   />
-                  <Area type="monotone" dataKey="close" stroke="#456b58" strokeWidth={2} fill="#456b58" fillOpacity={0.12} />
+                  <Area type="monotone" dataKey="close" stroke="var(--pp-chart-line)" strokeWidth={2} fill="var(--pp-chart-line)" fillOpacity={0.12} isAnimationActive={false} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>:null}

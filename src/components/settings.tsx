@@ -24,7 +24,8 @@ import type { AppState, Market } from "@/lib/types";
 import {APP_LAYOUT_MODES,APP_LAYOUT_LABELS,type AppLayout} from "@/lib/app-layout";
 import {DEFAULT_HOME,type HomePreferences} from "@/lib/home-modules";
 import {HomeModuleSettings} from "./home-module-settings";
-import {DENSITIES,DENSITY_LABELS,type Density} from "@/lib/app-density";
+import {DENSITIES,DENSITY_LABELS,EXPERIENCE,type Density} from "@/lib/app-density";
+import {DEFAULT_READING,TEXT_SCALES,PNL_SCHEMES,PNL_LABELS,type ReadingPreferences} from "@/lib/reading-preferences";
 import {APP_MOTION_MODES,APP_MOTION_LABELS,type AppMotion} from "@/lib/app-motion";
 import { APP_THEME_LABELS, APP_THEME_MODES, APP_THEME_SWATCHES, type AppTheme } from "@/lib/app-theme";
 import {
@@ -75,7 +76,7 @@ export function Settings({
   onChange,
   theme,
   onThemeChange,
-  motion="standard",onMotionChange,density="standard",onDensityChange,
+  motion="standard",onMotionChange,density="standard",onDensityChange,reading=DEFAULT_READING,onReadingChange,
   layout,
   onLayoutChange,
   homePrefs=DEFAULT_HOME,onHomePrefsChange,
@@ -91,6 +92,7 @@ export function Settings({
   onThemeChange: (theme: AppTheme) => void;
   motion?:AppMotion;onMotionChange?:(motion:AppMotion)=>void;
   density?:Density;onDensityChange?:(density:Density)=>void;
+  reading?:ReadingPreferences;onReadingChange?:(reading:ReadingPreferences)=>void;
   layout:AppLayout;
   onLayoutChange:(layout:AppLayout)=>void;
   homePrefs?:HomePreferences;onHomePrefsChange?:(prefs:HomePreferences)=>void;
@@ -473,9 +475,10 @@ export function Settings({
               <span className="mt-1 block text-xs font-medium">{layout===mode?"✓ 使用中":"選用此版型"}</span>
             </button>)}
           </div>
-          {onDensityChange&&<div className="space-y-1 border-t border-current/10 pt-2"><p className="text-sm font-semibold">資訊密度</p><div role="group" aria-label="資訊密度" className="grid grid-cols-3 gap-1">{DENSITIES.map(mode=><button key={mode} type="button" aria-pressed={density===mode} onClick={()=>onDensityChange(mode)} className={"min-h-11 rounded-lg border border-current/10 text-sm font-medium "+(density===mode?"bg-black/8 dark:bg-white/10":"pp-readable-muted")}>{DENSITY_LABELS[mode]}</button>)}</div><p className="text-xs pp-readable-muted">調整卡片間距與內距，不縮小觸控區域。</p></div>}
+          {onDensityChange&&<div className="space-y-1 border-t border-current/10 pt-2"><p className="text-sm font-semibold">資訊密度</p><div role="group" aria-label="資訊密度" className="grid grid-cols-3 gap-1">{DENSITIES.map(mode=><button key={mode} type="button" aria-pressed={density===mode} onClick={()=>onDensityChange(mode)} className={"min-h-11 rounded-lg border border-current/10 text-sm font-medium "+(density===mode?"bg-black/8 dark:bg-white/10":"pp-readable-muted")}>{DENSITY_LABELS[mode]}</button>)}</div><p className="text-xs pp-readable-muted">{EXPERIENCE[density].description} 仍可自行切換細項，不縮小觸控區域。</p></div>}
+          {onReadingChange&&<div className="space-y-2 border-t border-current/10 pt-3" data-testid="reading-preferences"><h3 className="text-sm font-semibold">閱讀舒適度</h3><div role="group" aria-label="文字大小" className="grid grid-cols-4 gap-1">{TEXT_SCALES.map(scale=><button key={scale} type="button" aria-pressed={reading.textScale===scale} className="pp-reading-choice" onClick={()=>onReadingChange({...reading,textScale:scale})}>{scale}%</button>)}</div><p className="text-xs pp-readable-muted">文字大小獨立於閱覽模式；較大文字可能需要更多垂直空間。</p><label className="block text-sm font-medium">漲跌色慣例<select aria-label="漲跌色慣例" className="field mt-1" value={reading.pnlScheme} onChange={e=>onReadingChange({...reading,pnlScheme:e.target.value as ReadingPreferences["pnlScheme"]})}>{PNL_SCHEMES.map(scheme=><option key={scheme} value={scheme}>{PNL_LABELS[scheme]}</option>)}</select></label><div className="pp-reading-preview" aria-label="漲跌色示意，非即時金融數據"><span className="wb-price-up">▲ +2.35%</span><span className="wb-price-down">▼ −1.28%</span><span className="pp-readable-muted">— 0.00%</span></div><p className="text-xs pp-readable-muted">漲跌仍保留正負號；成功、警告與錯誤不隨金融漲跌色改變。</p></div>}
           {onMotionChange&&<div className="space-y-1 border-t border-current/10 pt-2"><p className="text-sm font-semibold">介面動畫</p><div role="group" aria-label="介面動畫" className="grid grid-cols-3 gap-1">{APP_MOTION_MODES.map(mode=><button key={mode} type="button" aria-pressed={motion===mode} onClick={()=>onMotionChange(mode)} className={"min-h-11 rounded-lg border border-current/10 text-sm font-medium "+(motion===mode?"bg-black/8 dark:bg-white/10":"pp-readable-muted")}>{APP_MOTION_LABELS[mode]}</button>)}</div><p className="text-xs pp-readable-muted">尊重裝置的減少動態效果設定。</p></div>}
-          {onHomePrefsChange&&<HomeModuleSettings prefs={homePrefs} onChange={onHomePrefsChange}/>}
+          {onHomePrefsChange&&<HomeModuleSettings prefs={homePrefs} onChange={onHomePrefsChange} focused={layout==="workbench"}/>}
         </CardContent>
       </Card>
       {hasRecoveryBackup || storageWriteBlocked || nativeStorageDegraded ? (

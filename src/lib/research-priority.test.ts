@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {holdingCost,etfDirectory,resolveRequestedEtf} from "./research-priority";
+import {holdingCost,etfDirectory,resolveRequestedEtf,filterEtfDirectory} from "./research-priority";
 import type {Holding} from "./types";
 const h=(quantity:number,averageCost:number,source:"TWSE"|"TPEx"="TWSE"):Holding=>({id:String(quantity),market:"TW",type:"stock",symbol:"2330",name:"fixture",quantity,averageCost,price:200,currency:"TWD",sector:"",priceSource:source});
 describe("research priority",()=>{
@@ -24,4 +24,10 @@ describe("ETF disclosure availability",()=>{
   expect(entries[0]).toMatchObject({ambiguous:true,hasComposition:false});
   expect(entries[0]?.disclosureKind).toBeUndefined();
  });
+});
+
+describe("ETF directory availability filter",()=>{
+ const entries=etfDirectory([{...h(10,100),type:"etf",symbol:"00412A",name:"安聯半導體"}],[],[],{generatedAt:"g",sources:[],quotes:[{market:"TWSE",code:"0050",name:"元大台灣50",close:100,date:"2026-12-04"},{market:"TWSE",code:"00411A",name:"統一科技",close:10,date:"2026-12-04"}]},[{symbol:"00412A",name:"安聯半導體",kind:"assets",asOf:"2026-12-04"},{symbol:"00411A",name:"統一科技",kind:"pcf",asOf:"2026-12-04"}]);
+ it("searches code, name and market without inventing constituents",()=>{expect(filterEtfDirectory(entries,"安聯 tw","available").map(x=>x.symbol)).toEqual(["00412A"]);expect(filterEtfDirectory(entries,"0050","available")).toEqual([]);});
+ it("distinguishes available, held, missing and ambiguous entries",()=>{expect(filterEtfDirectory(entries,"","available").map(x=>x.symbol)).toEqual(["00412A","00411A"]);expect(filterEtfDirectory(entries,"","held").map(x=>x.symbol)).toEqual(["00412A"]);expect(filterEtfDirectory(entries,"","missing").map(x=>x.symbol)).toEqual(["0050"]);expect(filterEtfDirectory([{...entries[0]!,ambiguous:true}],"","available")).toEqual([]);});
 });

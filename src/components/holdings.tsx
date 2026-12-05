@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import {EXPERIENCE,type Density} from "@/lib/app-density";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowDownUp, ListChecks, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -365,7 +366,7 @@ function HoldingForm({
                   </span>
                   <span className="shrink-0 text-right">
                     <strong className="block text-sm">{candidate.close.toLocaleString()}</strong>
-                    <span className="text-[11px] pp-readable-muted">{candidate.date}</span>
+                    <span className="text-xs pp-readable-muted">{candidate.date}</span>
                   </span>
                 </button>
               ))}
@@ -769,14 +770,14 @@ export function HoldingsPanel({
   onResearch,
   onOpenEtfLookthrough,
   requestedCandidate,
-  workbench=false,view,onViewChange
+  workbench=false,density="standard",view,onViewChange
 }: {
   state: AppState;
   onChange: (state: AppState) => boolean;
   onResearch?: (researchKey: string, researchType: "stock" | "etf") => void;
   onOpenEtfLookthrough?: () => void;
   requestedCandidate?: HoldingLookupCandidate;
-  workbench?:boolean;
+  workbench?:boolean;density?:Density;
   view?:HoldingView;onViewChange?:(view:HoldingView)=>void;
 }) {
   const [columns,setColumns]=useState<HoldingColumn[]>(()=>{try{return parseHoldingColumns(JSON.parse(localStorage.getItem(HOLDING_COLUMNS_KEY)??"null"));}catch{return parseHoldingColumns(null);}});
@@ -790,7 +791,7 @@ export function HoldingsPanel({
   const [addCandidate, setAddCandidate] = useState<HoldingLookupCandidate | undefined>(requestedCandidate);
   const [localSort, setLocalSort] = useState<SortMode>("value");
   const [localAccount, setLocalAccount] = useState("all");
-  const [localDisplay,setLocalDisplay]=useState<"compact"|"detail"|"allocation">(workbench?"compact":"detail");
+  const [localDisplay,setLocalDisplay]=useState<"compact"|"detail"|"allocation">(workbench?EXPERIENCE[density].defaultHoldingDisplay:"detail");
   const display=view?.display??localDisplay;
   const query=view?.query??localQuery,sort=view?.sort??localSort,account=view?.account??localAccount;
   function setQuery(q:string){setRowLimit(50);if(onViewChange)onViewChange({query:q,sort,account,display});else setLocalQuery(q);}
@@ -1042,7 +1043,7 @@ export function HoldingsPanel({
   }
 
   return (
-    <div className="space-y-3 pp-holdings-panel">
+    <div className="space-y-3 pp-holdings-panel" data-experience={density}>
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-sm pp-readable-muted">目前總淨值</p>
@@ -1052,8 +1053,9 @@ export function HoldingsPanel({
         </div>
 
         <div className="grid w-full grid-cols-2 items-start gap-2 sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:justify-end">
+          {density==="comfortable"&&<p className="col-span-2 text-xs pp-readable-muted">新成交選買進或賣出；已有的股票與現金請用「既有庫存」。</p>}
           <div className="col-span-2 grid w-full grid-cols-2 gap-2" data-testid="asset-trade-actions">
-            {(["buy","sell"] as const).map(type=><Modal key={type} title={type==="buy"?"買進記帳":"賣出記帳"} open={quickTrade===type} onOpenChange={open=>setQuickTrade(open?type:null)} trigger={<button type="button" className={"min-h-11 w-full rounded-xl px-3 text-sm font-semibold text-white "+(type==="buy"?"bg-[#a63d40] hover:bg-[#903437]":"bg-[#28734e] hover:bg-[#215f40]")}>{type==="buy"?"買進":"賣出"}</button>}><QuickTradeForm state={state} type={type} onChange={onChange} onDone={()=>setQuickTrade(null)}/></Modal>)}
+            {(["buy","sell"] as const).map(type=><Modal key={type} title={type==="buy"?"買進記帳":"賣出記帳"} open={quickTrade===type} onOpenChange={open=>setQuickTrade(open?type:null)} trigger={<button type="button" className={"pp-trade-action min-h-11 w-full px-3 text-sm font-semibold "+(type==="buy"?"pp-trade-buy":"pp-trade-sell")}>{type==="buy"?"買進":"賣出"}</button>}><QuickTradeForm state={state} type={type} onChange={onChange} onDone={()=>setQuickTrade(null)}/></Modal>)}
           </div>
           <details open={addOpen||undefined} className="col-span-2 min-w-0 rounded-xl border border-current/10 px-2"><summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium">既有庫存／進階管理</summary><div className="grid grid-cols-2 gap-2 pb-2">
           <Modal
@@ -1083,7 +1085,7 @@ export function HoldingsPanel({
               {refreshing ? "同步中" : "同步資料"}
             </GhostButton>
             {latestOfficialPriceDate ? (
-              <span className="px-1 text-center text-[11px] pp-readable-muted">
+              <span className="px-1 text-center text-xs pp-readable-muted">
                 {closingPriceStatusLabel(latestOfficialPriceDate)}
               </span>
             ) : null}
@@ -1192,7 +1194,7 @@ export function HoldingsPanel({
                       {isCash ? `${holding.currency} 餘額 · 不計未實現損益` : `${holding.sector} · ${holding.market} · ${holding.currency}`}
                     </p>
                     {!isCash && holding.priceSource && holding.priceAsOf ? (
-                      <p className="mt-1 text-[11px] pp-readable-muted">
+                      <p className="mt-1 text-xs pp-readable-muted">
                         價格來源 {holding.priceSource} · {closingPriceStatusLabel(holding.priceAsOf)}
                       </p>
                     ) : null}

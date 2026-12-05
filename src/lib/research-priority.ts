@@ -46,3 +46,14 @@ export function resolveRequestedEtf(entries:readonly EtfDirectoryEntry[],key:str
  const matches=entries.filter(e=>!e.ambiguous&&e.symbol===code&&(prefix===null||(prefix==="TWSE"?e.venue==="TWSE":prefix==="TPEX"?e.venue==="TPEx":e.market===prefix)));
  return matches.length===1?matches[0]!.key:"";
 }
+
+export type EtfDirectoryFilter="all"|"available"|"held"|"missing";
+export function filterEtfDirectory(entries:readonly EtfDirectoryEntry[],query:string,filter:EtfDirectoryFilter){
+ const words=query.trim().toUpperCase().split(/\s+/).filter(Boolean);
+ return entries.filter(entry=>{
+  const available=!entry.ambiguous&&(entry.hasComposition||!!entry.disclosureKind);
+  if((filter==="available"&&!available)||(filter==="missing"&&available)||(filter==="held"&&!entry.held))return false;
+  const text=(entry.symbol+" "+entry.name+" "+entry.market+" "+(entry.venue??"")).toUpperCase();
+  return words.every(word=>text.includes(word));
+ });
+}

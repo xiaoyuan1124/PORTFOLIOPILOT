@@ -1,3 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {parseDensity,DENSITIES} from "./app-density";
+import {parseDensity,DENSITIES,EXPERIENCE,resolveTodayPanel} from "./app-density";
 describe("density preference",()=>{it("preserves allowed settings",()=>{for(const d of DENSITIES)expect(parseDensity(d)).toBe(d);});it("falls back safely",()=>{for(const d of [null,undefined,{},1,"other"])expect(parseDensity(d)).toBe("standard");});});
+
+describe("experience profiles",()=>{it("keeps novice and expert focused without removing standard overview",()=>{expect(resolveTodayPanel("comfortable",null,["priority","market"])).toBe("assets");expect(resolveTodayPanel("professional",null,["priority","market"])).toBe("assets");expect(resolveTodayPanel("standard",null,["priority","market"])).toBe("all");expect(EXPERIENCE.professional.advancedResearch).toBe(true);});it("never leaves a hidden market tab selected or restores all in focus mode",()=>{expect(resolveTodayPanel("professional","market",["priority"])).toBe("assets");expect(resolveTodayPanel("comfortable","all",["priority"])).toBe("assets");expect(resolveTodayPanel("professional","priority",["priority"])).toBe("priority");});});

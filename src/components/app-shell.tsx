@@ -12,6 +12,7 @@ import { Toaster, toast } from "sonner";
 import type { AppState } from "@/lib/types";
 import {SIDEBAR_KEY,parseSidebarMode,nextSidebarMode,type SidebarMode} from "@/lib/sidebar-preference";
 import {DENSITY_KEY,parseDensity,type Density} from "@/lib/app-density";
+import {READING_KEY,DEFAULT_READING,parseReadingPreferences,applyReadingPreferences,type ReadingPreferences} from "@/lib/reading-preferences";
 import {APP_MOTION_KEY,parseAppMotion,type AppMotion} from "@/lib/app-motion";
 import {APP_LAYOUT_KEY,APP_LAYOUT_LABELS,parseAppLayout,workbenchPage,type AppLayout,type WorkbenchPage} from "@/lib/app-layout";
 import { APP_THEME_LABELS, nextAppTheme, parseAppTheme, themeClassState, type AppTheme } from "@/lib/app-theme";
@@ -70,6 +71,7 @@ export function AppShell() {
   const [motion,setMotion]=useState<AppMotion>("standard");
   const [sidebar,setSidebar]=useState<SidebarMode>("auto");
   const [density,setDensity]=useState<Density>("standard");
+  const [reading,setReading]=useState<ReadingPreferences>(DEFAULT_READING);
   const [layout,setLayout]=useState<AppLayout>("classic");
   const [homePrefs,setHomePrefs]=useState<HomePreferences>(DEFAULT_HOME);
   const workbench=layout==="workbench";
@@ -157,6 +159,8 @@ export function AppShell() {
           try{setSidebar(parseSidebarMode(localStorage.getItem(SIDEBAR_KEY)));}catch{}
           let initialDensity:Density="standard";try{initialDensity=parseDensity(localStorage.getItem(DENSITY_KEY));}catch{}
           setDensity(initialDensity);document.documentElement.dataset.ppDensity=initialDensity;
+          let initialReading=DEFAULT_READING;try{initialReading=parseReadingPreferences(JSON.parse(localStorage.getItem(READING_KEY)??"null"));}catch{}
+          setReading(initialReading);applyReadingPreferences(document.documentElement,initialReading);
           let storedLayout:AppLayout="classic";
           try{storedLayout=parseAppLayout(window.localStorage.getItem(APP_LAYOUT_KEY));}catch{}
           setLayout(storedLayout);
@@ -409,6 +413,7 @@ export function AppShell() {
     const safe=parseHomePreferences(next);setHomePrefs(safe);
     try{window.localStorage.setItem(HOME_PREF_KEY,JSON.stringify(safe));}catch{toast.info("首頁偏好已套用，但無法記住設定。");}
   }
+  function chooseReading(next:ReadingPreferences){setReading(next);applyReadingPreferences(document.documentElement,next);try{localStorage.setItem(READING_KEY,JSON.stringify(next));}catch{toast.info("閱讀設定已套用，但無法保存偏好。");}}
   function chooseDensity(next:Density){setDensity(next);document.documentElement.dataset.ppDensity=next;try{localStorage.setItem(DENSITY_KEY,next);}catch{toast.info("密度已套用，但無法保存偏好。");}}
   function chooseSidebar(next:SidebarMode){setSidebar(next);try{localStorage.setItem(SIDEBAR_KEY,next);}catch{toast.info("側欄偏好無法保存。");}}
   function toggleSidebar(){const rail=document.querySelector(".app-desktop-sidebar");if(rail)chooseSidebar(nextSidebarMode(rail.getBoundingClientRect().width>100));}
@@ -467,9 +472,7 @@ export function AppShell() {
 
   if (!storageReady) {
     return (
-      <div className="grid min-h-dvh place-items-center px-6 text-center text-sm text-black/45 dark:text-white/45">
-        正在讀取本機投資資料…
-      </div>
+      <div className="pp-boot-shell min-h-dvh px-4" role="status" aria-live="polite" aria-busy="true"><div className="pp-boot-header"><strong>PortfolioPilot</strong><span className="text-xs pp-readable-muted">本機資料</span></div><div className="pp-boot-main"><div className="pp-card pp-boot-card"><p className="text-sm font-medium">正在讀取本機投資資料…</p><div className="pp-boot-line" aria-hidden="true"/><div className="pp-boot-plot" aria-hidden="true"/></div><p className="text-xs pp-readable-muted">載入完成前不顯示估計資產或空白帳戶。</p></div></div>
     );
   }
 
@@ -547,7 +550,7 @@ export function AppShell() {
               <button onClick={() => staleTab?window.location.reload():setSection("settings")} className="min-h-11 rounded-xl border border-current/20 px-3 text-sm font-semibold">{staleTab?"重新整理":"前往處理"}</button>
             </div>
           ) : null}
-          {section === "home" ? workbench?<WorkbenchHome onChange={updateState} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview onChange={updateState} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
+          {section === "home" ? workbench?<WorkbenchHome density={density} onDensityChange={chooseDensity} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} onAsset={navigatePortfolioTab} homePrefs={homePrefs}/>:<Overview onChange={updateState} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
           <PageLoadBoundary key={section}><Suspense fallback={<PageLoading/>}>
           {section === "portfolio" ? (
             <Portfolio
@@ -558,11 +561,11 @@ export function AppShell() {
               requestedTab={portfolioRequestedTab}
               requestedHoldingCandidate={portfolioHoldingCandidate}
               holdingView={holdingView} onHoldingViewChange={setHoldingView} onTabChange={tab=>{currentPortfolioTab.current=tab;if(tab!=="activity")setNewRecord(false);}} openNewRecord={newRecord} onNewRecordConsumed={()=>setNewRecord(false)}
-              workbench={workbench}
+              workbench={workbench} density={density}
               onOpenJournal={()=>openResearchTab("journal")}
             />
           ) : null}
-          {section === "research" ? <Research key={researchRequestId} state={state} onChange={updateState} researchKey={researchKey} researchType={researchType} requestedTab={researchRequestedTab} workbench={workbench} onAddHolding={addWatchlistCandidateToPortfolio} onQuantResearch={openQuantResearch} onOpenLab={()=>navigate("lab")} onOpenRecords={()=>navigateWorkspace("records")} onOpenExplore={returnResearch} onTabChange={tab=>{currentResearchTab.current=tab;}} watchQuery={watchQuery} onWatchQueryChange={setWatchQuery} onRecentSecurity={recordRecent} onOpenSecurity={(key,type)=>navigate("research",key,type)} /> : null}
+          {section === "research" ? <Research key={researchRequestId} state={state} onChange={updateState} researchKey={researchKey} researchType={researchType} requestedTab={researchRequestedTab} workbench={workbench} density={density} onAddHolding={addWatchlistCandidateToPortfolio} onQuantResearch={openQuantResearch} onOpenLab={()=>navigate("lab")} onOpenRecords={()=>navigateWorkspace("records")} onOpenExplore={returnResearch} onTabChange={tab=>{currentResearchTab.current=tab;}} watchQuery={watchQuery} onWatchQueryChange={setWatchQuery} onRecentSecurity={recordRecent} onOpenSecurity={(key,type)=>navigate("research",key,type)} /> : null}
           {workbench&&section==="lab"?<button type="button" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium" onClick={()=>navigateWorkspace("explore")}>← 返回探索</button>:null}
           {section === "lab" ? <StrategyLab key={quantRequestId} state={state} onChange={updateState} onOpenResearch={() => workbench?openResearchTab("scanner"):navigate("research")} onOpenRisk={() => navigatePortfolioTab("risk")} quantRequestedKey={quantRequestedKey} /> : null}
           {section === "settings" ? (
@@ -571,7 +574,7 @@ export function AppShell() {
               onChange={updateState}
               theme={theme}
               onThemeChange={chooseTheme}
-              motion={motion} onMotionChange={chooseMotion} density={density} onDensityChange={chooseDensity}
+              motion={motion} onMotionChange={chooseMotion} density={density} onDensityChange={chooseDensity} reading={reading} onReadingChange={chooseReading}
               layout={layout}
               onLayoutChange={chooseLayout}
               homePrefs={homePrefs} onHomePrefsChange={chooseHomePrefs}
