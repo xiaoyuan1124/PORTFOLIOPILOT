@@ -179,9 +179,13 @@ async function checkGlobalEtfExposureSupplement(){
   await matrix.getByRole("button",{name:"清除其他基金",exact:true}).click();
   assert.equal(await matrix.getByRole("table").count(),0);
   console.log("Three-fund same-date matrix and PCF exclusion PASS");
+  await page.route("**/data/us-nport-voo.json",route=>route.fulfill({json:{version:1,fundKey:"US:VOO",sourceUrl:"https://www.sec.gov/Archives/edgar/data/36405/000003640526000657/primary_doc.xml",fetchedAt:new Date(Date.now()-1000).toISOString(),sha256:"a".repeat(64),research:{asOf:"2026-09-30",series:"S000002839",netAssets:1000,rows:[{name:"Archived Fixture",title:"Common",isin:"",cusip:"",ticker:"ARCH",country:"US",weightPct:20,valueUsd:200,shares:10}],excluded:4,totalPositions:5,stockWeightPct:20}}}));
   await picker.selectOption("US:VOO");
   const overseas=page.getByTestId("overseas-etf-research");
   await overseas.getByText("海外基金持股來源 · VOO",{exact:true}).waitFor();
+  await overseas.getByTestId("nport-archive-ready").waitFor();
+  assert.match(await overseas.getByTestId("nport-research-result").innerText(),/20\.00%/,"automatic archive display without local file");
+  await checkLayout(page,"iphone-390","nport-archive");
   await clickWithinContent(page,overseas.getByText("讀取官方原始 XML，瀏覽完整申報股票",{exact:true}));
   const nport=(series="S000002839")=>`<edgarSubmission xmlns="http://www.sec.gov/edgar/nport"><headerData><submissionType>NPORT-P</submissionType></headerData><formData><genInfo><regCik>0000036405</regCik><seriesId>${series}</seriesId><repPdDate>${asOf}</repPdDate></genInfo><fundInfo><netAssets>1000</netAssets></fundInfo><invstOrSecs>${Array.from({length:5},(_,i)=>`<invstOrSec><name>Fixture ${i}</name><title>Fixture Common Stock ${i}</title><cusip>TEST${i}</cusip><identifiers><ticker value="TEST${i}"/></identifiers><balance>10</balance><units>NS</units><valUSD>100</valUSD><pctVal>10</pctVal><payoffProfile>Long</payoffProfile><assetCat>EC</assetCat><issuerCat>${i===4?"RF":"CORP"}</issuerCat><invCountry>US</invCountry></invstOrSec>`).join("")}</invstOrSecs></formData></edgarSubmission>`;
   const file=overseas.getByLabel("選擇 NPORT-P XML",{exact:true});
