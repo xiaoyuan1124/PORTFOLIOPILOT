@@ -554,6 +554,7 @@ export function AppShell() {
           {section === "portfolio" ? (
             <Portfolio
               key={portfolioRequestId}
+              density={density}
               state={state}
               onChange={updateState}
               onResearch={(key, type) => navigate("research", key, type)}
