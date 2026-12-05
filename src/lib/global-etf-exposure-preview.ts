@@ -21,6 +21,9 @@ export function previewAdditionalEtfExposure(state:AppState,history:readonly Off
   const snapshots=history.filter(s=>normalized(s.symbol)===symbol&&validDate(s.asOf)&&s.asOf<=today).sort((a,b)=>b.asOf.localeCompare(a.asOf));
   const latest=snapshots[0];
   if(!latest||snapshots.filter(s=>s.asOf===latest.asOf).length!==1){skipped.push({symbol,reason:"缺少唯一有效快照"});continue;}
+  if(statuses[0]?.asOf&&statuses[0].asOf!==latest.asOf){skipped.push({symbol,reason:"官方來源日期與快照不一致"});continue;}
+  const age=(Date.parse(today+"T00:00:00Z")-Date.parse(latest.asOf+"T00:00:00Z"))/86400000;
+  if(!validDate(today)||!Number.isFinite(age)||age<0||age>7){skipped.push({symbol,reason:"官方補充快照超過七天或日期異常"});continue;}
   const analysis=analyzeGlobalDisclosure(latest,index);
   if(!analysis){skipped.push({symbol,reason:"非有效基金股票資產"});continue;}
   const us=currentReviewedUsMatches(latest,statuses[0]?.asOf,today);
