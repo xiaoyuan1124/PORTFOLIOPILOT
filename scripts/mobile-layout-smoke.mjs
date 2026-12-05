@@ -414,6 +414,14 @@ async function checkGlobalEtfExposureSupplement(){
     const before=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings));
     await clickWithinContent(page,pref.getByRole("button",{name:"將目前區段設為預設",exact:true}));
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),"etf-sector-panel");
+    const etfSettings=page.getByTestId("etf-research-settings");
+    assert.equal(await page.getByTestId("etf-card-order").isVisible(),true,"single disclosure exposes ordering");
+    await clickWithinContent(page,etfSettings.locator(":scope > summary"));
+    assert.equal(await pref.isVisible(),false,"closing hides preference controls");
+    assert.equal(await page.getByTestId("etf-card-order").isVisible(),false,"closing hides ordering controls");
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),"etf-sector-panel","closing preserves saved preference");
+    await openResearchSettings(page,"etf");
+    assert.equal(await pref.isVisible(),true,"reopening restores preference controls");
     await clickWithinContent(page,tabs.getByRole("button",{name:"總覽",exact:true}));
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),"etf-sector-panel");
     await modePicker.selectOption("US:QQQM");
@@ -492,6 +500,7 @@ async function checkGlobalEtfExposureSupplement(){
    }else{
     assert.equal(await page.getByTestId("etf-research-default").count(),0);
     assert.equal(await page.getByTestId("etf-card-order").count(),0);
+    assert.equal(await page.getByTestId("etf-research-settings").count(),0,"professional entry absent in other modes");
    }
    await page.getByRole("button",{name:"標的總覽",exact:true}).click();
    const stock=page.getByTestId("company-snapshot-research");
@@ -520,6 +529,14 @@ async function checkGlobalEtfExposureSupplement(){
     const holdingsBefore=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings));
     await clickWithinContent(page,preference.getByRole("button",{name:"將目前分頁設為預設",exact:true}));
     assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:stock-research-default:v1")),"financial");
+    const stockSettings=stock.getByTestId("stock-research-settings");
+    assert.equal(await stock.getByTestId("stock-card-order").isVisible(),true,"single disclosure exposes ordering");
+    await clickWithinContent(page,stockSettings.locator(":scope > summary"));
+    assert.equal(await preference.isVisible(),false,"closing hides preference controls");
+    assert.equal(await stock.getByTestId("stock-card-order").isVisible(),false,"closing hides ordering controls");
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),"portfoliopilot:stock-research-default:v1"),"financial","closing preserves saved preference");
+    await openResearchSettings(page,"stock");
+    assert.equal(await preference.isVisible(),true,"reopening restores preference controls");
     await clickWithinContent(page,stockTabs.getByRole("button",{name:"總覽",exact:true}));
     assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:stock-research-default:v1")),"financial","temporary tab navigation must not overwrite the explicit preference");
     await page.getByRole("button",{name:"ETF 深度",exact:true}).click();
@@ -586,6 +603,7 @@ async function checkGlobalEtfExposureSupplement(){
    }else{
     assert.equal(await stock.getByTestId("stock-research-default").count(),0);
     assert.equal(await stock.getByTestId("stock-card-order").count(),0);
+    assert.equal(await stock.getByTestId("stock-research-settings").count(),0,"professional entry absent in other modes");
    }
   }
   console.log("Search selection stability and density-specific research defaults PASS");
