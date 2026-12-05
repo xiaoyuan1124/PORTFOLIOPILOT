@@ -472,9 +472,7 @@ export function AppShell() {
 
   if (!storageReady) {
     return (
-      <div className="grid min-h-dvh place-items-center px-6 text-center text-sm text-black/45 dark:text-white/45">
-        正在讀取本機投資資料…
-      </div>
+      <div className="pp-boot-shell min-h-dvh px-4" role="status" aria-live="polite" aria-busy="true"><div className="pp-boot-header"><strong>PortfolioPilot</strong><span className="text-xs pp-readable-muted">本機資料</span></div><div className="pp-boot-main"><div className="pp-card pp-boot-card"><p className="text-sm font-medium">正在讀取本機投資資料…</p><div className="pp-boot-line" aria-hidden="true"/><div className="pp-boot-plot" aria-hidden="true"/></div><p className="text-xs pp-readable-muted">載入完成前不顯示估計資產或空白帳戶。</p></div></div>
     );
   }
 

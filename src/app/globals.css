@@ -885,3 +885,25 @@ html [data-sidebar-mode] .app-desktop-sidebar,html [data-sidebar-mode] .app-mobi
 html:not([data-pp-motion=off]) [data-sidebar-mode] .app-desktop-sidebar,html:not([data-pp-motion=off]) [data-sidebar-mode] .app-mobile-main{transition:none;}
 @media(prefers-reduced-motion:no-preference){html:not([data-pp-motion=off]) .app-desktop-sidebar nav button svg{transition:opacity var(--pp-motion-fast) ease-out;}}
 @media(prefers-reduced-motion:reduce){.pp-segment-indicator{transition:none!important;}}
+
+/* Stable loading geometry: never draw fabricated chart points while waiting. */
+.pp-mini-number{min-height:1.4em;font-variant-numeric:tabular-nums lining-nums;}
+.pp-mini-plot{height:44px;min-height:44px;position:relative;min-width:0;}
+.pp-mini-placeholder{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:6px;background:color-mix(in srgb,currentColor 4%,transparent);}
+.pp-placeholder-loading{border:1px dashed color-mix(in srgb,currentColor 16%,transparent);}
+.pp-boot-shell{max-width:100%;color:inherit;}
+.pp-boot-header{display:flex;align-items:center;justify-content:space-between;min-height:64px;border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent);padding-top:env(safe-area-inset-top,0px);}
+.pp-boot-main{max-width:680px;margin:16px auto;}
+.pp-boot-card{padding:16px;min-width:0;}
+.pp-boot-line{height:22px;width:min(55%,200px);margin-block:12px;border-radius:5px;background:color-mix(in srgb,currentColor 8%,transparent);}
+.pp-boot-plot{height:clamp(110px,24vw,180px);border:1px solid color-mix(in srgb,currentColor 8%,transparent);border-radius:8px;background:color-mix(in srgb,currentColor 3%,transparent);}
+.pp-boot-main>p{margin-top:8px;}
+.pp-modal{scroll-padding-top:5rem;scroll-padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px));}
+.pp-modal-header{padding-block:10px;}
+.pp-modal-body{padding-top:14px;}
+.pp-modal :is(input,select,textarea,button){scroll-margin-block:12px;}
+.pp-modal :is(input,textarea,select){min-width:0;max-width:100%;}
+@media(max-width:767px){.pp-modal-header{padding-inline:14px;}.pp-modal-body{padding-inline:14px;}.pp-modal{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 8px);}}
+@media(max-height:500px) and (orientation:landscape){.pp-modal{max-height:calc(100dvh - 12px);}.pp-modal-header{padding-block:4px;}.pp-modal-body{padding-top:8px;}}
+@media(prefers-reduced-motion:no-preference){html:not([data-pp-motion=off]) .pp-placeholder-loading{animation:pp-placeholder-breathe 1.5s ease-in-out infinite alternate;}}
+@keyframes pp-placeholder-breathe{from{opacity:.75}to{opacity:1}}

@@ -164,6 +164,22 @@ async function checkIndependentHomeQuotes(){
  try{const page=await ctx.newPage();let intercepted=false;await page.route(u=>u.pathname.endsWith("/tw-material-event-summary.json"),async route=>{intercepted=true;await gate;await route.continue();});await page.goto(url,{waitUntil:"domcontentloaded"});const daily=page.locator('[data-ux-role="daily-drivers-details"]');await daily.waitFor();await daily.locator("xpath=../..").getByRole("button",{name:"重新同步",exact:true}).waitFor();assert.ok(intercepted,"announcement request delayed");await page.getByTestId("held-event-digest").getByText(/公告讀取中/).waitFor();release();await page.waitForFunction(()=>!document.querySelector("[data-testid=held-event-digest] summary")?.textContent?.includes("公告讀取中"));console.log("Asset quotes independent of delayed announcement PASS");}finally{release();await ctx.close();}
 }
 await checkIndependentHomeQuotes();
+async function checkStableMiniMarket(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+ let release;const gate=new Promise(resolve=>{release=resolve;});
+ try{
+  await ctx.addInitScript(()=>localStorage.setItem("portfoliopilot:layout:v1","workbench"));
+  const page=await ctx.newPage();await page.route(u=>u.pathname.endsWith("/tw-tx-futures.json"),async route=>{await gate;await route.abort();});
+  await page.goto(url,{waitUntil:"domcontentloaded"});const home=page.getByTestId("workbench-home");await home.waitFor();
+  const mini=home.getByTestId("market-mini-card").filter({hasText:"台指期 TX（近月）"}),plot=mini.getByTestId("market-mini-plot");await plot.waitFor();
+  assert.equal(await plot.getAttribute("data-state"),"loading");const before=await plot.boundingBox();assert.ok(before&&before.height>=44);
+  release();await plot.locator('[role="status"]').getByText("資料讀取失敗",{exact:true}).waitFor();
+  assert.equal(await plot.getAttribute("data-state"),"error");assert.equal((await plot.boundingBox()).height,before.height,"market mini plot must reserve identical space on failure");
+  assert.equal(await plot.locator("svg").count(),0,"failure must never draw invented history");
+  console.log("Stable market plot loading/failure geometry PASS");
+ }finally{release();await ctx.close();}
+}
+await checkStableMiniMarket();
 
 async function checkMarketQualityRetry(){
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"Asia/Taipei"});
