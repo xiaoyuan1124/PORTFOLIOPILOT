@@ -164,8 +164,8 @@ export function Overview({
                   <AreaChart data={plot} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="networth" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#456b58" stopOpacity={0.28} />
-                        <stop offset="100%" stopColor="#456b58" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--pp-nav-stroke)" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="var(--pp-nav-stroke)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="time" type="number" domain={["dataMin","dataMax"]} ticks={snapshotDateTicks(trend)} interval={0} padding={{left:12,right:12}} tickFormatter={v=>new Date(Number(v)).toISOString().slice(5,10)} axisLine={false} tickLine={false} tick={<NavAxisTick/>} minTickGap={24} />
@@ -183,7 +183,7 @@ export function Overview({
                       labelStyle={{ color: "var(--pp-chart-tooltip-text)", fontWeight: 500 }}
                       itemStyle={{ color: "var(--pp-chart-tooltip-text)" }}
                     />
-                    <Area connectNulls={false} dot={coverageHistory.missing>0&&trend.length<=120} isAnimationActive={false} type="linear" dataKey="value" stroke="#456b58" strokeWidth={2.5} fill="url(#networth)" />
+                    <Area connectNulls={false} dot={coverageHistory.missing>0&&trend.length<=120} isAnimationActive={false} type="linear" dataKey="value" stroke="var(--pp-nav-stroke)" strokeWidth={2.5} fill="url(#networth)" />
                   {selectedAsset&&<ReferenceLine x={Date.parse(selectedAsset.date+"T00:00:00Z")} stroke="var(--pp-chart-muted)" strokeDasharray="4 3" strokeOpacity={.85} ifOverflow="discard"/>}</AreaChart>
                 </ResponsiveContainer>
               ) : (
