@@ -38,14 +38,14 @@ export function Performance({ state,density="standard",section="all" }: { state:
     : `${exactTwr.boundedFlowCount}/${exactTwr.externalFlowCount} 筆外部現金流有邊界`;
 
   return (
-    <div className="space-y-3" data-testid="performance-section" data-performance-section={section}>
-      {(section==="all"||section==="returns")&&<section className="pp-performance-metrics">
-        <Card><CardContent><Metric label="目前淨值" value={money(summary.total)} helper="目前持股＋現金估值" /></CardContent></Card>
-        <Card><CardContent><Metric label="累計淨投入" value={money(contributions)} helper={`${externalCount} 筆入出金`} /></CardContent></Card>
-        <Card><CardContent><Metric label={density==="comfortable"?"年化報酬（XIRR）":"XIRR"} value={xirr === null ? "資料不足" : percent(xirr * 100, 2)} helper="年化資金加權報酬" /></CardContent></Card>
-        <Card>
+    <div className="space-y-3" data-testid="performance-section" data-performance-section={section} data-experience={density}>
+      {(section==="all"||section==="returns")&&<section className="pp-performance-metrics" aria-label="主要績效指標">
+        <Card className="pp-perf-value"><CardContent><Metric label="目前淨值" value={money(summary.total)} helper="目前持股＋現金估值" /></CardContent></Card>
+        <Card className="pp-perf-capital"><CardContent><Metric label="累計淨投入" value={money(contributions)} helper={`${externalCount} 筆入出金`} /></CardContent></Card>
+        <Card className="pp-perf-xirr"><CardContent><Metric label={density==="comfortable"?"年化報酬（XIRR）":"XIRR"} value={xirr === null ? "資料不足" : percent(xirr * 100, 2)} helper="年化資金加權報酬" /></CardContent></Card>
+        <Card className="pp-perf-twr">
           <CardContent>
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <Metric
                 label={density==="comfortable"?"期間報酬（精確 TWR）":"Exact TWR"}
                 value={exactTwr.status === "exact" && exactTwr.value !== null ? percent(exactTwr.value * 100, 2) : "資料不足"}
@@ -55,7 +55,7 @@ export function Performance({ state,density="standard",section="all" }: { state:
             </div>
           </CardContent>
         </Card>
-        <Card><CardContent><Metric label={density==="comfortable"?"期間報酬（近似）":"TWR Proxy"} value={dietz === null ? "資料不足" : percent(dietz * 100, 2)} helper="每日快照 Modified Dietz · 近似" /></CardContent></Card>
+        <Card className="pp-perf-proxy"><CardContent><Metric label={density==="comfortable"?"期間報酬（近似）":"TWR Proxy"} value={dietz === null ? "資料不足" : percent(dietz * 100, 2)} helper="每日快照 Modified Dietz · 近似" /></CardContent></Card>
       </section>}
 
       {futureActivityCount || futureSnapshotCount ? (

@@ -746,3 +746,57 @@ html.layout-workbench .app-page-content:has(.pp-today-focused){max-width:none;wi
 @media(min-width:768px){.pp-performance-metrics{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(min-width:1150px){.pp-performance-metrics{grid-template-columns:repeat(5,minmax(0,1fr));}}
 @media(max-height:550px) and (orientation:landscape){.pp-today-chart{height:150px;}}
+
+/* Experience-led card composition: theme-aware, no financial meaning encoded by decorative color. */
+.pp-today-focused{--pp-today-accent:#456b58;--pp-today-tint:rgba(69,107,88,.065);--pp-today-border:rgba(69,107,88,.23);}
+html.dark .pp-today-focused{--pp-today-accent:#a8c9b4;--pp-today-tint:rgba(130,178,148,.075);--pp-today-border:rgba(130,178,148,.24);}
+html.theme-tradescope .pp-today-focused{--pp-today-accent:var(--ts-gold);--pp-today-tint:rgba(209,167,94,.065);--pp-today-border:rgba(209,167,94,.24);}
+.pp-today-focused .pp-home-core>.workbench-networth,.pp-today-focused .pp-home-core>.pp-today-trend,.pp-today-focused .pp-home-core>.pp-today-guide{grid-column:auto;min-width:0;width:100%;}
+.pp-today-hero{border-color:var(--pp-today-border);background-image:linear-gradient(130deg,var(--pp-today-tint),transparent 75%);}
+.pp-today-hero-heading h2{color:var(--pp-today-accent);letter-spacing:.015em;}
+.pp-today-amount{font-size:clamp(1.9rem,4.5cqw,3rem);line-height:1.15;letter-spacing:-.035em;}
+.pp-today-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-top:8px;border-top:1px solid color-mix(in srgb,currentColor 11%,transparent);}
+.pp-today-metric{padding:5px 6px;min-width:0;}
+.pp-today-metric strong{margin-top:3px;font-size:clamp(.8rem,1.7cqw,1.1rem);}
+.pp-today-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.pp-today-actions>button{min-width:44px;padding:0 10px;border-radius:8px;text-align:center;}
+.pp-today-primary{border:1px solid var(--pp-today-border);background:var(--pp-today-tint);color:var(--pp-today-accent);}
+.pp-today-secondary-action{text-decoration:underline;text-underline-offset:3px;}
+.pp-today-trend-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;}
+.pp-today-guide{border-color:var(--pp-today-border);}
+.pp-today-guide-action{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:4px 0;}
+.pp-today-confidence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border-top:1px solid color-mix(in srgb,currentColor 11%,transparent);padding-top:6px;}
+.pp-today-confidence strong{display:block;font-size:.875rem;font-variant-numeric:tabular-nums;}
+.pp-today-focused[data-experience=comfortable] .pp-today-hero{border-radius:18px;}
+.pp-today-focused[data-experience=comfortable] .pp-today-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}
+.pp-today-focused[data-experience=comfortable] .pp-today-metric:nth-child(2){grid-column:1/-1;grid-row:1;background:var(--pp-today-tint);border-radius:9px;padding:8px;}
+.pp-today-focused[data-experience=comfortable] .pp-today-metric:nth-child(2) strong{font-size:1.3rem;}
+.pp-today-focused[data-experience=comfortable] .pp-today-actions>button{flex:1 1 120px;}
+.pp-today-focused[data-experience=comfortable] .pp-today-primary{background:var(--pp-today-accent);color:#fff;}
+html.dark .pp-today-focused[data-experience=comfortable] .pp-today-primary{color:#111b15;}
+.pp-today-focused[data-experience=professional] .pp-today-hero,.pp-today-focused[data-experience=professional] .pp-today-trend{border-radius:8px;}
+.pp-today-focused[data-experience=professional] .pp-today-metric{padding:3px 4px;}
+.pp-today-focused[data-experience=professional] .pp-today-amount{font-size:clamp(1.75rem,3cqw,2.35rem);}
+.pp-today-focused[data-experience=professional] .pp-today-workspace{gap:8px;}
+.pp-today-focused[data-experience=professional] .pp-today-confidence{background:var(--pp-today-tint);border-radius:6px;padding:6px;}
+.pp-today-focused[data-experience=professional] .pp-today-trend .pp-density-content{padding:8px;}
+@container(min-width:850px){
+ .pp-today-focused[data-experience=standard] .pp-home-core{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:stretch;}
+ .pp-today-focused[data-experience=standard] .pp-today-chart{height:clamp(155px,16cqw,210px);}
+ .pp-today-focused[data-experience=standard] .pp-today-chart-controls{grid-template-columns:minmax(0,1fr);}
+ .pp-today-focused[data-experience=standard][data-today-panel=all] .pp-today-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px;}
+ .pp-today-focused[data-experience=standard][data-today-panel=all] .pp-today-allocation{grid-column:1/-1;}
+ .pp-today-focused[data-experience=comfortable] .pp-home-core{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+ .pp-today-focused[data-experience=comfortable] .pp-today-hero{grid-column:1/-1;}
+ .pp-today-focused[data-experience=comfortable] .pp-today-trend{grid-column:1/-1;}
+ .pp-today-focused[data-experience=comfortable] .pp-today-guide{grid-column:1/-1;}
+ .pp-today-focused[data-experience=comfortable] .pp-today-metrics{grid-template-columns:repeat(3,minmax(0,1fr));}
+ .pp-today-focused[data-experience=comfortable] .pp-today-metric:nth-child(2){grid-column:auto;grid-row:auto;padding:5px 6px;}
+}
+.pp-performance-metrics .pp-card{min-width:0;}
+[data-testid=performance-section][data-experience=comfortable] .pp-performance-metrics .pp-perf-value{grid-column:1/-1;background-image:linear-gradient(135deg,rgba(69,107,88,.08),transparent 80%);}
+[data-testid=performance-section][data-experience=comfortable] .pp-performance-metrics .pp-perf-value .pp-motion-value{font-size:clamp(1.65rem,4vw,2.4rem);}
+[data-testid=performance-section][data-experience=professional] .pp-performance-metrics{gap:4px;}
+[data-testid=performance-section][data-experience=professional] .pp-performance-metrics .pp-density-content{padding:8px;}
+@media(min-width:768px){[data-testid=performance-section][data-experience=comfortable] .pp-performance-metrics{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media(max-width:420px){.pp-today-tabs>button{padding-inline:5px;}.pp-today-hero-heading h2{font-size:.875rem;}}
