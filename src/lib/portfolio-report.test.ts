@@ -289,3 +289,13 @@ describe("portfolio report", () => {
     expect(report.summary.totalTwd).toBe(3000);
   });
 });
+
+describe("report ETF valuation date",()=>{
+ it("excludes future fund holdings from report coverage while preserving the ledger",()=>{
+  const input:AppState={...state,holdings:[{...state.holdings[0]!,id:"etf",type:"etf",symbol:"0050"}],etfCompositions:[{id:"future",etfMarket:"TW",etfSymbol:"0050",etfName:"ETF",asOf:"2026-10-07",sourceName:"fixture",sourceUrl:"https://example.com",sourceType:"official_issuer",constituents:[{market:"TW",symbol:"2330",name:"台積電",weightPct:100,sector:"半導體"}]}]};
+  const before=JSON.stringify(input);
+  const report=buildPortfolioReport(input,"2026-10-06");
+  expect(report.risk.riskCoveragePct).toBe(0);expect(report.risk.compositionSources).toEqual([]);
+  expect(JSON.stringify(input)).toBe(before);
+ });
+});

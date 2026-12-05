@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseCurrentEtfCompositions } from "./etf-composition-catalog";
+import { chooseCurrentEtfCompositions, selectEffectiveEtfCompositions, etfAnalysisDate } from "./etf-composition-catalog";
 import type { EtfComposition } from "./types";
 
 function item(symbol: string, asOf: string, sourceType: EtfComposition["sourceType"] = "official_issuer", weight = 20): EtfComposition {
@@ -53,4 +53,17 @@ describe("current ETF research and exposure snapshot selection", () => {
     const us: EtfComposition = { ...tw, etfMarket: "US" };
     expect(chooseCurrentEtfCompositions([tw, us])).toHaveLength(2);
   });
+});
+
+describe("effective analysis snapshot selection",()=>{
+ it("validates before ranking, uses Taipei date and does not mutate source records",()=>{
+  const valid=item("009816","2026-12-04","user_import",30);
+  const future=item("009816","2026-12-06","official_issuer",90);
+  const invalid=item("009816","2026-12-05","official_issuer",-10);
+  const items=[future,valid,invalid], before=JSON.stringify(items);
+  expect(etfAnalysisDate(new Date("2026-12-04T16:30:00Z"))).toBe("2026-12-05");
+  expect(selectEffectiveEtfCompositions(items,"2026-12-05")).toEqual([valid]);
+  expect(selectEffectiveEtfCompositions(items,"2026-11-31")).toEqual([]);
+  expect(JSON.stringify(items)).toBe(before);
+ });
 });

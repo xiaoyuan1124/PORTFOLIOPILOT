@@ -86,7 +86,7 @@ function CompanyExposureChart({
 
 export function PortfolioRisk({ state }: { state: AppState }) {
   const shared=useSharedExposure();
-  const risk = calculatePortfolioRisk(state.holdings, shared?.compositions??state.etfCompositions, state.usdTwd);
+  const risk = calculatePortfolioRisk(state.holdings, shared?.compositions??state.etfCompositions, state.usdTwd, shared?.asOf);
   const notices = buildPortfolioRiskNotices(risk);
 
   return (

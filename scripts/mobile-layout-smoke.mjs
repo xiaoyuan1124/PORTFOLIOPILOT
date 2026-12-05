@@ -251,7 +251,7 @@ async function checkGlobalEtfExposureSupplement(){
   await page.addInitScript(()=>{
    localStorage.setItem("portfoliopilot:layout","classic");
    const h=(id,symbol,name,type,price,account)=>({id,symbol,name,type,price,averageCost:price,quantity:1,account,market:"TW",currency:"TWD",sector:"未分類",priceSource:"manual"});
-   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings:[h("fixture-a","09999A","測試跨市場基金","etf",6000,"A"),h("fixture-b","09999A","測試跨市場基金","etf",4000,"B"),h("fixture-c","2330","台積電","stock",2000,"A")],etfCompositions:[],journal:[],activities:[],snapshots:[]}));
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings:[h("fixture-a","09999A","測試跨市場基金","etf",6000,"A"),h("fixture-b","09999A","測試跨市場基金","etf",4000,"B"),h("fixture-c","2330","台積電","stock",2000,"A"),h("fixture-d","09998A","測試共同持股","etf",1000,"A")],etfCompositions:[],journal:[],activities:[],snapshots:[]}));
   });
   await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.getByTestId("classic-home").waitFor({timeout:30000});
@@ -265,8 +265,8 @@ async function checkGlobalEtfExposureSupplement(){
   await panel.getByText("補算影響的公司曝險",{exact:true}).waitFor({timeout:30000});
   const content=await panel.innerText();
   assert.match(content,/933/,"10,000 fund value times 9.33%");
-  assert.match(content,/2,933/,"direct plus supplementary ETF exposure");
-  assert.match(content,/9\.3%/,"coverage remains partial");
+  assert.match(content,/3,053/,"direct plus both supplementary ETF exposures");
+  assert.match(content,/9\.6%/,"aggregate ETF coverage remains partial");
   assert.deepEqual(await read(),before,"preview never changes holdings, ledger or saved compositions");
   const markets=panel.getByTestId("issuer-market-amounts");
   await clickWithinContent(page,markets.locator("summary").first());
@@ -283,11 +283,22 @@ async function checkGlobalEtfExposureSupplement(){
   assert.equal(await page.getByRole("button",{name:"移除成分資料",exact:true}).count(),0,"session supplement must not be deletable as saved data");
   await page.getByRole("button",{name:"風險曝險",exact:true}).click();
   await page.getByTestId("shared-exposure-note").waitFor();
-  await page.getByText("證券曝險覆蓋 24.44%",{exact:true}).waitFor();
+  await page.getByText("證券曝險覆蓋 23.48%",{exact:true}).waitFor();
+   const overlap=page.getByTestId("etf-overlap");
+   assert.equal(await overlap.count(),1,"one held-fund comparison entry on the risk page");
+   await clickWithinContent(page,overlap.getByRole("button",{name:/ETF 成分重疊比較/}));
+   const result=overlap.getByTestId("etf-overlap-result");await result.waitFor();
+   assert.match(await result.innerText(),/已知權重重疊下限\s*9\.33%/);
+   assert.match(await result.innerText(),/覆蓋 12\.00%/);
+   assert.match(await result.innerText(),/覆蓋 9\.33%/);
+   assert.equal(await page.getByTestId("shared-exposure-note").count(),1,"no repeated source notice");
+   await checkLayout(page,"iphone-390","shared-held-etf-overlap");
+   await clickWithinContent(page,overlap.getByRole("button",{name:/ETF 成分重疊比較/}));
+   console.log("Shared held ETF overlap, source coverage and unique control PASS");
   assert.deepEqual(await read(),before,"shared risk data does not enter storage");
   await page.locator(".app-mobile-nav").getByRole("button",{name:"首頁",exact:true}).click();
   await page.getByTestId("classic-home").waitFor();
-  await page.getByTestId("home-holdings-summary").getByText("實際公司曝險 · 已知覆蓋 24.4%",{exact:true}).waitFor();
+  await page.getByTestId("home-holdings-summary").getByText("實際公司曝險 · 已知覆蓋 23.5%",{exact:true}).waitFor();
   assert.deepEqual(await read(),before,"shared home data does not enter storage");
   console.log("Shared home, look-through and risk exposure consistency PASS");
 
