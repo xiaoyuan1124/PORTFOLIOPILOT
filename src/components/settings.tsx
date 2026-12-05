@@ -102,7 +102,7 @@ export function Settings({
 }) {
   const jsonRef = useRef<HTMLInputElement>(null);
   const restoreGeneration=useRef(0);
-  const [settingsFocus,setSettingsFocus]=useState("all");
+  const [settingsFocus,setSettingsFocus]=useState<"all"|"appearance"|"data"|"system">(density==="comfortable"?"appearance":"all");
   const [restorePreview,setRestorePreview]=useState<BackupRestorePreview|null>(null);
   const [restoreAcknowledged,setRestoreAcknowledged]=useState(false);
   const snapshotRef=useRef<HTMLInputElement>(null);
@@ -432,8 +432,9 @@ export function Settings({
 
   return (
     <div className="pp-settings-grid grid gap-3 lg:grid-cols-2 items-start" data-settings-focus={settingsFocus} data-settings-pending={Boolean(pendingHoldingsCsv||pendingTradeCsv||holdingsImportUndo||restorePreview)}>
-      <div className="lg:col-span-2 flex gap-1 overflow-x-auto rounded-xl border border-current/10 p-1" role="group" aria-label="設定分類捷徑">{([["all","全部"],["appearance","外觀與版型"],["trust","資料狀態"],["data","備份與匯入"],["device","裝置"],["fx","匯率"],["danger","資料重設"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={settingsFocus===id} className={"min-h-11 shrink-0 rounded-lg px-3 text-xs font-medium "+(settingsFocus===id?"bg-black/8 dark:bg-white/10":"pp-readable-muted")} onClick={()=>{setSettingsFocus(id);if(id==="data"||id==="device"||id==="fx"||id==="danger"){const target=document.getElementById("settings-"+id);if(target instanceof HTMLDetailsElement)target.open=true;}window.scrollTo({top:0,behavior:"instant"});}}>{label}</button>)}</div>
-      {settingsFocus!=="all"&&settingsFocus!=="data"&&(pendingHoldingsCsv||pendingTradeCsv||restorePreview)&&<p role="status" className="lg:col-span-2 pp-status-panel p-2 text-xs">尚有匯入或還原預覽，備份與匯入區保持顯示。</p>}
+      <div className="lg:col-span-2 grid grid-cols-4 gap-1 rounded-xl border border-current/10 p-1" role="group" aria-label="設定分類捷徑">{([["appearance","個人化"],["data","資料"],["system","系統"],["all","全部"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={settingsFocus===id} className={"min-h-11 min-w-0 rounded-lg px-1 text-sm font-medium "+(settingsFocus===id?"bg-black/8 dark:bg-white/10":"pp-readable-muted")} onClick={()=>{setSettingsFocus(id);window.scrollTo({top:0,behavior:"instant"});}}>{label}</button>)}</div>
+      {settingsFocus!=="all"&&settingsFocus!=="data"&&integrity.warningCount>0&&<div className="lg:col-span-2 pp-status-panel flex flex-wrap items-center justify-between gap-2 p-2" role="status" data-testid="settings-integrity-shortcut"><span className="min-w-0 text-xs"><strong>{integrity.warningCount} 類資料需要檢查</strong></span><button type="button" className="min-h-11 rounded-lg border border-current/15 px-3 text-xs font-medium" onClick={()=>setSettingsFocus("data")}>查看資料狀態</button></div>}
+      {settingsFocus!=="all"&&settingsFocus!=="data"&&(pendingHoldingsCsv||pendingTradeCsv||holdingsImportUndo||restorePreview)&&<p role="status" className="lg:col-span-2 pp-status-panel p-2 text-xs">尚有匯入、還原預覽或復原操作，備份與匯入區保持顯示。</p>}
       <Card id="settings-appearance" data-settings-section="appearance" className="pp-section-anchor min-w-0">
         <CardContent className="space-y-3 p-4 md:p-5">
           <div>
