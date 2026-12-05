@@ -1,6 +1,6 @@
 "use client";
 import {useMemo,useState} from "react";
-import {compareEtfSnapshots,type OverlapSnapshot} from "@/lib/etf-overlap";
+import {compareEtfSnapshots,type OverlapSnapshot} from "@/lib/etf-disclosed-overlap";
 import type {EtfDirectoryEntry} from "@/lib/research-priority";
 const pct=(n:number)=>n.toLocaleString("zh-TW",{maximumFractionDigits:2})+"%";
 export function EtfOverlapPanel({selectedKey,snapshots,entries}:{selectedKey:string;snapshots:readonly OverlapSnapshot[];entries:readonly EtfDirectoryEntry[]}){

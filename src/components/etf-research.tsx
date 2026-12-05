@@ -19,7 +19,7 @@ import { EtfCompositionTracker } from "./etf-composition-tracker";
 import {etfDirectory,resolveRequestedEtf} from "@/lib/research-priority";
 import {ResearchCost,EtfDirectorySelect} from "./research-cost";
 import {EtfOverlapPanel} from "./etf-overlap-panel";
-import {comparableSnapshots} from "@/lib/etf-overlap";
+import {comparableSnapshots} from "@/lib/etf-disclosed-overlap";
 import {SecurityPriceHistoryCard} from "./security-price-history-card";
 
 
