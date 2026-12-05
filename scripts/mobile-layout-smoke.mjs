@@ -180,13 +180,13 @@ await checkProfessionalToolOrder();
 
 async function checkResearchPreferenceCenter(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
- const keys=["portfoliopilot:stock-research-default:v1","portfoliopilot:etf-research-default:v1","portfoliopilot:research-tool-order:v1","portfoliopilot:stock-card-order:v1","portfoliopilot:etf-card-order:v1"];
+ const keys=["portfoliopilot:stock-research-default:v1","portfoliopilot:etf-research-default:v1","portfoliopilot:research-tool-order:v1","portfoliopilot:stock-card-order:v1","portfoliopilot:etf-card-order:v1","portfoliopilot:research-collapsed-cards:v1"];
  try{
   await ctx.addInitScript(keys=>{
    if(localStorage.getItem("pp-center-test-initialized"))return;
    localStorage.setItem("pp-center-test-initialized","1");
    localStorage.setItem("portfoliopilot:layout","classic");localStorage.setItem("portfoliopilot:density:v1","professional");
-   ["financial","etf-sector-panel",'["revenue"]','["institutional"]','["sector"]'].forEach((value,index)=>localStorage.setItem(keys[index],value));
+   ["financial","etf-sector-panel",'["revenue"]','["institutional"]','["sector"]','["margin","sector"]'].forEach((value,index)=>localStorage.setItem(keys[index],value));
   },keys);
   const page=await ctx.newPage();await page.goto(url,{waitUntil:"domcontentloaded"});
   await page.getByTestId("classic-home").waitFor();
@@ -202,6 +202,12 @@ async function checkResearchPreferenceCenter(){
   await center.getByRole("combobox",{name:"選擇置頂工具",exact:true}).waitFor({state:"visible"});
   await clickWithinContent(page,center.getByText("探索工具排序",{exact:true}));
   await stock.selectOption("flow");await etf.selectOption("etf-constituent-list");
+  await clickWithinContent(page,center.getByText("次要卡片預設收合",{exact:true}));
+  const optional=center.getByRole("group",{name:"次要卡片預設收合",exact:true});
+  const revenue=optional.getByRole("checkbox",{name:"最新月營收",exact:true});
+  await revenue.check();
+  assert.deepEqual(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),keys[5]),["revenue","margin","sector"]);
+  await clickWithinContent(page,center.getByText("次要卡片預設收合",{exact:true}));
   const read=()=>page.evaluate(keys=>keys.map(key=>localStorage.getItem(key)),keys);
   const before=await read();assert.equal(before[0],"flow");assert.equal(before[1],"etf-constituent-list");
   const financial=()=>page.evaluate(()=>{const state=JSON.parse(localStorage.getItem("portfoliopilot:v1"));return JSON.stringify({holdings:state.holdings,activities:state.activities,journal:state.journal});});
