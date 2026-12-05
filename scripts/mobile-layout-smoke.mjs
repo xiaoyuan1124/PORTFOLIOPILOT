@@ -133,6 +133,51 @@ async function checkTrackedResearchPresentation(){
 }
 await checkTrackedResearchPresentation();
 
+async function checkProfessionalToolOrder(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+ try{
+  await ctx.addInitScript(()=>{localStorage.setItem("portfoliopilot:layout","workbench");localStorage.setItem("portfoliopilot:density:v1","professional");});
+  const page=await ctx.newPage();
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.getByTestId("workbench-home").waitFor();
+  const nav=page.locator(".app-mobile-nav");
+  await nav.getByRole("button",{name:"探索",exact:true}).click();
+  const tools=page.getByRole("group",{name:"探索工具"});
+  const order=()=>tools.locator("[data-research-tool]").evaluateAll(els=>els.map(el=>el.getAttribute("data-research-tool")));
+  const initial=["snapshot","etf","sectorPulse","scanner"];
+  assert.deepEqual(await order(),initial);
+  const key="portfoliopilot:research-tool-order:v1";
+  const editor=page.getByTestId("research-tool-order");
+  const before=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings));
+  await tools.getByRole("button",{name:/更多市場與策略工具/}).click();
+  await clickWithinContent(page,editor.locator("summary"));
+  await editor.getByLabel("選擇置頂工具").selectOption("revenue");
+  await clickWithinContent(page,editor.getByRole("button",{name:"移至第一個",exact:true}));
+  await editor.getByLabel("選擇置頂工具").selectOption("valuation");
+  await clickWithinContent(page,editor.getByRole("button",{name:"移至第一個",exact:true}));
+  assert.deepEqual(await order(),["valuation","revenue","snapshot","etf","sectorPulse","scanner","materialEvents"]);
+  assert.equal(await tools.locator('[data-research-tool="sectorPulse"][aria-pressed="true"]').count(),1,"reordering must not change active research");
+  await clickWithinContent(page,tools.getByRole("button",{name:"收合進階工具",exact:true}));
+  assert.deepEqual(await order(),["valuation","revenue","snapshot","etf"]);
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.getByTestId("workbench-home").waitFor();
+  await nav.getByRole("button",{name:"探索",exact:true}).click();
+  await tools.waitFor();
+  assert.deepEqual(await order(),["valuation","revenue","snapshot","etf"]);
+  await tools.getByRole("button",{name:/更多市場與策略工具/}).click();
+  await clickWithinContent(page,editor.locator("summary"));
+  await clickWithinContent(page,editor.getByRole("button",{name:"恢復工具排序",exact:true}));
+  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
+  assert.deepEqual((await order()).slice(0,4),initial);
+  assert.equal(await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings)),before);
+  await clickWithinContent(page,tools.getByRole("button",{name:"收合進階工具",exact:true}));
+  await checkLayout(page,"iphone-390","professional-tool-order");
+  console.log("Professional research tool pin, overflow, persistence and reset PASS");
+ }finally{await ctx.close();}
+}
+await checkProfessionalToolOrder();
+
+
  
 // Independent synthetic portfolio: no private data or dependency on today's issuer archive.
 async function checkGlobalEtfExposureSupplement(){
