@@ -232,6 +232,15 @@ async function checkGlobalEtfExposureSupplement(){
    await page.evaluate(mode=>localStorage.setItem("portfoliopilot:density:v1",mode),density);
    await page.reload({waitUntil:"domcontentloaded"});
    await page.locator("html[data-pp-density='"+density+"']").waitFor();
+   const homeMode=page.locator('[data-home-presentation="'+density+'"]');
+   await homeMode.waitFor();
+   if(density==="comfortable"){
+    const more=homeMode.getByText("更多首頁資訊 · 帳戶與產業配置、市場收盤",{exact:true});
+    assert.equal(await homeMode.locator('[data-ux-role="home-allocation-details"]').count(),0,"optional allocation not mounted before expansion");
+    await clickWithinContent(page,more);
+    await homeMode.locator('[data-ux-role="home-allocation-details"]').waitFor();
+   }else await homeMode.locator('[data-ux-role="home-allocation-details"]').waitFor();
+   await checkLayout(page,"iphone-390","home-density-"+density);
    await page.locator(".app-mobile-nav").getByRole("button",{name:"研究",exact:true}).click();
    await page.getByRole("button",{name:"ETF 深度",exact:true}).click();
    const modePicker=page.getByRole("combobox",{name:"選擇 ETF",exact:true});
@@ -247,6 +256,23 @@ async function checkGlobalEtfExposureSupplement(){
     await page.getByTestId("etf-composition-compare").waitFor();
    }else await page.getByTestId("etf-composition-compare").waitFor();
    await checkLayout(page,"iphone-390","etf-density-"+density);
+   await page.getByRole("button",{name:"標的總覽",exact:true}).click();
+   const stock=page.getByTestId("company-snapshot-research");
+   await stock.getByTestId("stock-research-price-summary").waitFor();
+   const stockTabs=stock.getByRole("group",{name:"個股研究分類"});
+   assert.equal(await stockTabs.getByRole("button",{name:density==="comfortable"?"總覽":"全部",exact:true}).getAttribute("aria-pressed"),"true");
+   const decision=stock.getByTestId("stock-decision-panel");
+   await decision.waitFor();
+   const chart=stock.getByTestId("stock-research-price-history");
+   await chart.waitFor();
+   const decisionFirst=await decision.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('[data-testid="stock-research-price-history"]'))&Node.DOCUMENT_POSITION_FOLLOWING));
+   assert.equal(decisionFirst,density==="comfortable");
+   if(density==="comfortable"){
+    assert.equal(await stock.getByRole("heading",{name:"市場與估值",exact:true}).count(),0);
+    await clickWithinContent(page,stockTabs.getByRole("button",{name:"財務",exact:true}));
+   }
+   await stock.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
+   await checkLayout(page,"iphone-390","stock-density-"+density);
   }
   console.log("Search selection stability and density-specific research defaults PASS");
 
