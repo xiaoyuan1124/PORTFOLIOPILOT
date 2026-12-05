@@ -1050,7 +1050,7 @@ export function HoldingsPanel({
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-sm pp-readable-muted">目前總淨值</p>
-          <p className="mt-1 text-3xl font-semibold tracking-tight">{money(summary.total)}</p>
+          <p className="pp-financial-value mt-1 text-3xl font-semibold tracking-tight" data-testid="holdings-networth">{money(summary.total)}</p>
           {accounts.length ? <p className="mt-1 text-xs pp-readable-muted">{accounts.length} 個帳戶 · 可分帳戶檢視</p> : null}
           <div className="mt-3 grid grid-cols-2 gap-3 text-xs" data-testid="asset-pnl-summary"><div><p className="pp-readable-muted">未實現損益</p><strong className={"block text-sm tabular-nums "+taiwanPnlClass(summary.gain)}>{signedAmount(summary.gain,"TWD")}</strong></div><div><p className="pp-readable-muted">已實現損益（連動賣出）</p><strong className={"block text-sm tabular-nums "+taiwanPnlClass(realized)} data-testid="asset-realized-pnl">{linkedSells?signedAmount(realized,"TWD"):"尚無紀錄"}</strong></div></div>
         </div>
