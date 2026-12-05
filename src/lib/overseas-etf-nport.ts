@@ -1,11 +1,6 @@
-// Research-only SEC Form N-PORT import. Series and ETF class mappings come from SEC filing indexes.
-export const overseasEtfSources=[
- {key:"US:VOO",market:"US",symbol:"VOO",name:"Vanguard S&P 500 ETF",url:"https://advisors.vanguard.com/investments/products/voo/vanguard-sp-500-etf",filing:{cik:"36405",series:"S000002839",classId:"C000092055",indexUrl:"https://www.sec.gov/Archives/edgar/data/23217/000003640526000657/0000036405-26-000657-index.htm",asOf:"2026-09-30"}},
- {key:"US:QQQM",market:"US",symbol:"QQQM",name:"Invesco NASDAQ 100 ETF",url:"https://www.invesco.com/us/en/financial-products/etfs/invesco-nasdaq-100-etf.html",filing:{cik:"1378872",series:"S000069448",classId:"C000221604",indexUrl:"https://www.sec.gov/Archives/edgar/data/1378872/000137887226001969/0001378872-26-001969-index.htm",asOf:"2026-08-31"}},
- {key:"US:VXUS",market:"US",symbol:"VXUS",name:"Vanguard Total International Stock ETF",url:"https://advisors.vanguard.com/investments/products/vxus/vanguard-total-international-stock-etf"},
- {key:"TW:009827",market:"TW",symbol:"009827",name:"玉山未來全球算力",url:"https://www.esunam.com/act/etf_009827/"}
-] as const;
-type FundSource=(typeof overseasEtfSources)[number];
+import manifest from "./overseas-etf-source-manifest.json";
+type FundSource={key:string;market:"TW"|"US";symbol:string;name:string;url:string;pcfUrl?:string;filing?:{cik:string;series:string;classId:string;indexUrl:string;xmlUrl:string;asOf:string}};
+export const overseasEtfSources=manifest as FundSource[];
 export type NportPosition={name:string;title:string;isin:string;cusip:string;ticker:string;country:string;weightPct:number;valueUsd:number;shares:number};
 export type NportResearch={asOf:string;series:string;netAssets:number;rows:NportPosition[];excluded:number;totalPositions:number;stockWeightPct:number};
 export const NPORT_FILE_LIMIT=15_000_000;
@@ -17,7 +12,7 @@ const field=(node:Element,name:string)=>one(node,name).textContent?.trim()??"";
 const optional=(node:Element,name:string)=>{const found=children(node,name);if(found.length>1)throw Error("重複申報欄位："+name);return found[0]?.textContent?.trim()??"";};
 export function parseNportResearch(xml:string,key:string,today:string):NportResearch{
  const source:FundSource|undefined=overseasEtfSources.find(s=>s.key===key);
- if(!source||!("filing" in source))throw Error("此基金尚無已核對 SEC series 身分");
+ if(!source?.filing)throw Error("此基金尚無已核對 SEC series 身分");
  if(xml.length>NPORT_FILE_LIMIT||/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error("檔案過大或包含不支援 XML 宣告");
  const doc=new DOMParser().parseFromString(xml,"application/xml"),root=doc.documentElement;
  if(root.localName!=="edgarSubmission"||root.namespaceURI!=="http://www.sec.gov/edgar/nport"||doc.getElementsByTagName("parsererror").length)throw Error("請選擇 SEC 原始 NPORT-P XML，而非網頁或 PDF");
