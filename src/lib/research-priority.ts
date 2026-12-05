@@ -13,7 +13,7 @@ export function holdingCost(holdings:readonly Holding[],symbol:string,market:"TW
  return {quantity,averageCost:total===null||!Number.isFinite(total)?null:total/quantity,currency:currencies.size===1?matching[0]!.currency:null};
 }
 export type EtfDirectoryEntry={key:string;market:"TW"|"US";symbol:string;name:string;venue:TwVenue|null;ambiguous:boolean;held:boolean;watched:boolean;hasComposition:boolean;disclosureKind?:"assets"|"pcf"};
-export function etfDirectory(holdings:readonly Holding[],watchlist:readonly WatchlistItem[],compositions:readonly EtfComposition[],quotes:TwQuoteCache|null,disclosures:readonly {symbol:string;name:string;kind:"assets"|"pcf";asOf:string}[]=[]){
+export function etfDirectory(holdings:readonly Holding[],watchlist:readonly WatchlistItem[],compositions:readonly EtfComposition[],quotes:TwQuoteCache|null,disclosures:readonly {symbol:string;name:string;kind:"assets"|"pcf";asOf:string}[]=[],sourceEntries:readonly {market:"TW"|"US";symbol:string;name:string}[]=[]){
  const map=new Map<string,EtfDirectoryEntry>();
  const venues=new Map<string,Set<TwVenue>>();
  function recordVenue(symbol:string,venue:TwVenue){const code=symbol.trim().toUpperCase();if(!code)return;const v=venues.get(code)??new Set<TwVenue>();v.add(venue);venues.set(code,v);}
@@ -28,6 +28,7 @@ export function etfDirectory(holdings:readonly Holding[],watchlist:readonly Watc
   if(next.ambiguous){next.venue=null;next.hasComposition=false;}
   map.set(key,next);
  }
+ for(const source of sourceEntries)add(source.market,source.symbol,source.name,null);
  for(const q of quotes?.quotes??[])if(/^00[0-9A-Z]{2,4}$/i.test(q.code))add("TW",q.code,q.name,q.market);
  for(const c of compositions)add(c.etfMarket,c.etfSymbol,c.etfName,null,{hasComposition:true});
  for(const w of watchlist)if(w.type==="etf")add("TW",w.symbol,w.name,w.venue,{watched:true});
