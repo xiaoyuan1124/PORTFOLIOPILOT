@@ -16,6 +16,8 @@ import {useResumeRefreshKey} from "./use-resume-refresh-key";
 import {additionalEtfSources} from "@/lib/etf-source-links";
 import {overseasEtfSources} from "@/lib/overseas-etf-nport";
 import {issuerObservationFor} from "@/lib/issuer-etf-observations";
+import type {Density} from "@/lib/app-density";
+import {etfResearchPresentation} from "@/lib/etf-research-presentation";
 import {OverseasEtfResearch} from "./overseas-etf-research";
 import { EtfCompositionTracker } from "./etf-composition-tracker";
 import {etfDirectory,resolveRequestedEtf} from "@/lib/research-priority";
@@ -41,12 +43,12 @@ import {SecurityTradeActions} from "./security-trade-actions";
 export function EtfResearch({
   state,onChange,
   onOpenStock,
-  requestedKey,onRecentSecurity,onClearSelection
+  requestedKey,onRecentSecurity,onClearSelection,density="standard"
 }: {
   state: AppState;
   onChange?:(state:AppState)=>boolean;
   onOpenStock?: (researchKey: string) => void;
-  requestedKey?:string;
+  requestedKey?:string;density?:Density;
   onRecentSecurity?:(key:string,type:"stock"|"etf")=>void;onClearSelection?:()=>void;
 }) {
   const [quotes, setQuotes] = useState<TwQuoteCache | null>(null);
@@ -82,8 +84,9 @@ export function EtfResearch({
   }, [heldEtfKeys, state.etfCompositions, officialCache]);
   const [manualSelectedKey, setManualSelectedKey] = useState<string | null>(null);
   const [constituentQuery,setConstituentQuery]=useState("");
-  const [constituentLimit,setConstituentLimit]=useState(10);
-  const [focus,setFocus]=useState("all");
+  const presentation=etfResearchPresentation(density);
+  const [constituentLimit,setConstituentLimit]=useState(presentation.initialRows);
+  const [focus,setFocus]=useState(presentation.initialFocus);
   const show=(id:string)=>focus==="all"||focus===id;
   useEffect(()=>{if(focus!=="etf-history-price")return;const frame=requestAnimationFrame(()=>{const target=document.getElementById("etf-history-price");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start",behavior:"instant"});});return()=>cancelAnimationFrame(frame);},[focus]);
   // The requested ETF might only appear after the issuer bundle loads.
@@ -91,7 +94,7 @@ export function EtfResearch({
   const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes,validDisclosures,overseasEtfSources),[state.holdings,state.watchlist,compositions,quotes,validDisclosures]);
   const selectedKey=manualSelectedKey??(resolveRequestedEtf(directory,requestedKey)??directory.find(x=>!x.ambiguous&&(x.hasComposition||x.disclosureKind))?.key??directory.find(x=>!x.ambiguous)?.key??"");
   const selectedEntry=directory.find(x=>x.key===selectedKey)??null;
-  function selectEtf(key:string){setFocus("all");setConstituentQuery("");setConstituentLimit(10);setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
+  function selectEtf(key:string){setFocus(presentation.initialFocus);setConstituentQuery("");setConstituentLimit(presentation.initialRows);setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
   const selectedQuote=selectedEntry?.venue?quotes?.quotes.filter(q=>q.market===selectedEntry.venue&&q.code===selectedEntry.symbol):undefined;
   const quote=selectedQuote?.length===1?selectedQuote[0]:null;
 
@@ -162,7 +165,7 @@ export function EtfResearch({
     : [];
 
   return (
-    <div className="w-full min-w-0 max-w-full space-y-3">
+    <div className="w-full min-w-0 max-w-full space-y-3" data-etf-research-density={density}>
       <div className="rounded-[24px] border border-black/6 bg-[#1f332a] p-3.5 md:p-5 text-white shadow-sm dark:border-white/8 dark:bg-[#dce9e2] dark:text-[#122018]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -201,11 +204,12 @@ export function EtfResearch({
       </div>
 
       <EtfDirectorySelect entries={directory} value={selectedKey} onChange={selectEtf}/>
+      {density!=="standard"&&<p className="text-xs pp-readable-muted">{presentation.description}</p>}
       <p className="text-xs pp-readable-muted" data-testid="etf-coverage-count">目錄 {directory.length} 檔 · 有成分分析 {directory.filter(x=>x.hasComposition).length} 檔 · 另有股票／PCF 揭露 {directory.filter(x=>!x.hasComposition&&x.disclosureKind).length} 檔。其餘僅行情或待接來源。</p>
       {disclosureError&&<p role="status" className="text-xs">官方股票揭露讀取失敗：{disclosureError}。{disclosures?"保留上次讀取資料。":"請重新整理。"} </p>}
       {selectedEntry?.ambiguous&&<p role="status" className="text-xs text-amber-700 dark:text-amber-300">同代號存在市場身分衝突，暫不顯示成本、報價或成分分析。請核對持股及自選市場。</p>}{selectedEntry&&!selectedEntry.ambiguous&&<><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
       {onChange&&selectedEntry?.venue&&quote&&!selectedEntry.ambiguous&&<SecurityTradeActions key={selectedKey} state={state} onChange={onChange} candidate={{code:selectedEntry.symbol,name:selectedEntry.name,venue:selectedEntry.venue,close:quote.close,date:quote.date,industry:"ETF",type:"etf"}}/>}
-      {!selected && !selectedEntry?.disclosureKind ? (
+      {!selected && !selectedEntry?.disclosureKind && !overseasEtfSources.some(s=>s.key===selectedEntry?.key) ? (
         <Card className="min-w-0 max-w-full">
           <CardContent className="py-10 text-center">
             <p className="text-sm font-semibold">{selectedEntry?selectedEntry.symbol+(issuerObservationFor(selectedEntry.key,taipeiDate())?" 尚無完整成份資料，下方有日期明確的部分研究資料":" 尚無官方成份資料"):"目前沒有 ETF 成份資料"}</p>
@@ -238,7 +242,7 @@ export function EtfResearch({
               <span className="text-xs pp-readable-muted">{index+1}</span><span className="min-w-0">{venue&&onOpenStock?<button type="button" className="block min-h-11 w-full text-left" onClick={()=>onOpenStock(venue+":"+item.symbol)}><strong className="block break-words underline underline-offset-2">{item.symbol} · {item.name}</strong><span className="block text-xs pp-readable-muted">{item.sector||"未分類"} · {item.market}</span></button>:<><strong className="block break-words">{item.symbol} · {item.name}</strong><span className="block text-xs pp-readable-muted">{item.sector||"未分類"} · {item.market}</span></>}</span><strong className="text-right tabular-nums">{item.weightPct.toFixed(2)}%</strong>
             </div>;
           };
-          return <><div className="mt-2 flex justify-between border-b border-current/10 py-1 text-xs pp-readable-muted"><span>標的 · {filtered.length} 檔</span><span>權重由高至低</span></div><div className="divide-y divide-current/10">{filtered.slice(0,constituentLimit).map(renderRow)}</div>{!filtered.length&&<p role="status" className="py-2 text-xs pp-readable-muted">沒有符合的成份股。</p>}{filtered.length>constituentLimit&&<button type="button" className="mt-2 min-h-11 w-full rounded-lg border border-current/15 text-sm" onClick={()=>setConstituentLimit(v=>v+50)}>顯示更多成份股（{Math.min(constituentLimit,filtered.length)} / {filtered.length}）</button>}{constituentLimit>10&&filtered.length>10&&<button type="button" className="min-h-11 text-xs underline" onClick={()=>setConstituentLimit(10)}>收合至前 10 檔</button>}</>;
+          return <><div className="mt-2 flex justify-between border-b border-current/10 py-1 text-xs pp-readable-muted"><span>標的 · {filtered.length} 檔</span><span>權重由高至低</span></div><div className="divide-y divide-current/10">{filtered.slice(0,constituentLimit).map(renderRow)}</div>{!filtered.length&&<p role="status" className="py-2 text-xs pp-readable-muted">沒有符合的成份股。</p>}{filtered.length>constituentLimit&&<button type="button" className="mt-2 min-h-11 w-full rounded-lg border border-current/15 text-sm" onClick={()=>setConstituentLimit(v=>v+50)}>顯示更多成份股（{Math.min(constituentLimit,filtered.length)} / {filtered.length}）</button>}{constituentLimit>presentation.initialRows&&filtered.length>presentation.initialRows&&<button type="button" className="min-h-11 text-xs underline" onClick={()=>setConstituentLimit(presentation.initialRows)}>收合至前 {presentation.initialRows} 檔</button>}</>;
         })()}
       </CardContent></Card>}
       {show("etf-constituent-list")&&selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&(selectedEntry.disclosureKind||disclosures?.sources.some(s=>s.symbol===selectedEntry.symbol))&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol} data={disclosures} error={disclosureError} quotes={quotes?.quotes}/>}
