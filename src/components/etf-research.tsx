@@ -17,7 +17,8 @@ import {additionalEtfSources} from "@/lib/etf-source-links";
 import {overseasEtfSources} from "@/lib/overseas-etf-nport";
 import {issuerObservationFor} from "@/lib/issuer-etf-observations";
 import type {Density} from "@/lib/app-density";
-import {etfResearchPresentation} from "@/lib/etf-research-presentation";
+import {etfResearchPresentation,ETF_RESEARCH_DEFAULT_KEY,ETF_RESEARCH_SECTIONS,parseEtfResearchDefault,preferredEtfResearchSection,availableEtfResearchSection,type EtfResearchSection} from "@/lib/etf-research-presentation";
+import {toast} from "sonner";
 import {OverseasEtfResearch} from "./overseas-etf-research";
 import { EtfCompositionTracker } from "./etf-composition-tracker";
 import {etfDirectory,resolveRequestedEtf} from "@/lib/research-priority";
@@ -86,15 +87,24 @@ export function EtfResearch({
   const [constituentQuery,setConstituentQuery]=useState("");
   const presentation=etfResearchPresentation(density);
   const [constituentLimit,setConstituentLimit]=useState(presentation.initialRows);
-  const [focus,setFocus]=useState(presentation.initialFocus);
-  const show=(id:string)=>focus==="all"||focus===id;
-  useEffect(()=>{if(focus!=="etf-history-price")return;const frame=requestAnimationFrame(()=>{const target=document.getElementById("etf-history-price");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start",behavior:"instant"});});return()=>cancelAnimationFrame(frame);},[focus]);
+  const [savedSection,setSavedSection]=useState<EtfResearchSection|null>(()=>{if(density!=="professional"||typeof window==="undefined")return null;try{return parseEtfResearchDefault(window.localStorage.getItem(ETF_RESEARCH_DEFAULT_KEY));}catch{return null;}});
+  const [requestedFocus,setRequestedFocus]=useState(()=>preferredEtfResearchSection(density,savedSection));
+  const [scrollPrice,setScrollPrice]=useState(false);
+  function setFocus(section:string){setRequestedFocus(section);setScrollPrice(section==="etf-history-price");}
+  function saveDefaultSection(next:EtfResearchSection|null){
+    try{
+      if(next===null)window.localStorage.removeItem(ETF_RESEARCH_DEFAULT_KEY);
+      else window.localStorage.setItem(ETF_RESEARCH_DEFAULT_KEY,next);
+      setSavedSection(next);
+      toast.success(next===null?"已恢復預設 ETF 研究區段":"已保存預設 ETF 研究區段");
+    }catch{toast.error("無法保存本機研究偏好，原設定未變更");}
+  }
   // The requested ETF might only appear after the issuer bundle loads.
   // Resolve the requested symbol after loading, unless the user chose a tab.
   const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes,validDisclosures,overseasEtfSources),[state.holdings,state.watchlist,compositions,quotes,validDisclosures]);
   const selectedKey=manualSelectedKey??(resolveRequestedEtf(directory,requestedKey)??directory.find(x=>!x.ambiguous&&(x.hasComposition||x.disclosureKind))?.key??directory.find(x=>!x.ambiguous)?.key??"");
   const selectedEntry=directory.find(x=>x.key===selectedKey)??null;
-  function selectEtf(key:string){setFocus(presentation.initialFocus);setConstituentQuery("");setConstituentLimit(presentation.initialRows);setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
+  function selectEtf(key:string){setRequestedFocus(preferredEtfResearchSection(density,savedSection));setScrollPrice(false);setConstituentQuery("");setConstituentLimit(presentation.initialRows);setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
   const selectedQuote=selectedEntry?.venue?quotes?.quotes.filter(q=>q.market===selectedEntry.venue&&q.code===selectedEntry.symbol):undefined;
   const quote=selectedQuote?.length===1?selectedQuote[0]:null;
 
@@ -152,6 +162,9 @@ export function EtfResearch({
   }, [resume]);
 
   const selected=selectedEntry&&!selectedEntry.ambiguous?compositions.find(composition=>compositionKey(composition)===selectedKey)??null:null;
+  const focus=availableEtfResearchSection(requestedFocus,Boolean(selected),Boolean(quotes));
+  const show=(id:string)=>focus==="all"||focus===id;
+  useEffect(()=>{if(!scrollPrice||focus!=="etf-history-price")return;const frame=requestAnimationFrame(()=>{const target=document.getElementById("etf-history-price");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start",behavior:"instant"});});return()=>cancelAnimationFrame(frame);},[focus,scrollPrice]);
   // Concentration, sector weights and overlaps require composition data,
   // not a live quote cache; only daily contribution depends on quotes.
   const result = selected
@@ -231,7 +244,8 @@ export function EtfResearch({
         </div>
         {quotes&&<button type="button" className="mt-2 flex min-h-11 w-full items-center justify-between rounded-xl border border-current/15 px-3 text-sm font-semibold" onClick={()=>setFocus("etf-history-price")}>查看歷史價格走勢 <ArrowDownRight size={16}/></button>}
       </CardContent></Card>}
-      {selected&&<div role="group" aria-label="ETF 研究區段" className="flex gap-1 overflow-x-auto rounded-xl border border-current/10 p-1">{([["all","總覽"],["etf-constituent-list","成分股"],["etf-change-panel","持股異動"],["etf-contribution-panel","當日貢獻"],["etf-sector-panel","產業"],...(quotes?[["etf-history-price","績效"],["etf-analysis-panel","風險分析"]]:[])] as string[][]).map(([id,label])=><button type="button" key={id} aria-pressed={focus===id} className={"min-h-11 shrink-0 rounded-lg px-3 text-xs font-medium "+(focus===id?"bg-black/8 dark:bg-white/10":"pp-readable-muted")} onClick={()=>setFocus(id)}>{label}</button>)}</div>}
+      {selected&&<div role="group" aria-label="ETF 研究區段" className="flex gap-1 overflow-x-auto rounded-xl border border-current/10 p-1">{ETF_RESEARCH_SECTIONS.filter(item=>quotes||!["etf-history-price","etf-analysis-panel"].includes(item.key)).map(({key,label})=><button type="button" key={key} aria-pressed={focus===key} className={"min-h-11 shrink-0 rounded-lg px-3 text-xs font-medium "+(focus===key?"bg-black/8 dark:bg-white/10":"pp-readable-muted")} onClick={()=>setFocus(key)}>{label}</button>)}</div>}
+      {density==="professional"&&(selected||savedSection!==null)&&<details className="rounded-lg border border-current/10 px-3" data-testid="etf-research-default"><summary className="flex min-h-11 cursor-pointer items-center text-xs pp-readable-muted">專業工作區 · 預設區段：{ETF_RESEARCH_SECTIONS.find(t=>t.key===(savedSection??presentation.initialFocus))?.label}</summary><div className="flex flex-wrap items-center gap-2 pb-3"><p className="w-full text-xs pp-readable-muted">只保存本機研究偏好；一般切換不會改寫預設。</p>{focus!==requestedFocus&&<p role="status" className="w-full text-xs pp-readable-muted">此基金暫缺所選區段資料，先顯示總覽；保留原偏好。</p>}{selected&&<button type="button" disabled={savedSection===focus||focus!==requestedFocus} className="min-h-11 rounded-lg border border-current/15 px-3 text-xs font-medium disabled:opacity-50" onClick={()=>saveDefaultSection(parseEtfResearchDefault(focus))}>將目前區段設為預設</button>}{savedSection!==null&&<button type="button" className="min-h-11 rounded-lg border border-current/15 px-3 text-xs font-medium" onClick={()=>saveDefaultSection(null)}>恢復預設區段</button>}</div></details>}
       {selected&&show("etf-constituent-list")&&<Card id="etf-constituent-list" className="pp-section-anchor min-w-0 max-w-full" data-testid="etf-constituents-primary"><CardContent className="p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">成份股與 ETF 的關聯（{sortedConstituents.length} 檔）</h3><span className="text-xs pp-readable-muted">{selected.asOf} · {selected.sourceName}</span></div>
         <input className="field mt-2" aria-label="搜尋 ETF 成份股" placeholder="搜尋成份股名稱、代號或產業" value={constituentQuery} onChange={ev=>{setConstituentQuery(ev.target.value);setConstituentLimit(30);}}/>
