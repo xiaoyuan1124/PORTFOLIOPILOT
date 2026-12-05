@@ -2,9 +2,10 @@ import type {AppState,EtfComposition} from "./types";
 import {analyzeGlobalDisclosure,taiwanIdentityIndex,type ResearchDisclosure,type TaiwanIdentity} from "./global-etf-identity";
 import {calculateEtfLookThrough} from "./etf-lookthrough";
 import {validDate} from "./stock-decision";
+import {currentReviewedUsMatches} from "./reviewed-us-fund-evidence";
 
 type OfficialDisclosure=ResearchDisclosure&{url:string};
-type SourceStatus={symbol:string;status:"ok"|"stale"|"error"};
+type SourceStatus={symbol:string;status:"ok"|"stale"|"error";asOf?:string};
 const normalized=(s:string)=>s.trim().toUpperCase();
 /** A separate, read-only estimate. Never writes state, overrides imported
  * compositions, or promotes overseas issuer tags to verified securities. */
@@ -21,8 +22,10 @@ export function previewAdditionalEtfExposure(state:AppState,history:readonly Off
   const latest=snapshots[0];
   if(!latest||snapshots.filter(s=>s.asOf===latest.asOf).length!==1){skipped.push({symbol,reason:"缺少唯一有效快照"});continue;}
   const analysis=analyzeGlobalDisclosure(latest,index);
-  if(!analysis||analysis.verifiedWeightPct<=0){skipped.push({symbol,reason:"非基金資產或無可配對台股"});continue;}
-  supplemental.push({id:"preview:TW:"+symbol,etfMarket:"TW",etfSymbol:symbol,etfName:latest.name,asOf:latest.asOf,sourceName:latest.issuer,sourceUrl:latest.url,sourceType:"official_issuer",constituents:analysis.rows.filter(row=>row.identity.market==="TW"&&row.identity.key&&row.weightPct>0).map(row=>({market:"TW",symbol:row.identity.symbol,name:row.name,weightPct:row.weightPct,sector:"未分類"}))});
+  if(!analysis){skipped.push({symbol,reason:"非有效基金股票資產"});continue;}
+  const us=currentReviewedUsMatches(latest,statuses[0]?.asOf,today);
+  if(analysis.verifiedWeightPct<=0&&!us.length){skipped.push({symbol,reason:"無可配對台股或當期審查美股"});continue;}
+  supplemental.push({id:"preview:TW:"+symbol,etfMarket:"TW",etfSymbol:symbol,etfName:latest.name,asOf:latest.asOf,sourceName:latest.issuer+(us.length?"＋SEC 普通股申報佐證（限當期快照估算）":""),sourceUrl:latest.url,sourceType:"official_issuer",constituents:[...analysis.rows.filter(row=>row.identity.market==="TW"&&row.identity.key&&row.weightPct>0).map(row=>({market:"TW",symbol:row.identity.symbol,name:row.name,weightPct:row.weightPct,sector:"未分類"} as const)),...us.map(row=>({market:"US",symbol:row.ticker,name:row.name,weightPct:row.weightPct,sector:"未分類"} as const))]});
  }
  const before=calculateEtfLookThrough(state.holdings,state.etfCompositions,state.usdTwd);
  const after=supplemental.length?calculateEtfLookThrough(state.holdings,[...state.etfCompositions,...supplemental],state.usdTwd):before;
@@ -34,7 +37,7 @@ export function previewAdditionalEtfExposure(state:AppState,history:readonly Off
  }).sort((a,b)=>b.totalValueTwd-a.totalValueTwd||a.symbol.localeCompare(b.symbol));
  const funds=supplemental.map(c=>{
   const lots=after.etfs.filter(e=>e.market==="TW"&&normalized(e.symbol)===c.etfSymbol);
-  return {symbol:c.etfSymbol,asOf:c.asOf,sourceName:c.sourceName,sourceUrl:c.sourceUrl,weightPct:c.constituents.reduce((n,r)=>n+r.weightPct,0),coveredValueTwd:lots.reduce((n,e)=>n+e.coveredValueTwd,0),valueTwd:lots.reduce((n,e)=>n+e.valueTwd,0)};
+  return {symbol:c.etfSymbol,asOf:c.asOf,sourceName:c.sourceName,sourceUrl:c.sourceUrl,weightPct:c.constituents.reduce((n,r)=>n+r.weightPct,0),twWeightPct:c.constituents.filter(r=>r.market==="TW").reduce((n,r)=>n+r.weightPct,0),reviewedUsWeightPct:c.constituents.filter(r=>r.market==="US").reduce((n,r)=>n+r.weightPct,0),coveredValueTwd:lots.reduce((n,e)=>n+e.coveredValueTwd,0),valueTwd:lots.reduce((n,e)=>n+e.valueTwd,0)};
  });
  return {before,after,rows,funds,skipped,supplemental};
 }
