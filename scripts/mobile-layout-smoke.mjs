@@ -712,8 +712,13 @@ async function checkNavAxisAndLegacy(){
   const tickBounds=await ticks.nth(1).boundingBox();
   const gridBounds=await chart.locator(".recharts-cartesian-grid").boundingBox();
   assert.ok(tickBounds&&gridBounds,"real plotted coordinates required");
-  await page.touchscreen.tap(tickBounds.x+tickBounds.width/2,gridBounds.y+gridBounds.height/2);
-  await page.waitForFunction(date=>document.querySelector('[data-testid="nav-selected-date"]')?.textContent.includes(date),dates[1]);
+  const tapX=tickBounds.x+tickBounds.width/2,tapY=gridBounds.y+gridBounds.height/2;
+  assert.ok(await chart.evaluate((el,{x,y})=>el.contains(document.elementFromPoint(x,y)),{x:tapX,y:tapY}),"tap must reach chart, not a sticky overlay");
+  await page.touchscreen.tap(tapX,tapY);
+  try{await page.waitForFunction(date=>document.querySelector('[data-testid="nav-selected-date"]')?.textContent.includes(date),dates[1],{timeout:5000});}catch(error){
+   console.error("NAV tap diagnostic",await chart.evaluate(el=>({rect:el.getBoundingClientRect().toJSON(),ticks:[...el.querySelectorAll('[data-testid="nav-date-tick"]')].map(t=>({time:t.getAttribute("data-nav-time"),rect:t.getBoundingClientRect().toJSON()})),selected:document.querySelector('[data-testid="nav-selected-date"]')?.textContent,reference:el.querySelector(".recharts-reference-line line")?.getBoundingClientRect().toJSON()})));
+   throw error;
+  }
   assert.match(await amount.innerText(),/260\.00/);
   await assertNavReferenceLine(1);
   const difference=selected.getByTestId("nav-observed-change");
