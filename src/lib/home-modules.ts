@@ -1,9 +1,9 @@
 /** Local presentation only: never included in investment backup or financial state. */
-export const HOME_MODULES=["drivers","priority","market","allocation"] as const;
+export const HOME_MODULES=["drivers","priority","allocation","market"] as const;
 export type HomeModule=typeof HOME_MODULES[number];
 export type HomePreferences={order:HomeModule[];hidden:HomeModule[]};
 export const HOME_PREF_KEY="portfoliopilot:home-modules:v1";
-export const HOME_MODULE_LABELS:Record<HomeModule,string>={drivers:"今日損益貢獻",priority:"風險與資料狀態",market:"市場收盤",allocation:"帳戶、產業與最大持股"};
+export const HOME_MODULE_LABELS:Record<HomeModule,string>={drivers:"今日損益貢獻",priority:"風險與資料狀態",market:"市場收盤",allocation:"帳戶與產業配置"};
 export const DEFAULT_HOME:HomePreferences={order:[...HOME_MODULES],hidden:[]};
 const isModule=(value:unknown):value is HomeModule=>typeof value==="string"&&(HOME_MODULES as readonly string[]).includes(value);
 export function parseHomePreferences(raw:unknown):HomePreferences{

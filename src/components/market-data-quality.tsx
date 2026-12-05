@@ -2,8 +2,9 @@
 
 import {useRef,useState} from "react";
 import {RefreshCw} from "lucide-react";
-import {loadBundledTwQuotes,type TwQuoteCache} from "@/lib/market-data";
-import {loadTwPriceHistoryIndex,type TwPriceHistoryIndex} from "@/lib/price-history-data";
+import type {TwQuoteCache} from "@/lib/market-data";
+import type {TwPriceHistoryIndex} from "@/lib/price-history-data";
+import {researchQuotes,researchHistoryIndex} from "@/lib/research-data";
 import {summarizeMarketDataQuality} from "@/lib/market-data-quality";
 import {GhostButton} from "./ui";
 
@@ -14,11 +15,11 @@ export function MarketDataQuality(){
   const [result,setResult]=useState<Result|null>(null);
   const [loading,setLoading]=useState(false);
   const busy=useRef(false);
-  async function reload(){
+  async function reload(force=false){
     if(busy.current)return;
     busy.current=true;setLoading(true);
     try{
-      const [quotes,history]=await Promise.allSettled([loadBundledTwQuotes(),loadTwPriceHistoryIndex()]);
+      const [quotes,history]=await Promise.allSettled([researchQuotes(force),researchHistoryIndex(force)]);
       setResult({quotes:quotes.status==="fulfilled"?quotes.value:null,history:history.status==="fulfilled"?history.value:null,checkedAt:new Date().toISOString()});
     }finally{busy.current=false;setLoading(false);}
   }
@@ -29,7 +30,7 @@ export function MarketDataQuality(){
     <div className="space-y-3 pb-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status">{loading?"讀取公開資料中…":result?"已檢查公開快取":"展開後讀取公開快取"}</p>
-        <GhostButton className="min-h-11" disabled={loading} onClick={()=>void reload()}><RefreshCw size={14}/>重新檢查</GhostButton>
+        <GhostButton className="min-h-11" disabled={loading} onClick={()=>void reload(true)}><RefreshCw size={14}/>重新檢查</GhostButton>
       </div>
       {quality&&<>
         {quality.issues.length>0&&<div role="status" className="rounded-lg border border-amber-500/40 p-2"><p className="font-semibold">需要注意</p>{quality.issues.map(issue=><p key={issue}>{issue}</p>)}</div>}

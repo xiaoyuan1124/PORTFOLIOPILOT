@@ -29,6 +29,7 @@ type Props = {
   composition: EtfComposition;
   compositions: EtfComposition[];
   quotes: TwQuoteCache;
+  mode?:"all"|"price"|"risk";
 };
 
 type SourceData = {
@@ -169,7 +170,8 @@ function WeightChangeChart({ rows }: { rows: Array<{ symbol: string; name: strin
   );
 }
 
-export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
+export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }: Props) {
+  const showRisk=mode!=="price",showPrice=mode!=="risk";
   const [sourceData, setSourceData] = useState<SourceData>({
     valuations: null,
     revenueHistory: null,
@@ -186,6 +188,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
   const resumeRefreshKey = useResumeRefreshKey();
 
   useEffect(() => {
+    if(!showRisk)return;
     let active = true;
     Promise.allSettled([
       loadBundledValuations(),
@@ -201,9 +204,10 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
       setLoaded(true);
     });
     return () => { active = false; };
-  }, []);
+  }, [showRisk]);
 
   useEffect(() => {
+    if(!showPrice)return;
     let active = true;
     void loadBundledBenchmarks()
       .then((cache) => {
@@ -213,7 +217,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
         if (active) setBenchmarkCache(null);
       });
     return () => { active = false; };
-  }, [resumeRefreshKey]);
+  }, [resumeRefreshKey,showPrice]);
 
   const historyVenue = useMemo(() => {
     if (composition.etfMarket !== "TW") return null;
@@ -228,7 +232,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
     : "";
 
   useEffect(() => {
-    if (!historyVenue) return;
+    if (!historyVenue||!showPrice) return;
     let active = true;
     void loadTwPriceHistory(historyVenue, composition.etfSymbol)
       .then((history) => {
@@ -244,7 +248,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
         });
       });
     return () => { active = false; };
-  }, [composition.etfSymbol, historyKey, historyVenue, resumeRefreshKey]);
+  }, [composition.etfSymbol, historyKey, historyVenue, resumeRefreshKey,showPrice]);
 
   const currentHistoryState = historyKey && historyState.key === historyKey ? historyState : null;
   const priceHistory = currentHistoryState?.history ?? null;
@@ -278,6 +282,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
       ? priceHistoryChartWindow(historyMetrics.points, selectedChartWindow)
       : historyMetrics.points
     : [];
+  const chartScaleForRange=chartScale(chartPoints.map(p=>p[1]));
   const chartRangeLabel = CHART_RANGES.find((range) => range.key === activeChartRange)?.label ?? "全部";
 
   const priceBenchmark = benchmarkCache ? benchmarkById(benchmarkCache, "TWSE:TAIEX-PRICE") : null;
@@ -320,19 +325,14 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
 
   return (
     <div className="w-full min-w-0 max-w-full space-y-4" data-testid="etf-deep-analysis">
-      <Card className="min-w-0 max-w-full">
-        <CardContent>
-          <p className="text-xs font-semibold uppercase tracking-[.14em] text-black/40 dark:text-white/40">ETF Analysis V0.80</p>
-          <h3 className="mt-1 text-lg font-semibold">先看結構，再深入細節</h3>
-          <p className="mt-2 text-xs leading-5 text-black/45 dark:text-white/45">先用圖表與關鍵數字抓重點；完整口徑、門檻與資料限制需要時再展開。</p>
-          <InfoDisclosure summary="分析口徑與資料邊界" className="mt-3">
+      <details className="min-w-0 text-xs"><summary className="min-h-11 flex cursor-pointer items-center font-medium">分析口徑與資料邊界</summary>
+          <div className="px-2 pb-2 pp-readable-muted">
             PortfolioPilot 的門檻只描述 ETF 結構與資料完整度，不是買賣建議或投資評級。加權數據會保留覆蓋率；缺資料維持 unavailable，不以 0 補值。
-          </InfoDisclosure>
-        </CardContent>
-      </Card>
+          </div>
+      </details>
 
-      <section className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card className="min-w-0 max-w-full">
+      <section className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2 items-start">
+        {showRisk&&<><Card className="min-w-0 max-w-full">
           <CardContent>
             <SectionTitle number={1} title="成份股結構" status="available" />
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -513,7 +513,8 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </details></CardContent>
         </Card>
 
-        <Card id="etf-history-price" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-4 focus:outline-none" data-testid="etf-history-price">
+        </>}
+        {showPrice&&<Card id="etf-history-price" tabIndex={-1} className="min-w-0 max-w-full scroll-mt-4 focus:outline-none" data-testid="etf-history-price">
           <CardContent>
             <SectionTitle
               number={7}
@@ -557,13 +558,13 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={chartPoints.map(([date, close]) => ({ date, close }))} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
                       <XAxis dataKey="date" axisLine={false} tickLine={false} minTickGap={32} tick={{ fontSize: 10 }} tickFormatter={(value) => String(value).slice(5)} />
-                      <YAxis width={64} domain={chartScale(chartPoints.map(p=>p[1])).domain} ticks={chartScale(chartPoints.map(p=>p[1])).ticks} tickFormatter={v=>formatAxis(Number(v),chartScale(chartPoints.map(p=>p[1])).step)} tick={{fontSize:11}}/>
+                      <YAxis width={64} domain={chartScaleForRange.domain} ticks={chartScaleForRange.ticks} tickFormatter={v=>formatAxis(Number(v),chartScaleForRange.step)} tick={{fontSize:11}}/>
                       <Tooltip
                         labelFormatter={(label) => String(label)}
                         formatter={(value) => [Number(value).toFixed(2), "收盤價"]}
                         contentStyle={{ borderRadius: 12, fontSize: 12 }}
                       />
-                      <Area type="monotone" dataKey="close" stroke="#456b58" strokeWidth={2} fill="#456b58" fillOpacity={0.12} />
+                      <Area type="linear" dataKey="close" stroke="#456b58" strokeWidth={2} fill="#456b58" fillOpacity={0.12} isAnimationActive={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -586,7 +587,8 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
           </CardContent>
         </Card>
 
-        <Card className="min-w-0 max-w-full">
+        }
+        {showRisk&&<><Card className="min-w-0 max-w-full">
           <CardContent className="p-3 md:p-5"><details data-testid="etf-secondary-8"><summary className="min-h-11 cursor-pointer list-none py-2 [&::-webkit-details-marker]:hidden">
             <SectionTitle number={8} title="ETF ↔ 成份股今日漲跌貢獻" status="available" /><span className="mt-1 block text-xs pp-readable-muted">展開完整分析</span></summary>
             <InfoDisclosure summary="今日歸因計算方式" className="mt-3">
@@ -705,6 +707,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes }: Props) {
             </InfoDisclosure>
           </details></CardContent>
         </Card>
+        </>}
       </section>
     </div>
   );

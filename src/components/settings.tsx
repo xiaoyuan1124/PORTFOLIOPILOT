@@ -24,6 +24,8 @@ import type { AppState, Market } from "@/lib/types";
 import {APP_LAYOUT_MODES,APP_LAYOUT_LABELS,type AppLayout} from "@/lib/app-layout";
 import {DEFAULT_HOME,type HomePreferences} from "@/lib/home-modules";
 import {HomeModuleSettings} from "./home-module-settings";
+import {DENSITIES,DENSITY_LABELS,type Density} from "@/lib/app-density";
+import {APP_MOTION_MODES,APP_MOTION_LABELS,type AppMotion} from "@/lib/app-motion";
 import { APP_THEME_LABELS, APP_THEME_MODES, APP_THEME_SWATCHES, type AppTheme } from "@/lib/app-theme";
 import {
   csvTemplate,
@@ -50,6 +52,7 @@ import { recoverMissingSnapshots } from "@/lib/snapshot-history";
 import { NativeNotificationSettings } from "./native-notification-settings";
 import { NativePrivacySettings } from "./native-privacy-settings";
 import { NativeWidgetSettings } from "./native-widget-settings";
+import {PortfolioSourceCenter} from "./portfolio-source-center";
 import { MarketDataQuality } from "./market-data-quality";
 import { Badge, Button, Card, CardContent, GhostButton } from "./ui";
 
@@ -72,6 +75,7 @@ export function Settings({
   onChange,
   theme,
   onThemeChange,
+  motion="standard",onMotionChange,density="standard",onDensityChange,
   layout,
   onLayoutChange,
   homePrefs=DEFAULT_HOME,onHomePrefsChange,
@@ -85,6 +89,8 @@ export function Settings({
   onChange: (state: AppState) => boolean;
   theme: AppTheme;
   onThemeChange: (theme: AppTheme) => void;
+  motion?:AppMotion;onMotionChange?:(motion:AppMotion)=>void;
+  density?:Density;onDensityChange?:(density:Density)=>void;
   layout:AppLayout;
   onLayoutChange:(layout:AppLayout)=>void;
   homePrefs?:HomePreferences;onHomePrefsChange?:(prefs:HomePreferences)=>void;
@@ -96,6 +102,7 @@ export function Settings({
 }) {
   const jsonRef = useRef<HTMLInputElement>(null);
   const restoreGeneration=useRef(0);
+  const [settingsFocus,setSettingsFocus]=useState("all");
   const [restorePreview,setRestorePreview]=useState<BackupRestorePreview|null>(null);
   const [restoreAcknowledged,setRestoreAcknowledged]=useState(false);
   const snapshotRef=useRef<HTMLInputElement>(null);
@@ -116,7 +123,9 @@ export function Settings({
 
   function runIntegrityAction(target: DataIntegrityActionTarget) {
     if (target === "historical_csv") {
+      setSettingsFocus("data");
       window.requestAnimationFrame(() => {
+        const tools=document.getElementById("settings-data");if(tools instanceof HTMLDetailsElement)tools.open=true;
         document.getElementById("historical-trade-csv")?.scrollIntoView({
           behavior: "smooth",
           block: "start"
@@ -422,8 +431,10 @@ export function Settings({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card className="lg:col-span-2">
+    <div className="pp-settings-grid grid gap-3 lg:grid-cols-2 items-start" data-settings-focus={settingsFocus} data-settings-pending={Boolean(pendingHoldingsCsv||pendingTradeCsv||holdingsImportUndo||restorePreview)}>
+      <div className="lg:col-span-2 flex gap-1 overflow-x-auto rounded-xl border border-current/10 p-1" role="group" aria-label="設定分類捷徑">{([["all","全部"],["appearance","外觀與版型"],["trust","資料狀態"],["data","備份與匯入"],["device","裝置"],["fx","匯率"],["danger","資料重設"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={settingsFocus===id} className={"min-h-11 shrink-0 rounded-lg px-3 text-xs font-medium "+(settingsFocus===id?"bg-black/8 dark:bg-white/10":"pp-readable-muted")} onClick={()=>{setSettingsFocus(id);if(id==="data"||id==="device"||id==="fx"||id==="danger"){const target=document.getElementById("settings-"+id);if(target instanceof HTMLDetailsElement)target.open=true;}window.scrollTo({top:0,behavior:"instant"});}}>{label}</button>)}</div>
+      {settingsFocus!=="all"&&settingsFocus!=="data"&&(pendingHoldingsCsv||pendingTradeCsv||restorePreview)&&<p role="status" className="lg:col-span-2 pp-status-panel p-2 text-xs">尚有匯入或還原預覽，備份與匯入區保持顯示。</p>}
+      <Card id="settings-appearance" data-settings-section="appearance" className="pp-section-anchor min-w-0">
         <CardContent className="space-y-3 p-4 md:p-5">
           <div>
             <h2 className="text-lg font-semibold">外觀主題</h2>
@@ -448,7 +459,7 @@ export function Settings({
           </div>
         </CardContent>
       </Card>
-      <Card className="lg:col-span-2">
+      <Card id="settings-layout" data-settings-section="appearance" className="pp-section-anchor min-w-0">
         <CardContent className="space-y-3 p-4 md:p-5">
           <h2 className="text-lg font-semibold">介面版型</h2>
           <p className="text-xs leading-5 opacity-65">只改變畫面與導覽，保留持股、交易、自選、配色及所有設定。可隨時切回。</p>
@@ -462,6 +473,8 @@ export function Settings({
               <span className="mt-1 block text-xs font-medium">{layout===mode?"✓ 使用中":"選用此版型"}</span>
             </button>)}
           </div>
+          {onDensityChange&&<div className="space-y-1 border-t border-current/10 pt-2"><p className="text-sm font-semibold">資訊密度</p><div role="group" aria-label="資訊密度" className="grid grid-cols-3 gap-1">{DENSITIES.map(mode=><button key={mode} type="button" aria-pressed={density===mode} onClick={()=>onDensityChange(mode)} className={"min-h-11 rounded-lg border border-current/10 text-sm font-medium "+(density===mode?"bg-black/8 dark:bg-white/10":"pp-readable-muted")}>{DENSITY_LABELS[mode]}</button>)}</div><p className="text-xs pp-readable-muted">調整卡片間距與內距，不縮小觸控區域。</p></div>}
+          {onMotionChange&&<div className="space-y-1 border-t border-current/10 pt-2"><p className="text-sm font-semibold">介面動畫</p><div role="group" aria-label="介面動畫" className="grid grid-cols-3 gap-1">{APP_MOTION_MODES.map(mode=><button key={mode} type="button" aria-pressed={motion===mode} onClick={()=>onMotionChange(mode)} className={"min-h-11 rounded-lg border border-current/10 text-sm font-medium "+(motion===mode?"bg-black/8 dark:bg-white/10":"pp-readable-muted")}>{APP_MOTION_LABELS[mode]}</button>)}</div><p className="text-xs pp-readable-muted">尊重裝置的減少動態效果設定。</p></div>}
           {onHomePrefsChange&&<HomeModuleSettings prefs={homePrefs} onChange={onHomePrefsChange}/>}
         </CardContent>
       </Card>
@@ -511,7 +524,7 @@ export function Settings({
           </CardContent>
         </Card>
       ) : null}
-      <Card className="lg:col-span-2">
+      <Card id="settings-trust" data-settings-section="trust" className="pp-section-anchor lg:col-span-2">
         <CardContent>
           <div className="flex items-start gap-3">
             <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${
@@ -598,12 +611,13 @@ export function Settings({
                 </div>
               )}
               <MarketDataQuality />
+              <PortfolioSourceCenter state={state}/>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <details className="lg:col-span-2 rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-device-support">
+      <details id="settings-device" data-settings-section="device" className="pp-section-anchor lg:col-span-2 rounded-xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-device-support">
         <summary className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold">裝置功能、隱私與支援</summary>
         <div className="mt-2 grid gap-3 lg:grid-cols-2">
           <Card className="lg:col-span-2"><CardContent>
@@ -655,11 +669,11 @@ export function Settings({
         </div>
       </details>
 
-      <div className="lg:col-span-2 grid gap-2" data-ux-role="settings-backup-entry">
+      <div data-settings-section="data" className="lg:col-span-2 grid gap-2" data-ux-role="settings-backup-entry">
         <Button onClick={exportJson}><Download size={16} />匯出完整 JSON 備份</Button>
         <p className="text-xs pp-readable-muted">換手機或匯入前請備份；資料僅存於本機。</p>
       </div>
-      <details className="lg:col-span-2 rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-data-tools"
+      <details id="settings-data" data-settings-section="data" className="pp-section-anchor lg:col-span-2 rounded-xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-data-tools"
         open={pendingHoldingsCsv || pendingTradeCsv || holdingsImportUndo || restorePreview ? true : undefined}>
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2 text-sm font-semibold">
           <span>資料匯入／匯出與 CSV 工具</span>
@@ -1042,7 +1056,7 @@ export function Settings({
         </div>
       </details>
 
-      <details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-fx">
+      <details id="settings-fx" data-settings-section="fx" className="pp-section-anchor rounded-xl border border-black/8 p-2 dark:border-white/10" data-ux-role="settings-fx">
         <summary className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold">USD／TWD 匯率設定 · {state.usdTwd.toFixed(2)}</summary>
         <div className="mt-2">
           <Card><CardContent>
@@ -1084,7 +1098,7 @@ export function Settings({
         </div>
       </details>
 
-      <details className="rounded-2xl border border-[#b98b57]/25 p-2 dark:border-[#b98b57]/20" data-ux-role="settings-danger">
+      <details id="settings-danger" data-settings-section="danger" className="rounded-2xl border border-[#b98b57]/25 p-2 dark:border-[#b98b57]/20" data-ux-role="settings-danger">
         <summary className="flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold">危險操作：清空或重設資料</summary>
         <div className="mt-2">
           <Card><CardContent>

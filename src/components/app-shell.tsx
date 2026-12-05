@@ -1,14 +1,18 @@
 "use client";
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {ConnectionStatus} from "./connection-status";
 import {DailyNavRecovery} from "./daily-nav-recovery";
 import { PageLoadBoundary, PageLoading } from "./page-load-boundary";
 import {scheduleScroll} from "@/lib/navigation-scroll";
 import {DEFAULT_HOLDING_VIEW,RECENT_KEY,parseRecent,rememberSecurity,type HoldingView,type RecentSecurity,type TaskTarget} from "@/lib/task-navigation";
 import { Capacitor } from "@capacitor/core";
-import { BarChart3, Moon, Palette, Search, Settings as SettingsIcon, Sun } from "lucide-react";
+import { BarChart3, Moon, Palette, Search, Settings as SettingsIcon, Sun, PanelLeft } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import type { AppState } from "@/lib/types";
+import {SIDEBAR_KEY,parseSidebarMode,nextSidebarMode,type SidebarMode} from "@/lib/sidebar-preference";
+import {DENSITY_KEY,parseDensity,type Density} from "@/lib/app-density";
+import {APP_MOTION_KEY,parseAppMotion,type AppMotion} from "@/lib/app-motion";
 import {APP_LAYOUT_KEY,APP_LAYOUT_LABELS,parseAppLayout,workbenchPage,type AppLayout,type WorkbenchPage} from "@/lib/app-layout";
 import { APP_THEME_LABELS, nextAppTheme, parseAppTheme, themeClassState, type AppTheme } from "@/lib/app-theme";
 import type { HoldingLookupCandidate } from "@/lib/holding-autofill";
@@ -63,6 +67,9 @@ export function AppShell() {
   const webBaseline=useRef<string|null|undefined>(undefined);
   const [staleTab,setStaleTab]=useState(false);
   const [theme, setTheme] = useState<AppTheme>("light");
+  const [motion,setMotion]=useState<AppMotion>("standard");
+  const [sidebar,setSidebar]=useState<SidebarMode>("auto");
+  const [density,setDensity]=useState<Density>("standard");
   const [layout,setLayout]=useState<AppLayout>("classic");
   const [homePrefs,setHomePrefs]=useState<HomePreferences>(DEFAULT_HOME);
   const workbench=layout==="workbench";
@@ -143,10 +150,18 @@ export function AppShell() {
           }
           const initialTheme = parseAppTheme(saved, window.matchMedia("(prefers-color-scheme: dark)").matches);
           setTheme(initialTheme);
+          let initialMotion:AppMotion="standard";
+          try{initialMotion=parseAppMotion(window.localStorage.getItem(APP_MOTION_KEY));}catch{}
+          setMotion(initialMotion);
+          document.documentElement.dataset.ppMotion=initialMotion;
+          try{setSidebar(parseSidebarMode(localStorage.getItem(SIDEBAR_KEY)));}catch{}
+          let initialDensity:Density="standard";try{initialDensity=parseDensity(localStorage.getItem(DENSITY_KEY));}catch{}
+          setDensity(initialDensity);document.documentElement.dataset.ppDensity=initialDensity;
           let storedLayout:AppLayout="classic";
           try{storedLayout=parseAppLayout(window.localStorage.getItem(APP_LAYOUT_KEY));}catch{}
           setLayout(storedLayout);
           try{setHomePrefs(parseHomePreferences(JSON.parse(window.localStorage.getItem(HOME_PREF_KEY)??"null")));}catch{}
+          try{const display=window.localStorage.getItem("portfoliopilot:holdings-display");if(display==="compact"||display==="detail"||display==="allocation")setHoldingView(v=>({...v,display}));}catch{}
           try{const restored=parseRecent(JSON.parse(window.localStorage.getItem(RECENT_KEY)??"[]"));recentRef.current=restored;setRecent(restored);}catch{}
           document.documentElement.classList.toggle("layout-workbench",storedLayout==="workbench");
           const classes = themeClassState(initialTheme);
@@ -394,6 +409,13 @@ export function AppShell() {
     const safe=parseHomePreferences(next);setHomePrefs(safe);
     try{window.localStorage.setItem(HOME_PREF_KEY,JSON.stringify(safe));}catch{toast.info("首頁偏好已套用，但無法記住設定。");}
   }
+  function chooseDensity(next:Density){setDensity(next);document.documentElement.dataset.ppDensity=next;try{localStorage.setItem(DENSITY_KEY,next);}catch{toast.info("密度已套用，但無法保存偏好。");}}
+  function chooseSidebar(next:SidebarMode){setSidebar(next);try{localStorage.setItem(SIDEBAR_KEY,next);}catch{toast.info("側欄偏好無法保存。");}}
+  function toggleSidebar(){const rail=document.querySelector(".app-desktop-sidebar");if(rail)chooseSidebar(nextSidebarMode(rail.getBoundingClientRect().width>100));}
+  function chooseMotion(next:AppMotion){
+    setMotion(next);document.documentElement.dataset.ppMotion=next;
+    try{window.localStorage.setItem(APP_MOTION_KEY,next);}catch{toast.info("動效已套用，但無法記住偏好。");}
+  }
   function chooseLayout(next:AppLayout){
     setLayout(next);
     document.documentElement.classList.toggle("layout-workbench",next==="workbench");
@@ -452,7 +474,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh text-[#1b241f] dark:text-[#e7eee9]" data-app-layout={layout} data-storage-ready={storageReady}>
+    <div className="min-h-dvh text-[#1b241f] dark:text-[#e7eee9]" data-app-layout={layout} data-sidebar-mode={sidebar} data-storage-ready={storageReady}>
       <Toaster
         theme={theme === "light" ? "light" : "dark"}
         position="top-center"
@@ -468,7 +490,7 @@ export function AppShell() {
           <div className="grid h-10 w-10 place-items-center rounded-[14px] bg-[#1f332a] text-white dark:bg-[#dce9e2] dark:text-[#122018]"><BarChart3 size={20} /></div>
           <p className="font-semibold tracking-tight">PortfolioPilot</p>
         </div>
-        <button data-action-id="search" onClick={() => setSearchOpen(true)} className="mt-7 flex min-h-11 w-full items-center gap-3 rounded-xl border border-black/6 bg-white/55 px-3 text-left text-sm text-black/40 transition hover:bg-white hover:text-black dark:border-white/7 dark:bg-white/4 dark:text-white/40 dark:hover:bg-white/7 dark:hover:text-white">
+        <button data-action-id="search" aria-label="快速搜尋" title="快速搜尋" onClick={() => setSearchOpen(true)} className="mt-7 flex min-h-11 w-full items-center gap-3 rounded-xl border border-black/6 bg-white/55 px-3 text-left text-sm text-black/40 transition hover:bg-white hover:text-black dark:border-white/7 dark:bg-white/4 dark:text-white/40 dark:hover:bg-white/7 dark:hover:text-white">
           <Search size={17} />
           <span className="flex-1">快速搜尋</span>
           <kbd className="rounded-md bg-black/5 px-1.5 py-0.5 text-[10px] dark:bg-white/8">⌘K</kbd>
@@ -476,10 +498,11 @@ export function AppShell() {
         <nav className="mt-3 space-y-1">
           {navigation.map((item) => {
             const Icon = item.icon;
-            return <button key={item.key} data-action-id={item.id} aria-current={activeNavigation === item.key ? "page" : undefined} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold transition", activeNavigation === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "text-black/45 hover:bg-white/60 hover:text-black dark:text-white/45 dark:hover:bg-white/5 dark:hover:text-white")}><Icon size={18} />{item.label}</button>;
+            return <button key={item.key} data-action-id={item.id} aria-current={activeNavigation === item.key ? "page" : undefined} aria-label={item.label} title={item.label} onClick={() => workbench?navigateWorkspace(item.key as WorkbenchPage):navigate(item.key as Section)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold transition", activeNavigation === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "text-black/45 hover:bg-white/60 hover:text-black dark:text-white/45 dark:hover:bg-white/5 dark:hover:text-white")}><Icon size={18} /><span>{item.label}</span></button>;
           })}
-          {workbench?<button type="button" data-action-id="settings" onClick={()=>navigate("settings")} aria-current={section==="settings"?"page":undefined} className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-current/10 px-3 text-left text-sm"><SettingsIcon size={18}/>設定與資料</button>:null}
+          {workbench?<button type="button" data-action-id="settings" aria-label="設定與資料" title="設定與資料" onClick={()=>navigate("settings")} aria-current={section==="settings"?"page":undefined} className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-current/10 px-3 text-left text-sm"><SettingsIcon size={18}/><span>設定與資料</span></button>:null}
         </nav>
+        <button type="button" aria-label="切換側欄寬度" title="展開／收合側欄" onClick={toggleSidebar} className="pp-sidebar-toggle mt-3 flex min-h-11 w-full items-center gap-3 rounded-xl border border-current/10 px-3 text-xs"><PanelLeft size={18}/><span>切換側欄</span></button>
       </aside>
 
       <main className="app-mobile-main min-h-dvh md:ml-[248px]">
@@ -501,7 +524,8 @@ export function AppShell() {
           </div>
         </header>
 
-        <div className="app-page-content mx-auto max-w-[1360px] py-5 md:py-8">
+        <div key={section} className="app-page-content pp-page-enter mx-auto max-w-[1360px] py-5 md:py-8">
+          <ConnectionStatus/>
           {hasRecoveryBackup || storageWriteBlocked || nativeStorageDegraded ? (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] px-4 py-3 text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
               <div>
@@ -523,7 +547,7 @@ export function AppShell() {
               <button onClick={() => staleTab?window.location.reload():setSection("settings")} className="min-h-11 rounded-xl border border-current/20 px-3 text-sm font-semibold">{staleTab?"重新整理":"前往處理"}</button>
             </div>
           ) : null}
-          {section === "home" ? workbench?<WorkbenchHome navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
+          {section === "home" ? workbench?<WorkbenchHome onChange={updateState} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview onChange={updateState} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
           <PageLoadBoundary key={section}><Suspense fallback={<PageLoading/>}>
           {section === "portfolio" ? (
             <Portfolio
@@ -547,6 +571,7 @@ export function AppShell() {
               onChange={updateState}
               theme={theme}
               onThemeChange={chooseTheme}
+              motion={motion} onMotionChange={chooseMotion} density={density} onDensityChange={chooseDensity}
               layout={layout}
               onLayoutChange={chooseLayout}
               homePrefs={homePrefs} onHomePrefsChange={chooseHomePrefs}
