@@ -250,11 +250,11 @@ export function EtfLookThrough({ state, onChange }: { state: AppState; onChange:
                     <div className="mt-3 text-xs leading-5 text-black/45 dark:text-white/45">
                       <p>資料日：{etf.asOf}</p>
                       <a href={etf.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2">
-                        匯入來源：{etf.sourceName}<ExternalLink size={10} />
+                        成分來源：{etf.sourceName}<ExternalLink size={10} />
                       </a>
-                      <div className="mt-2">
+                      {state.etfCompositions.some(c=>compositionKey(c)===etf.market+":"+etf.symbol.toUpperCase())?<div className="mt-2">
                         <GhostButton className="min-h-9 h-9 px-3 text-xs" onClick={() => removeComposition(etf.market, etf.symbol)}><Trash2 size={13} />移除成分資料</GhostButton>
-                      </div>
+                      </div>:<p className="mt-2 pp-readable-muted">本次工作階段官方補充，未保存至本機。</p>}
                     </div>
                   ) : (
                     <p className="mt-3 text-xs leading-5 text-black/45 dark:text-white/45">
