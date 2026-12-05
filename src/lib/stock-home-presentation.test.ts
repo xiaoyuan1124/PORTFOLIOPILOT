@@ -16,14 +16,13 @@ describe("shared research and home presentation",()=>{
   for(const density of ["comfortable","standard","professional"] as const){
    const p=homeModulePresentation(DEFAULT_HOME,density);
    expect([...p.primary,...p.secondary].sort()).toEqual([...DEFAULT_HOME.order].sort());
-   if(density==="comfortable")expect(p.primary).toEqual(["priority","drivers"]);
-   if(density==="professional")expect(p.primary).toEqual(["priority","allocation"]);
+   expect(p.primary).toEqual(["market","drivers","priority"]);expect(p.secondary).toEqual([]);
   }
  });
  it("preserves explicit custom order and hidden modules regardless of density",()=>{
-  const prefs=toggleHomeModule(moveHomeModule(DEFAULT_HOME,"market",-1),"drivers");
+  const prefs=toggleHomeModule(moveHomeModule(DEFAULT_HOME,"priority",-1),"drivers");
   const original=JSON.stringify(prefs);
-  for(const density of ["comfortable","standard","professional"] as const)expect(homeModulePresentation(prefs,density)).toEqual({layout:"custom",primary:["priority","market","allocation"],secondary:[]});
+  for(const density of ["comfortable","standard","professional"] as const)expect(homeModulePresentation(prefs,density)).toEqual({layout:"custom",primary:["market","priority"],secondary:[]});
   expect(JSON.stringify(prefs)).toBe(original);
  });
 });
