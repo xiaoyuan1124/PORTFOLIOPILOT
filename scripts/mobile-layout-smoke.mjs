@@ -1285,7 +1285,7 @@ try {
     assert.notEqual(await proChart.getByText(/已揭露 .* 根；/).innerText(),replayBefore);
     await proChart.getByRole("button",{name:"結束",exact:true}).click();
     await proChart.getByRole("button",{name:"全螢幕",exact:true}).click();
-    await proChart.getByRole("button",{name:"退出全螢幕",exact:true}).click();
+    assert.equal(await proChart.getAttribute("aria-modal"),"true");await page.keyboard.press("Escape");await proChart.getByRole("button",{name:"全螢幕",exact:true}).waitFor();assert.equal(await proChart.getAttribute("aria-modal"),null);
     await checkLayout(page,viewport.name,"workbench-stock");
     await priceChart.getByRole("button",{name:"切換簡易圖",exact:true}).click();
     const simpleChart=priceChart.getByTestId("simple-workbench-price-chart");
@@ -1300,14 +1300,16 @@ try {
     await chartOptions.locator(":scope > summary").click();
     await simpleChart.getByRole("button",{name:"週K",exact:true}).click();
     const plot= simpleChart.getByTestId("static-price-plot");
+    await page.waitForFunction(()=>{const svg=document.querySelector("[data-testid=simple-workbench-price-chart] svg");return svg&&Math.abs(svg.viewBox.baseVal.width-svg.getBoundingClientRect().width)<2;});
     const plotBefore=await plot.innerHTML();
     await simpleChart.getByRole("slider",{name:"查看圖表日期"}).fill("0");
     assert.equal(await plot.innerHTML(),plotBefore,"changing the cursor must not change candle/MA/volume geometry");
     const dateLabel=simpleChart.getByTestId("simple-selected-date"),firstDate=await dateLabel.innerText();
     const svg=simpleChart.getByRole("img",{name:"官方歷史價格、日均線與成交股數圖"});await svg.scrollIntoViewIfNeeded();
-    await svg.evaluate(el=>{const p=el.createSVGPoint();p.x=490;p.y=100;const pt=p.matrixTransform(el.getScreenCTM());el.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,pointerType:"mouse",button:0,clientX:pt.x,clientY:pt.y}));});
+    await svg.evaluate(el=>{const p=el.createSVGPoint();p.x=el.viewBox.baseVal.width-95;p.y=100;const pt=p.matrixTransform(el.getScreenCTM());el.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,pointerType:"mouse",button:0,clientX:pt.x,clientY:pt.y}));});
     assert.ok((await dateLabel.innerText())>=firstDate,"chart selects a real observed date via pointer");
     assert.equal(await plot.innerHTML(),plotBefore,"pointer cursor does not alter actual price geometry");
+    const axisPx=await svg.locator("[data-chart-axis]").first().evaluate(el=>Number.parseFloat(getComputedStyle(el).fontSize)*Math.abs(el.getScreenCTM().a));assert.ok(axisPx>=11.5,"chart axis must remain readable in rendered pixels");const retainedDate=await dateLabel.innerText();await simpleChart.getByRole("button",{name:"全螢幕",exact:true}).click();assert.equal(await simpleChart.getAttribute("aria-modal"),"true");await simpleChart.getByRole("button",{name:"退出全螢幕",exact:true}).click();assert.equal(await dateLabel.innerText(),retainedDate,"chart focus retains selected observed date");
     assert.equal(await simpleChart.getByRole("button",{name:"週K",exact:true}).getAttribute("aria-pressed"),"true");
     await priceChart.getByRole("button",{name:"開啟專業技術分析",exact:true}).click();
     await proChart.waitFor();

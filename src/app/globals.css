@@ -922,3 +922,12 @@ html.theme-tradescope .pp-trade-confirm{background:var(--ts-surface);}
 .pp-quick-trade[data-experience=professional] .pp-trade-confirm{gap:4px;}
 .pp-quick-trade [role=group]>button{min-width:44px;}
 @media(max-height:560px){.pp-trade-confirm{position:static;}.pp-modal:has(.pp-quick-trade){scroll-padding-bottom:1rem;}}
+
+/* Chart pixels are measured from the container, not scaled from a desktop SVG. */
+.pp-responsive-chart{display:block;width:100%;height:auto;overflow:hidden;}
+.pp-chart-readout{min-width:0;padding:8px 10px;border:1px solid color-mix(in srgb,currentColor 12%,transparent);border-radius:var(--pp-control-radius,10px);background:color-mix(in srgb,currentColor 3%,transparent);line-height:1.4;overflow-wrap:anywhere;}
+.pp-chart-focus-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;}
+.pp-chart-focus{position:fixed!important;inset:0!important;z-index:100!important;overflow:auto;overscroll-behavior:contain;background:#f8f7f3;color:#1b241f;padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px));}
+html.dark .pp-chart-focus{background:#111614;color:#e7eee9;}
+html.theme-tradescope .pp-chart-focus{background:var(--ts-bg);color:var(--ts-text);}
+.pp-chart-focus>.pp-chart-focus-toolbar{position:sticky;top:0;z-index:2;background:inherit;padding-bottom:4px;}
