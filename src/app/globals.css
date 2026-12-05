@@ -732,3 +732,6 @@ html[data-pp-density="professional"]{--pp-metric-label-size:.75rem;--pp-metric-v
  :is(input,textarea,select).field:not([type="checkbox"]):not([type="radio"]):not([type="range"]){font-size:max(1rem,16px);}
 }
 .workbench-holding-details>summary{min-height:44px;}
+
+/* NAV charts select on click/tap; keep native vertical page panning and pinch zoom. */
+.pp-nav-chart,.pp-nav-chart .recharts-wrapper{touch-action:pan-y pinch-zoom;}
