@@ -1,15 +1,16 @@
 import type {Density} from "./app-density";
 /** Local presentation only: never included in investment backup or financial state. */
-export const HOME_MODULES=["drivers","priority","allocation","market"] as const;
+export const HOME_MODULES=["market","drivers","priority"] as const;
 export type HomeModule=typeof HOME_MODULES[number];
 export type HomePreferences={order:HomeModule[];hidden:HomeModule[]};
 export const HOME_PREF_KEY="portfoliopilot:home-modules:v1";
-export const HOME_MODULE_LABELS:Record<HomeModule,string>={drivers:"今日損益貢獻",priority:"風險與資料狀態",market:"市場收盤",allocation:"帳戶與產業配置"};
+export const HOME_MODULE_LABELS:Record<HomeModule,string>={drivers:"今日損益貢獻",priority:"風險與資料狀態",market:"市場收盤"};
 export const DEFAULT_HOME:HomePreferences={order:[...HOME_MODULES],hidden:[]};
 const isModule=(value:unknown):value is HomeModule=>typeof value==="string"&&(HOME_MODULES as readonly string[]).includes(value);
 export function parseHomePreferences(raw:unknown):HomePreferences{
  const v=raw&&typeof raw==="object"?raw as {order?:unknown;hidden?:unknown}:{};
- const order=Array.isArray(v.order)?[...new Set(v.order.filter(isModule))]:[];
+ const legacyDefault=Array.isArray(v.order)&&v.order.join(",")==="drivers,priority,allocation,market"&&(!Array.isArray(v.hidden)||!v.hidden.length);
+ const order=legacyDefault?[]:Array.isArray(v.order)?[...new Set(v.order.filter(isModule))]:[];
  const hidden=Array.isArray(v.hidden)?[...new Set(v.hidden.filter(isModule).filter(id=>id!=="priority"))]:[];
  return {order:[...order,...HOME_MODULES.filter(id=>!order.includes(id))],hidden};
 }
@@ -29,7 +30,7 @@ export function homeModulePresentation(prefs:HomePreferences,density:Density):{l
  const safe=parseHomePreferences(prefs);
  const visible=safe.order.filter(id=>!safe.hidden.includes(id));
  if(!defaultHomeLayout(safe))return {layout:"custom",primary:visible,secondary:[]};
- if(density==="comfortable")return {layout:"comfortable",primary:["priority","drivers"],secondary:["allocation","market"]};
- if(density==="professional")return {layout:"professional",primary:["priority","allocation"],secondary:["drivers","market"]};
- return {layout:"standard",primary:["drivers"],secondary:["priority","allocation","market"]};
+ if(density==="comfortable")return {layout:"comfortable",primary:["market","drivers","priority"],secondary:[]};
+ if(density==="professional")return {layout:"professional",primary:["market","drivers","priority"],secondary:[]};
+ return {layout:"standard",primary:["market","drivers","priority"],secondary:[]};
 }
