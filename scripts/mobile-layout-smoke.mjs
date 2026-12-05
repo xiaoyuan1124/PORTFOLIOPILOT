@@ -178,6 +178,47 @@ async function checkProfessionalToolOrder(){
 }
 await checkProfessionalToolOrder();
 
+async function checkResearchPreferenceCenter(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+ const keys=["portfoliopilot:stock-research-default:v1","portfoliopilot:etf-research-default:v1","portfoliopilot:research-tool-order:v1","portfoliopilot:stock-card-order:v1","portfoliopilot:etf-card-order:v1"];
+ try{
+  await ctx.addInitScript(keys=>{
+   if(localStorage.getItem("pp-center-test-initialized"))return;
+   localStorage.setItem("pp-center-test-initialized","1");
+   localStorage.setItem("portfoliopilot:layout","classic");localStorage.setItem("portfoliopilot:density:v1","professional");
+   ["financial","etf-sector-panel",'["revenue"]','["institutional"]','["sector"]'].forEach((value,index)=>localStorage.setItem(keys[index],value));
+  },keys);
+  const page=await ctx.newPage();await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.getByTestId("classic-home").waitFor();
+  const nav=page.locator(".app-mobile-nav");await nav.getByRole("button",{name:"我的",exact:true}).click();
+  const center=page.getByTestId("research-workspace-settings");await center.waitFor();
+  await clickWithinContent(page,center.locator(":scope > summary"));
+  const stock=center.getByLabel("個股預設分頁",{exact:true}),etf=center.getByLabel("ETF 預設區段",{exact:true});
+  assert.equal(await stock.inputValue(),"financial");assert.equal(await etf.inputValue(),"etf-sector-panel");
+  await stock.selectOption("flow");await etf.selectOption("etf-constituent-list");
+  const read=()=>page.evaluate(keys=>keys.map(key=>localStorage.getItem(key)),keys);
+  const before=await read();assert.equal(before[0],"flow");assert.equal(before[1],"etf-constituent-list");
+  const financial=()=>page.evaluate(()=>{const state=JSON.parse(localStorage.getItem("portfoliopilot:v1"));return JSON.stringify({holdings:state.holdings,activities:state.activities,journal:state.journal});});
+  const financialBefore=await financial();
+  await clickWithinContent(page,center.getByRole("button",{name:"恢復所有研究偏好",exact:true}));
+  await clickWithinContent(page,center.getByRole("button",{name:"取消恢復",exact:true}));
+  assert.deepEqual(await read(),before);
+  await clickWithinContent(page,center.getByRole("button",{name:"恢復所有研究偏好",exact:true}));
+  await clickWithinContent(page,center.getByRole("button",{name:"確認恢復研究偏好",exact:true}));
+  assert.deepEqual(await read(),keys.map(()=>null));
+  assert.equal(await stock.inputValue(),"");assert.equal(await etf.inputValue(),"");
+  assert.equal(await financial(),financialBefore);
+  assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:density:v1")),"professional");
+  assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:layout")),"classic");
+  await checkLayout(page,"iphone-390","professional-preference-center");
+  await page.getByRole("group",{name:"資訊密度"}).getByRole("button",{name:"標準",exact:true}).click();
+  assert.equal(await center.count(),0);
+  console.log("Professional preference center, canceled/confirmed reset and financial isolation PASS");
+ }finally{await ctx.close();}
+}
+await checkResearchPreferenceCenter();
+
+
 
  
 // Independent synthetic portfolio: no private data or dependency on today's issuer archive.
