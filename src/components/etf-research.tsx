@@ -15,6 +15,7 @@ import {taipeiDate} from "@/lib/stock-decision";
 import {useResumeRefreshKey} from "./use-resume-refresh-key";
 import {additionalEtfSources} from "@/lib/etf-source-links";
 import {overseasEtfSources} from "@/lib/overseas-etf-nport";
+import {issuerObservationFor} from "@/lib/issuer-etf-observations";
 import {OverseasEtfResearch} from "./overseas-etf-research";
 import { EtfCompositionTracker } from "./etf-composition-tracker";
 import {etfDirectory,resolveRequestedEtf} from "@/lib/research-priority";
@@ -207,7 +208,7 @@ export function EtfResearch({
       {!selected && !selectedEntry?.disclosureKind ? (
         <Card className="min-w-0 max-w-full">
           <CardContent className="py-10 text-center">
-            <p className="text-sm font-semibold">{selectedEntry?selectedEntry.symbol+" 尚無官方成份資料":"目前沒有 ETF 成份資料"}</p>
+            <p className="text-sm font-semibold">{selectedEntry?selectedEntry.symbol+(issuerObservationFor(selectedEntry.key,taipeiDate())?" 尚無完整成份資料，下方有日期明確的部分研究資料":" 尚無官方成份資料"):"目前沒有 ETF 成份資料"}</p>
             <p className="mt-2 text-xs leading-5 text-black/45 dark:text-white/45">
               {requestedKey&&!selectedEntry?"指定標的尚未辨識，請從選單選擇；不會自動顯示其他ETF。":"成分權重尚無可靠來源，仍可查看已取得的台股價格歷史。可至「ETF 穿透」匯入 CSV。"}
             </p>
