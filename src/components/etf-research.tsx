@@ -181,6 +181,9 @@ export function EtfResearch({
         </div>
       </div>
 
+      <EtfDirectorySelect entries={directory} value={selectedKey} onChange={selectEtf}/>
+      {density!=="standard"&&<p className="text-xs pp-readable-muted">{presentation.description}</p>}
+
       {quoteError || historyError ? (
         <div className="flex gap-2 rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] p-4 text-sm text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
           <AlertTriangle size={17} className="mt-0.5 shrink-0" />
@@ -203,9 +206,8 @@ export function EtfResearch({
         </p>
       </div>
 
-      <EtfDirectorySelect entries={directory} value={selectedKey} onChange={selectEtf}/>
-      {density!=="standard"&&<p className="text-xs pp-readable-muted">{presentation.description}</p>}
-      <p className="text-xs pp-readable-muted" data-testid="etf-coverage-count">目錄 {directory.length} 檔 · 有成分分析 {directory.filter(x=>x.hasComposition).length} 檔 · 另有股票／PCF 揭露 {directory.filter(x=>!x.hasComposition&&x.disclosureKind).length} 檔。其餘僅行情或待接來源。</p>
+
+      <p className="text-xs pp-readable-muted" data-testid="etf-coverage-count">目錄 {directory.length} 檔 · 有成分分析 {directory.filter(x=>x.hasComposition).length} 檔 · 另有股票／PCF 揭露 {directory.filter(x=>!x.hasComposition&&x.disclosureKind).length} 檔。另有部分持股／定審參考 {directory.filter(x=>!x.ambiguous&&!x.hasComposition&&!x.disclosureKind&&issuerObservationFor(x.key,taipeiDate())).length} 檔；其餘為僅行情或待接來源。</p>
       {disclosureError&&<p role="status" className="text-xs">官方股票揭露讀取失敗：{disclosureError}。{disclosures?"保留上次讀取資料。":"請重新整理。"} </p>}
       {selectedEntry?.ambiguous&&<p role="status" className="text-xs text-amber-700 dark:text-amber-300">同代號存在市場身分衝突，暫不顯示成本、報價或成分分析。請核對持股及自選市場。</p>}{selectedEntry&&!selectedEntry.ambiguous&&<><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
       {onChange&&selectedEntry?.venue&&quote&&!selectedEntry.ambiguous&&<SecurityTradeActions key={selectedKey} state={state} onChange={onChange} candidate={{code:selectedEntry.symbol,name:selectedEntry.name,venue:selectedEntry.venue,close:quote.close,date:quote.date,industry:"ETF",type:"etf"}}/>}
@@ -238,7 +240,7 @@ export function EtfResearch({
           const renderRow=(item:EtfComposition["constituents"][number],index:number)=>{
             const matches=item.market==="TW"?quoteByCode.get(item.symbol)??[]:[];
             const venue=matches.length===1?matches[0]?.market:null;
-            return <div key={`${item.market}:${item.symbol}:${index}`} className="grid min-h-11 grid-cols-[24px_minmax(0,1fr)_80px] items-center gap-2 py-1 text-sm">
+            return <div key={`${item.market}:${item.symbol}:${index}`} data-testid="etf-constituent-row" className="grid min-h-11 grid-cols-[24px_minmax(0,1fr)_80px] items-center gap-2 py-1 text-sm">
               <span className="text-xs pp-readable-muted">{index+1}</span><span className="min-w-0">{venue&&onOpenStock?<button type="button" className="block min-h-11 w-full text-left" onClick={()=>onOpenStock(venue+":"+item.symbol)}><strong className="block break-words underline underline-offset-2">{item.symbol} · {item.name}</strong><span className="block text-xs pp-readable-muted">{item.sector||"未分類"} · {item.market}</span></button>:<><strong className="block break-words">{item.symbol} · {item.name}</strong><span className="block text-xs pp-readable-muted">{item.sector||"未分類"} · {item.market}</span></>}</span><strong className="text-right tabular-nums">{item.weightPct.toFixed(2)}%</strong>
             </div>;
           };
