@@ -66,6 +66,13 @@ async function clickWithinContent(page, locator) {
   await locator.click();
 }
 
+async function openResearchSettings(page,kind){
+  const settings=page.getByTestId(kind+"-research-settings");
+  await settings.waitFor();
+  if(await settings.getAttribute("open")===null)await clickWithinContent(page,settings.locator(":scope > summary"));
+  assert.notEqual(await settings.getAttribute("open"),null,"one settings entry exposes both controls");
+}
+
 async function checkColdSearchBudget(){
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
  try{
@@ -397,10 +404,13 @@ async function checkGlobalEtfExposureSupplement(){
    await checkLayout(page,"iphone-390","etf-density-"+density);
    if(density==="professional"){
     const pref=page.getByTestId("etf-research-default");
+    assert.equal(await page.getByTestId("etf-research-settings").count(),1);
+    assert.equal(await pref.isVisible(),false,"preference controls are initially hidden");
+    assert.equal(await page.getByTestId("etf-card-order").isVisible(),false,"card ordering shares the closed settings entry");
     const key="portfoliopilot:etf-research-default:v1";
     await clickWithinContent(page,tabs.getByRole("button",{name:"產業",exact:true}));
     await page.locator("#etf-sector-panel").waitFor();
-    await clickWithinContent(page,pref.locator(":scope > summary"));
+    await openResearchSettings(page,"etf");
     const before=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings));
     await clickWithinContent(page,pref.getByRole("button",{name:"將目前區段設為預設",exact:true}));
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),"etf-sector-panel");
@@ -421,7 +431,7 @@ async function checkGlobalEtfExposureSupplement(){
     await modePicker.selectOption("TW:00935");
     await page.locator("#etf-sector-panel").waitFor();
     assert.equal(await tabs.getByRole("button",{name:"產業",exact:true}).getAttribute("aria-pressed"),"true");
-    await clickWithinContent(page,pref.locator(":scope > summary"));
+    await openResearchSettings(page,"etf");
     await clickWithinContent(page,pref.getByRole("button",{name:"恢復預設區段",exact:true}));
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
     assert.equal(await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings)),before);
@@ -435,7 +445,7 @@ async function checkGlobalEtfExposureSupplement(){
     const cardKeys=()=>page.locator("[data-etf-research-card]").evaluateAll(els=>els.map(el=>el.getAttribute("data-etf-research-card")));
     const defaultCards=["change","contribution","sector","analysis"];
     assert.deepEqual(await cardKeys(),defaultCards);
-    await clickWithinContent(page,editor.locator(":scope > summary"));
+    await openResearchSettings(page,"etf");
     await clickWithinContent(page,editor.getByRole("button",{name:"上移 產業權重",exact:true}));
     const moved=["change","sector","contribution","analysis"];
     assert.deepEqual(await cardKeys(),moved);
@@ -453,7 +463,7 @@ async function checkGlobalEtfExposureSupplement(){
     await modePicker.selectOption("TW:00935");
     await page.getByTestId("etf-composition-compare").waitFor();
     assert.deepEqual(await cardKeys(),moved);
-    await clickWithinContent(page,editor.locator(":scope > summary"));
+    await openResearchSettings(page,"etf");
     await clickWithinContent(page,editor.getByRole("button",{name:"恢復 ETF 卡片排序",exact:true}));
     assert.deepEqual(await cardKeys(),defaultCards);
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),cardKey),null);
@@ -502,8 +512,11 @@ async function checkGlobalEtfExposureSupplement(){
    await checkLayout(page,"iphone-390","stock-density-"+density);
    if(density==="professional"){
     const preference=stock.getByTestId("stock-research-default");
+    assert.equal(await stock.getByTestId("stock-research-settings").count(),1);
+    assert.equal(await preference.isVisible(),false,"preference controls are initially hidden");
+    assert.equal(await stock.getByTestId("stock-card-order").isVisible(),false,"card ordering shares the closed settings entry");
     await clickWithinContent(page,stockTabs.getByRole("button",{name:"財務",exact:true}));
-    await clickWithinContent(page,preference.locator(":scope > summary"));
+    await openResearchSettings(page,"stock");
     const holdingsBefore=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings));
     await clickWithinContent(page,preference.getByRole("button",{name:"將目前分頁設為預設",exact:true}));
     assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:stock-research-default:v1")),"financial");
@@ -518,7 +531,7 @@ async function checkGlobalEtfExposureSupplement(){
     await page.locator(".app-mobile-nav").getByRole("button",{name:"研究",exact:true}).click();
     await stock.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
     assert.equal(await stockTabs.getByRole("button",{name:"財務",exact:true}).getAttribute("aria-pressed"),"true","saved preference persists across reload");
-    await clickWithinContent(page,preference.locator(":scope > summary"));
+    await openResearchSettings(page,"stock");
     await clickWithinContent(page,preference.getByRole("button",{name:"恢復預設分頁",exact:true}));
     assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:stock-research-default:v1")),null);
     assert.equal(await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings)),holdingsBefore,"preferences must not change holdings");
@@ -531,7 +544,7 @@ async function checkGlobalEtfExposureSupplement(){
     const cardKeys=()=>stock.locator("[data-stock-research-card]").evaluateAll(els=>els.map(el=>el.getAttribute("data-stock-research-card")));
     const defaults=["valuation","revenue","revenueHistory","margin","institutional","scanner"];
     assert.deepEqual(await cardKeys(),defaults);
-    await clickWithinContent(page,editor.locator(":scope > summary"));
+    await openResearchSettings(page,"stock");
     await clickWithinContent(page,editor.getByRole("button",{name:"上移 法人最近 10 個交易日",exact:true}));
     const moved=["valuation","revenue","revenueHistory","institutional","margin","scanner"];
     assert.deepEqual(await cardKeys(),moved);
@@ -546,7 +559,7 @@ async function checkGlobalEtfExposureSupplement(){
     await page.locator(".app-mobile-nav").getByRole("button",{name:"研究",exact:true}).click();
     await stock.getByTestId("stock-research-price-summary").waitFor();
     assert.deepEqual(await cardKeys(),moved);
-    await clickWithinContent(page,editor.locator(":scope > summary"));
+    await openResearchSettings(page,"stock");
     await clickWithinContent(page,editor.getByRole("button",{name:"恢復研究卡片排序",exact:true}));
     assert.deepEqual(await cardKeys(),defaults);
     assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:stock-card-order:v1")),null);
