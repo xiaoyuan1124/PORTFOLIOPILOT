@@ -18,13 +18,12 @@ export function SharedExposureProvider({state,refreshKey,children}:{state:AppSta
  const missing=useMemo(()=>{const known=new Set(state.etfCompositions.map(c=>c.etfMarket+":"+c.etfSymbol.trim().toUpperCase()));return [...new Set(state.holdings.filter(h=>h.market==="TW"&&h.type==="etf"&&h.quantity>0&&!known.has("TW:"+h.symbol.trim().toUpperCase())).map(h=>h.symbol.trim().toUpperCase()))].sort().join(",");},[state.holdings,state.etfCompositions]);
  const key=missing+"|"+refreshKey+"|"+attempt+"|"+today;
  useEffect(()=>{
-  if(!missing)return;
   const tick=()=>setToday(taipeiDate());
   const timer=window.setInterval(tick,60_000);
   document.addEventListener("visibilitychange",tick);
   window.addEventListener("focus",tick);
   return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",tick);window.removeEventListener("focus",tick);};
- },[missing]);
+ },[]);
  useEffect(()=>{
   if(!missing)return;
   let active=true;
