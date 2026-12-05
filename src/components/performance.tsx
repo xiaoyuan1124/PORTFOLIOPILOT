@@ -2,6 +2,7 @@
 
 import { Coins, Landmark, WalletCards } from "lucide-react";
 import type { AppState } from "@/lib/types";
+import type {Density} from "@/lib/app-density";
 import { localDateKey, portfolioSummary } from "@/lib/calc";
 import {
   exactTimeWeightedReturn,
@@ -17,7 +18,7 @@ import { LatestPortfolioContribution } from "./latest-portfolio-contribution";
 import { HistoricalNavPreview } from "./historical-nav-preview";
 import { Badge, Card, CardContent, CardHeader, InfoDisclosure, Metric } from "./ui";
 
-export function Performance({ state }: { state: AppState }) {
+export function Performance({ state,density="standard",section="all" }: { state: AppState;density?:Density;section?:"all"|"returns"|"history"|"records" }) {
   const valuationDate = localDateKey();
   const summary = portfolioSummary(state.holdings, state.usdTwd);
   const contributions = netExternalContributions(state.activities, valuationDate);
@@ -37,16 +38,16 @@ export function Performance({ state }: { state: AppState }) {
     : `${exactTwr.boundedFlowCount}/${exactTwr.externalFlowCount} 筆外部現金流有邊界`;
 
   return (
-    <div className="space-y-4">
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="space-y-3" data-testid="performance-section" data-performance-section={section}>
+      {(section==="all"||section==="returns")&&<section className="pp-performance-metrics">
         <Card><CardContent><Metric label="目前淨值" value={money(summary.total)} helper="目前持股＋現金估值" /></CardContent></Card>
         <Card><CardContent><Metric label="累計淨投入" value={money(contributions)} helper={`${externalCount} 筆入出金`} /></CardContent></Card>
-        <Card><CardContent><Metric label="XIRR" value={xirr === null ? "資料不足" : percent(xirr * 100, 2)} helper="年化資金加權報酬" /></CardContent></Card>
+        <Card><CardContent><Metric label={density==="comfortable"?"年化報酬（XIRR）":"XIRR"} value={xirr === null ? "資料不足" : percent(xirr * 100, 2)} helper="年化資金加權報酬" /></CardContent></Card>
         <Card>
           <CardContent>
             <div className="flex items-start justify-between gap-2">
               <Metric
-                label="Exact TWR"
+                label={density==="comfortable"?"期間報酬（精確 TWR）":"Exact TWR"}
                 value={exactTwr.status === "exact" && exactTwr.value !== null ? percent(exactTwr.value * 100, 2) : "資料不足"}
                 helper={exactHelper}
               />
@@ -54,8 +55,8 @@ export function Performance({ state }: { state: AppState }) {
             </div>
           </CardContent>
         </Card>
-        <Card><CardContent><Metric label="TWR Proxy" value={dietz === null ? "資料不足" : percent(dietz * 100, 2)} helper="每日快照 Modified Dietz · 近似" /></CardContent></Card>
-      </section>
+        <Card><CardContent><Metric label={density==="comfortable"?"期間報酬（近似）":"TWR Proxy"} value={dietz === null ? "資料不足" : percent(dietz * 100, 2)} helper="每日快照 Modified Dietz · 近似" /></CardContent></Card>
+      </section>}
 
       {futureActivityCount || futureSnapshotCount ? (
         <div className="rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] px-4 py-3 text-sm text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
@@ -65,13 +66,13 @@ export function Performance({ state }: { state: AppState }) {
       ) : null}
 
       {reconstructedCount>0&&<p className="text-xs pp-readable-muted">含 {reconstructedCount} 筆歷史收盤回推估值；績效仍是近似計算，不是券商對帳結果。</p>}
-      <BenchmarkComparison exactTwr={exactTwr} proxyReturn={dietz} snapshots={currentSnapshots} />
+      {(section==="all"||section==="returns")&&<BenchmarkComparison exactTwr={exactTwr} proxyReturn={dietz} snapshots={currentSnapshots} />}
 
-      <LatestPortfolioContribution state={state} />
-      <HistoricalNavPreview state={state}/>
+      {section==="all"&&<LatestPortfolioContribution state={state} />}
+      {(section==="all"||section==="history")&&<HistoricalNavPreview state={state}/>}
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <Card>
+      {(section==="all"||section==="returns"||section==="records")&&<section className="grid gap-3 lg:grid-cols-2">
+        {(section==="all"||section==="returns")&&<Card>
           <CardHeader>
             <h3 className="font-semibold">績效解讀</h3>
           </CardHeader>
@@ -88,9 +89,9 @@ export function Performance({ state }: { state: AppState }) {
               </div>
             </InfoDisclosure>
           </CardContent>
-        </Card>
+        </Card>}
 
-        <Card>
+        {(section==="all"||section==="records")&&<Card>
           <CardHeader>
             <div className="flex items-center gap-2">
               <Coins size={18} />
@@ -111,10 +112,10 @@ export function Performance({ state }: { state: AppState }) {
             <div className="mini-metric"><span>換匯估值差額</span><strong>{money(economics.fxConversionValuationDeltaTwd)}</strong></div>
             <div className="mini-metric"><span>未實現損益</span><strong>{money(summary.gain)}</strong></div>
           </CardContent>
-        </Card>
-      </section>
+        </Card>}
+      </section>}
 
-      <Card>
+      {(section==="all"||section==="records")&&<Card>
         <CardContent>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-semibold">{exactTwr.status === "exact" ? "Exact TWR 邊界完整" : "Exact TWR 邊界仍不完整"}</p>
@@ -131,13 +132,13 @@ export function Performance({ state }: { state: AppState }) {
             </div>
           </InfoDisclosure>
         </CardContent>
-      </Card>
+      </Card>}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      {section==="all"&&<div className="grid gap-3 sm:grid-cols-3">
         <div className="flex items-center gap-3 rounded-2xl border border-black/6 bg-white/55 p-4 text-sm dark:border-white/7 dark:bg-white/3"><WalletCards size={17} />目前淨值仍來自本機持股估值</div>
         <div className="flex items-center gap-3 rounded-2xl border border-black/6 bg-white/55 p-4 text-sm dark:border-white/7 dark:bg-white/3"><Landmark size={17} />外幣現金流使用你記錄的當日 FX</div>
         <div className="flex items-center gap-3 rounded-2xl border border-black/6 bg-white/55 p-4 text-sm dark:border-white/7 dark:bg-white/3"><Coins size={17} />績效與邊界資料仍只存在本機</div>
-      </div>
+      </div>}
     </div>
   );
 }

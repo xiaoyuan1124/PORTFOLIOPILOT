@@ -720,3 +720,29 @@ html.layout-workbench .app-page-content:has(.pp-today-focused){max-width:none;wi
 @container(min-width:640px){.pp-today-chart{height:clamp(210px,26cqw,300px);}}
 @container(min-width:1050px){.pp-today-chart{height:clamp(260px,23cqw,340px);}}
 @media(max-height:550px) and (orientation:landscape){.pp-today-chart{height:180px;}}
+
+/* Responsive task-focused reading modes; the width is the content pane, not the physical device. */
+.workbench-home.pp-today-focused{display:flex;align-items:stretch;width:100%;max-width:100%;min-width:0;}
+.pp-today-focused>.pp-today-workspace,.pp-today-focused>.pp-today-toolbar{width:100%;min-width:0;}
+.pp-today-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;}
+.pp-today-workspace>.pp-home-core,.pp-today-workspace>.pp-today-secondary{width:100%;min-width:0;align-items:stretch;}
+.pp-today-focused .pp-home-core{grid-template-columns:minmax(0,1fr);justify-items:stretch;}
+.pp-today-focused .pp-home-core>.workbench-networth{width:100%;min-width:0;}
+.pp-today-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.pp-today-tabs,.pp-section-switch{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0;}
+.pp-today-tabs>button,.pp-section-switch>button{flex:1 1 auto;min-height:44px;padding:0 8px;border:1px solid color-mix(in srgb,currentColor 13%,transparent);border-radius:8px;font-size:.75rem;}
+.pp-today-tabs>button[aria-pressed=true],.pp-section-switch>button[aria-pressed=true]{background:color-mix(in srgb,currentColor 9%,transparent);font-weight:650;}
+.pp-today-mode{flex:0 0 auto;max-width:100%;}
+.pp-today-mode select{width:auto;max-width:100%;}
+.pp-today-focused[data-today-panel=assets] .pp-today-secondary{display:none;}
+.pp-today-focused:is([data-today-panel=priority],[data-today-panel=market],[data-today-panel=allocation]) .pp-home-core{display:none;}
+.pp-today-chart-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;}
+.pp-today-chart{height:clamp(150px,25cqw,250px);}
+.pp-performance-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.pp-performance-metrics .pp-density-content{padding:10px;}
+.pp-performance-metrics .pp-motion-value{font-size:clamp(1rem,2.5vw,1.5rem);overflow-wrap:anywhere;margin-top:4px;}
+@container(min-width:640px){.pp-today-chart-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}.pp-today-chart{height:clamp(190px,23cqw,270px);}}
+@container(min-width:970px){.pp-today-focused[data-experience=professional] .pp-today-workspace{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);}.pp-today-focused[data-experience=professional] .pp-today-workspace>.pp-home-core{display:grid;}.pp-today-focused[data-experience=professional] .pp-today-workspace>.pp-today-secondary{display:flex;}.pp-today-focused[data-experience=professional] .pp-today-chart-controls{grid-template-columns:minmax(0,1fr);}.pp-today-focused[data-experience=professional] .pp-today-chart{height:clamp(180px,18cqw,235px);}}
+@media(min-width:768px){.pp-performance-metrics{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(min-width:1150px){.pp-performance-metrics{grid-template-columns:repeat(5,minmax(0,1fr));}}
+@media(max-height:550px) and (orientation:landscape){.pp-today-chart{height:150px;}}

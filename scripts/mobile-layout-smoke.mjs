@@ -1401,10 +1401,14 @@ try {
         await home.getByRole("button",{name:/全部 .* 筆持倉/}).click();
       }else{
         assert.ok(geometry.asset&&geometry.core&&geometry.home,"focused Today core missing");
-        assert.ok(Math.abs(geometry.asset.width-geometry.core.width)<3&&Math.abs(geometry.core.width-geometry.home.width)<3,"Today asset card must fill content width");
+        assert.ok(Math.abs(geometry.asset.width-geometry.core.width)<3&&Math.abs(geometry.core.width-geometry.home.width)<3,"Today asset card must fill content width "+JSON.stringify(geometry));
         assert.ok(geometry.viewport-geometry.asset.right<=40,"Today right side must not leave an unused column");
         await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}.png`,animations:"disabled"});
-        await home.getByRole("button",{name:"前往資產・持股",exact:true}).click();
+        const modePicker=home.getByRole("combobox",{name:"閱覽模式"}),todayTabs=home.getByRole("group",{name:"今日區段"});
+        await modePicker.selectOption("comfortable");await todayTabs.getByRole("button",{name:"市場",exact:true}).click();await home.getByTestId("home-market-summary").waitFor();assert.equal(await home.getByTestId("today-asset-core").isVisible(),false);
+        await modePicker.selectOption("professional");await todayTabs.getByRole("button",{name:"待辦與風險",exact:true}).click();await home.locator(".workbench-priority").waitFor();if(v.name==="ipad-landscape"){assert.ok(await home.getByTestId("today-asset-core").isVisible(),"expert keeps chart visible on wide content");const split=await p.evaluate(()=>{const a=document.querySelector('[data-testid="today-asset-core"]').getBoundingClientRect(),b=document.querySelector('[data-testid="today-secondary"]').getBoundingClientRect();return {a:a.toJSON(),b:b.toJSON()};});assert.ok(split.b.left>=split.a.right-2&&Math.abs(split.a.top-split.b.top)<3,"professional side-by-side "+JSON.stringify(split));}else assert.equal(await home.getByTestId("today-asset-core").isVisible(),false);
+        await p.screenshot({path:`mobile-artifacts/${v.name}-expert-mode.png`,animations:"disabled"});
+        await modePicker.selectOption("standard");await home.getByRole("button",{name:"前往資產・持股",exact:true}).click();
         await p.getByTestId("asset-trade-actions").getByRole("button",{name:"買進",exact:true}).click();
         await p.getByTestId("quick-trade-form").getByLabel("搜尋買進標的").waitFor();
         await p.getByRole("button",{name:"關閉",exact:true}).click();

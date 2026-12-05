@@ -14,6 +14,7 @@ import { PortfolioRisk } from "./portfolio-risk";
 import { PortfolioReportView } from "./portfolio-report";
 import { Performance } from "./performance";
 import {DailyPortfolioDrivers} from "./daily-portfolio-drivers";
+import type {Density} from "@/lib/app-density";
 
 export type PortfolioTab = "holdings" | "lookthrough" | "risk" | "targets" | "dividends" | "activity" | "performance" | "report";
 type PortfolioArea = "overview" | "activity" | "performance" | "planning";
@@ -57,7 +58,7 @@ export function Portfolio({
   onResearch,
   requestedTab,
   requestedHoldingCandidate,
-  workbench=false,
+  workbench=false,density="standard",
   onOpenJournal,holdingView,onHoldingViewChange,onTabChange,openNewRecord=false,onNewRecordConsumed
 }: {
   state: AppState;
@@ -65,10 +66,11 @@ export function Portfolio({
   onResearch?: (researchKey: string, researchType: "stock" | "etf") => void;
   requestedTab?: PortfolioTab;
   requestedHoldingCandidate?: HoldingLookupCandidate;
-  workbench?:boolean;
+  workbench?:boolean;density?:Density;
   onOpenJournal?:()=>void;
   holdingView?:HoldingView;onHoldingViewChange?:(view:HoldingView)=>void;onTabChange?:(tab:PortfolioTab)=>void;openNewRecord?:boolean;onNewRecordConsumed?:()=>void;
 }) {
+  const [performanceSection,setPerformanceSection]=useState<"returns"|"daily"|"history"|"records">("returns");
   const [tab, setTabState] = useState<PortfolioTab>(requestedTab ?? "holdings");
   function setTab(next:PortfolioTab){setTabState(next);onTabChange?.(next);}
   const area = useMemo(() => areaForTab(tab), [tab]);
@@ -115,13 +117,13 @@ export function Portfolio({
         </div>
       ) : null}
 
-      {tab === "holdings" ? <HoldingsPanel state={state} onChange={onChange} onResearch={onResearch} onOpenEtfLookthrough={() => setTab("lookthrough")} requestedCandidate={requestedHoldingCandidate} workbench={workbench} view={holdingView} onViewChange={onHoldingViewChange} /> : null}
+      {tab === "holdings" ? <HoldingsPanel state={state} onChange={onChange} onResearch={onResearch} onOpenEtfLookthrough={() => setTab("lookthrough")} requestedCandidate={requestedHoldingCandidate} workbench={workbench} density={density} view={holdingView} onViewChange={onHoldingViewChange} /> : null}
       {tab === "lookthrough" ? <EtfLookThrough state={state} onChange={onChange} /> : null}
       {tab === "risk" ? <PortfolioRisk state={state} /> : null}
       {tab === "targets" ? <><PositionSimulator state={state}/><AllocationTargets state={state} onChange={onChange} /></> : null}
       {tab === "dividends" ? <DividendCenter state={state} /> : null}
       {tab === "activity" ? <ActivityLedger state={state} onChange={onChange} openNewRecord={openNewRecord} onNewRecordConsumed={onNewRecordConsumed} /> : null}
-      {tab === "performance" ? <><Performance state={state} />{workbench&&<DailyPortfolioDrivers state={state} onNavigate={(_,key,type)=>{if(key&&type)onResearch?.(key,type);}}/>}</> : null}
+      {tab === "performance" ? workbench?<div className="space-y-3" data-testid="performance-workspace"><div role="group" aria-label="績效閱讀區段" className="pp-section-switch">{([["returns","投資報酬"],["daily","當日變動"],["history","歷史淨值"],["records","紀錄與費用"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={performanceSection===id} onClick={()=>setPerformanceSection(id)}>{label}</button>)}</div>{performanceSection==="daily"?<DailyPortfolioDrivers state={state} onNavigate={(_,key,type)=>{if(key&&type)onResearch?.(key,type);}}/>:<Performance state={state} density={density} section={performanceSection}/>}</div>:<Performance state={state} density={density}/> : null}
       {tab === "report" ? <PortfolioReportView state={state} /> : null}
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {EXPERIENCE,type Density} from "@/lib/app-density";
 import {watchlistNavigation} from "@/lib/watchlist-navigation";
 import {watchlistKey} from "@/lib/watchlist";
 import type { AppState } from "@/lib/types";
@@ -63,7 +64,7 @@ export function Research({
   onAddHolding,
   onQuantResearch,
   requestedTab,
-  workbench=false,
+  workbench=false,density="standard",
   onOpenLab,
   onOpenRecords,
   onOpenSecurity,
@@ -76,7 +77,7 @@ export function Research({
   onAddHolding?: (candidate: HoldingLookupCandidate) => void;
   onQuantResearch?: (key: string) => void;
   requestedTab?:ResearchTab;
-  workbench?:boolean;
+  workbench?:boolean;density?:Density;
   onOpenLab?:()=>void;
   onOpenRecords?:()=>void;
   onOpenSecurity?:(key:string,type:"stock"|"etf")=>void;
@@ -91,7 +92,8 @@ export function Research({
     researchType === "etf" ? researchKey : undefined
   );
   const area = useMemo(() => areaForTab(tab), [tab]);
-  const [advanced,setAdvanced]=useState(false);
+  const [advancedOverride,setAdvanced]=useState<boolean|null>(null);
+  const advanced=advancedOverride??EXPERIENCE[density].advancedResearch;
   const [browseKey,setBrowseKey]=useState(researchKey);
   const browse=watchlistNavigation(state.watchlist??[],browseKey);
   function selectedSecurity(key:string,type:"stock"|"etf"){setBrowseKey(key);onRecentSecurity?.(key,type);}
@@ -125,7 +127,7 @@ export function Research({
       {browse&&onOpenSecurity&&<div className="flex items-center justify-between gap-2 rounded-lg border border-current/15 px-2 py-1" data-testid="watchlist-browse" role="group" aria-label="自選連續瀏覽"><button type="button" aria-label="上一檔自選股" disabled={!browse.previous} className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-current/15 disabled:opacity-40" onClick={()=>{if(browse.previous)onOpenSecurity(watchlistKey(browse.previous),browse.previous.type);}}><ChevronLeft size={20}/></button><div className="min-w-0 text-center"><strong className="block truncate text-sm">{browse.current.symbol} {browse.current.name}</strong><span className="text-xs opacity-90" aria-live="polite">{browse.index+1} / {browse.total} · 自選</span></div><button type="button" aria-label="下一檔自選股" disabled={!browse.next} className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-current/15 disabled:opacity-40" onClick={()=>{if(browse.next)onOpenSecurity(watchlistKey(browse.next),browse.next.type);}}><ChevronRight size={20}/></button></div>}
       {workbench&&!researchKey&&requestedTab!=="watchlist"&&requestedTab!=="journal"?<div className="workbench-tools" role="group" aria-label="探索工具">
         {tools.filter(item=>["sectorPulse","scanner","snapshot","etf"].includes(item.key)).map(item=><button key={item.key} type="button" aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><item.icon size={17}/><span>{item.label}</span></button>)}
-        <button type="button" className="col-span-full" aria-expanded={advanced} onClick={()=>setAdvanced(v=>!v)}>{advanced?"收合進階工具":"更多市場與策略工具"}{!advanced&&["materialEvents","revenue","valuation"].includes(tab)?" · "+tools.find(t=>t.key===tab)?.label:""}</button>
+        <button type="button" className="col-span-full" aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}>{advanced?"收合進階工具":"更多市場與策略工具"}{!advanced&&["materialEvents","revenue","valuation"].includes(tab)?" · "+tools.find(t=>t.key===tab)?.label:""}</button>
         {advanced&&<>{tools.filter(item=>["materialEvents","revenue","valuation"].includes(item.key)).map(item=><button key={item.key} type="button" aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><item.icon size={17}/><span>{item.label}</span></button>)}{onOpenLab?<button type="button" onClick={onOpenLab}><FlaskConical size={17}/><span>策略實驗室</span></button>:null}</>}
       </div>:null}
       {!workbench?<div className="grid grid-cols-4 gap-1 rounded-2xl border border-black/6 bg-white/70 p-1 dark:border-white/8 dark:bg-white/4">
