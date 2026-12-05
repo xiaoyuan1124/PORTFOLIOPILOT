@@ -743,3 +743,12 @@ html[data-pp-density="professional"]{--pp-metric-label-size:.75rem;--pp-metric-v
 
 /* NAV charts select on click/tap; keep native vertical page panning and pinch zoom. */
 .pp-nav-chart,.pp-nav-chart .recharts-wrapper{touch-action:pan-y pinch-zoom;}
+
+/* Settings previews are explanatory, not financial data; compact them without
+   shrinking controls or the user's preferred readable text size. */
+.pp-settings-personalization .layout-preview{height:60px;padding:5px;gap:4px;}
+html[data-pp-density="comfortable"] .pp-settings-personalization .layout-preview{height:76px;padding:7px;gap:5px;}
+html[data-pp-density="professional"] .pp-settings-personalization .layout-preview{height:48px;}
+html[data-pp-density="comfortable"] .pp-settings-personalization .pp-theme-swatch{height:48px;}
+html[data-pp-density="professional"] .pp-settings-personalization .pp-theme-swatch{height:36px;}
+.pp-settings-personalization :is(.theme-choice,.layout-choice){min-height:44px;}
