@@ -13,6 +13,7 @@ import { Scanner } from "./scanner";
 import { SectorPulseResearch } from "./sector-pulse-research";
 import { Journal } from "./journal";
 import { EtfResearch } from "./etf-research";
+import type {Density} from "@/lib/app-density";
 import { Watchlist } from "./watchlist";
 import {TrackedResearchPanel} from "./tracked-research-panel";
 import { DecisionScanner } from "./decision-scanner";
@@ -63,7 +64,7 @@ export function Research({
   onAddHolding,
   onQuantResearch,
   requestedTab,
-  workbench=false,
+  workbench=false,density="standard",
   onOpenLab,
   onOpenRecords,
   onOpenSecurity,
@@ -76,7 +77,7 @@ export function Research({
   onAddHolding?: (candidate: HoldingLookupCandidate) => void;
   onQuantResearch?: (key: string) => void;
   requestedTab?:ResearchTab;
-  workbench?:boolean;
+  workbench?:boolean;density?:Density;
   onOpenLab?:()=>void;
   onOpenRecords?:()=>void;
   onOpenSecurity?:(key:string,type:"stock"|"etf")=>void;
@@ -161,7 +162,7 @@ export function Research({
 
       {!researchKey&&["snapshot","watchlist","scanner"].includes(tab)&&<TrackedResearchPanel state={state} onOpen={openFromWatchlist}/>}
       {tab === "snapshot" ? <CompanySnapshotResearch key={snapshotRequestId} state={state} requestedKey={snapshotKey} onQuantResearch={onQuantResearch} onChange={onChange} workbench={workbench} onRecentSecurity={selectedSecurity} onClearSelection={clearBrowse} /> : null}
-      {tab === "etf" ? <EtfResearch key={etfRequestedKey ?? "default"} state={state} onChange={onChange} onOpenStock={openStockFromEtf} requestedKey={etfRequestedKey} onRecentSecurity={selectedSecurity} onClearSelection={clearBrowse} /> : null}
+      {tab === "etf" ? <EtfResearch key={(etfRequestedKey ?? "default")+":"+density} density={density} state={state} onChange={onChange} onOpenStock={openStockFromEtf} requestedKey={etfRequestedKey} onRecentSecurity={selectedSecurity} onClearSelection={clearBrowse} /> : null}
       {tab === "materialEvents" ? <MaterialEventsResearch state={state} /> : null}
       {tab === "sectorPulse" ? <SectorPulseResearch state={state} /> : null}
       {tab === "revenue" ? <RevenueResearch state={state} /> : null}
