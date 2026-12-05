@@ -24,6 +24,14 @@ describe("actual archived 00412A public disclosure regression",()=>{
   expect(p.funds[0]?.reviewedUsWeightPct).toBeCloseTo(12.69);
   expect(p.funds[0]?.weightPct).toBeCloseTo(66.38);
   expect(p.after.coveredEtfValueTwd).toBeCloseTo(6638);
+  const market=p.marketEstimates[0]!;
+  expect(market.valueTwd).toBe(10000);
+  expect(market.rows.reduce((sum,r)=>sum+r.valueTwd,0)).toBeCloseTo(10000);
+  expect(market.rows.find(r=>r.market==="JP")?.valueTwd).toBeCloseTo(1364);
+  expect(market.rows.find(r=>r.market==="KR")?.valueTwd).toBeCloseTo(464);
+  expect(market.rows.find(r=>r.market==="HK")?.valueTwd).toBeCloseTo(174);
+  expect(market.rows.find(r=>r.market==="unknown")?.valueTwd).toBeCloseTo(279);
+  expect(market.rows.find(r=>r.market==="not_disclosed")?.valueTwd).toBeCloseTo(1081);
   expect(p.after.unresolvedEtfValueTwd).toBeCloseTo(3362);
   expect(p.after.portfolioValueTwd).toBe(13200);
   const nvda=p.after.exposures.find(row=>row.market==="US"&&row.symbol==="NVDA");
@@ -36,6 +44,7 @@ describe("actual archived 00412A public disclosure regression",()=>{
   expect(estimate("2026-12-09").funds[0]?.weightPct).toBeCloseTo(66.38);
   const p=estimate("2026-12-10");
   expect(p.supplemental).toHaveLength(0);
+  expect(p.marketEstimates).toHaveLength(0);
   expect(p.after.unresolvedEtfValueTwd).toBe(10000);
   expect(p.after.exposures.find(r=>r.symbol==="NVDA")?.totalValueTwd).toBe(3200);
   expect(p.skipped[0]?.reason).toContain("超過七天");
