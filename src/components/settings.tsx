@@ -451,8 +451,7 @@ export function Settings({
                     <span className="h-1.5 w-5 rounded-full" style={{ backgroundColor: swatch.accent }} />
                     <span className="ml-auto h-1.5 w-2 rounded-full" style={{ backgroundColor: swatch.positive }} />
                   </span>
-                  <span className="mt-2 block truncate text-xs font-semibold sm:text-sm">{APP_THEME_LABELS[mode]}</span>
-                  <span className="mt-1 block text-xs pp-readable-muted">{active ? "✓ 使用中" : mode === "tradescope" ? "黑金" : mode === "dark" ? "墨綠" : "柔和"}</span>
+                  <span data-testid="theme-choice-label" className="mt-2 flex min-w-0 flex-wrap items-center gap-x-1 text-xs font-semibold sm:text-sm"><span className="min-w-0 break-words">{APP_THEME_LABELS[mode]}</span>{active&&<span aria-hidden="true">✓</span>}</span>
                 </button>
               );
             })}
@@ -463,18 +462,18 @@ export function Settings({
       <Card id="settings-layout" data-settings-section="appearance" className="pp-section-anchor min-w-0">
         <CardContent className="pp-settings-personalization space-y-2 p-3 md:p-4">
           <h2 className="text-lg font-semibold">介面版型</h2>
-          <p className="text-xs pp-readable-muted">可隨時切換，不影響資料與設定。</p>
+
           <div role="group" aria-label="介面版型" className="grid grid-cols-2 gap-2">
             {APP_LAYOUT_MODES.map(mode=><button key={mode} type="button" aria-pressed={layout===mode} onClick={()=>onLayoutChange(mode)} className="layout-choice min-w-0 rounded-xl border border-current/15 p-2 text-left sm:p-3" data-layout-choice={mode}>
               <span aria-hidden="true" className="layout-preview">
                 <span className="layout-preview-header"/><span className={mode==="workbench"?"layout-preview-workbench":"layout-preview-classic"}><i/><i/><i/></span><span className="layout-preview-nav"><i/><i/><i/><i/><i/></span>
               </span>
-              <span className="mt-2 block font-semibold">{APP_LAYOUT_LABELS[mode]}</span>
-              <span className="mt-1 block text-xs leading-5 opacity-70">{mode==="classic"?"原有功能分類與卡片":"今日、資產、探索、自選、紀錄"}</span>
-              <span className="mt-1 block text-xs font-medium">{layout===mode?"✓ 使用中":"可切換"}</span>
+              <span data-testid="layout-choice-label" className="mt-2 flex flex-wrap items-center gap-x-1 font-semibold"><span>{APP_LAYOUT_LABELS[mode]}</span>{layout===mode&&<span aria-hidden="true">✓</span>}</span>
+              <span className="mt-1 block text-xs leading-5 pp-readable-muted">{mode==="classic"?"功能分類與卡片":"今日、資產、探索"}</span>
             </button>)}
           </div>
-          {onDensityChange&&<div className="space-y-1 border-t border-current/10 pt-2"><p className="text-sm font-semibold">資訊密度</p><div role="group" aria-label="資訊密度" className="grid grid-cols-3 gap-1">{DENSITIES.map(mode=><button key={mode} type="button" aria-pressed={density===mode} onClick={()=>onDensityChange(mode)} className={"min-h-11 rounded-lg border border-current/10 text-sm font-medium "+(density===mode?"bg-black/8 dark:bg-white/10":"pp-readable-muted")}>{DENSITY_LABELS[mode]}</button>)}</div><p className="text-xs pp-readable-muted">調整間距與研究深度；首頁自訂優先，觸控區不縮小。</p></div>}
+          <p className="text-xs pp-readable-muted">版型、密度與動效設定不影響投資資料。</p>
+          {onDensityChange&&<div className="space-y-1 border-t border-current/10 pt-2"><p className="text-sm font-semibold">資訊密度</p><div role="group" aria-label="資訊密度" className="grid grid-cols-3 gap-1">{DENSITIES.map(mode=><button key={mode} type="button" aria-pressed={density===mode} onClick={()=>onDensityChange(mode)} className={"min-h-11 rounded-lg border border-current/10 text-sm font-medium "+(density===mode?"bg-black/8 dark:bg-white/10":"pp-readable-muted")}>{DENSITY_LABELS[mode]}</button>)}</div><p className="text-xs pp-readable-muted">首頁自訂優先；觸控區不縮小。</p></div>}
           {onMotionChange&&<div className="space-y-1 border-t border-current/10 pt-2"><p className="text-sm font-semibold">介面動畫</p><div role="group" aria-label="介面動畫" className="grid grid-cols-3 gap-1">{APP_MOTION_MODES.map(mode=><button key={mode} type="button" aria-pressed={motion===mode} onClick={()=>onMotionChange(mode)} className={"min-h-11 rounded-lg border border-current/10 text-sm font-medium "+(motion===mode?"bg-black/8 dark:bg-white/10":"pp-readable-muted")}>{APP_MOTION_LABELS[mode]}</button>)}</div><p className="text-xs pp-readable-muted">裝置的減少動態效果優先。</p></div>}
           {onHomePrefsChange&&<HomeModuleSettings prefs={homePrefs} onChange={onHomePrefsChange}/>}
           {density==="professional"&&<ResearchWorkspaceSettings/>}
