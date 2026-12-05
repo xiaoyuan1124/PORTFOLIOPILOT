@@ -1713,7 +1713,20 @@ try {
     const nav=motionPage.locator(".app-mobile-nav");await nav.getByRole("button",{name:"我的",exact:true}).click();
     const group=motionPage.getByRole("group",{name:"介面動畫"});await group.waitFor();
     const dataBefore=await motionPage.evaluate(()=>localStorage.getItem("portfoliopilot:v1"));
-    const density=motionPage.getByRole("group",{name:"資訊密度"});await density.getByRole("button",{name:"專業",exact:true}).click();
+    const density=motionPage.getByRole("group",{name:"資訊密度"});
+    const previewSizes=async()=>motionPage.locator("#settings-layout").evaluate(el=>{
+      const preview=el.querySelector(".layout-preview");
+      if(!preview)throw Error("Missing layout preview");
+      return {preview:preview.getBoundingClientRect().height,controls:[...document.querySelectorAll(".pp-settings-personalization :is(.theme-choice,.layout-choice)")].map(b=>b.getBoundingClientRect().height)};
+    });
+    for(const [label,key,height] of [["舒適","comfortable",76],["標準","standard",60],["專業","professional",48]]){
+      await density.getByRole("button",{name:label,exact:true}).click();
+      assert.equal(await motionPage.locator("html").getAttribute("data-pp-density"),key);
+      const sizes=await previewSizes();
+      assert.equal(Math.round(sizes.preview),height,"decorative preview follows density");
+      assert.equal(sizes.controls.length,5);
+      assert.ok(sizes.controls.every(h=>h>=44),"personalization controls retain full touch targets");
+    }
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-density"),"professional");
     await group.getByRole("button",{name:"流暢",exact:true}).click();
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-motion"),"expressive");
