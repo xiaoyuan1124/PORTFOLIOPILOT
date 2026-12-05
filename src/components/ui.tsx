@@ -35,7 +35,7 @@ export function EmptyState({title,description,action,compact=false}:{title:strin
 }
 
 export function Metric({ label, value, helper }: { label: string; value: string; helper?: string }) {
-  return <div><p className="text-xs font-medium tracking-wide text-black/65 dark:text-white/70">{label}</p><p key={value} className="pp-motion-value mt-2 text-2xl font-semibold tabular-nums tracking-tight md:text-3xl">{value}</p>{helper ? <p className="mt-1 text-xs text-black/45 dark:text-white/45">{helper}</p> : null}</div>;
+  return <div><p className="pp-metric-label text-xs pp-readable-muted">{label}</p><p key={value} className="pp-financial-value pp-motion-value mt-2 text-2xl font-semibold tabular-nums tracking-tight md:text-3xl">{value}</p>{helper ? <p className="pp-field-hint mt-1 text-xs pp-readable-muted">{helper}</p> : null}</div>;
 }
 
 
