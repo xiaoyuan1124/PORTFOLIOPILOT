@@ -14,6 +14,8 @@ import { SectorPulseResearch } from "./sector-pulse-research";
 import { Journal } from "./journal";
 import { EtfResearch } from "./etf-research";
 import type {Density} from "@/lib/app-density";
+import {RESEARCH_TOOL_ORDER_KEY,parseResearchToolOrder,researchToolOrder,prioritizeResearchTool,type ResearchToolKey} from "@/lib/research-tool-order";
+import {toast} from "sonner";
 import { Watchlist } from "./watchlist";
 import {TrackedResearchPanel} from "./tracked-research-panel";
 import { DecisionScanner } from "./decision-scanner";
@@ -93,6 +95,19 @@ export function Research({
   );
   const area = useMemo(() => areaForTab(tab), [tab]);
   const [advanced,setAdvanced]=useState(false);
+  const [savedToolOrder,setSavedToolOrder]=useState<ResearchToolKey[]>(()=>{try{return parseResearchToolOrder(typeof window==="undefined"?null:window.localStorage.getItem(RESEARCH_TOOL_ORDER_KEY));}catch{return parseResearchToolOrder(null);}});
+  const [priorityTool,setPriorityTool]=useState<ResearchToolKey>("snapshot");
+  const toolOrder=researchToolOrder(density,savedToolOrder);
+  const primaryTools=toolOrder.slice(0,4),secondaryTools=toolOrder.slice(4);
+  function saveToolOrder(reset=false){
+    const next=reset?parseResearchToolOrder(null):prioritizeResearchTool(savedToolOrder,priorityTool);
+    try{
+      if(reset)window.localStorage.removeItem(RESEARCH_TOOL_ORDER_KEY);
+      else window.localStorage.setItem(RESEARCH_TOOL_ORDER_KEY,JSON.stringify(next));
+      setSavedToolOrder(next);
+      toast.success(reset?"已恢復探索工具排序":"已置頂研究工具");
+    }catch{toast.error("無法保存本機工具排序，原設定未變更");}
+  }
   const [browseKey,setBrowseKey]=useState(researchKey);
   const browse=watchlistNavigation(state.watchlist??[],browseKey);
   function selectedSecurity(key:string,type:"stock"|"etf"){setBrowseKey(key);onRecentSecurity?.(key,type);}
@@ -118,6 +133,7 @@ export function Research({
   }
 
   const tools=[{key:"snapshot",label:"個股研究",icon:Search},{key:"etf",label:"ETF 深度",icon:Layers3},{key:"sectorPulse",label:"產業強弱",icon:TrendingUp},{key:"scanner",label:"選股 Scanner",icon:ScanSearch},{key:"materialEvents",label:"持股重訊",icon:FileText},{key:"revenue",label:"公司營收",icon:ChartNoAxesCombined},{key:"valuation",label:"市場估值",icon:Scale}] as const;
+  const orderedTools=toolOrder.map(key=>tools.find(item=>item.key===key)!);
   return (
     <div className="w-full min-w-0 max-w-full space-y-3" data-testid="research-workspace">
       {workbench&&requestedTab==="watchlist"?<div className="flex items-center gap-2 text-sm opacity-75"><Star size={16}/>管理自選股票與 ETF，或批次檢查買進條件。</div>:null}
@@ -125,9 +141,9 @@ export function Research({
       {researchKey&&onOpenExplore?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenExplore}>← 返回上一區</button>:null}
       {browse&&onOpenSecurity&&<div className="flex items-center justify-between gap-2 rounded-lg border border-current/15 px-2 py-1" data-testid="watchlist-browse" role="group" aria-label="自選連續瀏覽"><button type="button" aria-label="上一檔自選股" disabled={!browse.previous} className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-current/15 disabled:opacity-40" onClick={()=>{if(browse.previous)onOpenSecurity(watchlistKey(browse.previous),browse.previous.type);}}><ChevronLeft size={20}/></button><div className="min-w-0 text-center"><strong className="block truncate text-sm">{browse.current.symbol} {browse.current.name}</strong><span className="text-xs opacity-90" aria-live="polite">{browse.index+1} / {browse.total} · 自選</span></div><button type="button" aria-label="下一檔自選股" disabled={!browse.next} className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-current/15 disabled:opacity-40" onClick={()=>{if(browse.next)onOpenSecurity(watchlistKey(browse.next),browse.next.type);}}><ChevronRight size={20}/></button></div>}
       {workbench&&!researchKey&&requestedTab!=="watchlist"&&requestedTab!=="journal"?<div className="workbench-tools" role="group" aria-label="探索工具">
-        {tools.filter(item=>["sectorPulse","scanner","snapshot","etf"].includes(item.key)).map(item=><button key={item.key} type="button" aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><item.icon size={17}/><span>{item.label}</span></button>)}
-        <button type="button" className="col-span-full" aria-expanded={advanced} onClick={()=>setAdvanced(v=>!v)}>{advanced?"收合進階工具":"更多市場與策略工具"}{!advanced&&["materialEvents","revenue","valuation"].includes(tab)?" · "+tools.find(t=>t.key===tab)?.label:""}</button>
-        {advanced&&<>{tools.filter(item=>["materialEvents","revenue","valuation"].includes(item.key)).map(item=><button key={item.key} type="button" aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><item.icon size={17}/><span>{item.label}</span></button>)}{onOpenLab?<button type="button" onClick={onOpenLab}><FlaskConical size={17}/><span>策略實驗室</span></button>:null}</>}
+        {orderedTools.filter(item=>primaryTools.includes(item.key)).map(item=><button key={item.key} data-research-tool={item.key} type="button" aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><item.icon size={17}/><span>{item.label}</span></button>)}
+        <button type="button" className="col-span-full" aria-expanded={advanced} onClick={()=>setAdvanced(v=>!v)}>{advanced?"收合進階工具":"更多市場與策略工具"}{!advanced&&secondaryTools.some(key=>key===tab)?" · "+tools.find(t=>t.key===tab)?.label:""}</button>
+        {advanced&&<>{orderedTools.filter(item=>secondaryTools.includes(item.key)).map(item=><button key={item.key} data-research-tool={item.key} type="button" aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><item.icon size={17}/><span>{item.label}</span></button>)}{onOpenLab?<button type="button" onClick={onOpenLab}><FlaskConical size={17}/><span>策略實驗室</span></button>:null}</>}
       </div>:null}
       {!workbench?<div className="grid grid-cols-4 gap-1 rounded-2xl border border-black/6 bg-white/70 p-1 dark:border-white/8 dark:bg-white/4">
         {areas.map((item) => {
@@ -170,6 +186,7 @@ export function Research({
       {tab === "scanner" ? <Scanner state={state} onOpenStock={openStockFromEtf} /> : null}
       {tab === "journal" ? <Journal state={state} onChange={onChange} /> : null}
       {!researchKey&&["snapshot","watchlist","scanner"].includes(tab)&&<TrackedResearchPanel state={state} onOpen={openFromWatchlist}/>}
+      {density==="professional"&&workbench&&!researchKey&&requestedTab!=="watchlist"&&requestedTab!=="journal"&&<details className="rounded-lg border border-current/10 px-3" data-testid="research-tool-order"><summary className="flex min-h-11 items-center cursor-pointer text-sm font-medium">自訂探索工具排序</summary><div className="space-y-2 pb-3"><p className="text-xs pp-readable-muted">前四項直接顯示，其餘保留於進階工具。置頂不會切換目前研究或改動資料。</p><label className="block text-xs pp-readable-muted">選擇置頂工具<select className="field mt-1" value={priorityTool} onChange={event=>setPriorityTool(event.target.value as ResearchToolKey)}>{tools.map(item=><option key={item.key} value={item.key}>{item.label}</option>)}</select></label><div className="flex flex-wrap gap-2"><button type="button" disabled={toolOrder[0]===priorityTool} className="min-h-11 rounded-lg border border-current/15 px-3 text-sm font-medium disabled:opacity-50" onClick={()=>saveToolOrder()}>移至第一個</button><button type="button" className="min-h-11 rounded-lg border border-current/15 px-3 text-sm font-medium" onClick={()=>saveToolOrder(true)}>恢復工具排序</button></div></div></details>}
     </div>
   );
 }
