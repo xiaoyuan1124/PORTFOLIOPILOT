@@ -31,7 +31,7 @@ import {WorkbenchMarket} from "./workbench-market";
 import {snapshotCoverage,snapshotPlot,snapshotDateTicks,snapshotComparisonLabel} from "@/lib/snapshot-history";
 import {NavAxisTick} from "./nav-axis-tick";
 import {NavSelection} from "./nav-selection";
-import {navDateFromChartLabel} from "@/lib/nav-selection";
+import {useNavChartTap} from "./use-nav-chart-tap";
 import {HomeHoldingsSummary} from "./home-holdings-summary";
 import {HomeModuleStack} from "./home-module-stack";
 
@@ -77,6 +77,7 @@ export function Overview({
   const scale=chartScale(trend.map(p=>p.value),6,1);
   const plot=snapshotPlot(trend), coverageHistory=snapshotCoverage(snapshots);
   const [assetDate,setAssetDate]=useState<string|null>(null);
+  const navTap=useNavChartTap(trend,setAssetDate);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
   const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
         <CardContent className="space-y-2.5 p-3.5 md:p-5">
@@ -157,10 +158,10 @@ export function Overview({
               {ranges.map((item) => <button key={item.key} aria-pressed={range===item.key} onClick={() => {setRange(item.key);setAssetDate(null);}} className={`min-h-11 min-w-11 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${range === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "pp-readable-muted"}`}>{item.label}</button>)}
             </div>
 
-            <div className={trend.length>1?"pp-nav-chart mt-3 h-40":"mt-2 py-1"}>
+            <div {...navTap} className={trend.length>1?"pp-nav-chart mt-3 h-40":"mt-2 py-1"}>
               {trend.length > 1 ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={plot} onClick={event=>{const date=navDateFromChartLabel(event?.activeLabel,trend);if(date)setAssetDate(date);}} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+                  <AreaChart data={plot} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="networth" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#456b58" stopOpacity={0.28} />
