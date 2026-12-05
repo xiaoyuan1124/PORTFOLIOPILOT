@@ -1,6 +1,7 @@
 import {describe,expect,it} from "vitest";
 import type {AppState,Holding,EtfComposition} from "./types";
 import {previewAdditionalEtfExposure} from "./global-etf-exposure-preview";
+import {calculatePortfolioRisk} from "./portfolio-risk";
 const holding=(id:string,symbol:string,type:Holding["type"],price:number,extra:Partial<Holding>={}):Holding=>({id,symbol,name:symbol,type,price,quantity:1,averageCost:price,market:"TW",currency:"TWD",sector:"未分類",...extra});
 const state:AppState={holdings:[holding("a","00412A","etf",10000),holding("b","00412A","etf",5000),holding("c","2330","stock",2000),holding("d","cash","cash",3000)],etfCompositions:[],journal:[],activities:[],snapshots:[],usdTwd:32};
 const row=(code:string,weightPct:number)=>({code,name:code,weightPct,shares:100});
@@ -24,6 +25,15 @@ describe("read-only ETF exposure supplement",()=>{
   expect(p.rows[0]?.portfolioPct).toBeCloseTo(16.9975);
   expect(p.rows).toHaveLength(1);
   expect(JSON.stringify(state)).toBe(initial);
+ });
+ it("uses the same supplemental composition in risk and look-through without changing original state",()=>{
+  const p=previewAdditionalEtfExposure(state,[snapshot],sources,quotes,today);
+  const effective=[...state.etfCompositions,...p.supplemental];
+  const risk=calculatePortfolioRisk(state.holdings,effective,state.usdTwd);
+  expect(risk.companyExposures).toEqual(p.after.exposures);
+  expect(risk.unresolvedEtfValueTwd).toEqual(p.after.unresolvedEtfValueTwd);
+  expect(risk.portfolioValueTwd).toBe(p.before.portfolioValueTwd);
+  expect(state.etfCompositions).toEqual([]);
  });
  it("never replaces existing local composition or adds the same fund twice",()=>{
   const composition:EtfComposition={id:"local",etfMarket:"TW",etfSymbol:"00412A",etfName:"fund",asOf:"2026-11-01",sourceName:"local",sourceUrl:"https://example.com",sourceType:"user_import",constituents:[{market:"TW",symbol:"2330",name:"TSMC",sector:"chip",weightPct:20}]};
