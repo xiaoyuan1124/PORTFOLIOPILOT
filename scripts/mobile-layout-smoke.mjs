@@ -131,6 +131,18 @@ async function checkGlobalEtfExposureSupplement(){
   await clickWithinContent(page,panel.locator("summary").first());
   assert.equal(await panel.getAttribute("open"),null);
   console.log("Read-only global ETF exposure supplement PASS");
+  await page.getByTestId("shared-exposure-note").waitFor();
+  assert.equal(await page.getByRole("button",{name:"移除成分資料",exact:true}).count(),0,"session supplement must not be deletable as saved data");
+  await page.getByRole("button",{name:"風險曝險",exact:true}).click();
+  await page.getByTestId("shared-exposure-note").waitFor();
+  await page.getByText("證券曝險覆蓋 24.44%",{exact:true}).waitFor();
+  assert.deepEqual(await read(),before,"shared risk data does not enter storage");
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"首頁",exact:true}).click();
+  await page.getByTestId("classic-home").waitFor();
+  await page.getByTestId("home-holdings-summary").getByText("實際公司曝險 · 已知覆蓋 24.4%",{exact:true}).waitFor();
+  assert.deepEqual(await read(),before,"shared home data does not enter storage");
+  console.log("Shared home, look-through and risk exposure consistency PASS");
+
   await page.locator(".app-mobile-nav").getByRole("button",{name:"研究",exact:true}).click();
   await page.getByRole("button",{name:"ETF 深度",exact:true}).click();
   const picker=page.getByRole("combobox",{name:"選擇 ETF",exact:true});
