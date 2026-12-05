@@ -24,6 +24,7 @@ import type { AppState, Market } from "@/lib/types";
 import {APP_LAYOUT_MODES,APP_LAYOUT_LABELS,type AppLayout} from "@/lib/app-layout";
 import {DEFAULT_HOME,type HomePreferences} from "@/lib/home-modules";
 import {HomeModuleSettings} from "./home-module-settings";
+import {ResearchWorkspaceSettings} from "./research-workspace-settings";
 import {DENSITIES,DENSITY_LABELS,type Density} from "@/lib/app-density";
 import {APP_MOTION_MODES,APP_MOTION_LABELS,type AppMotion} from "@/lib/app-motion";
 import { APP_THEME_LABELS, APP_THEME_MODES, APP_THEME_SWATCHES, type AppTheme } from "@/lib/app-theme";
@@ -476,6 +477,7 @@ export function Settings({
           {onDensityChange&&<div className="space-y-1 border-t border-current/10 pt-2"><p className="text-sm font-semibold">資訊密度</p><div role="group" aria-label="資訊密度" className="grid grid-cols-3 gap-1">{DENSITIES.map(mode=><button key={mode} type="button" aria-pressed={density===mode} onClick={()=>onDensityChange(mode)} className={"min-h-11 rounded-lg border border-current/10 text-sm font-medium "+(density===mode?"bg-black/8 dark:bg-white/10":"pp-readable-muted")}>{DENSITY_LABELS[mode]}</button>)}</div><p className="text-xs pp-readable-muted">調整間距與研究深度；首頁自訂優先，觸控區不縮小。</p></div>}
           {onMotionChange&&<div className="space-y-1 border-t border-current/10 pt-2"><p className="text-sm font-semibold">介面動畫</p><div role="group" aria-label="介面動畫" className="grid grid-cols-3 gap-1">{APP_MOTION_MODES.map(mode=><button key={mode} type="button" aria-pressed={motion===mode} onClick={()=>onMotionChange(mode)} className={"min-h-11 rounded-lg border border-current/10 text-sm font-medium "+(motion===mode?"bg-black/8 dark:bg-white/10":"pp-readable-muted")}>{APP_MOTION_LABELS[mode]}</button>)}</div><p className="text-xs pp-readable-muted">裝置的減少動態效果優先。</p></div>}
           {onHomePrefsChange&&<HomeModuleSettings prefs={homePrefs} onChange={onHomePrefsChange}/>}
+          {density==="professional"&&<ResearchWorkspaceSettings/>}
         </CardContent>
       </Card>
       {hasRecoveryBackup || storageWriteBlocked || nativeStorageDegraded ? (
