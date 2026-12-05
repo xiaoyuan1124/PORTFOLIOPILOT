@@ -3,13 +3,14 @@ import {useState} from "react";
 import {GlobalEtfResearchSummary} from "./global-etf-research-summary";
 import type {TaiwanIdentity} from "@/lib/global-etf-identity";
 import {z} from "zod";
+import {isOfflineBundleResponse} from "@/lib/bundled-data-status";
 import {taipeiDate,validDate} from "@/lib/stock-decision";
 import {createResearchLoader} from "@/lib/research-data";
 const row=z.object({code:z.string(),name:z.string(),shares:z.number().finite().nonnegative(),weightPct:z.number().finite().min(0).max(100)});
 const snap=z.object({symbol:z.string(),name:z.string(),issuer:z.string(),url:z.string().url(),kind:z.enum(["assets","pcf"]),asOf:z.string().refine(validDate),stockWeightPct:z.number().finite().min(0).max(105),shareBasis:z.literal("basket").optional(),weightBasis:z.literal("issuer_table").optional(),holdings:z.array(row).min(1)});
 const schema=z.object({version:z.literal(1),sources:z.array(z.object({symbol:z.string(),status:z.enum(["ok","stale","error"]),error:z.string().optional()})),history:z.array(snap)});
-export type EtfDisclosureCache=z.infer<typeof schema>;
-export const loadEtfDisclosures=createResearchLoader(async()=>{const r=await fetch((process.env.NEXT_PUBLIC_BASE_PATH??"")+"/data/tw-etf-disclosures.json",{cache:"no-store"});if(!r.ok)throw Error("官方跨市場持股快取尚未建立");return schema.parse(await r.json());});
+export type EtfDisclosureCache=z.infer<typeof schema>&{offlineFallback?:boolean};
+export const loadEtfDisclosures=createResearchLoader(async()=>{const r=await fetch((process.env.NEXT_PUBLIC_BASE_PATH??"")+"/data/tw-etf-disclosures.json",{cache:"no-store"});if(!r.ok)throw Error("官方跨市場持股快取尚未建立");const parsed=schema.parse(await r.json());return isOfflineBundleResponse(r.headers)?{...parsed,offlineFallback:true}:parsed;});
 const fmt=(n:number)=>n.toLocaleString("zh-TW",{maximumFractionDigits:4});
 export function EtfGlobalDisclosure({symbol,data,error,quotes=[]}:{symbol:string;data:EtfDisclosureCache|null;error:string;quotes?:readonly TaiwanIdentity[]}){
  const [date,setDate]=useState(""),[all,setAll]=useState(false);
