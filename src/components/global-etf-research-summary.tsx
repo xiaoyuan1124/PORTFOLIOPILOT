@@ -1,6 +1,7 @@
 "use client";
 import {useMemo} from "react";
 import {GlobalEtfOverlapMatrix} from "./global-etf-overlap-matrix";
+import {SecListingEvidence} from "./sec-listing-evidence";
 import {analyzeGlobalDisclosure,taiwanIdentityIndex,type ResearchDisclosure,type TaiwanIdentity,type EtfResearchMarket} from "@/lib/global-etf-identity";
 const labels:Record<EtfResearchMarket,string>={TW:"台灣（官方代號配對）",US:"美國（來源標記）",JP:"日本（來源標記）",KR:"韓國（來源標記）",HK:"香港（來源標記）",unknown:"未識別市場"};
 const pct=(n:number)=>n.toFixed(2)+"%";
@@ -18,6 +19,7 @@ export function GlobalEtfResearchSummary({snapshot,history,quotes}:{snapshot:Res
    <p className="pp-readable-muted">資料日 {snapshot.asOf}。原始權重不放大至 100%；海外市場依發行人標記分類，尚未完成獨立證券驗證。</p>
    {analysis.marketWeights.map(x=><div key={x.market} className="space-y-1"><div className="flex justify-between gap-2"><span className="min-w-0 break-words">{labels[x.market]} · {x.count} 檔</span><strong className="shrink-0 tabular-nums">{pct(x.weightPct)}</strong></div><div className="h-2 overflow-hidden rounded bg-current/10"><div className="h-full rounded bg-current/50" style={{width:pct(x.weightPct)}}/></div></div>)}
    <p>未納入股票揭露權重：{pct(analysis.unreportedWeightPct)}（不推定為現金）。</p>
+   <SecListingEvidence snapshot={snapshot}/>
    <GlobalEtfOverlapMatrix snapshot={snapshot} history={history} index={index}/>
    <p className="pp-readable-muted">研究預覽，不修改個人資產、交易紀錄或 ETF 穿透資料；不將 PCF 或指數權重當成基金持倉。</p>
   </div>
