@@ -1,4 +1,5 @@
 "use client";
+import type {Density} from "@/lib/app-density";
 import {snapshotCoverage,snapshotPlot,snapshotDateTicks,snapshotComparisonLabel} from "@/lib/snapshot-history";
 import {NavAxisTick} from "./nav-axis-tick";
 import {useMemo,useState,type ReactNode} from "react";
@@ -22,7 +23,7 @@ import {HomeHoldingsSummary} from "./home-holdings-summary";
 import {HomeModuleStack} from "./home-module-stack";
 
 const ranges:[SnapshotRange,string][]=[["1M","1月"],["3M","3月"],["YTD","今年"],["1Y","1年"],["ALL","全部"]];
-export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery,onChange}:{state:AppState;onChange:(state:AppState)=>boolean;navRecovery?:ReactNode;homePrefs?:HomePreferences;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"])=>void;onNavigate:(section:"portfolio"|"research"|"lab",key?:string,type?:"stock"|"etf")=>void;onAsset:(tab:PortfolioTab)=>void}){
+export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery,onChange,density="standard"}:{state:AppState;onChange:(state:AppState)=>boolean;navRecovery?:ReactNode;homePrefs?:HomePreferences;density?:Density;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"])=>void;onNavigate:(section:"portfolio"|"research"|"lab",key?:string,type?:"stock"|"etf")=>void;onAsset:(tab:PortfolioTab)=>void}){
   const [range,setRange]=useState<SnapshotRange>("3M");
   const [hidden,setHidden]=useState(false);
   const [chartMetric,setChartMetric]=useState<"total"|"cost"|"gain">("total");
@@ -71,6 +72,6 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
       {current.length!==state.snapshots.length?<p role="status" className="text-xs text-amber-700 dark:text-amber-300">已排除未來日期的淨值快照。</p>:null}
       <button type="button" data-action-id="portfolio.performance" onClick={()=>onAsset("performance")} className="min-h-11 text-left text-xs underline underline-offset-2">查看扣除入出金影響的投資報酬</button>
     </CardContent></Card><HomeHoldingsSummary state={state} risk={risk} hidden={hidden} onChange={onChange} onOpen={()=>onAsset("holdings")} onResearch={onNavigate}/></div>
-    <HomeModuleStack prefs={homePrefs} modules={modules}/>
+    <HomeModuleStack prefs={homePrefs} modules={modules} density={density}/>
   </div>;
 }
