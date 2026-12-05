@@ -495,6 +495,20 @@ async function checkBackupRestorePreview(){
   await preview.waitFor();
   assert.equal(await preview.getByRole("button",{name:"確認覆蓋還原"}).isDisabled(),true);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).usdTwd),32);
+  const categories=page.getByRole("group",{name:"設定分類捷徑"});
+  assert.equal(await categories.getByRole("button").count(),4);
+  await categories.getByRole("button",{name:"個人化",exact:true}).click();
+  assert.equal(await preview.isVisible(),true,"pending restore stays visible outside data category");
+  assert.equal(await preview.getByRole("button",{name:"確認覆蓋還原"}).isDisabled(),true);
+  assert.equal(await page.locator("#settings-trust").isVisible(),false);
+  await categories.getByRole("button",{name:"系統",exact:true}).click();
+  assert.equal(await preview.isVisible(),true,"pending restore survives another category change");
+  await page.locator("#settings-fx").waitFor();
+  assert.equal(await page.locator("#settings-danger").getAttribute("open"),null,"system grouping must not open destructive tools");
+  await categories.getByRole("button",{name:"資料",exact:true}).click();
+  await page.locator("#settings-trust").waitFor();
+  assert.equal(await page.locator("#settings-appearance").isVisible(),false);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).usdTwd),32,"category changes never commit restore");
   await checkLayout(page,"390-restore-fixture","backup-restore-preview");
   await preview.getByRole("button",{name:"取消還原"}).click();
   assert.equal(await preview.count(),0);
@@ -504,6 +518,20 @@ async function checkBackupRestorePreview(){
   await preview.getByRole("button",{name:"確認覆蓋還原"}).click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).usdTwd===34);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:before-replace:v1")).usdTwd),32);
+  await page.evaluate(()=>localStorage.setItem("portfoliopilot:density:v1","comfortable"));
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.locator("html[data-pp-density='comfortable']").waitFor();
+  await page.getByRole("heading",{name:"投資總覽"}).waitFor();
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"我的",exact:true}).click();
+  const settings=page.locator(".pp-settings-grid");
+  await settings.waitFor();
+  assert.equal(await settings.getAttribute("data-settings-focus"),"appearance","comfortable starts with personalization");
+  await page.locator("#settings-appearance").waitFor();
+  assert.equal(await page.locator("#settings-data").isVisible(),false);
+  await checkLayout(page,"390-restore-fixture","comfortable-settings");
+  await page.getByRole("group",{name:"設定分類捷徑"}).getByRole("button",{name:"資料",exact:true}).click();
+  await page.getByRole("button",{name:"匯出完整 JSON 備份",exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).usdTwd),34);
   console.log("Backup comparison, cancel, explicit restore and checkpoint PASS");
  }finally{await ctx.close();}
 }
@@ -1266,7 +1294,7 @@ try {
     await nav.getByRole("button", { name: "我的", exact: true }).click();
     await page.getByRole("heading", { name: "設定與資料" }).waitFor();
     await page.locator('[data-ux-role="settings-backup-entry"]').waitFor();
-    const settingsTabs=page.getByRole("group",{name:"設定分類捷徑"});await settingsTabs.getByRole("button",{name:"外觀與版型",exact:true}).click();await page.getByRole("heading",{name:"外觀主題",exact:true}).waitFor();assert.equal(await page.locator("#settings-trust").isVisible(),false);await settingsTabs.getByRole("button",{name:"全部",exact:true}).click();await page.locator("#settings-trust").waitFor();
+    const settingsTabs=page.getByRole("group",{name:"設定分類捷徑"});await settingsTabs.getByRole("button",{name:"個人化",exact:true}).click();await page.getByRole("heading",{name:"外觀主題",exact:true}).waitFor();assert.equal(await page.locator("#settings-trust").isVisible(),false);await settingsTabs.getByRole("button",{name:"全部",exact:true}).click();await page.locator("#settings-trust").waitFor();
     const dataTools = page.locator('[data-ux-role="settings-data-tools"]');
     await dataTools.waitFor();
     assert.equal(await dataTools.getAttribute("open"), null, "low-frequency CSV tools should be folded");
