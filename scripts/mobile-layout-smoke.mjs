@@ -338,6 +338,25 @@ async function measureLargeHoldingList(){
   await page.getByTestId("holdings-display-list").waitFor();
   assert.equal(await page.getByTestId("holdings-display-list").getAttribute("data-display-mode"),"detail","explicit display survives density change");
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings.length),120);
+  const typography=await page.getByTestId("holdings-display-list").evaluate(list=>{
+   const metric=list.querySelector(".mini-metric"),label=metric?.querySelector("span"),value=metric?.querySelector("strong"),field=document.querySelector('input[aria-label="搜尋持股"]');
+   if(!label||!value||!field)throw Error("Missing shared typography targets");
+   const l=getComputedStyle(label),v=getComputedStyle(value),i=getComputedStyle(field);
+   const probe=value.cloneNode(true);
+   probe.textContent="NT$ 123,456,789,012,345.67";
+   probe.style.width="72px";
+   metric.append(probe);
+   const fit=probe.scrollWidth<=probe.clientWidth+1;
+   probe.remove();
+   return {label:parseFloat(l.fontSize),value:parseFloat(v.fontSize),input:parseFloat(i.fontSize),numeric:v.fontVariantNumeric,wrap:v.overflowWrap,fit};
+  });
+  assert.ok(typography.label>=13&&typography.value>=16,"comfortable metric hierarchy "+JSON.stringify(typography));
+  assert.ok(typography.input>=16,"mobile input text avoids focus zoom");
+  assert.match(typography.numeric,/tabular-nums/);
+  assert.equal(typography.wrap,"anywhere");
+  assert.ok(typography.fit,"long financial value must wrap instead of clipping");
+  await checkLayout(page,"iphone-390","holdings-readable-metrics");
+  console.log("Shared mobile financial typography and long metric wrapping PASS");
   console.log("Holdings density defaults, pagination and explicit display preference PASS");
   const result={kind:"synthetic demo",totalHoldings:120,initialRows:50,firstMs};await writeFile("mobile-artifacts/large-holdings-timing.json",JSON.stringify(result,null,2));console.log("Large holdings timing",JSON.stringify(result));
  }finally{await ctx.close();}
