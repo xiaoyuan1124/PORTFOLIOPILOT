@@ -4,7 +4,8 @@ export function positionProfit(h:Holding,usdTwd:number){
  const native=(h.price-h.averageCost)*h.quantity,fx=h.currency==="USD"?usdTwd:1;
  return {native,twd:native*fx,pct:(h.price/h.averageCost-1)*100};
 }
-export const taiwanPnlClass=(value:number)=>value>0?"text-[#b91c1c] dark:text-[#f18b86]":value<0?"text-[#15803d] dark:text-[#78d3a0]":"text-current";
+/** Historical helper name; semantic classes now follow the device-local market color convention. */
+export const taiwanPnlClass=(value:number)=>value>0?"wb-price-up":value<0?"wb-price-down":"wb-price-flat";
 export function signedAmount(v:number,currency:string){
  const value=Math.abs(v).toLocaleString("zh-TW",{minimumFractionDigits:2,maximumFractionDigits:2});
  return (v>0?"+":v<0?"−":"")+currency+" "+value;

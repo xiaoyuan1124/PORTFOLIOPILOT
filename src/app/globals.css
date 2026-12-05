@@ -833,3 +833,10 @@ html.theme-tradescope .pp-badge-warn{color:var(--pp-status-warning);}
 .pp-today-tabs>button[aria-pressed=true],.pp-section-switch>button[aria-pressed=true]{border-color:currentColor;}
 html[data-pp-text-scale="110"] .pp-today-amount,html[data-pp-text-scale="120"] .pp-today-amount,html[data-pp-text-scale="130"] .pp-today-amount{font-size:clamp(1.9rem,4.5cqw,3rem);}
 @media(max-width:480px){.field{font-size:max(16px,1rem);}.pp-reading-choice{min-width:0;}.pp-today-tabs{flex-wrap:wrap;}.pp-today-tabs>button{flex-basis:auto;}}
+
+/* Keep real hit targets and metric hierarchy at larger root text sizes. */
+[data-testid=reading-preferences] [aria-label="文字大小"]{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));}
+[data-testid=reading-preferences] .pp-reading-choice{min-width:44px;}
+.pp-performance-metrics .pp-financial-metric .pp-metric-number{font-size:clamp(1rem,2.5vw,var(--pp-text-metric));}
+[data-testid=performance-section][data-experience=comfortable] .pp-performance-metrics .pp-perf-value .pp-metric-number{font-size:clamp(1.65rem,4vw,2.4rem);}
+.pp-today-metrics .pp-today-metric strong{font-variant-numeric:tabular-nums lining-nums;}
