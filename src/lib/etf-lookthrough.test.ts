@@ -141,3 +141,23 @@ describe("ETF look-through exposure", () => {
     expect(result.exposures).toEqual([]);
   });
 });
+
+describe("effective ETF snapshot validation",()=>{
+  const asOf="2026-12-05", onlyTw=holdings.filter(h=>h.id==="tw-etf"), base=compositions[0]!;
+  it("ignores future and invalid calendar dates before selecting the latest valid snapshot",()=>{
+    const future={...base,asOf:"2026-12-06",constituents:[{...base.constituents[0]!,weightPct:100}]};
+    const invalid={...future,asOf:"2026-11-31"};
+    const r=calculateEtfLookThrough(onlyTw,[base,future,invalid],32,asOf);
+    expect(r.etfs[0]?.asOf).toBe(base.asOf);
+    expect(r.coveredEtfValueTwd).toBe(900);
+  });
+  it("rejects nonfinite, negative and excessive weights and preserves original records",()=>{
+    for(const weightPct of [-1,NaN,Infinity,101]){
+      const bad={...base,asOf:"2026-12-04",constituents:[{...base.constituents[0]!,weightPct}]};
+      const r=calculateEtfLookThrough(onlyTw,[bad],32,asOf);
+      expect(r.exposures).toEqual([]);expect(r.unresolvedEtfValueTwd).toBe(1000);
+      expect(calculateEtfLookThrough(onlyTw,[bad,base],32,asOf).coveredEtfValueTwd).toBe(900);
+      expect(Object.is(bad.constituents[0]!.weightPct,weightPct)).toBe(true);
+    }
+  });
+});

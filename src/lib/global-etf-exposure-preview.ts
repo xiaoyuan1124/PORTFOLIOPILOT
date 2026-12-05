@@ -2,6 +2,7 @@ import type {AppState,EtfComposition} from "./types";
 import {analyzeGlobalDisclosure,taiwanIdentityIndex,type ResearchDisclosure,type TaiwanIdentity,type EtfResearchMarket} from "./global-etf-identity";
 import {holdingValueTwd} from "./calc";
 import {calculateEtfLookThrough} from "./etf-lookthrough";
+import {selectEffectiveEtfCompositions} from "./etf-composition-catalog";
 import {validDate} from "./stock-decision";
 import {currentReviewedUsMatches} from "./reviewed-us-fund-evidence";
 
@@ -12,7 +13,8 @@ const normalized=(s:string)=>s.trim().toUpperCase();
  * compositions, or promotes overseas issuer tags to verified securities. */
 export function previewAdditionalEtfExposure(state:AppState,history:readonly OfficialDisclosure[],sources:readonly SourceStatus[],quotes:readonly TaiwanIdentity[],today:string){
  const index=taiwanIdentityIndex(quotes);
- const existing=new Set(state.etfCompositions.map(c=>c.etfMarket+":"+normalized(c.etfSymbol)));
+ const local=selectEffectiveEtfCompositions(state.etfCompositions,today);
+ const existing=new Set(local.map(c=>c.etfMarket+":"+normalized(c.etfSymbol)));
  const missing=[...new Set(state.holdings.filter(h=>h.type==="etf"&&h.market==="TW"&&h.quantity>0&&!existing.has("TW:"+normalized(h.symbol))).map(h=>normalized(h.symbol)))];
  const supplemental:EtfComposition[]=[];
  const skipped:{symbol:string;reason:string}[]=[];
@@ -37,8 +39,8 @@ export function previewAdditionalEtfExposure(state:AppState,history:readonly Off
   if(analysis.verifiedWeightPct<=0&&!us.length){skipped.push({symbol,reason:"無可配對台股或當期審查美股"});continue;}
   supplemental.push({id:"preview:TW:"+symbol,etfMarket:"TW",etfSymbol:symbol,etfName:latest.name,asOf:latest.asOf,sourceName:latest.issuer+(us.length?"＋SEC 普通股申報佐證（限當期快照估算）":""),sourceUrl:latest.url,sourceType:"official_issuer",constituents:[...analysis.rows.filter(row=>row.identity.market==="TW"&&row.identity.key&&row.weightPct>0).map(row=>({market:"TW",symbol:row.identity.symbol,name:row.name,weightPct:row.weightPct,sector:"未分類"} as const)),...us.map(row=>({market:"US",symbol:row.ticker,name:row.name,weightPct:row.weightPct,sector:"未分類"} as const))]});
  }
- const before=calculateEtfLookThrough(state.holdings,state.etfCompositions,state.usdTwd);
- const after=supplemental.length?calculateEtfLookThrough(state.holdings,[...state.etfCompositions,...supplemental],state.usdTwd):before;
+ const before=calculateEtfLookThrough(state.holdings,local,state.usdTwd,today);
+ const after=supplemental.length?calculateEtfLookThrough(state.holdings,[...local,...supplemental],state.usdTwd,today):before;
  const prior=new Map(before.exposures.map(row=>[row.market+":"+row.symbol,row]));
  const rows=after.exposures.flatMap(row=>{
   const old=prior.get(row.market+":"+row.symbol);

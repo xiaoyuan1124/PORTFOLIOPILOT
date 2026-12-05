@@ -1,4 +1,5 @@
 import {describe,expect,it} from "vitest";
+import {compareEtfOverlap} from "./etf-overlap";
 import type {AppState,Holding,EtfComposition} from "./types";
 import {previewAdditionalEtfExposure} from "./global-etf-exposure-preview";
 import {calculatePortfolioRisk} from "./portfolio-risk";
@@ -94,5 +95,23 @@ describe("snapshot-bound US common-stock evidence",()=>{
   const p=previewAdditionalEtfExposure(state,[reviewed],[{symbol:"00412A",status:"ok"}],quotes,today);
   expect(p.funds[0]?.reviewedUsWeightPct).toBe(0);
   expect(p.funds[0]?.weightPct).toBeCloseTo(9.33);
+ });
+});
+
+describe("shared effective composition safety",()=>{
+ it("does not let an invalid future local snapshot suppress a valid official supplement",()=>{
+  const future:EtfComposition={id:"future",etfMarket:"TW",etfSymbol:"00412A",etfName:"fund",asOf:"2026-12-06",sourceName:"local",sourceUrl:"https://example.com",sourceType:"user_import",constituents:[{market:"TW",symbol:"2330",name:"TSMC",sector:"chip",weightPct:100}]};
+  const input={...state,etfCompositions:[future]}, before=JSON.stringify(input);
+  const p=previewAdditionalEtfExposure(input,[snapshot],sources,quotes,today);
+  expect(p.funds[0]?.weightPct).toBeCloseTo(9.33);
+  expect(JSON.stringify(input)).toBe(before);
+ });
+ it("compares two supplemental snapshots without renormalizing or changing the ledger",()=>{
+  const second={...snapshot,symbol:"00418A",holdings:[row("2330",12)],stockWeightPct:12};
+  const input={...state,holdings:[...state.holdings,holding("second","00418A","etf",1000)]}, before=JSON.stringify(input);
+  const p=previewAdditionalEtfExposure(input,[snapshot,second],[...sources,{symbol:"00418A",status:"ok"}],quotes,today);
+  const result=compareEtfOverlap({key:"TW:00412A"},{key:"TW:00418A"},p.supplemental,today);
+  expect(result?.lower).toBeCloseTo(9.33);expect(result?.coverageA).toBeCloseTo(9.33);expect(result?.coverageB).toBe(12);
+  expect(result?.complete).toBe(false);expect(JSON.stringify(input)).toBe(before);
  });
 });

@@ -4,10 +4,11 @@ import type {AppState,EtfComposition} from "@/lib/types";
 import type {TwQuoteCache} from "@/lib/market-data";
 import {researchQuotes} from "@/lib/research-data";
 import {taipeiDate,validDate} from "@/lib/stock-decision";
+import {selectEffectiveEtfCompositions} from "@/lib/etf-composition-catalog";
 import {previewAdditionalEtfExposure} from "@/lib/global-etf-exposure-preview";
 import {loadEtfDisclosures,type EtfDisclosureCache} from "./etf-global-disclosure";
 type Preview=ReturnType<typeof previewAdditionalEtfExposure>;
-type SharedExposure={compositions:EtfComposition[];preview:Preview|null;pending:boolean;error:string;retry:()=>void};
+type SharedExposure={asOf:string;compositions:EtfComposition[];preview:Preview|null;pending:boolean;error:string;retry:()=>void};
 const Context=createContext<SharedExposure|null>(null);
 export function useSharedExposure(){return useContext(Context);}
 export function SharedExposureProvider({state,refreshKey,children}:{state:AppState;refreshKey:number;children:ReactNode}){
@@ -15,7 +16,8 @@ export function SharedExposureProvider({state,refreshKey,children}:{state:AppSta
  const [today,setToday]=useState(taipeiDate);
  const [loaded,setLoaded]=useState<{disclosures:EtfDisclosureCache;quotes:TwQuoteCache;key:string}|null>(null);
  const [failure,setFailure]=useState("");
- const missing=useMemo(()=>{const known=new Set(state.etfCompositions.map(c=>c.etfMarket+":"+c.etfSymbol.trim().toUpperCase()));return [...new Set(state.holdings.filter(h=>h.market==="TW"&&h.type==="etf"&&h.quantity>0&&!known.has("TW:"+h.symbol.trim().toUpperCase())).map(h=>h.symbol.trim().toUpperCase()))].sort().join(",");},[state.holdings,state.etfCompositions]);
+ const local=useMemo(()=>selectEffectiveEtfCompositions(state.etfCompositions,today),[state.etfCompositions,today]);
+ const missing=useMemo(()=>{const known=new Set(local.map(c=>c.etfMarket+":"+c.etfSymbol.trim().toUpperCase()));return [...new Set(state.holdings.filter(h=>h.market==="TW"&&h.type==="etf"&&h.quantity>0&&!known.has("TW:"+h.symbol.trim().toUpperCase())).map(h=>h.symbol.trim().toUpperCase()))].sort().join(",");},[state.holdings,local]);
  const key=missing+"|"+refreshKey+"|"+attempt+"|"+today;
  useEffect(()=>{
   const tick=()=>setToday(taipeiDate());
@@ -39,8 +41,8 @@ export function SharedExposureProvider({state,refreshKey,children}:{state:AppSta
   const identities=loaded.quotes.quotes.filter(q=>validDate(q.date)&&q.date<=today&&q.close>0);
   return previewAdditionalEtfExposure(state,loaded.disclosures.history,loaded.disclosures.sources,identities,today);
  },[loaded,key,missing,state,today]);
- const compositions=useMemo(()=>preview?.supplemental.length?[...state.etfCompositions,...preview.supplemental]:state.etfCompositions,[state.etfCompositions,preview]);
- return <Context.Provider value={{compositions,preview,pending,error,retry:()=>setAttempt(n=>n+1)}}>{children}</Context.Provider>;
+ const compositions=useMemo(()=>preview?.supplemental.length?selectEffectiveEtfCompositions([...local,...preview.supplemental],today):local,[local,preview,today]);
+ return <Context.Provider value={{asOf:today,compositions,preview,pending,error,retry:()=>setAttempt(n=>n+1)}}>{children}</Context.Provider>;
 }
 export function SharedExposureNote(){
  const shared=useSharedExposure();

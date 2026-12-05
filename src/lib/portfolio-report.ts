@@ -111,7 +111,7 @@ export function buildPortfolioReport(
   const exactTwr = account === null ? exactTimeWeightedReturn(state, asOf) : null;
   const twrProxy = account === null ? modifiedDietzReturn(state, asOf) : null;
   const xirr = account === null ? portfolioXirr(state, asOf) : null;
-  const risk = calculatePortfolioRisk(scopedHoldings, state.etfCompositions, state.usdTwd);
+  const risk = calculatePortfolioRisk(scopedHoldings, state.etfCompositions, state.usdTwd, asOf);
   // Retain all activity records to detect cross-account transfers; only
   // holdings within the selected account enter the attributed total.
   const usdFxAttribution = analyzeUsdFxAttribution(scopedHoldings, state.activities, state.usdTwd, asOf);

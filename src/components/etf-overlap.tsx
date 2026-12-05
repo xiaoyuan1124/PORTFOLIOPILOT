@@ -1,18 +1,21 @@
 "use client";
 import {useMemo,useState} from "react";
 import type {AppState} from "@/lib/types";
-import {localDateKey} from "@/lib/calc";
+import {etfAnalysisDate} from "@/lib/etf-composition-catalog";
+import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import {heldEtfOverlap,compareEtfOverlap} from "@/lib/etf-overlap";
 import {Card,CardContent} from "./ui";
 export function EtfOverlap({state}:{state:AppState}){
  const [open,setOpen]=useState(false),[left,setLeft]=useState(""),[right,setRight]=useState("");
- const today=localDateKey();
- const funds=useMemo(()=>open?heldEtfOverlap(state.holdings,state.etfCompositions,today):[],[open,state.holdings,state.etfCompositions,today]);
+ const shared=useSharedExposure();
+ const effective=shared?.compositions??state.etfCompositions;
+ const today=shared?.asOf??etfAnalysisDate();
+ const funds=useMemo(()=>open?heldEtfOverlap(state.holdings,effective,today):[],[open,state.holdings,effective,today]);
  const a=funds.find(f=>f.key===left)??funds[0],b=funds.find(f=>f.key===right&&f.key!==a?.key)??funds.find(f=>f.key!==a?.key);
- const result=useMemo(()=>a&&b?compareEtfOverlap(a,b,state.etfCompositions,today):null,[a,b,state.etfCompositions,today]);
+ const result=useMemo(()=>a&&b?compareEtfOverlap(a,b,effective,today):null,[a,b,effective,today]);
  return <Card><CardContent><section data-testid="etf-overlap">
  <button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="flex w-full min-h-11 items-center justify-between gap-2 text-left font-semibold"><span>ETF 成分重疊比較</span><span className="text-xs pp-readable-muted">{open?"收起":"展開"}</span></button>
- {open&&<div className="space-y-3 text-sm pt-2">
+ {open&&<div className="space-y-3 text-sm pt-2"><SharedExposureNote/>
  <p className="text-xs pp-readable-muted">以持有的兩檔 ETF 已揭露成分權重比較，取共同股票較小權重加總；資料缺漏不補猜，市場與代號共同辨識，不合併 ADR 與本地股票。</p>
  {funds.length<2?<p>持有至少兩檔不同 ETF 後即可比較。</p>:<>
  <div className="grid gap-2 sm:grid-cols-2">
