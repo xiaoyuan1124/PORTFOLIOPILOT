@@ -306,6 +306,39 @@ async function measureLargeHoldingList(){
   const start=performance.now();await page.locator(".app-mobile-nav").getByRole("button",{name:"投資組合",exact:true}).click();const list=page.getByTestId("holdings-display-list");await list.waitFor();const firstMs=Math.round(performance.now()-start);
   assert.equal(await list.locator("[data-holding-motion-id]").count(),50);const pagination=page.getByTestId("holding-row-pagination");await pagination.getByRole("button",{name:"顯示更多持股"}).click();assert.equal(await list.locator("[data-holding-motion-id]").count(),100);await pagination.getByRole("button",{name:"顯示更多持股"}).click();assert.equal(await list.locator("[data-holding-motion-id]").count(),120);await pagination.getByRole("button",{name:"收合清單"}).click();assert.equal(await list.locator("[data-holding-motion-id]").count(),50);
   await page.getByLabel("持股排序").selectOption("name");assert.ok((await list.locator("[data-holding-motion-id]").first().innerText()).includes("SYN000"));assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings.length),120);await checkLayout(page,"synthetic-120","holdings");
+  // Changing density is a presentation preference, not a financial mutation.
+  for(const [density,expectedRows,expectedColumns] of [["comfortable",20,"gain return"],["professional",50,"prices gain return weight"]]){
+   await page.evaluate(mode=>localStorage.setItem("portfoliopilot:density:v1",mode),density);
+   await page.reload({waitUntil:"domcontentloaded"});
+   await page.locator("html[data-pp-density='"+density+"']").waitFor();
+   await page.getByTestId("classic-home").waitFor();
+   await page.locator(".app-mobile-nav").getByRole("button",{name:"投資組合",exact:true}).click();
+   const modeList=page.getByTestId("holdings-display-list");
+   await modeList.waitFor();
+   assert.equal(await modeList.getAttribute("data-display-mode"),"compact");
+   assert.equal(await modeList.getAttribute("data-columns"),expectedColumns);
+   assert.equal(await modeList.locator("[data-holding-motion-id]").count(),expectedRows);
+   if(density==="comfortable"){
+    await clickWithinContent(page,modeList.locator("details.workbench-holding-details").first().locator("summary"));
+    await modeList.locator("details.workbench-holding-details").first().getByText("持有均價",{exact:true}).waitFor();
+    await page.getByTestId("holding-row-pagination").getByRole("button",{name:"顯示更多持股"}).click();
+    assert.equal(await modeList.locator("[data-holding-motion-id]").count(),40);
+    await page.getByTestId("holding-row-pagination").getByRole("button",{name:"收合清單"}).click();
+    assert.equal(await modeList.locator("[data-holding-motion-id]").count(),20);
+   }
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings.length),120);
+   await checkLayout(page,"iphone-390","holdings-density-"+density);
+  }
+  await page.getByRole("group",{name:"持股顯示模式"}).getByRole("button",{name:"詳細",exact:true}).click();
+  await page.evaluate(()=>localStorage.setItem("portfoliopilot:density:v1","comfortable"));
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.locator("html[data-pp-density='comfortable']").waitFor();
+  await page.getByTestId("classic-home").waitFor();
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"投資組合",exact:true}).click();
+  await page.getByTestId("holdings-display-list").waitFor();
+  assert.equal(await page.getByTestId("holdings-display-list").getAttribute("data-display-mode"),"detail","explicit display survives density change");
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings.length),120);
+  console.log("Holdings density defaults, pagination and explicit display preference PASS");
   const result={kind:"synthetic demo",totalHoldings:120,initialRows:50,firstMs};await writeFile("mobile-artifacts/large-holdings-timing.json",JSON.stringify(result,null,2));console.log("Large holdings timing",JSON.stringify(result));
  }finally{await ctx.close();}
 }
