@@ -18,13 +18,13 @@ function ExposurePreviewBody(){
     <div className="mini-metric"><span>原有 ETF 覆蓋率</span><strong className="tabular-nums">{preview.before.etfCoveragePct.toFixed(1)}%</strong></div>
     <div className="mini-metric"><span>仍未解析 ETF 曝險</span><strong className="break-words tabular-nums">{money(preview.after.unresolvedEtfValueTwd)}</strong></div>
    </div>
-   {preview.funds.map(f=><div key={f.symbol} className="border-t border-current/10 py-2"><strong>{f.symbol} · {f.asOf}</strong><p>台股配對權重 {f.weightPct.toFixed(2)}% · {money(f.coveredValueTwd)} / {money(f.valueTwd)}</p><a href={f.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline">{f.sourceName}</a></div>)}
+   {preview.funds.map(f=><div key={f.symbol} className="border-t border-current/10 py-2"><strong>{f.symbol} · {f.asOf}</strong><p>配對合計 {f.weightPct.toFixed(2)}%（台股 {f.twWeightPct.toFixed(2)}%{f.reviewedUsWeightPct>0?"；申報佐證美股 "+f.reviewedUsWeightPct.toFixed(2)+"%":""}） · {money(f.coveredValueTwd)} / {money(f.valueTwd)}</p><a href={f.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline">{f.sourceName}</a></div>)}
    <p className="font-semibold">補算影響的公司曝險</p>
    {preview.rows.slice(0,10).map(row=><div key={row.market+":"+row.symbol} className="space-y-1 border-t border-current/10 py-2"><div className="flex flex-wrap justify-between gap-1"><strong className="break-words">{row.symbol} {row.name}</strong><strong className="tabular-nums">{money(row.totalValueTwd)} · {row.portfolioPct.toFixed(2)}%</strong></div><p>直接 {money(row.directValueTwd)} ／ ETF 合計 {money(row.implicitValueTwd)}（本輪增加 {money(row.additionalValueTwd)}）</p></div>)}
    {preview.rows.length>10&&<details><summary className="min-h-11 cursor-pointer">其餘 {preview.rows.length-10} 檔</summary>{preview.rows.slice(10).map(row=><p key={row.market+":"+row.symbol} className="break-words py-1">{row.symbol} {row.name} · {money(row.totalValueTwd)} · {row.portfolioPct.toFixed(2)}%</p>)}</details>}
    </>:<p>未找到可安全補充的基金股票資產。</p>}
    {preview.skipped.length>0&&<details><summary className="min-h-11 cursor-pointer">未補算 {preview.skipped.length} 檔及原因</summary>{preview.skipped.map(s=><p key={s.symbol} className="break-words py-1">{s.symbol}：{s.reason}</p>)}</details>}
-   <p className="pp-readable-muted">不重複計入既有成分，不將海外標記或未知權重視為已驗證持股。首頁、穿透、風險及報告使用同一組補充結果。</p>
+   <p className="pp-readable-muted">不重複計入既有成分，只納入當期已審查的美股普通股佐證；其餘海外標記或未知權重不補猜。首頁、穿透、風險及報告使用同一組補充結果。</p>
   </>}
  </div>;
 }
