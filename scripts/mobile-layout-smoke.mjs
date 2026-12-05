@@ -93,6 +93,44 @@ async function checkColdSearchBudget(){
  }finally{await context.close();}
 }
 await checkColdSearchBudget();
+ 
+// Independent synthetic portfolio: no private data or dependency on today's issuer archive.
+async function checkGlobalEtfExposureSupplement(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+ try{
+  const page=await ctx.newPage();
+  const asOf="2026-12-02";
+  const fund={symbol:"09999A",name:"測試跨市場基金",issuer:"Fixture",url:"https://example.com/fixture",kind:"assets",asOf,stockWeightPct:13.72,holdings:[{code:"2330",name:"台積電",shares:100,weightPct:9.33},{code:"6857 JP",name:"Fixture Japan",shares:100,weightPct:4.39}]};
+  await page.route("**/data/tw-etf-disclosures.json*",route=>route.fulfill({json:{version:1,sources:[{symbol:fund.symbol,status:"ok"}],history:[fund]}}));
+  await page.route("**/data/tw-quotes.json*",route=>route.fulfill({json:{generatedAt:asOf+"T12:00:00Z",sources:[],quotes:[{code:"2330",name:"台積電",market:"TWSE",close:100,date:asOf}]}}));
+  await page.addInitScript(()=>{
+   localStorage.setItem("portfoliopilot:layout","classic");
+   const h=(id,symbol,name,type,price,account)=>({id,symbol,name,type,price,averageCost:price,quantity:1,account,market:"TW",currency:"TWD",sector:"未分類",priceSource:"manual"});
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings:[h("fixture-a","09999A","測試跨市場基金","etf",6000,"A"),h("fixture-b","09999A","測試跨市場基金","etf",4000,"B"),h("fixture-c","2330","台積電","stock",2000,"A")],etfCompositions:[],journal:[],activities:[],snapshots:[]}));
+  });
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.getByTestId("classic-home").waitFor({timeout:30000});
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"投資組合",exact:true}).click();
+  await page.getByRole("button",{name:"ETF 穿透",exact:true}).click();
+  const panel=page.getByTestId("global-etf-exposure-preview");await panel.waitFor();
+  assert.equal(await panel.getAttribute("open"),null,"optional panel initially closed");
+  const read=()=>page.evaluate(()=>{const s=JSON.parse(localStorage.getItem("portfoliopilot:v1"));return {holdings:s.holdings,activities:s.activities,etfCompositions:s.etfCompositions};});
+  const before=await read();
+  await clickWithinContent(page,panel.locator("summary").first());
+  await panel.getByText("補算影響的公司曝險",{exact:true}).waitFor({timeout:30000});
+  const content=await panel.innerText();
+  assert.match(content,/933/,"10,000 fund value times 9.33%");
+  assert.match(content,/2,933/,"direct plus supplementary ETF exposure");
+  assert.match(content,/9\.3%/,"coverage remains partial");
+  assert.deepEqual(await read(),before,"preview never changes holdings, ledger or saved compositions");
+  await checkLayout(page,"iphone-390","global-etf-exposure-supplement");
+  await clickWithinContent(page,panel.locator("summary").first());
+  assert.equal(await panel.getAttribute("open"),null);
+  console.log("Read-only global ETF exposure supplement PASS");
+ }finally{await ctx.close();}
+}
+await checkGlobalEtfExposureSupplement();
+
 
 // Report actual synthetic task timings; no fabricated performance targets or sleeps.
 async function measureAssetTaskTiming(){
