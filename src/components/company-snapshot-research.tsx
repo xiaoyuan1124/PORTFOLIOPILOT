@@ -2,6 +2,7 @@
 import {researchInstitutional as loadBundledInstitutional10d, researchQuotes as loadBundledTwQuotes, researchQuarterly as loadBundledQuarterlyMargins, researchRevenue as loadBundledRevenue, researchRevenueHistory as loadBundledRevenueHistory, researchValuations as loadBundledValuations} from "@/lib/research-data";
 
 import { useEffect, useMemo, useState } from "react";
+import {RESEARCH_SESSION_KEYS,parseStockSession,stockSection,readResearchSession,writeResearchSession,type StockSession,type StockSection} from "@/lib/research-session";
 import { useResumeRefreshKey } from "./use-resume-refresh-key";
 import { ExternalLink, RefreshCw, Search } from "lucide-react";
 import type { AppState } from "@/lib/types";
@@ -96,7 +97,8 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
   const [caches, setCaches] = useState<Caches | null>(null);
   const [query, setQuery] = useState("");
   const [browseOpen, setBrowseOpen] = useState(false);
-  const [securityTab,setSecurityTab]=useState<"all"|"overview"|"financial"|"flow"|"events">(workbench?"overview":"all");
+  const [lastView,setLastView]=useState(()=>readResearchSession(RESEARCH_SESSION_KEYS.stock,parseStockSession));
+  const [securityTab,setSecurityTab]=useState<StockSection>(workbench?"overview":"all");
   const showSecurity=(tab:string)=>securityTab==="all"||securityTab===tab;
   const [heldOnly, setHeldOnly] = useState(false);
   const [selectedKey, setSelectedKey] = useState(requestedKey ?? "");
@@ -175,6 +177,11 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
     }
     return snapshots.find((row) => isHeldCompanySnapshot(row, heldKeys)) ?? visible[0] ?? null;
   }, [snapshots, selectedKey, heldKeys, visible]);
+  function rememberView(key:string,section:StockSection){const next=parseStockSession({key,section});if(!next)return;setLastView(next);writeResearchSession(RESEARCH_SESSION_KEYS.stock,next);}
+  function chooseSection(section:StockSection){setSecurityTab(section);if(selected)rememberView(selected.market+":"+selected.code,section);}
+  const remembered=lastView?snapshots.find(row=>row.market+":"+row.code===lastView.key):undefined;
+  const canResume=!requestedKey&&lastView&&remembered&&(selected?.market+":"+selected?.code!==lastView.key||securityTab!==stockSection(lastView.section,workbench));
+  function resumeView(view:StockSession){if(!remembered)return;setSelectedKey(view.key);setSecurityTab(stockSection(view.section,workbench));setQuery("");setBrowseOpen(false);onRecentSecurity?.(view.key,remembered.type);}
   const watched = selected ? watchlistContains(state.watchlist ?? [], { venue: selected.market, symbol: selected.code }) : false;
   function addSelectedToWatchlist() {
     if (!selected?.quote || !onChange || watched) return;
@@ -194,6 +201,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
   return <div className="space-y-3 pp-stock-research" data-testid="company-snapshot-research" aria-busy={loading}>
     {!workbench?<div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">標的總覽</h3><span className="text-xs pp-readable-muted">{loading?"讀取官方資料":error&&!caches?"行情暫缺":`${snapshots.length} 檔可研究標的`}</span></div>:null}
 
+    {canResume&&<button type="button" data-testid="resume-stock-research" className="pp-resume-research" onClick={()=>resumeView(lastView)}>接續上次研究 · {remembered.code} {remembered.name}<span className="pp-readable-muted">{({all:"全部",overview:"總覽",financial:"財務",flow:"籌碼",events:"事件"})[lastView.section]} ›</span></button>}
     <div className="space-y-2">
       <div className="relative"><Search className="absolute left-4 top-1/2 -translate-y-1/2 pp-readable-muted" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋股票／ETF 代號、名稱或產業" className="field pl-11" /></div>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -222,7 +230,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
       {visible.slice(0, 16).map((row) => {
         const rowKey = `${row.market}:${row.code}`;
         const active = selected ? `${selected.market}:${selected.code}` === rowKey : false;
-        return <button key={rowKey} onClick={() => {setSelectedKey(rowKey);setSecurityTab("overview");setBrowseOpen(false);setQuery("");onRecentSecurity?.(rowKey,row.type);}} className={`min-w-[150px] rounded-2xl border p-3 text-left transition ${active ? "border-[#315f49]/35 bg-[#e7f1e9] dark:border-[#8ec7a3]/30 dark:bg-[#173426]" : "border-black/6 bg-white/60 hover:bg-white dark:border-white/8 dark:bg-white/4 dark:hover:bg-white/7"}`}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{row.code}</strong>{isHeldCompanySnapshot(row, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 truncate text-sm">{row.name}</p><p className="mt-1 truncate text-[11px] pp-readable-muted">{row.industry || row.market}</p></button>;
+        return <button key={rowKey} onClick={() => {setSelectedKey(rowKey);setSecurityTab("overview");rememberView(rowKey,"overview");setBrowseOpen(false);setQuery("");onRecentSecurity?.(rowKey,row.type);}} className={`min-w-[150px] rounded-2xl border p-3 text-left transition ${active ? "border-[#315f49]/35 bg-[#e7f1e9] dark:border-[#8ec7a3]/30 dark:bg-[#173426]" : "border-black/6 bg-white/60 hover:bg-white dark:border-white/8 dark:bg-white/4 dark:hover:bg-white/7"}`}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{row.code}</strong>{isHeldCompanySnapshot(row, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 truncate text-sm">{row.name}</p><p className="mt-1 truncate text-[11px] pp-readable-muted">{row.industry || row.market}</p></button>;
       })}
       {visible.length===0?<p role="status" className="py-2 text-sm pp-readable-muted">找不到符合的標的，請修改搜尋或篩選條件。</p>:null}
     </div> : null}
@@ -243,7 +251,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
 
       {onChange&&selected.quote&&<SecurityTradeActions key={selected.market+":"+selected.code} state={state} onChange={onChange} candidate={{code:selected.code,name:selected.name,venue:selected.market,close:selected.quote.close,date:selected.quote.date,industry:selected.industry||"未分類",type:selected.type}}/>}
       <ResearchCost holdings={state.holdings} symbol={selected.code} market="TW" venue={selected.market} identities={snapshots} close={selected.quote?.close}/>
-      {<div className="workbench-tabs" role="group" aria-label="個股研究分類">{[...(!workbench?[{key:"all",label:"全部"}]:[]),{key:"overview",label:"總覽"},{key:"financial",label:"財務"},{key:"flow",label:"籌碼"},{key:"events",label:"事件"}].map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>setSecurityTab(item.key as typeof securityTab)}>{item.label}</button>)}</div>}
+      {<div className="workbench-tabs" role="group" aria-label="個股研究分類">{[...(!workbench?[{key:"all",label:"全部"}]:[]),{key:"overview",label:"總覽"},{key:"financial",label:"財務"},{key:"flow",label:"籌碼"},{key:"events",label:"事件"}].map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>chooseSection(item.key as StockSection)}>{item.label}</button>)}</div>}
       {showSecurity("overview")&&<div className="space-y-3">
       <SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench={workbench}/>
       <StockDecisionPanel onRefresh={reload} onWatch={onChange && selected.quote ? addSelectedToWatchlist : undefined} watched={watched} key={selected.market + ":" + selected.code} snapshot={selected} peers={snapshots} state={state} latestMarketDate={caches ? cacheMarketFreshness(caches.quotes)[selected.market] : null} offline={Boolean(!caches || caches.quotes.offlineFallback || !Number.isFinite(Date.parse(caches.quotes.generatedAt)) || shouldRejectStaleClosingCache(caches.quotes) || error || loading)} />

@@ -907,3 +907,8 @@ html:not([data-pp-motion=off]) [data-sidebar-mode] .app-desktop-sidebar,html:not
 @media(max-height:500px) and (orientation:landscape){.pp-modal{max-height:calc(100dvh - 12px);}.pp-modal-header{padding-block:4px;}.pp-modal-body{padding-top:8px;}}
 @media(prefers-reduced-motion:no-preference){html:not([data-pp-motion=off]) .pp-placeholder-loading{animation:pp-placeholder-breathe 1.5s ease-in-out infinite alternate;}}
 @keyframes pp-placeholder-breathe{from{opacity:.75}to{opacity:1}}
+
+/* Explicit local research resume, not an automatic jump to a stale security. */
+.pp-resume-research{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;min-width:44px;min-height:44px;width:100%;padding:8px 12px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:var(--pp-control-radius,10px);font-size:.8125rem;text-align:left;line-height:1.4;overflow-wrap:anywhere;}
+.pp-resume-research>span{font-size:.75rem;}
+@media(hover:hover){.pp-resume-research:hover{background:color-mix(in srgb,currentColor 5%,transparent);}}

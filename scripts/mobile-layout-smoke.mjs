@@ -1210,6 +1210,27 @@ try {
     await securityTabs.getByRole("button",{name:"財務",exact:true}).click();
     await page.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
     assert.equal(await page.getByTestId("workbench-price-chart").count(),0,"financial tab unmounts chart");
+    // Switching research tools does not overwrite a user's explicit last view.
+    const ledgerBeforeResume=await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1"));
+    await page.getByRole("button",{name:"ETF 深度",exact:true}).click();
+    const resumePicker=page.getByRole("combobox",{name:"選擇 ETF",exact:true});await resumePicker.locator('option[value="TW:00935"]').waitFor({state:"attached"});await resumePicker.selectOption("TW:00935");
+    await page.getByRole("group",{name:"ETF 研究區段"}).getByRole("button",{name:"成分股",exact:true}).click();
+    await page.getByRole("textbox",{name:"搜尋 ETF 成份股"}).fill("2330");
+    await page.getByRole("button",{name:"個股研究",exact:true}).click();
+    await page.getByTestId("resume-stock-research").filter({hasText:"2330"}).click();
+    await page.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
+    assert.equal(await securityTabs.getByRole("button",{name:"財務",exact:true}).getAttribute("aria-pressed"),"true");
+    await page.getByRole("button",{name:"ETF 深度",exact:true}).click();
+    await page.getByTestId("resume-etf-research").filter({hasText:"00935"}).click();
+    assert.equal(await resumePicker.inputValue(),"TW:00935");
+    assert.equal(await page.getByRole("textbox",{name:"搜尋 ETF 成份股"}).inputValue(),"2330");
+    assert.equal(await page.getByRole("group",{name:"ETF 研究區段"}).getByRole("button",{name:"成分股",exact:true}).getAttribute("aria-pressed"),"true");
+    await page.getByRole("button",{name:"個股研究",exact:true}).click();
+    await page.getByTestId("resume-stock-research").filter({hasText:"2330"}).click();
+    await page.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),ledgerBeforeResume,"research continuation does not modify financial state");
+    console.log("Stock and ETF explicit research continuation PASS");
+
     await securityTabs.getByRole("button",{name:"籌碼",exact:true}).click();
     await page.getByRole("heading",{name:"法人最近 10 個交易日",exact:true}).waitFor();
     await securityTabs.getByRole("button",{name:"事件",exact:true}).click();
