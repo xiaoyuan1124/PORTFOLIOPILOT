@@ -7,14 +7,12 @@ import {MarketStatusCenter} from "./market-status-center";
 import {DailyPriority} from "./daily-priority";
 import type {PriorityTask} from "@/lib/daily-priority";
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AlertTriangle, ArrowRight, Landmark, Layers3 } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import type { AppState } from "@/lib/types";
 import {
-  allocationByAccount,
   dailySnapshotDelta,
   localDateKey,
   officialPriceCoverage,
-  portfolioCashSummary,
   portfolioSummary,
   snapshotPeriodDelta,
   snapshotsForRange,
@@ -24,7 +22,7 @@ import {
 import { money, percent } from "@/lib/utils";
 import { calculatePortfolioRisk } from "@/lib/portfolio-risk";
 import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
-import { Card, CardContent, CardHeader, GhostButton, Metric } from "./ui";
+import { Card, CardContent, Metric } from "./ui";
 import { DailyPortfolioDrivers } from "./daily-portfolio-drivers";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import {WorkbenchMarket} from "./workbench-market";
@@ -32,7 +30,6 @@ import {snapshotCoverage,snapshotPlot,snapshotDateTicks,snapshotComparisonLabel}
 import {NavAxisTick} from "./nav-axis-tick";
 import {NavSelection} from "./nav-selection";
 import {useNavChartTap} from "./use-nav-chart-tap";
-import {HomeHoldingsSummary} from "./home-holdings-summary";
 import {HomeModuleStack} from "./home-module-stack";
 
 const ranges: Array<{ key: SnapshotRange; label: string }> = [
@@ -45,7 +42,7 @@ const ranges: Array<{ key: SnapshotRange; label: string }> = [
 
 export function Overview({
   state,
-  onNavigate,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery,onChange,density="standard"
+  onNavigate,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery,density="standard"
 }: {
   state: AppState;
   onChange:(state:AppState)=>boolean;
@@ -55,11 +52,8 @@ export function Overview({
 }) {
   const [range, setRange] = useState<SnapshotRange>("3M");
   const summary = portfolioSummary(state.holdings, state.usdTwd);
-  const cash = portfolioCashSummary(state.holdings, state.usdTwd);
   const shared=useSharedExposure();
   const risk = calculatePortfolioRisk(state.holdings, shared?.compositions??state.etfCompositions, state.usdTwd);
-  const sectors = risk.sectorExposures;
-  const accounts = allocationByAccount(state.holdings, state.usdTwd);
   const today = localDateKey();
   const currentSnapshots = useMemo(() => snapshotsThroughDate(state.snapshots, today), [state.snapshots, today]);
   const futureSnapshotCount = state.snapshots.length - currentSnapshots.length;
@@ -92,42 +86,7 @@ export function Overview({
           </details>
         {homePrefs.hidden.includes("market")&&<MarketStatusCenter/>}
         </CardContent>
-      </Card>),market:(<WorkbenchMarket/>),allocation:(<details className="rounded-2xl border border-black/8 p-2 dark:border-white/10" data-ux-role="home-allocation-details">
-        <summary className="flex min-h-11 cursor-pointer items-center justify-between px-2 text-sm font-semibold">
-          <span>帳戶與產業配置</span><span className="text-xs font-normal pp-readable-muted">展開</span>
-        </summary>
-        <div className="mt-2">
-      <section className="grid gap-3 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div><p className="text-xs font-semibold uppercase tracking-[.14em] pp-readable-muted">Accounts</p><h2 className="mt-1 text-lg font-semibold">帳戶分布</h2></div>
-              <Landmark size={19} className="pp-readable-muted" />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 pt-4">
-            {accounts.slice(0, 6).map((item) => <div key={item.name}><div className="mb-2 flex items-center justify-between gap-3 text-sm"><span className="truncate font-medium">{item.name}</span><span className="shrink-0 tabular-nums pp-readable-muted">{money(item.value)} · {item.pct.toFixed(1)}%</span></div><div className="h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/8"><div className="h-full rounded-full bg-[#456b58]" style={{ width: `${Math.max(item.pct, 2)}%` }} /></div></div>)}
-            {!accounts.length ? <p className="py-6 text-center text-sm pp-readable-muted">尚無帳戶資料。</p> : null}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div><p className="text-xs font-semibold uppercase tracking-[.14em] pp-readable-muted">Look-through allocation</p><h2 className="mt-1 text-lg font-semibold">真實產業曝險</h2></div>
-              <Layers3 size={19} className="pp-readable-muted" />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 pt-4">
-            {sectors.slice(0, 6).map((item) => <div key={item.key}><div className="mb-2 flex items-center justify-between gap-3 text-sm"><span className="truncate font-medium">{item.label}</span><span className="shrink-0 tabular-nums pp-readable-muted">{item.portfolioPct.toFixed(1)}%</span></div><div className="h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/8"><div className="h-full rounded-full bg-[#456b58]" style={{ width: `${Math.max(item.portfolioPct, 2)}%` }} /></div></div>)}
-            {!sectors.length ? <p className="py-6 text-center text-sm pp-readable-muted">尚無配置資料。</p> : null}
-            {sectors.length ? <p className="text-[11px] leading-5 pp-readable-muted">已知成分覆蓋 {risk.riskCoveragePct.toFixed(1)}%</p> : null}
-          </CardContent>
-        </Card>
-
-      </section>
-        </div>
-      </details>)};
+      </Card>),market:(<WorkbenchMarket/>)};
   return (
     <div className="pp-home-page" data-testid="classic-home">
       {state.dataMode === "demo" ? (
@@ -136,7 +95,7 @@ export function Overview({
             <p className="text-sm font-semibold">目前是 DEMO 示範資料</p>
             <p className="mt-0.5 text-xs opacity-75">以下為示範數據，非真實資產。</p>
           </div>
-          <GhostButton onClick={() => onNavigate?.("portfolio")} className="border-current/15 bg-transparent">查看示範持股 <ArrowRight size={15} /></GhostButton>
+          
         </div>
       ) : null}
 
@@ -148,11 +107,7 @@ export function Overview({
                {priceCoverage.total>0&&<p className="mt-1 text-xs pp-readable-muted">台股估值：{priceCoverage.newestDate?(priceCoverage.aligned?priceCoverage.newestDate:priceCoverage.oldestDate+" 至 "+priceCoverage.newestDate)+" 收盤":"尚無官方收盤價"}{priceCoverage.manualOrUnknown>0?" · "+priceCoverage.manualOrUnknown+" 檔手動／未匹配":""}{currentSnapshots.at(-1)?.provisional?" · 今日暫估":""}</p>}
             </div>
 
-            <div className="mt-3 grid min-w-0 grid-cols-3 gap-2 border-t border-current/10 pt-3" data-testid="asset-key-metrics">
-              <div className="min-w-0"><p className="text-xs pp-readable-muted">現金水位</p><strong className="block break-words text-sm tabular-nums">{money(cash.cash)}</strong><p className="text-xs pp-readable-muted">{cash.cashPct.toFixed(1)}%</p></div>
-              <div className="min-w-0"><p className="text-xs pp-readable-muted">目前成本</p><strong className="block break-words text-sm tabular-nums">{money(summary.cost)}</strong><p className="text-xs pp-readable-muted">投入 {cash.investedPct.toFixed(1)}%</p></div>
-              <div className="min-w-0"><p className="text-xs pp-readable-muted">未實現損益</p><strong className={"block break-words text-sm tabular-nums "+(summary.gain>0?"wb-price-up":summary.gain<0?"wb-price-down":"")}>{money(summary.gain)}</strong><p className="text-xs tabular-nums">{percent(summary.gainPct)}</p></div>
-            </div>
+            <div data-testid="asset-key-metrics" className="mt-3 grid grid-cols-2 gap-2 border-t border-current/10 pt-3"><div><p className="text-xs pp-readable-muted">最近兩筆淨值差額</p><strong className="tabular-nums">{daily?money(currentSnapshots.at(-1)!.total-currentSnapshots.at(-2)!.total):"—"}</strong></div><div><p className="text-xs pp-readable-muted">淨值變動率</p><strong className="tabular-nums">{daily?percent(daily.pct):"—"}</strong></div></div>
 
             <div className={trend.length>1?"mt-3 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-black/[.025] p-1 dark:bg-white/[.035]":"hidden"}>
               {ranges.map((item) => <button key={item.key} aria-pressed={range===item.key} onClick={() => {setRange(item.key);setAssetDate(null);}} className={`min-h-11 min-w-11 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${range === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "pp-readable-muted"}`}>{item.label}</button>)}
@@ -206,11 +161,10 @@ export function Overview({
                 已排除 {futureSnapshotCount} 筆晚於今天（{today}）的未來淨值快照，避免污染目前趨勢與變動數字。
               </p>
             ) : null}
-            <p className="mt-2 text-xs pp-readable-muted">{state.holdings.filter(h=>h.type!=="cash").length} 個投資標的 · {accounts.length} 個帳戶 · USD/TWD {state.usdTwd.toFixed(2)}</p>
           </CardContent>
         </Card>
 
-      </section><HomeHoldingsSummary state={state} risk={risk} onChange={onChange} onOpen={()=>onTask("holdings")} onResearch={onNavigate}/></div>
+      </section></div>
 
       <HomeModuleStack prefs={homePrefs} modules={modules} density={density}/>
     </div>
