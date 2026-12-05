@@ -41,5 +41,5 @@ export function SharedExposureNote(){
  if(shared.pending)return <p className="text-xs pp-readable-muted" role="status">正在核對補充 ETF 成分，目前先顯示本機結果。</p>;
  if(shared.error)return <p className="text-xs pp-readable-muted" role="status">{shared.error}</p>;
  if(!shared.preview?.funds.length)return null;
- return <p className="text-xs pp-readable-muted" data-testid="shared-exposure-note">已納入 {shared.preview.funds.map(f=>f.symbol+"（"+f.asOf+"）").join("、")} 的已配對台股成分；海外未核對權重保留未解析，僅供目前曝險估算，不寫入本機。</p>;
+ return <p className="text-xs pp-readable-muted" data-testid="shared-exposure-note">已納入 {shared.preview.funds.map(f=>f.symbol+"（"+f.asOf+"）").join("、")} 的配對成分（台股{shared.preview.funds.some(f=>f.reviewedUsWeightPct>0)?"與當期 SEC 普通股申報佐證美股":""}）；未核對權重保留未解析，僅供目前曝險估算，不寫入本機。</p>;
 }
