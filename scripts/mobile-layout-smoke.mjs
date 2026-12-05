@@ -143,6 +143,7 @@ async function checkProfessionalToolOrder(){
   const nav=page.locator(".app-mobile-nav");
   await nav.getByRole("button",{name:"探索",exact:true}).click();
   const tools=page.getByRole("group",{name:"探索工具"});
+  await tools.waitFor();
   const order=()=>tools.locator("[data-research-tool]").evaluateAll(els=>els.map(el=>el.getAttribute("data-research-tool")));
   const initial=["snapshot","etf","sectorPulse","scanner"];
   assert.deepEqual(await order(),initial);
