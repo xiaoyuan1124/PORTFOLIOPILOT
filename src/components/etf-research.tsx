@@ -86,7 +86,7 @@ export function EtfResearch({
   // The requested ETF might only appear after the issuer bundle loads.
   // Resolve the requested symbol after loading, unless the user chose a tab.
   const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes,validDisclosures),[state.holdings,state.watchlist,compositions,quotes,validDisclosures]);
-  const selectedKey=manualSelectedKey??(resolveRequestedEtf(directory,requestedKey)??directory.find(x=>!x.ambiguous&&(x.hasComposition||x.disclosureKind))?.key??directory.find(x=>!x.ambiguous)?.key??"");
+  const selectedKey=manualSelectedKey??(resolveRequestedEtf(directory,requestedKey)??directory.find(x=>!x.ambiguous&&x.hasComposition)?.key??directory.find(x=>!x.ambiguous&&x.disclosureKind==="assets"&&!x.disclosureScope)?.key??directory.find(x=>!x.ambiguous&&x.disclosureKind)?.key??directory.find(x=>!x.ambiguous)?.key??"");
   const selectedEntry=directory.find(x=>x.key===selectedKey)??null;
   function selectEtf(key:string){setFocus("all");setConstituentQuery("");setConstituentLimit(10);setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
   const selectedQuote=selectedEntry?.venue?quotes?.quotes.filter(q=>q.market===selectedEntry.venue&&q.code===selectedEntry.symbol):undefined;
@@ -198,7 +198,7 @@ export function EtfResearch({
       </div>
 
       <EtfDirectorySelect entries={directory} value={selectedKey} onChange={selectEtf}/>
-      <p className="text-xs pp-readable-muted" data-testid="etf-coverage-count">目錄 {directory.length} 檔 · 有成分分析 {directory.filter(x=>x.hasComposition).length} 檔 · 另有股票／PCF 揭露 {directory.filter(x=>!x.hasComposition&&x.disclosureKind).length} 檔。其餘僅行情或待接來源。</p>
+      <p className="text-xs pp-readable-muted" data-testid="etf-coverage-count">目錄 {directory.length} 檔 · 有成分分析 {directory.filter(x=>x.hasComposition).length} 檔 · 另有官方股票揭露 {directory.filter(x=>!x.hasComposition&&x.disclosureKind==="assets"&&!x.disclosureScope).length} 檔 · PCF {directory.filter(x=>!x.hasComposition&&x.disclosureKind==="pcf").length} 檔 · 部分明細 {directory.filter(x=>!x.hasComposition&&x.disclosureScope).length} 檔。其餘僅行情或待接來源。</p>
       {disclosureError&&<p role="status" className="text-xs">官方股票揭露讀取失敗：{disclosureError}。{disclosures?"保留上次讀取資料。":"請重新整理。"} </p>}
       {selectedEntry?.ambiguous&&<p role="status" className="text-xs text-amber-700 dark:text-amber-300">同代號存在市場身分衝突，暫不顯示成本、報價或成分分析。請核對持股及自選市場。</p>}{selectedEntry&&!selectedEntry.ambiguous&&<><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
       {onChange&&selectedEntry?.venue&&quote&&!selectedEntry.ambiguous&&<SecurityTradeActions key={selectedKey} state={state} onChange={onChange} candidate={{code:selectedEntry.symbol,name:selectedEntry.name,venue:selectedEntry.venue,close:quote.close,date:quote.date,industry:"ETF",type:"etf"}}/>}

@@ -11,6 +11,6 @@ export function ResearchCost({holdings,symbol,market,venue,identities,close}:{ho
 }
 export function EtfDirectorySelect({entries,value,onChange}:{entries:EtfDirectoryEntry[];value:string;onChange:(key:string)=>void}){
  const supported=entries.filter(x=>!x.ambiguous&&(x.hasComposition||x.disclosureKind)),other=entries.filter(x=>x.ambiguous||(!x.hasComposition&&!x.disclosureKind));
- const option=(x:EtfDirectoryEntry)=><option key={x.key} value={x.key}>{x.symbol} {x.name}{x.ambiguous?"・市場衝突":""}{x.held?"・持有":x.watched?"・自選":""}{x.hasComposition?"・成分分析":x.disclosureKind==="assets"?"・官方股票揭露":x.disclosureKind==="pcf"?"・PCF 揭露":"・僅行情／待接成分"}</option>;
+ const option=(x:EtfDirectoryEntry)=><option key={x.key} value={x.key}>{x.symbol} {x.name}{x.ambiguous?"・市場衝突":""}{x.held?"・持有":x.watched?"・自選":""}{x.hasComposition?"・成分分析":x.disclosureScope?"・部分股票揭露":x.disclosureKind==="assets"?"・官方股票揭露":x.disclosureKind==="pcf"?"・PCF 揭露":"・僅行情／待接成分"}</option>;
  return <label className="block text-xs">選擇 ETF（含未持有）<select aria-label="選擇 ETF" className="field mt-1 w-full min-w-0" value={value} onChange={e=>onChange(e.target.value)}><option value="">請選擇 ETF</option>{supported.length>0&&<optgroup label={`有成分或官方股票揭露（${supported.length}）`}>{supported.map(option)}</optgroup>}{other.length>0&&<optgroup label={`僅行情或待接資料（${other.length}）`}>{other.map(option)}</optgroup>}</select></label>;
 }
