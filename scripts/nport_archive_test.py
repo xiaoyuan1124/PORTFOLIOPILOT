@@ -31,5 +31,28 @@ class NportArchiveTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 nport.parse(raw,source,today)
 
+    def test_discovery_uses_reported_archive_path_and_rejects_wrong_forms(self):
+        def entry(url,form="NPORT-P",updated="2026-11-27T14:00:00Z"):
+            return f'<entry><category term="{form}"/><updated>{updated}</updated><link rel="alternate" href="{url}"/></entry>'
+        base="https://www.sec.gov/Archives/edgar/data/1832433/000003640526000657/"
+        index=base+"0000036405-26-000657-index.htm"
+        old="https://www.sec.gov/Archives/edgar/data/36405/000003640526000063/0000036405-26-000063-index.html"
+        feed='<feed xmlns="http://www.w3.org/2005/Atom">'+entry(index)+entry(old,updated="2026-03-01T00:00:00Z")+entry(index.replace("www.sec.gov","evil.example"))+entry(index.replace("0000036405-26-000657","0000036405-26-000658"))+entry(index,form="13F-HR")+"</feed>"
+        self.assertEqual(nport.parse_discovery(feed.encode()),[base+"primary_doc.xml",old.rsplit("/",1)[0]+"/primary_doc.xml"])
+        self.assertIn("CIK=S000002839",nport.feed_url(filing["series"]))
+        with self.assertRaises(ValueError):
+            nport.parse_discovery(b"<html/>")
+
+    def test_new_report_date_and_no_rollback(self):
+        old={"research":{"asOf":"2026-09-30"}}
+        new={"research":{"asOf":"2026-10-31"}}
+        older={"research":{"asOf":"2026-08-31"}}
+        self.assertIs(nport.choose_archive(old,[older]),old)
+        self.assertIs(nport.choose_archive(old,[new,older]),new)
+        self.assertIs(nport.choose_archive(old,[{"research":{"asOf":"2026-09-30"}}]),old)
+        self.assertEqual(nport.parse(sample(as_of="2026-10-31"),source,today,discovered=True)["asOf"],"2026-10-31")
+        with self.assertRaises(ValueError):
+            nport.parse(sample(as_of="2026-12-31"),source,today,discovered=True)
+
 if __name__=="__main__":
     unittest.main()
