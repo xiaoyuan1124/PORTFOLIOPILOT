@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {navDateFromChartLabel,navSelectionIndex,navSnapshotLabel,navObservedChange} from "./nav-selection";
+import {navDateFromChartLabel,navSelectionIndex,navSnapshotLabel,navObservedChange,navDateAtPosition} from "./nav-selection";
 const points=[{date:"2026-11-27",value:100},{date:"2026-11-29",value:140}];
 describe("NAV selection",()=>{
  it("selects only actual observed dates, not null gap markers or interpolated values",()=>{
@@ -33,5 +33,21 @@ describe("Observed NAV differences",()=>{
   expect(navObservedChange([{date:"2026-11-27",value:0},{date:"2026-11-28",value:20}],1)).toMatchObject({amount:20,pct:null});
   expect(navObservedChange([{date:"2026-11-27",value:-20},{date:"2026-11-28",value:0}],1)).toMatchObject({amount:20,pct:null});
   expect(navObservedChange([...points].reverse(),1)).toBeNull();
+ });
+});
+
+describe("NAV chart screen coordinates",()=>{
+ const first={x:80,time:Date.parse("2026-11-27T00:00:00Z")},last={x:280,time:Date.parse("2026-11-29T00:00:00Z")};
+ it("selects real calendar dates instead of neighboring records across gaps",()=>{
+  expect(navDateAtPosition(80,first,last,points)).toBe("2026-11-27");
+  expect(navDateAtPosition(180,first,last,points)).toBeNull();
+  expect(navDateAtPosition(280,first,last,points)).toBe("2026-11-29");
+  expect(navDateAtPosition(279.6,first,last,points)).toBe("2026-11-29");
+ });
+ it("rejects out of bounds, invalid or collapsed axes",()=>{
+  expect(navDateAtPosition(70,first,last,points)).toBeNull();
+  expect(navDateAtPosition(290,first,last,points)).toBeNull();
+  expect(navDateAtPosition(NaN,first,last,points)).toBeNull();
+  expect(navDateAtPosition(80,first,{...last,x:80},points)).toBeNull();
  });
 });
