@@ -179,6 +179,27 @@ async function checkGlobalEtfExposureSupplement(){
   await matrix.getByRole("button",{name:"清除其他基金",exact:true}).click();
   assert.equal(await matrix.getByRole("table").count(),0);
   console.log("Three-fund same-date matrix and PCF exclusion PASS");
+  await picker.selectOption("US:VOO");
+  const overseas=page.getByTestId("overseas-etf-research");
+  await overseas.getByText("海外基金持股來源 · VOO",{exact:true}).waitFor();
+  await clickWithinContent(page,overseas.getByText("讀取官方原始 XML，瀏覽完整申報股票",{exact:true}));
+  const nport=(series="S000002839")=>`<edgarSubmission xmlns="http://www.sec.gov/edgar/nport"><headerData><submissionType>NPORT-P</submissionType></headerData><formData><genInfo><regCik>0000036405</regCik><seriesId>${series}</seriesId><repPdDate>${asOf}</repPdDate></genInfo><fundInfo><netAssets>1000</netAssets></fundInfo><invstOrSecs>${Array.from({length:5},(_,i)=>`<invstOrSec><name>Fixture ${i}</name><title>Fixture Common Stock ${i}</title><cusip>TEST${i}</cusip><identifiers><ticker value="TEST${i}"/></identifiers><balance>10</balance><units>NS</units><valUSD>100</valUSD><pctVal>10</pctVal><payoffProfile>Long</payoffProfile><assetCat>EC</assetCat><issuerCat>${i===4?"RF":"CORP"}</issuerCat><invCountry>US</invCountry></invstOrSec>`).join("")}</invstOrSecs></formData></edgarSubmission>`;
+  const file=overseas.getByLabel("選擇 NPORT-P XML",{exact:true});
+  await file.setInputFiles({name:"fixture.xml",mimeType:"application/xml",buffer:Buffer.from(nport())});
+  const parsed=overseas.getByTestId("nport-research-result");
+  await parsed.waitFor({timeout:15000});
+  assert.match(await parsed.innerText(),/40\.00%/,"file parser does not normalize equity weights");
+  assert.match(await parsed.innerText(),/4 筆/,"fund position excluded");
+  assert.match(await parsed.innerText(),/1 \/ 5 筆/);
+  await parsed.getByLabel("搜尋申報股票").fill("TEST2");
+  await parsed.getByText("顯示 1 / 1 筆 · 權重由高至低",{exact:true}).waitFor();
+  await checkLayout(page,"iphone-390","nport-local-file");
+  await file.setInputFiles({name:"wrong-series.xml",mimeType:"application/xml",buffer:Buffer.from(nport("S000000001"))});
+  await overseas.getByRole("alert").getByText("基金 series 或申報人不符",{exact:true}).waitFor();
+  assert.equal(await parsed.count(),0,"wrong series clears prior result");
+  assert.deepEqual(await read(),before,"historical file import never changes holdings or compositions");
+  console.log("Local N-PORT reader, wrong-series rejection and original weights PASS");
+
 
  }finally{await ctx.close();}
 }
