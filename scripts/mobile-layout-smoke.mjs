@@ -217,6 +217,39 @@ async function checkGlobalEtfExposureSupplement(){
   assert.match(await partial.innerText(),/非已驗證基金實際持股/);
   assert.deepEqual(await read(),before,"issuer observations never enter local holdings or compositions");
   console.log("Dated issuer partial holdings and rebalance reference remain distinct PASS");
+  const directorySearch=page.getByRole("searchbox",{name:"搜尋 ETF 目錄",exact:true});
+  await directorySearch.fill("QQQM");
+  assert.equal(await picker.inputValue(),"TW:009827","search must not change current selection");
+  assert.equal(await picker.locator("option").count(),3,"placeholder, current selection and matching fund only");
+  assert.match(await picker.locator('option[value="US:QQQM"]').innerText(),/部分持股/);
+  await picker.selectOption("US:QQQM");
+  assert.equal(await directorySearch.inputValue(),"");
+  await directorySearch.fill("no-such-fund-zz");
+  assert.equal(await picker.inputValue(),"US:QQQM");
+  assert.equal(await picker.locator("option").count(),2);
+  await directorySearch.fill("");
+  for(const [density,expected] of [["comfortable",5],["professional",20]]){
+   await page.evaluate(mode=>localStorage.setItem("portfoliopilot:density:v1",mode),density);
+   await page.reload({waitUntil:"domcontentloaded"});
+   await page.locator("html[data-pp-density='"+density+"']").waitFor();
+   await page.locator(".app-mobile-nav").getByRole("button",{name:"研究",exact:true}).click();
+   await page.getByRole("button",{name:"ETF 深度",exact:true}).click();
+   const modePicker=page.getByRole("combobox",{name:"選擇 ETF",exact:true});
+   await modePicker.locator('option[value="TW:00935"]').waitFor({state:"attached",timeout:30000});
+   await modePicker.selectOption("TW:00935");
+   const rows=page.getByTestId("etf-constituent-row");
+   await rows.first().waitFor();
+   assert.equal(await rows.count(),expected,"initial rows follow selected density");
+   const tabs=page.getByRole("group",{name:"ETF 研究區段"});
+   if(density==="comfortable"){
+    assert.equal(await page.getByTestId("etf-composition-compare").count(),0,"comfortable mode does not mount historical cards by default");
+    await clickWithinContent(page,tabs.getByRole("button",{name:"總覽",exact:true}));
+    await page.getByTestId("etf-composition-compare").waitFor();
+   }else await page.getByTestId("etf-composition-compare").waitFor();
+   await checkLayout(page,"iphone-390","etf-density-"+density);
+  }
+  console.log("Search selection stability and density-specific research defaults PASS");
+
 
 
 
