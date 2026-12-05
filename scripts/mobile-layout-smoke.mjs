@@ -194,7 +194,13 @@ async function checkResearchPreferenceCenter(){
   const center=page.getByTestId("research-workspace-settings");await center.waitFor();
   await clickWithinContent(page,center.locator(":scope > summary"));
   const stock=center.getByLabel("個股預設分頁",{exact:true}),etf=center.getByLabel("ETF 預設區段",{exact:true});
+  await stock.waitFor({state:"visible"});await etf.waitFor({state:"visible"});
+  assert.equal(await center.getByRole("combobox",{name:"個股預設分頁",exact:true}).count(),1);
+  assert.equal(await center.getByRole("combobox",{name:"ETF 預設區段",exact:true}).count(),1);
   assert.equal(await stock.inputValue(),"financial");assert.equal(await etf.inputValue(),"etf-sector-panel");
+  await clickWithinContent(page,center.getByText("探索工具排序",{exact:true}));
+  await center.getByRole("combobox",{name:"選擇置頂工具",exact:true}).waitFor({state:"visible"});
+  await clickWithinContent(page,center.getByText("探索工具排序",{exact:true}));
   await stock.selectOption("flow");await etf.selectOption("etf-constituent-list");
   const read=()=>page.evaluate(keys=>keys.map(key=>localStorage.getItem(key)),keys);
   const before=await read();assert.equal(before[0],"flow");assert.equal(before[1],"etf-constituent-list");
