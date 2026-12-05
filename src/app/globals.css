@@ -702,11 +702,8 @@ html[data-pp-density="professional"] .pp-home-page .pp-home-core .pp-density-con
 
 /* Settings filters preserve mounted drafts and always-visible recovery warnings. */
 .pp-settings-grid[data-settings-focus="appearance"]>[data-settings-section]:not([data-settings-section="appearance"]){display:none;}
-.pp-settings-grid[data-settings-focus="trust"]>[data-settings-section]:not([data-settings-section="trust"]){display:none;}
-.pp-settings-grid[data-settings-focus="data"]>[data-settings-section]:not([data-settings-section="data"]){display:none;}
-.pp-settings-grid[data-settings-focus="device"]>[data-settings-section]:not([data-settings-section="device"]){display:none;}
-.pp-settings-grid[data-settings-focus="fx"]>[data-settings-section]:not([data-settings-section="fx"]){display:none;}
-.pp-settings-grid[data-settings-focus="danger"]>[data-settings-section]:not([data-settings-section="danger"]){display:none;}
+.pp-settings-grid[data-settings-focus="data"]>[data-settings-section]:not([data-settings-section="data"],[data-settings-section="trust"]){display:none;}
+.pp-settings-grid[data-settings-focus="system"]>[data-settings-section]:not([data-settings-section="device"],[data-settings-section="fx"],[data-settings-section="danger"]){display:none;}
 .pp-settings-grid[data-settings-pending="true"]>[data-settings-section="data"]{display:block!important;}
 
 /* Shared visual hierarchy: system fonts, legible financial values, no clipped metrics.
