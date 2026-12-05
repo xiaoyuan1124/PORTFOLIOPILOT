@@ -100,11 +100,13 @@ async function checkGlobalEtfExposureSupplement(){
  try{
   const page=await ctx.newPage();
   const asOf="2026-12-02";
-  const fund={symbol:"09999A",name:"測試跨市場基金",issuer:"Fixture",url:"https://example.com/fixture",kind:"assets",asOf,stockWeightPct:13.72,holdings:[{code:"2330",name:"台積電",shares:100,weightPct:9.33},{code:"6857 JP",name:"Fixture Japan",shares:100,weightPct:4.39}]};
+  const fund={symbol:"09999A",name:"測試跨市場基金",issuer:"Fixture",url:"https://example.com/fixture",kind:"assets",asOf,stockWeightPct:15.27,holdings:[{code:"2330",name:"台積電",shares:100,weightPct:9.33},{code:"6857 JP",name:"Fixture Japan",shares:100,weightPct:4.39},{code:"NVDA US",name:"NVIDIA Corp",shares:100,weightPct:1.55}]};
   const second={...fund,symbol:"09998A",name:"測試共同持股",stockWeightPct:12,holdings:[{code:"2330",name:"台積電",shares:100,weightPct:12}]};
   const third={...fund,symbol:"09997A",name:"測試不同持股",stockWeightPct:20,holdings:[{code:"2317",name:"鴻海",shares:100,weightPct:20}]};
   const pcf={...second,symbol:"09996A",kind:"pcf"};
   const history=[fund,second,third,pcf];
+  await page.route("**/data/us-etf-listing-candidates.json*",route=>route.fulfill({json:{version:1,sourceUrl:"https://www.sec.gov/files/company_tickers_exchange.json",fetchedAt:new Date(Date.now()-1000).toISOString(),fields:["cik","name","ticker","exchange"],data:[[1045810,"NVIDIA CORP","NVDA","Nasdaq"]]}}));
+
   await page.route("**/data/tw-etf-disclosures.json*",route=>route.fulfill({json:{version:1,sources:history.map(s=>({symbol:s.symbol,status:"ok"})),history}}));
   await page.route("**/data/tw-quotes.json*",route=>route.fulfill({json:{generatedAt:asOf+"T12:00:00Z",sources:[],quotes:[{code:"2330",name:"台積電",market:"TWSE",close:100,date:asOf},{code:"2317",name:"鴻海",market:"TWSE",close:100,date:asOf}]}}));
   await page.addInitScript(()=>{
@@ -151,6 +153,11 @@ async function checkGlobalEtfExposureSupplement(){
   const summary=page.getByTestId("global-etf-research-summary");await summary.waitFor();
   assert.equal(await summary.getAttribute("open"),null);
   await clickWithinContent(page,summary.locator("summary").first());
+  await clickWithinContent(page,summary.getByText("美股上市關聯核對",{exact:true}));
+  const sec=summary.getByTestId("sec-listing-evidence");
+  await sec.getByText("上市關聯候選 1/1 檔 · 1.55% 基金權重（非已解析曝險）",{exact:true}).waitFor();
+  await checkLayout(page,"iphone-390","sec-listing-candidate");
+  await clickWithinContent(page,summary.getByText("美股上市關聯核對",{exact:true}));
   const matrix=summary.getByTestId("global-etf-overlap-matrix");
   assert.equal(await matrix.getByRole("checkbox").count(),2,"PCF excluded from comparison candidates");
   await matrix.getByRole("button",{name:"選取前 2 檔",exact:true}).click();
