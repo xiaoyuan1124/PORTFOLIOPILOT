@@ -483,9 +483,9 @@ html.layout-workbench .app-page-content{padding-top:1rem;}
 .layout-preview-nav{display:flex;gap:4px;}
 .layout-preview-nav i{width:20%;height:4px;background:currentColor;opacity:.35;border-radius:2px;}
 .workbench-tabs,.workbench-subtabs{display:flex;gap:4px;overflow-x:auto;max-width:100%;border-bottom:1px solid rgba(127,127,127,.23);}
-.workbench-tabs button,.workbench-subtabs button{min-height:44px;padding:0 .85rem;white-space:nowrap;flex:1;font-size:.875rem;color:inherit;opacity:.72;border-bottom:2px solid transparent;}
+.workbench-tabs button,.workbench-subtabs button{min-height:44px;padding:0 .85rem;white-space:nowrap;flex:1;font-size:.875rem;font-weight:600;color:inherit;opacity:.85;border-bottom:2px solid transparent;}
 .workbench-subtabs button{font-size:.78rem;min-height:44px;padding:0 .5rem;}
-.workbench-tabs button[aria-pressed="true"],.workbench-subtabs button[aria-pressed="true"]{border-bottom-color:#456b58;font-weight:700;opacity:1;}
+.workbench-tabs button[aria-pressed="true"],.workbench-subtabs button[aria-pressed="true"]{border-bottom-color:#456b58;opacity:1;}
 .dark .workbench-tabs button[aria-pressed="true"],.dark .workbench-subtabs button[aria-pressed="true"]{border-color:#a7d8b8;}
 .theme-tradescope .workbench-tabs button[aria-pressed="true"],.theme-tradescope .workbench-subtabs button[aria-pressed="true"]{border-color:var(--ts-gold);color:var(--ts-gold);}
 .workbench-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
@@ -633,7 +633,8 @@ html:is([data-pp-density="comfortable"],[data-pp-density="professional"]) .pp-de
 .pp-exposure-bar{transition:width var(--pp-motion-normal) var(--pp-motion-ease);}
 .pp-security-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
 
-@media(prefers-reduced-motion:no-preference){html:not([data-pp-motion="off"]) :is(.workbench-tabs,.workbench-subtabs) button[aria-pressed="true"]{animation:pp-page-in var(--pp-motion-normal) ease-out;}}
+/* Tab labels stay readable and retain their width when selected. Only the visual indicator transitions. */
+@media(prefers-reduced-motion:no-preference){html:not([data-pp-motion="off"]) :is(.workbench-tabs,.workbench-subtabs) button{transition:color var(--pp-motion-fast) ease-out,border-bottom-color var(--pp-motion-fast) ease-out;}}
 
 /* Optional compact holding metrics and adjustable inspector. */
 [data-columns]:not([data-columns~="prices"]) .pp-optional-prices,[data-columns]:not([data-columns~="gain"]) .pp-optional-gain,[data-columns]:not([data-columns~="return"]) .pp-optional-return,[data-columns]:not([data-columns~="weight"]) .pp-optional-weight{display:none!important;}
