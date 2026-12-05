@@ -1,4 +1,4 @@
-"""Download pinned public N-PORT filings; no live/current holding claim.
+"""Discover and download public N-PORT filings; no live/current holding claim.
 Python standard library only. Never publishes unvalidated XML or partial rows.
 """
 import datetime as dt
@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import sys
 import urllib.request
+import urllib.parse
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,7 +37,7 @@ def number(value):
         raise ValueError("non-finite numeric field")
     return v
 
-def parse(raw, source, today):
+def parse(raw, source, today, *, discovered=False):
     if len(raw) > LIMIT:
         raise ValueError("XML size limit exceeded")
     xml = raw.decode("utf-8-sig")
@@ -52,10 +53,10 @@ def parse(raw, source, today):
     form = one(root, "formData")
     gen = one(form, "genInfo")
     as_of = field(gen, "repPdDate")
-    if (as_of != filing["asOf"] or dt.date.fromisoformat(as_of) > today
+    if ((not discovered and as_of != filing["asOf"]) or dt.date.fromisoformat(as_of) > today
         or field(gen, "regCik").lstrip("0") != filing["cik"]
         or field(gen, "seriesId") != filing["series"]):
-        raise ValueError("pinned series, registrant or report date mismatch")
+        raise ValueError("series, registrant or report date mismatch")
     # An official series filing reports shared portfolio assets, not an ETF-only class NAV.
     header_series = list(header.iter(NS + "seriesClassInfo"))
     if len(header_series) != 1 or field(header_series[0], "seriesId") != filing["series"]:
@@ -100,54 +101,152 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
-def download(url, contact):
-    if not re.fullmatch(r"https://www\.sec\.gov/Archives/edgar/data/\d+/\d{18}/primary_doc\.xml", url):
-        raise ValueError("unexpected source URL")
+ATOM = "{http://www.w3.org/2005/Atom}"
+INDEX_RE = re.compile(r"https://www\.sec\.gov/Archives/edgar/data/(\d+)/(\d{18})/(\d{10}-\d{2}-\d{6})-index\.html?")
+XML_RE = re.compile(r"https://www\.sec\.gov/Archives/edgar/data/\d+/\d{18}/primary_doc\.xml")
+
+def feed_url(series):
+    if not re.fullmatch(r"S\d{9}", series):
+        raise ValueError("invalid series ID")
+    return "https://www.sec.gov/cgi-bin/browse-edgar?" + urllib.parse.urlencode(
+        dict(action="getcompany", CIK=series, type="NPORT-P", owner="exclude", count=10, output="atom"))
+
+def parse_discovery(raw):
+    if len(raw) > 1_000_000 or re.search(rb"<!DOCTYPE|<!ENTITY", raw, re.I):
+        raise ValueError("invalid Atom feed")
+    root = ET.fromstring(raw)
+    if root.tag != ATOM + "feed":
+        raise ValueError("not an EDGAR Atom feed")
+    candidates = {}
+    for entry in root.findall(ATOM+"entry"):
+        forms = {v.get("term") for v in entry.findall(ATOM+"category")}
+        if not forms.intersection({"NPORT-P","NPORT-P/A"}):
+            continue
+        updated = entry.findtext(ATOM+"updated") or ""
+        try:
+            stamp = dt.datetime.fromisoformat(updated.replace("Z","+00:00"))
+            if stamp.tzinfo is None:
+                continue
+        except ValueError:
+            continue
+        for link in entry.findall(ATOM+"link"):
+            if link.get("rel") != "alternate":
+                continue
+            index = link.get("href","")
+            match = INDEX_RE.fullmatch(index)
+            if not match or match[2] != match[3].replace("-",""):
+                continue
+            # Use the archive directory reported by EDGAR, not a guessed filer CIK.
+            xml_url = index.rsplit("/",1)[0]+"/primary_doc.xml"
+            candidates[xml_url] = max(stamp, candidates.get(xml_url,stamp))
+    return sorted(candidates,key=lambda url:(candidates[url],url),reverse=True)[:2]
+
+def request(url, contact, limit):
     req = urllib.request.Request(url, headers={
-        "User-Agent": "PortfolioPilot ETF research " + contact,
-        "Accept": "application/xml,text/xml",
-        "Accept-Encoding": "identity"})
-    with urllib.request.build_opener(NoRedirect()).open(req, timeout=25) as response:
+        "User-Agent":"PortfolioPilot ETF research "+contact,
+        "Accept":"application/xml,text/xml,application/atom+xml",
+        "Accept-Encoding":"identity"})
+    with urllib.request.build_opener(NoRedirect()).open(req, timeout=12) as response:
         if response.status != 200:
             raise ValueError("unexpected HTTP status")
-        raw = response.read(LIMIT + 1)
+        raw = response.read(limit+1)
+    if len(raw)>limit:
+        raise ValueError("response too large")
     return raw
 
+def download(url, contact):
+    if not XML_RE.fullmatch(url):
+        raise ValueError("unexpected source URL")
+    return request(url,contact,LIMIT)
+
+def discover(source,contact):
+    return parse_discovery(request(feed_url(source["filing"]["series"]),contact,1_000_000))
+
+def make_cache(source,url,raw,today,discovered=False):
+    result=parse(raw,source,today,discovered=discovered)
+    filing=source["filing"]
+    return dict(version=2,fundKey=source["key"],sourceUrl=url,
+        registrantCik=filing["cik"],classId=filing["classId"],
+        fetchedAt=dt.datetime.now(dt.timezone.utc).isoformat(),
+        sha256=hashlib.sha256(raw).hexdigest(),research=result)
+
+def choose_archive(previous, candidates):
+    # A later retrieval timestamp is not a later holdings date.
+    best=previous
+    for candidate in candidates:
+        if best is None or candidate["research"]["asOf"]>best["research"]["asOf"]:
+            best=candidate
+    return best
+
+def valid_previous(cache, source, today):
+    if not isinstance(cache,dict):
+        return False
+    filing=source["filing"]
+    research=cache.get("research",{})
+    try:
+        as_of=dt.date.fromisoformat(research["asOf"])
+        if as_of>today or cache.get("fundKey")!=source["key"] or research.get("series")!=filing["series"] or not research.get("rows"):
+            return False
+        if cache.get("version")==1:
+            return cache.get("sourceUrl")==filing["xmlUrl"] and research["asOf"]==filing["asOf"]
+        return (cache.get("version")==2 and cache.get("registrantCik")==filing["cik"]
+            and cache.get("classId")==filing["classId"] and bool(XML_RE.fullmatch(cache.get("sourceUrl",""))))
+    except (ValueError,KeyError,TypeError,AttributeError):
+        return False
+
 def main():
-    contact = os.environ.get("SEC_CONTACT_EMAIL", "").strip()
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", contact):
+    contact=os.environ.get("SEC_CONTACT_EMAIL","").strip()
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",contact):
         print("SEC N-PORT refresh skipped: configure authorized SEC_CONTACT_EMAIL.")
         return 0
-    sources = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    failed = False
+    sources=json.loads(MANIFEST.read_text(encoding="utf-8"))
+    today=dt.datetime.now(dt.timezone.utc).date()
+    failed=False
     for source in sources:
-        filing = source.get("filing")
+        filing=source.get("filing")
         if not filing:
             continue
-        path = OUT / ("us-nport-" + source["symbol"].lower() + ".json")
-        tmp = path.with_suffix(".json.tmp")
+        path=OUT/("us-nport-"+source["symbol"].lower()+".json")
+        tmp=path.with_suffix(".json.tmp")
+        previous=None
         try:
             if path.exists():
-                previous = json.loads(path.read_text(encoding="utf-8"))
-                if (previous.get("version") == 1 and previous.get("sourceUrl") == filing["xmlUrl"]
-                    and previous.get("fundKey") == source["key"]
-                    and previous.get("research", {}).get("asOf") == filing["asOf"]
-                    and previous.get("research", {}).get("rows")):
-                    print(source["symbol"], "pinned archival filing already cached")
+                try:
+                    cached=json.loads(path.read_text(encoding="utf-8"))
+                    if valid_previous(cached,source,today):
+                        previous=cached
+                except (ValueError,OSError):
+                    pass
+            try:
+                urls=discover(source,contact)
+            except Exception as exc:
+                print(source["symbol"],"discovery unavailable:",type(exc).__name__,file=sys.stderr)
+                urls=[]
+            candidates=[]
+            # Prefer existing valid data over re-downloading a pinned fallback on each run.
+            for url in urls:
+                if previous and previous["sourceUrl"]==url:
                     continue
-            raw = download(filing["xmlUrl"], contact)
-            result = parse(raw, source, dt.datetime.now(dt.timezone.utc).date())
-            cache = dict(version=1, fundKey=source["key"], sourceUrl=filing["xmlUrl"],
-                fetchedAt=dt.datetime.now(dt.timezone.utc).isoformat(),
-                sha256=hashlib.sha256(raw).hexdigest(), research=result)
-            tmp.write_text(json.dumps(cache, ensure_ascii=False, separators=(",",":"), allow_nan=False)+"\n", encoding="utf-8")
+                try:
+                    candidates.append(make_cache(source,url,download(url,contact),today,True))
+                except Exception as exc:
+                    print(source["symbol"],"candidate rejected:",type(exc).__name__,file=sys.stderr)
+            if not candidates and previous is None and filing["xmlUrl"] not in urls:
+                raw=download(filing["xmlUrl"],contact)
+                candidates.append(make_cache(source,filing["xmlUrl"],raw,today))
+            best=choose_archive(previous,candidates)
+            if best is None:
+                raise ValueError("no validated fund archive")
+            if best is previous:
+                print(source["symbol"],"retained previous verified report",best["research"]["asOf"])
+                continue
+            tmp.write_text(json.dumps(best,ensure_ascii=False,separators=(",",":"),allow_nan=False)+"\n",encoding="utf-8")
             tmp.replace(path)
-            print(source["symbol"], result["asOf"], len(result["rows"]), "stock rows")
+            print(source["symbol"],best["research"]["asOf"],len(best["research"]["rows"]),"stock rows")
         except Exception as exc:
             tmp.unlink(missing_ok=True)
-            # Avoid logging addresses, request headers, or raw bodies.
-            print(source["symbol"], "refresh failed; previous cache retained:", type(exc).__name__, file=sys.stderr)
-            failed = True
+            print(source["symbol"],"refresh failed; previous cache retained:",type(exc).__name__,file=sys.stderr)
+            failed=True
     return int(failed)
 
 if __name__ == "__main__":
