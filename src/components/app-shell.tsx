@@ -44,6 +44,7 @@ import { NATIVE_RESUME_EVENT } from "./native-runtime-bridge";
 import { Badge } from "./ui";
 import {prewarmTrackedResearch} from "@/lib/research-data";
 import {useResumeRefreshKey} from "./use-resume-refresh-key";
+import {SharedExposureProvider} from "./shared-exposure";
 
 // Keep both home layouts eager; defer the larger workspaces.
 const Portfolio=lazy(()=>import("./portfolio").then(m=>({default:m.Portfolio})));
@@ -474,6 +475,7 @@ export function AppShell() {
   }
 
   return (
+    <SharedExposureProvider state={state} refreshKey={researchResume}>
     <div className="min-h-dvh text-[#1b241f] dark:text-[#e7eee9]" data-app-layout={layout} data-sidebar-mode={sidebar} data-storage-ready={storageReady}>
       <Toaster
         theme={theme === "light" ? "light" : "dark"}
@@ -602,5 +604,6 @@ export function AppShell() {
         </div>
       </nav>
     </div>
+    </SharedExposureProvider>
   );
 }
