@@ -672,7 +672,20 @@ async function checkNavAxisAndLegacy(){
   assert.deepEqual(await ticks.allTextContents(),dates.map(d=>d.slice(5)));
   const recovered=await page.evaluate(date=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.find(s=>s.date===date),dates[2]);assert.equal(recovered.priceDate,dates[2]);assert.equal(recovered.inventoryBasis,"confirmed_inventory");
   await page.getByRole("slider",{name:"查看資產日期"}).focus();await page.keyboard.press("End");await page.keyboard.press("ArrowLeft");
-  assert.ok((await selected.innerText()).includes(dates[2]));assert.match(await selected.innerText(),/240.*歷史收盤回推/);
+  assert.ok((await selected.innerText()).includes(dates[2]));assert.match(await selected.innerText(),/240[\s\S]*歷史收盤回推/);
+  const dateLabel=selected.getByTestId("nav-selected-date"),amount=selected.getByTestId("nav-selected-amount");
+  const previous=selected.getByRole("button",{name:"上一筆資產日期",exact:true});
+  const next=selected.getByRole("button",{name:"下一筆資產日期",exact:true});
+  await previous.click();
+  assert.ok((await dateLabel.innerText()).includes(dates[1]));
+  assert.match(await amount.innerText(),/260\.00/);
+  await next.click();
+  assert.ok((await dateLabel.innerText()).includes(dates[2]));
+  assert.match(await amount.innerText(),/240\.00/);
+  await next.click();
+  assert.equal(await next.isDisabled(),true);
+  await page.locator(".recharts-reference-line").first().waitFor();
+  assert.deepEqual(await page.evaluate(date=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.find(s=>s.date===date),dates[2]),recovered,"chart selection must not rewrite reconstructed NAV");
   await checkLayout(page,"iphone-390","nav-axis-legacy-recovery");
   console.log("NAV exact historical bucket (not current quote), preview, confirmed persistence and calendar axis PASS");
  }finally{await ctx.close();}
