@@ -101,8 +101,12 @@ async function checkGlobalEtfExposureSupplement(){
   const page=await ctx.newPage();
   const asOf="2026-12-02";
   const fund={symbol:"09999A",name:"測試跨市場基金",issuer:"Fixture",url:"https://example.com/fixture",kind:"assets",asOf,stockWeightPct:13.72,holdings:[{code:"2330",name:"台積電",shares:100,weightPct:9.33},{code:"6857 JP",name:"Fixture Japan",shares:100,weightPct:4.39}]};
-  await page.route("**/data/tw-etf-disclosures.json*",route=>route.fulfill({json:{version:1,sources:[{symbol:fund.symbol,status:"ok"}],history:[fund]}}));
-  await page.route("**/data/tw-quotes.json*",route=>route.fulfill({json:{generatedAt:asOf+"T12:00:00Z",sources:[],quotes:[{code:"2330",name:"台積電",market:"TWSE",close:100,date:asOf}]}}));
+  const second={...fund,symbol:"09998A",name:"測試共同持股",stockWeightPct:12,holdings:[{code:"2330",name:"台積電",shares:100,weightPct:12}]};
+  const third={...fund,symbol:"09997A",name:"測試不同持股",stockWeightPct:20,holdings:[{code:"2317",name:"鴻海",shares:100,weightPct:20}]};
+  const pcf={...second,symbol:"09996A",kind:"pcf"};
+  const history=[fund,second,third,pcf];
+  await page.route("**/data/tw-etf-disclosures.json*",route=>route.fulfill({json:{version:1,sources:history.map(s=>({symbol:s.symbol,status:"ok"})),history}}));
+  await page.route("**/data/tw-quotes.json*",route=>route.fulfill({json:{generatedAt:asOf+"T12:00:00Z",sources:[],quotes:[{code:"2330",name:"台積電",market:"TWSE",close:100,date:asOf},{code:"2317",name:"鴻海",market:"TWSE",close:100,date:asOf}]}}));
   await page.addInitScript(()=>{
    localStorage.setItem("portfoliopilot:layout","classic");
    const h=(id,symbol,name,type,price,account)=>({id,symbol,name,type,price,averageCost:price,quantity:1,account,market:"TW",currency:"TWD",sector:"未分類",priceSource:"manual"});
@@ -127,6 +131,29 @@ async function checkGlobalEtfExposureSupplement(){
   await clickWithinContent(page,panel.locator("summary").first());
   assert.equal(await panel.getAttribute("open"),null);
   console.log("Read-only global ETF exposure supplement PASS");
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"研究",exact:true}).click();
+  await page.getByRole("button",{name:"ETF 深度",exact:true}).click();
+  const picker=page.getByRole("combobox",{name:"選擇 ETF",exact:true});
+  await picker.locator('option[value="TW:09999A"]').waitFor({state:"attached",timeout:30000});
+  await picker.selectOption("TW:09999A");
+  const summary=page.getByTestId("global-etf-research-summary");await summary.waitFor();
+  assert.equal(await summary.getAttribute("open"),null);
+  await clickWithinContent(page,summary.locator("summary").first());
+  const matrix=summary.getByTestId("global-etf-overlap-matrix");
+  assert.equal(await matrix.getByRole("checkbox").count(),2,"PCF excluded from comparison candidates");
+  await matrix.getByRole("button",{name:"選取前 2 檔",exact:true}).click();
+  await matrix.getByRole("table").waitFor();
+  assert.equal(await matrix.getByRole("row").count(),4,"three funds plus header");
+  await matrix.getByRole("button",{name:"09999A 與 09998A 已知重疊 9.33%",exact:true}).waitFor();
+  const zero=matrix.getByRole("button",{name:"09999A 與 09997A 已知重疊 0.00%",exact:true});
+  await clickWithinContent(page,zero);
+  assert.match(await matrix.getByTestId("global-etf-matrix-pair").innerText(),/共同台股 0 檔/);
+  await checkLayout(page,"iphone-390","etf-global-overlap-matrix");
+  assert.deepEqual(await read(),before,"matrix does not modify personal portfolio");
+  await matrix.getByRole("button",{name:"清除其他基金",exact:true}).click();
+  assert.equal(await matrix.getByRole("table").count(),0);
+  console.log("Three-fund same-date matrix and PCF exclusion PASS");
+
  }finally{await ctx.close();}
 }
 await checkGlobalEtfExposureSupplement();
