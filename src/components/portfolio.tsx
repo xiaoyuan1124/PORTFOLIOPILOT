@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type {HoldingView} from "@/lib/task-navigation";
+import type {Density} from "@/lib/app-density";
 import type { AppState } from "@/lib/types";
 import type { HoldingLookupCandidate } from "@/lib/holding-autofill";
 import { ActivityLedger } from "./activity-ledger";
@@ -56,7 +57,7 @@ export function Portfolio({
   onResearch,
   requestedTab,
   requestedHoldingCandidate,
-  workbench=false,
+  workbench=false,density="standard",
   onOpenJournal,holdingView,onHoldingViewChange,onTabChange,openNewRecord=false,onNewRecordConsumed
 }: {
   state: AppState;
@@ -64,7 +65,7 @@ export function Portfolio({
   onResearch?: (researchKey: string, researchType: "stock" | "etf") => void;
   requestedTab?: PortfolioTab;
   requestedHoldingCandidate?: HoldingLookupCandidate;
-  workbench?:boolean;
+  workbench?:boolean;density?:Density;
   onOpenJournal?:()=>void;
   holdingView?:HoldingView;onHoldingViewChange?:(view:HoldingView)=>void;onTabChange?:(tab:PortfolioTab)=>void;openNewRecord?:boolean;onNewRecordConsumed?:()=>void;
 }) {
@@ -114,7 +115,7 @@ export function Portfolio({
         </div>
       ) : null}
 
-      {tab === "holdings" ? <HoldingsPanel state={state} onChange={onChange} onResearch={onResearch} onOpenEtfLookthrough={() => setTab("lookthrough")} requestedCandidate={requestedHoldingCandidate} workbench={workbench} view={holdingView} onViewChange={onHoldingViewChange} /> : null}
+      {tab === "holdings" ? <HoldingsPanel density={density} state={state} onChange={onChange} onResearch={onResearch} onOpenEtfLookthrough={() => setTab("lookthrough")} requestedCandidate={requestedHoldingCandidate} workbench={workbench} view={holdingView} onViewChange={onHoldingViewChange} /> : null}
       {tab === "lookthrough" ? <EtfLookThrough state={state} onChange={onChange} /> : null}
       {tab === "risk" ? <PortfolioRisk state={state} /> : null}
       {tab === "targets" ? <><PositionSimulator state={state}/><AllocationTargets state={state} onChange={onChange} /></> : null}

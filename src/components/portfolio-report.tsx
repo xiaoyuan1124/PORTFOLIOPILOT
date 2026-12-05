@@ -12,6 +12,7 @@ import {
   portfolioReportToMarkdown
 } from "@/lib/portfolio-report";
 import type { AppState } from "@/lib/types";
+import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import { money } from "@/lib/utils";
 import { pnlSourceRows } from "@/lib/pnl-sources";
 import { Badge, Button, Card, CardContent, CardHeader, GhostButton, InfoDisclosure } from "./ui";
@@ -70,12 +71,14 @@ export function PortfolioReportView({ state }: { state: AppState }) {
     return () => { active = false; };
   }, []);
 
+  const shared=useSharedExposure();
+  const effective=shared?.compositions??state.etfCompositions;
   const report = useMemo(
-    () => buildPortfolioReport(state, asOf, quotes, {
+    () => buildPortfolioReport({...state,etfCompositions:effective}, asOf, quotes, {
       account: selectedAccount || null,
       month: selectedMonth
     }),
-    [asOf, quotes, state, selectedAccount, selectedMonth]
+    [asOf, quotes, state, effective, selectedAccount, selectedMonth]
   );
 
   const missingBasisFirst = useMemo(
@@ -132,7 +135,7 @@ export function PortfolioReportView({ state }: { state: AppState }) {
         }
       `}</style>
 
-      <div id="portfolio-report-print" className="space-y-4 md:space-y-6">
+      <div id="portfolio-report-print" className="space-y-4 md:space-y-6"><SharedExposureNote/>
         <Card>
           <CardContent>
             <div className="flex flex-wrap items-start justify-between gap-4">

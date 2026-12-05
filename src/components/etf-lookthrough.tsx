@@ -8,6 +8,8 @@ import type { AppState, EtfComposition } from "@/lib/types";
 import { calculateEtfLookThrough } from "@/lib/etf-lookthrough";
 import { groupEtfCoverageByFund } from "@/lib/etf-coverage-presentation";
 import { EtfCompanyComparison } from "./etf-company-comparison";
+import {GlobalEtfExposurePreview} from "./global-etf-exposure-preview";
+import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import { localDateKey } from "@/lib/calc";
 import {
   downloadText,
@@ -116,10 +118,12 @@ function ExposureItem({
 }
 
 export function EtfLookThrough({ state, onChange }: { state: AppState; onChange: (state: AppState) => boolean }) {
+  const shared=useSharedExposure();
+  const effective=shared?.compositions??state.etfCompositions;
   const importRef = useRef<HTMLInputElement>(null);
   const result = useMemo(
-    () => calculateEtfLookThrough(state.holdings, state.etfCompositions, state.usdTwd),
-    [state.holdings, state.etfCompositions, state.usdTwd]
+    () => calculateEtfLookThrough(state.holdings, effective, state.usdTwd),
+    [state.holdings, effective, state.usdTwd]
   );
   const etfCards = useMemo(() => groupEtfCoverageByFund(result.etfs), [result.etfs]);
 
@@ -180,6 +184,9 @@ export function EtfLookThrough({ state, onChange }: { state: AppState; onChange:
         <Card><CardContent><p className="text-xs text-black/40 dark:text-white/40">ETF 資料覆蓋</p><p className="mt-2 text-xl font-semibold">{result.etfCoveragePct.toFixed(1)}%</p><p className="mt-1 text-xs text-black/35 dark:text-white/35">不將缺失權重正規化</p></CardContent></Card>
         <Card><CardContent><p className="text-xs text-black/40 dark:text-white/40">未解析 ETF 曝險</p><p className="mt-2 text-xl font-semibold">{money(result.unresolvedEtfValueTwd)}</p><p className="mt-1 text-xs text-black/35 dark:text-white/35">缺資料或成分未滿 100%</p></CardContent></Card>
       </section>
+
+      <SharedExposureNote/>
+      <GlobalEtfExposurePreview state={state}/>
 
       <EtfCompanyComparison exposures={result.exposures} />
 
@@ -243,11 +250,11 @@ export function EtfLookThrough({ state, onChange }: { state: AppState; onChange:
                     <div className="mt-3 text-xs leading-5 text-black/45 dark:text-white/45">
                       <p>資料日：{etf.asOf}</p>
                       <a href={etf.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2">
-                        匯入來源：{etf.sourceName}<ExternalLink size={10} />
+                        成分來源：{etf.sourceName}<ExternalLink size={10} />
                       </a>
-                      <div className="mt-2">
+                      {state.etfCompositions.some(c=>compositionKey(c)===etf.market+":"+etf.symbol.toUpperCase())?<div className="mt-2">
                         <GhostButton className="min-h-9 h-9 px-3 text-xs" onClick={() => removeComposition(etf.market, etf.symbol)}><Trash2 size={13} />移除成分資料</GhostButton>
-                      </div>
+                      </div>:<p className="mt-2 pp-readable-muted">本次工作階段官方補充，未保存至本機。</p>}
                     </div>
                   ) : (
                     <p className="mt-3 text-xs leading-5 text-black/45 dark:text-white/45">

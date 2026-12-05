@@ -44,6 +44,7 @@ import { NATIVE_RESUME_EVENT } from "./native-runtime-bridge";
 import { Badge } from "./ui";
 import {prewarmTrackedResearch} from "@/lib/research-data";
 import {useResumeRefreshKey} from "./use-resume-refresh-key";
+import {SharedExposureProvider} from "./shared-exposure";
 
 // Keep both home layouts eager; defer the larger workspaces.
 const Portfolio=lazy(()=>import("./portfolio").then(m=>({default:m.Portfolio})));
@@ -474,6 +475,7 @@ export function AppShell() {
   }
 
   return (
+    <SharedExposureProvider state={state} refreshKey={researchResume}>
     <div className="min-h-dvh text-[#1b241f] dark:text-[#e7eee9]" data-app-layout={layout} data-sidebar-mode={sidebar} data-storage-ready={storageReady}>
       <Toaster
         theme={theme === "light" ? "light" : "dark"}
@@ -547,11 +549,12 @@ export function AppShell() {
               <button onClick={() => staleTab?window.location.reload():setSection("settings")} className="min-h-11 rounded-xl border border-current/20 px-3 text-sm font-semibold">{staleTab?"重新整理":"前往處理"}</button>
             </div>
           ) : null}
-          {section === "home" ? workbench?<WorkbenchHome onChange={updateState} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview onChange={updateState} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
+          {section === "home" ? workbench?<WorkbenchHome density={density} onChange={updateState} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview density={density} onChange={updateState} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!Capacitor.isNativePlatform()} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
           <PageLoadBoundary key={section}><Suspense fallback={<PageLoading/>}>
           {section === "portfolio" ? (
             <Portfolio
               key={portfolioRequestId}
+              density={density}
               state={state}
               onChange={updateState}
               onResearch={(key, type) => navigate("research", key, type)}
@@ -562,7 +565,7 @@ export function AppShell() {
               onOpenJournal={()=>openResearchTab("journal")}
             />
           ) : null}
-          {section === "research" ? <Research key={researchRequestId} state={state} onChange={updateState} researchKey={researchKey} researchType={researchType} requestedTab={researchRequestedTab} workbench={workbench} onAddHolding={addWatchlistCandidateToPortfolio} onQuantResearch={openQuantResearch} onOpenLab={()=>navigate("lab")} onOpenRecords={()=>navigateWorkspace("records")} onOpenExplore={returnResearch} onTabChange={tab=>{currentResearchTab.current=tab;}} watchQuery={watchQuery} onWatchQueryChange={setWatchQuery} onRecentSecurity={recordRecent} onOpenSecurity={(key,type)=>navigate("research",key,type)} /> : null}
+          {section === "research" ? <Research key={researchRequestId} density={density} state={state} onChange={updateState} researchKey={researchKey} researchType={researchType} requestedTab={researchRequestedTab} workbench={workbench} onAddHolding={addWatchlistCandidateToPortfolio} onQuantResearch={openQuantResearch} onOpenLab={()=>navigate("lab")} onOpenRecords={()=>navigateWorkspace("records")} onOpenExplore={returnResearch} onTabChange={tab=>{currentResearchTab.current=tab;}} watchQuery={watchQuery} onWatchQueryChange={setWatchQuery} onRecentSecurity={recordRecent} onOpenSecurity={(key,type)=>navigate("research",key,type)} /> : null}
           {workbench&&section==="lab"?<button type="button" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium" onClick={()=>navigateWorkspace("explore")}>← 返回探索</button>:null}
           {section === "lab" ? <StrategyLab key={quantRequestId} state={state} onChange={updateState} onOpenResearch={() => workbench?openResearchTab("scanner"):navigate("research")} onOpenRisk={() => navigatePortfolioTab("risk")} quantRequestedKey={quantRequestedKey} /> : null}
           {section === "settings" ? (
@@ -602,5 +605,6 @@ export function AppShell() {
         </div>
       </nav>
     </div>
+    </SharedExposureProvider>
   );
 }
