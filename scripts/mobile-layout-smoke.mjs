@@ -294,7 +294,8 @@ async function checkGlobalEtfExposureSupplement(){
   assert.deepEqual(await read(),before,"shared risk data does not enter storage");
   await page.locator(".app-mobile-nav").getByRole("button",{name:"首頁",exact:true}).click();
   await page.getByTestId("classic-home").waitFor();
-  await page.getByTestId("home-holdings-summary").getByText("實際公司曝險 · 已知覆蓋 24.4%",{exact:true}).waitFor();
+  await page.getByTestId("shared-exposure-note").waitFor();
+  assert.equal(await page.getByTestId("home-holdings-summary").count(),0,"full portfolio exposure stays in assets");
   assert.deepEqual(await read(),before,"shared home data does not enter storage");
   console.log("Shared home, look-through and risk exposure consistency PASS");
 
@@ -380,12 +381,9 @@ async function checkGlobalEtfExposureSupplement(){
    await page.locator("html[data-pp-density='"+density+"']").waitFor();
    const homeMode=page.locator('[data-home-presentation="'+density+'"]');
    await homeMode.waitFor();
-   if(density==="comfortable"){
-    const more=homeMode.getByText("更多首頁資訊 · 帳戶與產業配置、市場收盤",{exact:true});
-    assert.equal(await homeMode.locator('[data-ux-role="home-allocation-details"]').count(),0,"optional allocation not mounted before expansion");
-    await clickWithinContent(page,more);
-    await homeMode.locator('[data-ux-role="home-allocation-details"]').waitFor();
-   }else await homeMode.locator('[data-ux-role="home-allocation-details"]').waitFor();
+   await homeMode.getByTestId("home-market-summary").waitFor();
+   await homeMode.getByTestId("home-daily-moves").waitFor();
+   assert.equal(await homeMode.locator('[data-ux-role="home-allocation-details"]').count(),0);
    await checkLayout(page,"iphone-390","home-density-"+density);
    await page.locator(".app-mobile-nav").getByRole("button",{name:"研究",exact:true}).click();
    await page.getByRole("button",{name:"ETF 深度",exact:true}).click();
@@ -620,11 +618,11 @@ await checkGlobalEtfExposureSupplement();
 async function measureAssetTaskTiming(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
  try{
-  const page=await ctx.newPage();const start=performance.now();await page.goto(url,{waitUntil:"domcontentloaded"});const home=page.getByTestId("classic-home");await home.waitFor();await home.getByTestId("home-holdings-summary").waitFor();const homeMs=performance.now()-start;
-  const tradeStart=performance.now();await home.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();await page.getByTestId("quick-trade-form").getByLabel("搜尋買進標的").waitFor();const tradeMs=performance.now()-tradeStart;
-  await page.getByRole("button",{name:"關閉",exact:true}).click();const portfolioStart=performance.now();await home.getByRole("button",{name:/全部 .* 筆持倉/}).click();await page.getByTestId("holdings-display-list").waitFor({state:"attached"});await page.getByTestId("asset-trade-actions").waitFor();await page.getByTestId("empty-state").waitFor();const firstPortfolioMs=performance.now()-portfolioStart;
-  const nav=page.locator(".app-mobile-nav");await nav.getByRole("button",{name:"首頁",exact:true}).click();await home.waitFor();const warmStart=performance.now();await home.getByRole("button",{name:/全部 .* 筆持倉/}).click();await page.getByTestId("holdings-display-list").waitFor({state:"attached"});await page.getByTestId("asset-trade-actions").waitFor();await page.getByTestId("empty-state").waitFor();const warmPortfolioMs=performance.now()-warmStart;
-  const timings={viewport:"390x844",environment:"headless Chromium; local build, reduced motion; empty local portfolio",homeMs:Math.round(homeMs),tradeEntryMs:Math.round(tradeMs),firstPortfolioMs:Math.round(firstPortfolioMs),warmPortfolioMs:Math.round(warmPortfolioMs),tradeClicks:1,portfolioClicks:1};
+  const page=await ctx.newPage();const start=performance.now();await page.goto(url,{waitUntil:"domcontentloaded"});const home=page.getByTestId("classic-home");await home.waitFor();await home.getByTestId("home-daily-moves").waitFor();const homeMs=performance.now()-start;
+  const nav=page.locator(".app-mobile-nav");const portfolioStart=performance.now();await nav.getByRole("button",{name:"投資組合",exact:true}).click();await page.getByTestId("holdings-display-list").waitFor({state:"attached"});await page.getByTestId("asset-trade-actions").waitFor();await page.getByTestId("empty-state").waitFor();const firstPortfolioMs=performance.now()-portfolioStart;
+  const tradeStart=performance.now();await page.getByTestId("asset-trade-actions").getByRole("button",{name:"買進",exact:true}).click();await page.getByTestId("quick-trade-form").getByLabel("搜尋買進標的").waitFor();const tradeMs=performance.now()-tradeStart;
+  await page.getByRole("button",{name:"關閉",exact:true}).click();await nav.getByRole("button",{name:"首頁",exact:true}).click();await home.waitFor();const warmStart=performance.now();await nav.getByRole("button",{name:"投資組合",exact:true}).click();await page.getByTestId("holdings-display-list").waitFor({state:"attached"});await page.getByTestId("asset-trade-actions").waitFor();await page.getByTestId("empty-state").waitFor();const warmPortfolioMs=performance.now()-warmStart;
+  const timings={viewport:"390x844",environment:"headless Chromium; local build, reduced motion; empty local portfolio",homeMs:Math.round(homeMs),tradeEntryMs:Math.round(tradeMs),firstPortfolioMs:Math.round(firstPortfolioMs),warmPortfolioMs:Math.round(warmPortfolioMs),tradeClicks:2,portfolioClicks:1};
   await writeFile("mobile-artifacts/asset-task-timings.json",JSON.stringify(timings,null,2));console.log("Asset task timing",JSON.stringify(timings));
  }finally{await ctx.close();}
 }
@@ -698,7 +696,7 @@ await measureLargeHoldingList();
 // Network status is advisory; going offline must not delete local assets.
 async function verifyOfflineFeedback(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
- try{const page=await ctx.newPage();await page.goto(url,{waitUntil:"domcontentloaded"});await page.getByTestId("classic-home").waitFor();const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").holdings??[]);await ctx.setOffline(true);await page.getByTestId("offline-notice").waitFor();await page.getByTestId("home-holdings-summary").waitFor();assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").holdings??[]),before);await ctx.setOffline(false);await page.getByTestId("offline-notice").waitFor({state:"detached"});}finally{await ctx.close();}
+ try{const page=await ctx.newPage();await page.goto(url,{waitUntil:"domcontentloaded"});await page.getByTestId("classic-home").waitFor();const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").holdings??[]);await ctx.setOffline(true);await page.getByTestId("offline-notice").waitFor();await page.getByTestId("home-daily-moves").waitFor();assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").holdings??[]),before);await ctx.setOffline(false);await page.getByTestId("offline-notice").waitFor({state:"detached"});}finally{await ctx.close();}
 }
 await verifyOfflineFeedback();
 
@@ -1326,7 +1324,6 @@ try {
     await page.getByRole("heading", { name: "投資總覽" }).waitFor({ timeout: 20000 });
     const nav = page.locator(".app-mobile-nav");
 
-    await page.getByRole("button",{name:"展開完整走勢",exact:true}).click();
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
     await page.getByTestId("taiex-chart").getByRole("button",{name:"全部",exact:true}).click();
     const selectedIndex=page.getByTestId("taiex-selected-value");
@@ -1338,19 +1335,15 @@ try {
     await checkLayout(page, viewport.name, "home");
     const assetSummary=page.getByTestId("classic-asset-summary");await assetSummary.getByTestId("asset-key-metrics").waitFor();
     assert.equal(await page.locator('[data-ux-role="home-first-run"]').count(),0,"no duplicate onboarding card");
-    await page.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).waitFor();
-    assert.ok(await assetSummary.getByTestId("asset-key-metrics").evaluate(el=>el.getBoundingClientRect().top<document.querySelector("[data-testid=home-holdings-summary]").getBoundingClientRect().bottom),"key financial metrics precede secondary research");
-    const homeSecondary = page.locator('[data-ux-role="home-allocation-details"]');
-    await homeSecondary.waitFor();
-    assert.equal(await homeSecondary.getAttribute("open"), null, "secondary holdings and sectors should not dominate the first viewport");
-    const dailySecondary = page.locator('[data-ux-role="daily-drivers-details"]');
-    await dailySecondary.waitFor();
-    assert.equal(await dailySecondary.getAttribute("open"), null, "daily attribution should be summarized by default");
+    assert.equal(await page.getByTestId("home-trade-actions").count(),0,"trading belongs to assets");
+    assert.equal(await page.getByTestId("home-holdings-summary").count(),0,"no duplicate portfolio");
+    assert.equal(await page.locator('[data-ux-role="home-allocation-details"]').count(),0,"no historical allocation on home");
+    await page.getByTestId("home-daily-moves").waitFor();
+    assert.ok(await assetSummary.getByTestId("asset-key-metrics").evaluate(el=>el.getBoundingClientRect().top<document.querySelector("[data-testid=home-market-summary]").getBoundingClientRect().top),"net worth precedes market charts");
+    for(const id of ["taiex-plot","tx-futures-plot"]){const plot=page.getByTestId(id);await plot.waitFor({timeout:20000});assert.ok(await plot.evaluate(el=>el.getBoundingClientRect().height>=250),"full-size market chart");}
+    const dailySecondary=page.locator('[data-ux-role="daily-drivers-details"]');await dailySecondary.waitFor();
+    assert.equal(await dailySecondary.getAttribute("open"),null,"daily attribution summarized by default");
     await page.locator('[data-ux-role="daily-key-metrics"]').waitFor();
-    await homeSecondary.locator("summary").click();
-    await page.getByRole("heading", { name: "帳戶分布" }).waitFor();
-    await checkLayout(page, viewport.name, "home-allocations-expanded");
-    await homeSecondary.locator("summary").click();
 
     await nav.getByRole("button", { name: "投資組合", exact: true }).click();
     await page.getByRole("heading", { name: "投資組合" }).waitFor();
@@ -1729,15 +1722,13 @@ try {
     await nav.getByRole("button",{name:"今日",exact:true}).click();
     await page.getByTestId("workbench-home").waitFor();
     const metricGroup=page.getByRole("group",{name:"資產圖表指標"});
-    if(await metricGroup.isVisible())await metricGroup.getByRole("button",{name:"目前成本",exact:true}).click();
+    assert.equal(await metricGroup.count(),0,"historical cost and cumulative gain not shown on home");
     await page.getByRole("button",{name:"隱藏資產金額"}).click();
     assert.equal(await page.getByTestId("workbench-networth").innerText(),"••••••");
     assert.equal(await metricGroup.count(),0,"private mode removes irrelevant chart controls");
     assert.equal(await page.getByTestId("daily-priority").count(),0,"private mode hides portfolio-specific tasks");
     await page.getByRole("button",{name:"顯示資產金額"}).click();
-    await page.getByRole("button",{name:"展開完整走勢",exact:true}).click();
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
-    await page.getByRole("button",{name:"收合完整走勢",exact:true}).click();
     await checkLayout(page,viewport.name,"workbench-home");
     if(viewport.name==="iphone-390"){
       await page.locator(".app-topbar").getByRole("button",{name:"設定與資料"}).click();
@@ -2046,7 +2037,7 @@ try {
     await motionPage.reload({waitUntil:"domcontentloaded"});await motionPage.getByTestId("classic-home").waitFor();
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-motion"),"off");
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-density"),"professional");
-    await motionPage.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();
+    await nav.getByRole("button",{name:"投資組合",exact:true}).click();await motionPage.getByTestId("asset-trade-actions").getByRole("button",{name:"買進",exact:true}).click();
     assert.equal(await motionPage.locator(".pp-modal").evaluate(el=>getComputedStyle(el).animationName),"none");
     const us=motionPage.getByRole("group",{name:"買進市場"});await us.getByRole("button",{name:"新增美股（手動）"}).click();
     const usForm=motionPage.getByTestId("manual-us-trade");await usForm.waitFor();
@@ -2062,22 +2053,26 @@ try {
       await ctx.addInitScript(layout=>{localStorage.setItem("portfoliopilot:layout",layout);localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings:[{id:"tablet-tw",symbol:"2330",name:"台積電",market:"TW",type:"stock",quantity:2,price:1000,averageCost:900,currency:"TWD",sector:"半導體",account:"A",priceSource:"TWSE",priceAsOf:"2026-11-27"},{id:"tablet-us",symbol:"QQQM",name:"測試 ETF",market:"US",type:"etf",quantity:2,price:90,averageCost:100,currency:"USD",sector:"ETF",account:"A",priceSource:"manual"}],journal:[],activities:[],snapshots:[],etfCompositions:[]}));},layout);
       const p=await ctx.newPage();await p.goto(url,{waitUntil:"domcontentloaded"});
       const home=p.getByTestId(layout==="classic"?"classic-home":"workbench-home");await home.waitFor({timeout:30000});
-      await home.getByTestId("home-holdings-summary").waitFor();
+      await home.getByTestId("home-daily-moves").waitFor();
       const geometry=await p.evaluate(()=>{
-        const core=document.querySelector(".pp-home-core"),asset=core?.firstElementChild?.getBoundingClientRect(),holdings=document.querySelector('[data-testid="home-holdings-summary"]')?.getBoundingClientRect(),rail=document.querySelector(".app-desktop-sidebar")?.getBoundingClientRect();
+        const core=document.querySelector(".pp-home-core"),asset=core?.firstElementChild?.getBoundingClientRect(),holdings=document.querySelector('[data-testid="home-market-summary"]')?.getBoundingClientRect(),rail=document.querySelector(".app-desktop-sidebar")?.getBoundingClientRect();
         return {width:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,asset:asset?.toJSON(),holdings:holdings?.toJSON(),rail:rail?.width,columns:getComputedStyle(core).gridTemplateColumns};
       });
       assert.ok(geometry.width<=geometry.viewport+2,"tablet root overflow "+JSON.stringify(geometry));
       assert.ok(geometry.rail<=65,"tablet rail must be compact");
       if(v.name==="ipad-landscape"&&layout==="workbench"){const rail=p.locator(".app-desktop-sidebar");const toggle=rail.getByRole("button",{name:"切換側欄寬度"});await toggle.click();await p.waitForFunction(()=>document.querySelector(".app-desktop-sidebar").getBoundingClientRect().width>=205);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"expanded rail must not overflow");await toggle.click();await p.waitForFunction(()=>document.querySelector(".app-desktop-sidebar").getBoundingClientRect().width<=65);assert.equal(await p.evaluate(()=>localStorage.getItem("portfoliopilot:sidebar:v1")),"collapsed");}
       assert.ok(geometry.asset&&geometry.holdings,"core summary missing");
-      if(v.name==="ipad-landscape")assert.ok(geometry.holdings.left>geometry.asset.left,"wide tablet uses parallel core panels");
-      else assert.ok(geometry.holdings.top>=geometry.asset.bottom-2,"portrait preserves asset-first reading order");
-      await home.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();
+      assert.ok(geometry.holdings.top>=geometry.asset.bottom-2,"tablet preserves full-width asset-first reading order");
+      assert.equal(await home.getByTestId("home-holdings-summary").count(),0);
+      assert.equal(await home.getByTestId("home-trade-actions").count(),0);
+      await home.getByTestId("home-daily-moves").getByText("QQQM 測試 ETF",{exact:true}).waitFor();
+      assert.match(await home.getByTestId("home-daily-moves").innerText(),/美股日行情未接入/);
+      await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}.png`,animations:"disabled"});
+      await p.locator(".app-desktop-sidebar").getByRole("button",{name:layout==="classic"?"投資組合":"資產",exact:true}).click();
+      await p.getByTestId("asset-trade-actions").getByRole("button",{name:"買進",exact:true}).click();
       await p.getByTestId("quick-trade-form").getByLabel("搜尋買進標的").waitFor();
       await p.getByRole("button",{name:"關閉",exact:true}).click();
-      await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}.png`,animations:"disabled"});
-      await home.getByRole("button",{name:/全部 .* 筆持倉/}).click();
+
       const modes=p.getByRole("group",{name:"持股顯示模式"});await modes.waitFor();
       for(const [mode,label] of [["compact","精簡"],["allocation","配置"],["detail","詳細"]]){
         await modes.getByRole("button",{name:label,exact:true}).click();
