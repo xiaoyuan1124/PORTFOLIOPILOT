@@ -11,6 +11,7 @@ import {Eye,EyeOff} from "lucide-react";
 import type {AppState} from "@/lib/types";
 import {allocationByAccount,dailySnapshotDelta,localDateKey,officialPriceCoverage,portfolioCashSummary,portfolioSummary,snapshotsForRange,snapshotsThroughDate,type SnapshotRange} from "@/lib/calc";
 import {calculatePortfolioRisk} from "@/lib/portfolio-risk";
+import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import {money,percent} from "@/lib/utils";
 import {DailyPortfolioDrivers} from "./daily-portfolio-drivers";
@@ -28,7 +29,8 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
   const today=localDateKey();
   const summary=portfolioSummary(state.holdings,state.usdTwd);
   const cash=portfolioCashSummary(state.holdings,state.usdTwd);
-  const risk=calculatePortfolioRisk(state.holdings,state.etfCompositions,state.usdTwd);
+  const shared=useSharedExposure();
+  const risk=calculatePortfolioRisk(state.holdings,shared?.compositions??state.etfCompositions,state.usdTwd);
   const coverage=officialPriceCoverage(state.holdings);
   const accounts=allocationByAccount(state.holdings,state.usdTwd);
   const current=useMemo(()=>snapshotsThroughDate(state.snapshots,today),[state.snapshots,today]);
@@ -40,7 +42,7 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
   const [assetDate,setAssetDate]=useState<string|null>(null);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
   const modules:Record<HomeModule,ReactNode>={drivers:(<div className="workbench-drivers min-w-0">{hidden?<Card><CardContent className="p-4 text-xs">今日損益貢獻已隱藏。</CardContent></Card>:<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>}</div>),priority:(<Card className="workbench-priority min-w-0"><CardContent className="space-y-2 p-4">
-      <DailyPriority state={state} risk={risk} hidden={hidden} onTask={onTask}/>
+      <DailyPriority state={state} risk={risk} hidden={hidden} onTask={onTask}/>{!hidden&&<SharedExposureNote/>}
     {homePrefs.hidden.includes("market")&&<MarketStatusCenter/>}
     </CardContent></Card>),market:(<div className="workbench-market min-w-0"><WorkbenchMarket/></div>),allocation:(<Card className="workbench-home-wide min-w-0"><CardContent className="space-y-2 p-4">
       <details><summary className="min-h-11 flex items-center cursor-pointer text-sm font-semibold">帳戶與產業配置</summary>
