@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {navDateFromChartLabel,navSelectionIndex,navSnapshotLabel} from "./nav-selection";
+import {navDateFromChartLabel,navSelectionIndex,navSnapshotLabel,navObservedChange} from "./nav-selection";
 const points=[{date:"2026-11-27",value:100},{date:"2026-11-29",value:140}];
 describe("NAV selection",()=>{
  it("selects only actual observed dates, not null gap markers or interpolated values",()=>{
@@ -20,5 +20,18 @@ describe("NAV selection",()=>{
   expect(navSnapshotLabel(base)).toBe("");
   expect(navSnapshotLabel({...base,provisional:true})).toBe("暫估（待收盤）");
   expect(navSnapshotLabel({...base,origin:"reconstructed",inventoryBasis:"confirmed_inventory"})).toBe("歷史收盤回推（庫存已確認）");
+ });
+});
+
+describe("Observed NAV differences",()=>{
+ it("compares actual neighbors across a missing date, not a fabricated daily return",()=>{
+  expect(navObservedChange(points,1)).toEqual({from:"2026-11-27",to:"2026-11-29",days:2,amount:40,pct:40});
+  expect(navObservedChange(points,0)).toBeNull();
+  expect(navObservedChange(points,2)).toBeNull();
+ });
+ it("keeps an exact difference but omits an undefined growth percentage",()=>{
+  expect(navObservedChange([{date:"2026-11-27",value:0},{date:"2026-11-28",value:20}],1)).toMatchObject({amount:20,pct:null});
+  expect(navObservedChange([{date:"2026-11-27",value:-20},{date:"2026-11-28",value:0}],1)).toMatchObject({amount:20,pct:null});
+  expect(navObservedChange([...points].reverse(),1)).toBeNull();
  });
 });
