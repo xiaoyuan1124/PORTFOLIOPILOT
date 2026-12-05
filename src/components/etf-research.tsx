@@ -14,6 +14,8 @@ import {EtfGlobalDisclosure,loadEtfDisclosures,type EtfDisclosureCache} from "./
 import {taipeiDate} from "@/lib/stock-decision";
 import {useResumeRefreshKey} from "./use-resume-refresh-key";
 import {additionalEtfSources} from "@/lib/etf-source-links";
+import {overseasEtfSources} from "@/lib/overseas-etf-nport";
+import {OverseasEtfResearch} from "./overseas-etf-research";
 import { EtfCompositionTracker } from "./etf-composition-tracker";
 import {etfDirectory,resolveRequestedEtf} from "@/lib/research-priority";
 import {ResearchCost,EtfDirectorySelect} from "./research-cost";
@@ -85,7 +87,7 @@ export function EtfResearch({
   useEffect(()=>{if(focus!=="etf-history-price")return;const frame=requestAnimationFrame(()=>{const target=document.getElementById("etf-history-price");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start",behavior:"instant"});});return()=>cancelAnimationFrame(frame);},[focus]);
   // The requested ETF might only appear after the issuer bundle loads.
   // Resolve the requested symbol after loading, unless the user chose a tab.
-  const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes,validDisclosures),[state.holdings,state.watchlist,compositions,quotes,validDisclosures]);
+  const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes,validDisclosures,overseasEtfSources),[state.holdings,state.watchlist,compositions,quotes,validDisclosures]);
   const selectedKey=manualSelectedKey??(resolveRequestedEtf(directory,requestedKey)??directory.find(x=>!x.ambiguous&&(x.hasComposition||x.disclosureKind))?.key??directory.find(x=>!x.ambiguous)?.key??"");
   const selectedEntry=directory.find(x=>x.key===selectedKey)??null;
   function selectEtf(key:string){setFocus("all");setConstituentQuery("");setConstituentLimit(10);setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
@@ -239,7 +241,8 @@ export function EtfResearch({
         })()}
       </CardContent></Card>}
       {show("etf-constituent-list")&&selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&(selectedEntry.disclosureKind||disclosures?.sources.some(s=>s.symbol===selectedEntry.symbol))&&<EtfGlobalDisclosure key={selectedEntry.symbol} symbol={selectedEntry.symbol} data={disclosures} error={disclosureError} quotes={quotes?.quotes}/>}
-      {!selected&&selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">可查詢原始官方資料：<a className="inline-flex min-h-11 min-w-11 items-center underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
+      {show("etf-constituent-list")&&selectedEntry&&!selectedEntry.ambiguous&&overseasEtfSources.some(s=>s.key===selectedEntry.key)&&<OverseasEtfResearch key={selectedEntry.key} fundKey={selectedEntry.key}/>}
+      {!selected&&selectedEntry?.market==="TW"&&!selectedEntry.ambiguous&&!overseasEtfSources.some(s=>s.key===selectedEntry.key)&&additionalEtfSources[selectedEntry.symbol]&&<p className="text-xs">可查詢原始官方資料：<a className="inline-flex min-h-11 min-w-11 items-center underline" href={additionalEtfSources[selectedEntry.symbol]!.url} target="_blank" rel="noreferrer">{additionalEtfSources[selectedEntry.symbol]!.name}</a> 可查詢原始揭露。海外持股不會被錯認為台股。</p>}
       {!selected&&selectedEntry?.venue&&<SecurityPriceHistoryCard market={selectedEntry.venue} symbol={selectedEntry.symbol}/>}
       {selected&&show("etf-change-panel") ? (
         <div id="etf-change-panel" className="pp-section-anchor"><EtfCompositionTracker key={compositionKey(selected)}
