@@ -1,10 +1,10 @@
-import type {AppState} from "./types";
+import type {AppState,EtfComposition} from "./types";
 import {localDateKey} from "./calc";
 import {applyQuickTrade} from "./quick-trade";
 import {calculatePortfolioRisk} from "./portfolio-risk";
 export type ScenarioTrade={holdingId:string;type:"buy"|"sell";quantity:number;price:number;fee:number;tax:number;funding:number};
 /** Ordered hypothetical trades. No storage, callbacks, or mutation of the input. */
-export function simulatePositions(state:AppState,inputs:readonly ScenarioTrade[]){
+export function simulatePositions(state:AppState,inputs:readonly ScenarioTrade[],compositions:EtfComposition[]=state.etfCompositions){
  if(!inputs.length||inputs.length>20)throw Error("請輸入 1 至 20 筆模擬交易。");
  let working=state;
  const changes:{holdingId:string;quantityBefore:number;quantityAfter:number}[]=[];
@@ -16,7 +16,7 @@ export function simulatePositions(state:AppState,inputs:readonly ScenarioTrade[]
   catch(e){throw Error("第 "+(index+1)+" 筆："+(e instanceof Error?e.message:"試算失敗"));}
   changes.push({holdingId:holding.id,quantityBefore:holding.quantity,quantityAfter:working.holdings.find(h=>h.id===holding.id)?.quantity??0});
  }
- return {before:calculatePortfolioRisk(state.holdings,state.etfCompositions,state.usdTwd),after:calculatePortfolioRisk(working.holdings,state.etfCompositions,state.usdTwd),changes};
+ return {before:calculatePortfolioRisk(state.holdings,compositions,state.usdTwd),after:calculatePortfolioRisk(working.holdings,compositions,state.usdTwd),changes};
 }
 export function simulatePosition(state:AppState,input:ScenarioTrade){
  const r=simulatePositions(state,[input]);return {...r,quantityBefore:r.changes[0]!.quantityBefore,quantityAfter:r.changes[0]!.quantityAfter};
