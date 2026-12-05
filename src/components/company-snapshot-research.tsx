@@ -1,4 +1,6 @@
 "use client";
+import type {Density} from "@/lib/app-density";
+import {stockResearchPresentation,type StockResearchTab} from "@/lib/stock-research-presentation";
 import {researchInstitutional as loadBundledInstitutional10d, researchQuotes as loadBundledTwQuotes, researchQuarterly as loadBundledQuarterlyMargins, researchRevenue as loadBundledRevenue, researchRevenueHistory as loadBundledRevenueHistory, researchValuations as loadBundledValuations} from "@/lib/research-data";
 
 import { useEffect, useMemo, useState } from "react";
@@ -92,11 +94,12 @@ function SectionHeader({ title, detail }: { title: string; detail: string }) {
   return <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold">{title}</h4><span className="text-[11px] pp-readable-muted">{detail}</span></div>;
 }
 
-export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, onChange,workbench=false,onRecentSecurity,onClearSelection }: { state: AppState; requestedKey?: string; onQuantResearch?: (key: string) => void; onChange?: (state: AppState) => boolean; workbench?:boolean;onRecentSecurity?:(key:string,type:"stock"|"etf")=>void;onClearSelection?:()=>void }) {
+export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, onChange,workbench=false,onRecentSecurity,onClearSelection,density="standard" }: { state: AppState; requestedKey?: string; onQuantResearch?: (key: string) => void; onChange?: (state: AppState) => boolean; workbench?:boolean;density?:Density;onRecentSecurity?:(key:string,type:"stock"|"etf")=>void;onClearSelection?:()=>void }) {
   const [caches, setCaches] = useState<Caches | null>(null);
   const [query, setQuery] = useState("");
   const [browseOpen, setBrowseOpen] = useState(false);
-  const [securityTab,setSecurityTab]=useState<"all"|"overview"|"financial"|"flow"|"events">(workbench?"overview":"all");
+  const presentation=stockResearchPresentation(density,workbench);
+  const [securityTab,setSecurityTab]=useState<StockResearchTab>(presentation.initialTab);
   const showSecurity=(tab:string)=>securityTab==="all"||securityTab===tab;
   const [heldOnly, setHeldOnly] = useState(false);
   const [selectedKey, setSelectedKey] = useState(requestedKey ?? "");
@@ -191,7 +194,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
   const revenueSource = selected?.revenue && caches ? caches.revenue.sources.find((source) => source.name.toUpperCase().includes(selected.market.toUpperCase())) ?? null : null;
   const valuationMeta = selected && caches ? valuationSource(caches.valuations, selected.market) : null;
 
-  return <div className="space-y-3 pp-stock-research" data-testid="company-snapshot-research" aria-busy={loading}>
+  return <div className="space-y-3 pp-stock-research" data-testid="company-snapshot-research" data-stock-research-density={density} aria-busy={loading}>
     {!workbench?<div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">標的總覽</h3><span className="text-xs pp-readable-muted">{loading?"讀取官方資料":error&&!caches?"行情暫缺":`${snapshots.length} 檔可研究標的`}</span></div>:null}
 
     <div className="space-y-2">
@@ -243,10 +246,11 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
 
       {onChange&&selected.quote&&<SecurityTradeActions key={selected.market+":"+selected.code} state={state} onChange={onChange} candidate={{code:selected.code,name:selected.name,venue:selected.market,close:selected.quote.close,date:selected.quote.date,industry:selected.industry||"未分類",type:selected.type}}/>}
       <ResearchCost holdings={state.holdings} symbol={selected.code} market="TW" venue={selected.market} identities={snapshots} close={selected.quote?.close}/>
-      {<div className="workbench-tabs" role="group" aria-label="個股研究分類">{[...(!workbench?[{key:"all",label:"全部"}]:[]),{key:"overview",label:"總覽"},{key:"financial",label:"財務"},{key:"flow",label:"籌碼"},{key:"events",label:"事件"}].map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>setSecurityTab(item.key as typeof securityTab)}>{item.label}</button>)}</div>}
+      {<div className="workbench-tabs" role="group" aria-label="個股研究分類">{[...(presentation.showAllTab?[{key:"all",label:"全部"}]:[]),{key:"overview",label:"總覽"},{key:"financial",label:"財務"},{key:"flow",label:"籌碼"},{key:"events",label:"事件"}].map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>setSecurityTab(item.key as typeof securityTab)}>{item.label}</button>)}</div>}
       {showSecurity("overview")&&<div className="space-y-3">
-      <SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench={workbench}/>
+      {!presentation.decisionFirst&&<SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench={workbench}/>}
       <StockDecisionPanel onRefresh={reload} onWatch={onChange && selected.quote ? addSelectedToWatchlist : undefined} watched={watched} key={selected.market + ":" + selected.code} snapshot={selected} peers={snapshots} state={state} latestMarketDate={caches ? cacheMarketFreshness(caches.quotes)[selected.market] : null} offline={Boolean(!caches || caches.quotes.offlineFallback || !Number.isFinite(Date.parse(caches.quotes.generatedAt)) || shouldRejectStaleClosingCache(caches.quotes) || error || loading)} />
+      {presentation.decisionFirst&&<SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench={workbench}/>}
 
       {onQuantResearch ? (
         <button type="button" onClick={() => onQuantResearch(selected.market + ":" + selected.code)}
