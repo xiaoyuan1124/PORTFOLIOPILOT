@@ -23,6 +23,28 @@ async function measure(page,layout,theme,screen){
   const counts={};for(const c of controls)if(c.id)(counts[c.id]??=[]).push(c.region);
   return {height:document.documentElement.scrollHeight,width:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,controlCount:controls.length,contentControls:controls.filter(c=>c.region==="content").length,contentFirstScreen:controls.filter(c=>c.region==="content"&&c.first).length,scrollPixels:Math.max(0,document.documentElement.scrollHeight-innerHeight),firstScreen:controls.filter(c=>c.first).length,smallTargets:controls.filter(c=>!c.disabled&&(c.hitWidth<44||c.hitHeight<44)),duplicateIds:Object.entries(counts).filter(([,regions])=>regions.length>1),controls};
  });
+ // Use real settings surfaces and actual component classes in all six layout/theme combinations.
+ if(screen==="我的"||screen==="設定"){
+  const styles=await page.evaluate(()=>{
+   const card=document.getElementById("settings-appearance");
+   if(!card)throw Error("Missing settings appearance card");
+   const sample={radius:getComputedStyle(card).borderTopLeftRadius,shadow:getComputedStyle(card).boxShadow,buttons:[]};
+   for(const cls of ["pp-primary-button","pp-ghost-button"]){
+    const source=document.querySelector("button."+cls);
+    if(!source)throw Error("Missing shared button "+cls);
+    const probe=source.cloneNode(true);
+    probe.disabled=true;
+    card.appendChild(probe);
+    const style=getComputedStyle(probe);
+    sample.buttons.push({kind:cls,radius:style.borderTopLeftRadius,opacity:style.opacity,scale:style.scale,transform:style.transform});
+    probe.remove();
+   }
+   return sample;
+  });
+  const radius=layout==="workbench"?"12px":"14px",buttonRadius=layout==="workbench"?"8px":"10px";
+  if(styles.radius!==radius||styles.buttons.some(b=>b.radius!==buttonRadius||Number(b.opacity)!==.5||b.scale!=="none"||b.transform!=="none")||((layout==="workbench"||theme!=="light")&&styles.shadow!=="none"))throw Error("Shared card/button style mismatch "+JSON.stringify({layout,theme,styles}));
+  console.log("Shared geometry and disabled state PASS",layout,theme,JSON.stringify(styles));
+ }
  await page.addScriptTag({content:axe.source});
  const a11y=await page.evaluate(async()=>{const r=await window.axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,targets:v.nodes.map(n=>n.target),elements:v.nodes.map(n=>({target:n.target,html:n.html.slice(0,240),summary:n.failureSummary?.slice(0,500)}))})),incomplete:r.incomplete.map(v=>({id:v.id,count:v.nodes.length}))};});
  report.screens.push({layout,theme,screen,...metrics,a11y});

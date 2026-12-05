@@ -7,6 +7,7 @@ import { benchmarkById, type BenchmarkSeries } from "@/lib/benchmark";
 import { strategyCandlesFromCache, strategyOhlcvMissingMonths, type StrategyOhlcvCache } from "@/lib/strategy-ohlcv-data";
 import { assessStock, HORIZON_LABELS, taipeiDate, positionRisk, type Horizon } from "@/lib/stock-decision";
 import { calculatePortfolioRisk } from "@/lib/portfolio-risk";
+import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import { priceConditionStudy } from "@/lib/decision-price-study";
 import type { CompanySnapshot } from "@/lib/company-snapshot";
 import type { AppState } from "@/lib/types";
@@ -46,7 +47,9 @@ export function StockDecisionPanel({ snapshot, peers, state, latestMarketDate, o
     return()=>{active=false;controller.abort();};
   },[key,market,code,type]);
   const current=loaded?.key===key?loaded:null;
-  const portfolio=useMemo(()=>calculatePortfolioRisk(state.holdings,state.etfCompositions,state.usdTwd),[state.holdings,state.etfCompositions,state.usdTwd]);
+  const shared=useSharedExposure();
+  const effective=shared?.compositions??state.etfCompositions;
+  const portfolio=useMemo(()=>calculatePortfolioRisk(state.holdings,effective,state.usdTwd),[state.holdings,effective,state.usdTwd]);
   const result=useMemo(()=>current?assessStock({snapshot,peers,points:current.history?.points??[],
     candles:[
       ...(strategyOhlcvMissingMonths(current.ohlcv,market,code).length?[]:strategyCandlesFromCache(current.ohlcv,market,code)??[]),
@@ -64,6 +67,7 @@ export function StockDecisionPanel({ snapshot, peers, state, latestMarketDate, o
       {(Object.keys(HORIZON_LABELS) as Horizon[]).map(h=><button type="button" key={h} aria-pressed={horizon===h}
         onClick={()=>setHorizon(h)} className={`min-h-10 rounded-lg text-sm ${horizon===h?"bg-[#1f332a] text-white dark:bg-[#dce9e2] dark:text-[#122018]":""}`}>{HORIZON_LABELS[h]}</button>)}
     </div>
+    <SharedExposureNote/>
     {!result?<p role="status" className="text-sm opacity-60">讀取官方行情與研究資料…</p>:<>
       <div data-testid="stock-decision-result" className="rounded-xl bg-black/5 p-3 dark:bg-white/5" aria-live="polite">
         <p className="text-xs pp-readable-muted">研究結果 · {result.asOf}</p><p className="mt-1 text-xl font-semibold">{labels[result.status]}</p>

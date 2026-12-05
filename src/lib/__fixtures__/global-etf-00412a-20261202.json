@@ -1,0 +1,493 @@
+{
+  "provenance": {
+    "commit": "870df4372958ad6e08ce1aa16d87ae4defcfdec6",
+    "disclosurePath": "public/data/tw-etf-disclosures.json",
+    "quotePath": "public/data/tw-quotes.json",
+    "note": "Archived public data subset; only identity fields from matching quote rows. Not a current quote feed."
+  },
+  "snapshot": {
+    "symbol": "00412A",
+    "name": "主動安聯亞半導體",
+    "issuer": "安聯投信",
+    "kind": "assets",
+    "url": "https://etf.allianzgi.com.tw/etf-info/E0004?tab=6",
+    "asOf": "2026-12-02",
+    "holdings": [
+      {
+        "code": "2330",
+        "name": "台積電",
+        "shares": 290000,
+        "weightPct": 9.33
+      },
+      {
+        "code": "6857 JP",
+        "name": "Advantest Corp",
+        "shares": 55200,
+        "weightPct": 4.39
+      },
+      {
+        "code": "3443",
+        "name": "創意電子",
+        "shares": 43000,
+        "weightPct": 3.82
+      },
+      {
+        "code": "3017",
+        "name": "奇鋐",
+        "shares": 81000,
+        "weightPct": 3.19
+      },
+      {
+        "code": "2454",
+        "name": "聯發科",
+        "shares": 55000,
+        "weightPct": 3.01
+      },
+      {
+        "code": "3008",
+        "name": "大立光電",
+        "shares": 47000,
+        "weightPct": 2.88
+      },
+      {
+        "code": "2383",
+        "name": "台光電子",
+        "shares": 49000,
+        "weightPct": 2.85
+      },
+      {
+        "code": "002463 C2",
+        "name": "WUS Printed Circuit Kunshan Co Ltd",
+        "shares": 435600,
+        "weightPct": 2.79
+      },
+      {
+        "code": "000660 KS",
+        "name": "SK Hynix Inc",
+        "shares": 5683,
+        "weightPct": 2.54
+      },
+      {
+        "code": "1303",
+        "name": "南亞",
+        "shares": 678000,
+        "weightPct": 2.4
+      },
+      {
+        "code": "3436 JP",
+        "name": "SUMCO Corp",
+        "shares": 360100,
+        "weightPct": 2.33
+      },
+      {
+        "code": "005930 KS",
+        "name": "Samsung Electronics Co Ltd",
+        "shares": 31047,
+        "weightPct": 2.1
+      },
+      {
+        "code": "3653",
+        "name": "健策",
+        "shares": 29000,
+        "weightPct": 2.08
+      },
+      {
+        "code": "AVGO US",
+        "name": "Broadcom Inc",
+        "shares": 13000,
+        "weightPct": 2.03
+      },
+      {
+        "code": "6805",
+        "name": "富世達",
+        "shares": 78000,
+        "weightPct": 1.99
+      },
+      {
+        "code": "INTC US",
+        "name": "Intel Corp",
+        "shares": 67800,
+        "weightPct": 1.88
+      },
+      {
+        "code": "AMD US",
+        "name": "Advanced Micro Devices Inc",
+        "shares": 8380,
+        "weightPct": 1.76
+      },
+      {
+        "code": "1347 HK",
+        "name": "Hua Hong Semiconductor Ltd",
+        "shares": 377000,
+        "weightPct": 1.74
+      },
+      {
+        "code": "3711",
+        "name": "日月光投控",
+        "shares": 220000,
+        "weightPct": 1.73
+      },
+      {
+        "code": "2308",
+        "name": "台達電子",
+        "shares": 109000,
+        "weightPct": 1.71
+      },
+      {
+        "code": "3406",
+        "name": "玉晶光",
+        "shares": 150000,
+        "weightPct": 1.66
+      },
+      {
+        "code": "8996",
+        "name": "高力",
+        "shares": 97000,
+        "weightPct": 1.65
+      },
+      {
+        "code": "NVDA US",
+        "name": "NVIDIA Corp",
+        "shares": 22300,
+        "weightPct": 1.55
+      },
+      {
+        "code": "6187",
+        "name": "萬潤科技",
+        "shares": 127000,
+        "weightPct": 1.44
+      },
+      {
+        "code": "4958",
+        "name": "臻鼎-KY",
+        "shares": 250000,
+        "weightPct": 1.42
+      },
+      {
+        "code": "5274",
+        "name": "信驊科技",
+        "shares": 9000,
+        "weightPct": 1.4
+      },
+      {
+        "code": "MRVL US",
+        "name": "Marvell Technology Inc",
+        "shares": 19000,
+        "weightPct": 1.34
+      },
+      {
+        "code": "2345",
+        "name": "智邦",
+        "shares": 60000,
+        "weightPct": 1.33
+      },
+      {
+        "code": "3374",
+        "name": "精材",
+        "shares": 250000,
+        "weightPct": 1.26
+      },
+      {
+        "code": "4062 JP",
+        "name": "Ibiden Co Ltd",
+        "shares": 67000,
+        "weightPct": 1.17
+      },
+      {
+        "code": "6723 JP",
+        "name": "Renesas Electronics Corp",
+        "shares": 144800,
+        "weightPct": 1.17
+      },
+      {
+        "code": "6223",
+        "name": "旺矽",
+        "shares": 18000,
+        "weightPct": 1.15
+      },
+      {
+        "code": "6981 JP",
+        "name": "Murata Manufacturing Co Ltd",
+        "shares": 69600,
+        "weightPct": 1.13
+      },
+      {
+        "code": "8046",
+        "name": "南電",
+        "shares": 104000,
+        "weightPct": 1.06
+      },
+      {
+        "code": "GLW US",
+        "name": "Corning Inc",
+        "shares": 18200,
+        "weightPct": 0.97
+      },
+      {
+        "code": "7741 JP",
+        "name": "Hoya Corp",
+        "shares": 13000,
+        "weightPct": 0.93
+      },
+      {
+        "code": "LITE US",
+        "name": "Lumentum Holdings Inc",
+        "shares": 3400,
+        "weightPct": 0.92
+      },
+      {
+        "code": "3081",
+        "name": "聯亞光電",
+        "shares": 38000,
+        "weightPct": 0.88
+      },
+      {
+        "code": "6415",
+        "name": "矽力*-KY",
+        "shares": 185000,
+        "weightPct": 0.88
+      },
+      {
+        "code": "3189",
+        "name": "景碩科技",
+        "shares": 108000,
+        "weightPct": 0.87
+      },
+      {
+        "code": "8035 JP",
+        "name": "Tokyo Electron Ltd",
+        "shares": 34400,
+        "weightPct": 0.86
+      },
+      {
+        "code": "TXN US",
+        "name": "Texas Instruments Inc",
+        "shares": 6400,
+        "weightPct": 0.84
+      },
+      {
+        "code": "3529",
+        "name": "力旺",
+        "shares": 27000,
+        "weightPct": 0.82
+      },
+      {
+        "code": "4004 JP",
+        "name": "Resonac Holdings Corp",
+        "shares": 19000,
+        "weightPct": 0.77
+      },
+      {
+        "code": "2059",
+        "name": "川湖",
+        "shares": 7275,
+        "weightPct": 0.73
+      },
+      {
+        "code": "SMTC US",
+        "name": "Semtech Corp",
+        "shares": 14700,
+        "weightPct": 0.72
+      },
+      {
+        "code": "SITM US",
+        "name": "SiTime Corp",
+        "shares": 3280,
+        "weightPct": 0.68
+      },
+      {
+        "code": "6715",
+        "name": "嘉基",
+        "shares": 150000,
+        "weightPct": 0.65
+      },
+      {
+        "code": "2360",
+        "name": "致茂",
+        "shares": 34000,
+        "weightPct": 0.59
+      },
+      {
+        "code": "6669",
+        "name": "緯穎",
+        "shares": 24000,
+        "weightPct": 0.52
+      },
+      {
+        "code": "5803 JP",
+        "name": "Fujikura Ltd",
+        "shares": 71000,
+        "weightPct": 0.49
+      },
+      {
+        "code": "5801 JP",
+        "name": "Furukawa Electric Co Ltd",
+        "shares": 67000,
+        "weightPct": 0.4
+      },
+      {
+        "code": "6274",
+        "name": "台燿",
+        "shares": 36000,
+        "weightPct": 0.39
+      }
+    ],
+    "stockWeightPct": 89.19000000000003
+  },
+  "source": {
+    "symbol": "00412A",
+    "name": "主動安聯亞半導體",
+    "issuer": "安聯投信",
+    "kind": "assets",
+    "url": "https://etf.allianzgi.com.tw/etf-info/E0004?tab=6",
+    "status": "ok",
+    "asOf": "2026-12-02"
+  },
+  "identities": [
+    {
+      "code": "1303",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "2059",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "2308",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "2330",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "2345",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "2360",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "2383",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "2454",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "3008",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "3017",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "3081",
+      "market": "TPEx",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "3189",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "3374",
+      "market": "TPEx",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "3406",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "3443",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "3529",
+      "market": "TPEx",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "3653",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "3711",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "4958",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "5274",
+      "market": "TPEx",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "6187",
+      "market": "TPEx",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "6223",
+      "market": "TPEx",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "6274",
+      "market": "TPEx",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "6415",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "6669",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "6715",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "6805",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "8046",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    },
+    {
+      "code": "8996",
+      "market": "TWSE",
+      "date": "2026-12-04"
+    }
+  ]
+}

@@ -39,6 +39,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Test public SEC historical archive parser
+        run: python3 scripts/nport_archive_test.py
       - name: Test official Strategy Lab OHLCV parser
         run: node --test scripts/lib/strategy-ohlcv.check.mjs
       - name: Test PilotQuant v0.2 bundle, sources, close-only and holdout
