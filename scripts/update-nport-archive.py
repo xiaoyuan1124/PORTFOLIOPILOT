@@ -133,6 +133,8 @@ def parse_discovery(raw):
             if link.get("rel") != "alternate":
                 continue
             index = link.get("href","")
+            if index.startswith("/Archives/edgar/data/"):
+                index="https://www.sec.gov"+index
             match = INDEX_RE.fullmatch(index)
             if not match or match[2] != match[3].replace("-",""):
                 continue
@@ -186,6 +188,26 @@ def valid_previous(cache, source, today):
     try:
         as_of=dt.date.fromisoformat(research["asOf"])
         if as_of>today or cache.get("fundKey")!=source["key"] or research.get("series")!=filing["series"] or not research.get("rows"):
+            return False
+        stamp=dt.datetime.fromisoformat(cache["fetchedAt"].replace("Z","+00:00"))
+        if (stamp.tzinfo is None or stamp>dt.datetime.now(dt.timezone.utc)
+            or stamp.date()<as_of or not re.fullmatch(r"[a-f0-9]{64}",cache["sha256"])):
+            return False
+        rows=research["rows"]
+        assets=research["netAssets"]
+        if (not isinstance(rows,list) or not isinstance(assets,(int,float))
+            or not math.isfinite(assets) or assets<=0
+            or not 5<=research["totalPositions"]<=25000
+            or research["excluded"]<0 or len(rows)+research["excluded"]!=research["totalPositions"]):
+            return False
+        for row in rows:
+            if not all(isinstance(row[k],str) for k in ("name","title","isin","cusip","ticker","country")):
+                return False
+            if not all(isinstance(row[k],(int,float)) and math.isfinite(row[k]) and row[k]>=0 for k in ("weightPct","valueUsd","shares")):
+                return False
+            if abs(row["valueUsd"]/assets*100-row["weightPct"])>.02:
+                return False
+        if not math.isfinite(research["stockWeightPct"]) or abs(sum(row["weightPct"] for row in rows)-research["stockWeightPct"])>1e-6:
             return False
         if cache.get("version")==1:
             return cache.get("sourceUrl")==filing["xmlUrl"] and research["asOf"]==filing["asOf"]
