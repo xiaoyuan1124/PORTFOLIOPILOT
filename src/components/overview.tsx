@@ -154,10 +154,10 @@ export function Overview({
             </div>
 
             <div className={trend.length>1?"mt-3 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-black/[.025] p-1 dark:bg-white/[.035]":"hidden"}>
-              {ranges.map((item) => <button key={item.key} onClick={() => setRange(item.key)} className={`min-h-11 min-w-11 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${range === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "pp-readable-muted"}`}>{item.label}</button>)}
+              {ranges.map((item) => <button key={item.key} aria-pressed={range===item.key} onClick={() => {setRange(item.key);setAssetDate(null);}} className={`min-h-11 min-w-11 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${range === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "pp-readable-muted"}`}>{item.label}</button>)}
             </div>
 
-            <div className={trend.length>1?"mt-3 h-40":"mt-2 py-1"}>
+            <div className={trend.length>1?"pp-nav-chart mt-3 h-40":"mt-2 py-1"}>
               {trend.length > 1 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={plot} onClick={event=>{const date=navDateFromChartLabel(event?.activeLabel,trend);if(date)setAssetDate(date);}} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
