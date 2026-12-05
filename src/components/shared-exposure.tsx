@@ -25,9 +25,9 @@ export function SharedExposureProvider({state,refreshKey,children}:{state:AppSta
   return()=>{active=false;};
  },[missing,key,refreshKey,attempt]);
  const pending=Boolean(missing)&&loaded?.key!==key&&failure!==key;
- const error=missing&&failure===key?"官方成分或台股識別載入失敗，使用原有本機成分。":missing&&loaded?.key===key&&loaded.quotes.offlineFallback?"離線台股識別資料，暫不納入補充成分。":"";
+ const error=missing&&failure===key?"官方成分或台股識別載入失敗，使用原有本機成分。":missing&&loaded?.key===key&&(loaded.quotes.offlineFallback||loaded.disclosures.offlineFallback)?"離線官方揭露或台股識別資料，暫不納入補充成分。":"";
  const preview=useMemo(()=>{
-  if(!missing||!loaded||loaded.key!==key||loaded.quotes.offlineFallback)return null;
+  if(!missing||!loaded||loaded.key!==key||loaded.quotes.offlineFallback||loaded.disclosures.offlineFallback)return null;
   const today=taipeiDate();
   const identities=loaded.quotes.quotes.filter(q=>validDate(q.date)&&q.date<=today&&q.close>0);
   return previewAdditionalEtfExposure(state,loaded.disclosures.history,loaded.disclosures.sources,identities,today);
