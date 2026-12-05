@@ -139,3 +139,21 @@ export const REVIEWED_00412A_US = {
     }
   ]
 } as const;
+
+type Snapshot={symbol:string;issuer:string;asOf:string;url:string;kind:string;weightBasis?:string;holdings:readonly {code:string;name:string;shares:number;weightPct:number}[]};
+const reviewed=REVIEWED_00412A_US;
+/** Exact reviewed issuer rows only. A filing corroborates the named common stock,
+ * not continuous as-of identity or a global security identifier. */
+export function reviewedUsMatches(s:Snapshot){
+ if(s.symbol!==reviewed.fund||s.issuer!==reviewed.issuer||s.url!==reviewed.sourceUrl||s.asOf!==reviewed.asOf||s.kind!=="assets"||s.weightBasis)return [];
+ const us=s.holdings.filter(row=>/\s+US$/i.test(row.code.trim()));
+ if(us.length!==reviewed.rows.length)return [];
+ if(reviewed.rows.some(e=>e.filedOn>s.asOf||us.filter(row=>row.code===e.code&&row.name===e.name&&row.shares===e.shares&&Math.abs(row.weightPct-e.weightPct)<1e-8).length!==1))return [];
+ return [...reviewed.rows];
+}
+export function currentReviewedUsMatches(s:Snapshot,sourceAsOf:string|undefined,today:string){
+ if(sourceAsOf!==s.asOf||today<reviewed.reviewedOn)return [];
+ const end=Date.parse(s.asOf+"T00:00:00Z"),now=Date.parse(today+"T00:00:00Z");
+ if(!Number.isFinite(end)||!Number.isFinite(now)||now<end||now-end>7*86400000)return [];
+ return reviewedUsMatches(s);
+}
