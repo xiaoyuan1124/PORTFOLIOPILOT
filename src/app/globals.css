@@ -679,9 +679,19 @@ html:is([data-pp-density="comfortable"],[data-pp-density="professional"]) .pp-de
 .pp-chart-scrub{touch-action:pan-y;user-select:none;cursor:crosshair;}
 
 /* Premium shared surfaces: retain theme overrides and 44px controls. */
+/* Card geometry belongs to the layout, not its color palette. */
 :root{--pp-card-radius:14px;--pp-control-radius:10px;--pp-surface-shadow:0 3px 14px rgba(31,51,42,.045);}
-html:not(.layout-workbench):not(.theme-tradescope) .pp-card{border-radius:var(--pp-card-radius);box-shadow:var(--pp-surface-shadow);backdrop-filter:none;}
+html.layout-workbench{--pp-card-radius:12px;--pp-control-radius:8px;--pp-surface-shadow:none;}
+html.dark{--pp-surface-shadow:none;}
+html .pp-card,html.theme-tradescope .pp-card,html.layout-workbench .pp-card{border-radius:var(--pp-card-radius);box-shadow:var(--pp-surface-shadow);backdrop-filter:none;}
 .pp-primary-button,.pp-ghost-button{border-radius:var(--pp-control-radius);font-weight:600;}
+/* Disabled actions must not appear actionable or animate on a press. */
+:is(.pp-primary-button,.pp-ghost-button):disabled{opacity:.5;cursor:not-allowed;scale:none;transform:none;}
+:is(.pp-primary-button,.pp-ghost-button):disabled:hover{filter:none;}
+html[data-pp-motion="off"] :is(.pp-primary-button,.pp-ghost-button):active{scale:none;transform:none;}
+@media(prefers-reduced-motion:reduce){
+ :is(.pp-primary-button,.pp-ghost-button):active{scale:none;transform:none;}
+}
 .mini-metric strong,.pp-motion-value{font-variant-numeric:tabular-nums;}
 .pp-status-panel{border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:12px;background:color-mix(in srgb,currentColor 4%,transparent);}
 [data-testid="offline-notice"]{margin-bottom:12px;}
