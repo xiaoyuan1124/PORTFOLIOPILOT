@@ -313,6 +313,34 @@ async function checkGlobalEtfExposureSupplement(){
    }
    await stock.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
    await checkLayout(page,"iphone-390","stock-density-"+density);
+   if(density==="professional"){
+    const preference=stock.getByTestId("stock-research-default");
+    await clickWithinContent(page,stockTabs.getByRole("button",{name:"財務",exact:true}));
+    await clickWithinContent(page,preference.locator(":scope > summary"));
+    const holdingsBefore=await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings));
+    await clickWithinContent(page,preference.getByRole("button",{name:"將目前分頁設為預設",exact:true}));
+    assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:stock-research-default:v1")),"financial");
+    await clickWithinContent(page,stockTabs.getByRole("button",{name:"總覽",exact:true}));
+    assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:stock-research-default:v1")),"financial","temporary tab navigation must not overwrite the explicit preference");
+    await page.getByRole("button",{name:"ETF 深度",exact:true}).click();
+    await page.getByRole("button",{name:"標的總覽",exact:true}).click();
+    await stock.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
+    assert.equal(await stockTabs.getByRole("button",{name:"財務",exact:true}).getAttribute("aria-pressed"),"true");
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.locator("html[data-pp-density='professional']").waitFor();
+    await page.locator(".app-mobile-nav").getByRole("button",{name:"研究",exact:true}).click();
+    await stock.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
+    assert.equal(await stockTabs.getByRole("button",{name:"財務",exact:true}).getAttribute("aria-pressed"),"true","saved preference persists across reload");
+    await clickWithinContent(page,preference.locator(":scope > summary"));
+    await clickWithinContent(page,preference.getByRole("button",{name:"恢復預設分頁",exact:true}));
+    assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:stock-research-default:v1")),null);
+    assert.equal(await page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings)),holdingsBefore,"preferences must not change holdings");
+    await page.getByRole("button",{name:"ETF 深度",exact:true}).click();
+    await page.getByRole("button",{name:"標的總覽",exact:true}).click();
+    await stock.getByTestId("stock-research-price-summary").waitFor();
+    assert.equal(await stockTabs.getByRole("button",{name:"全部",exact:true}).getAttribute("aria-pressed"),"true");
+    console.log("Explicit professional stock default, reload and reset PASS");
+   }else assert.equal(await stock.getByTestId("stock-research-default").count(),0);
   }
   console.log("Search selection stability and density-specific research defaults PASS");
 
