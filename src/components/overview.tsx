@@ -1,4 +1,5 @@
 "use client";
+import type {Density} from "@/lib/app-density";
 
 import { useMemo,useState,type ReactNode } from "react";
 import {DEFAULT_HOME,type HomePreferences,type HomeModule} from "@/lib/home-modules";
@@ -42,12 +43,12 @@ const ranges: Array<{ key: SnapshotRange; label: string }> = [
 
 export function Overview({
   state,
-  onNavigate,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery,onChange
+  onNavigate,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery,onChange,density="standard"
 }: {
   state: AppState;
   onChange:(state:AppState)=>boolean;
   navRecovery?:ReactNode;
-  homePrefs?:HomePreferences;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"]|"performance")=>void;
+  homePrefs?:HomePreferences;density?:Density;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"]|"performance")=>void;
   onNavigate?: (section: "portfolio" | "research" | "lab", researchKey?: string, researchType?: "stock" | "etf") => void;
 }) {
   const [range, setRange] = useState<SnapshotRange>("3M");
@@ -208,7 +209,7 @@ export function Overview({
 
       </section><HomeHoldingsSummary state={state} risk={risk} onChange={onChange} onOpen={()=>onTask("holdings")} onResearch={onNavigate}/></div>
 
-      <HomeModuleStack prefs={homePrefs} modules={modules}/>
+      <HomeModuleStack prefs={homePrefs} modules={modules} density={density}/>
     </div>
   );
 }
