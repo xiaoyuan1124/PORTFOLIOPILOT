@@ -22,6 +22,7 @@ import {
 } from "@/lib/calc";
 import { money, percent } from "@/lib/utils";
 import { calculatePortfolioRisk } from "@/lib/portfolio-risk";
+import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import { Card, CardContent, CardHeader, GhostButton, Metric } from "./ui";
 import { DailyPortfolioDrivers } from "./daily-portfolio-drivers";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
@@ -52,7 +53,8 @@ export function Overview({
   const [range, setRange] = useState<SnapshotRange>("3M");
   const summary = portfolioSummary(state.holdings, state.usdTwd);
   const cash = portfolioCashSummary(state.holdings, state.usdTwd);
-  const risk = calculatePortfolioRisk(state.holdings, state.etfCompositions, state.usdTwd);
+  const shared=useSharedExposure();
+  const risk = calculatePortfolioRisk(state.holdings, shared?.compositions??state.etfCompositions, state.usdTwd);
   const sectors = risk.sectorExposures;
   const accounts = allocationByAccount(state.holdings, state.usdTwd);
   const today = localDateKey();
@@ -75,7 +77,7 @@ export function Overview({
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
   const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
         <CardContent className="space-y-2.5 p-3.5 md:p-5">
-          <DailyPriority state={state} risk={risk} onTask={onTask}/>
+          <DailyPriority state={state} risk={risk} onTask={onTask}/><SharedExposureNote/>
           <details className="rounded-xl border border-black/8 px-3 py-2 dark:border-white/10" data-ux-role="home-trust-details">
             <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">計算依據</summary>
             <div className="mt-2 space-y-2 text-xs leading-5 text-black/55 dark:text-white/55">
