@@ -841,6 +841,7 @@ try {
     const disclosureSearch=disclosure.getByRole("textbox",{name:"搜尋官方揭露股票"});await disclosureSearch.fill("zzzz-no-match");await disclosure.getByText("沒有符合的股票。",{exact:true}).waitFor();await disclosureSearch.fill("");
     while(await disclosure.getByRole("button",{name:"顯示更多股票",exact:true}).count())await clickWithinContent(page,disclosure.getByRole("button",{name:"顯示更多股票",exact:true}));
     await checkLayout(page,viewport.name,"etf-official-overseas-all");
+    const compare=page.getByTestId("etf-overlap-panel");await clickWithinContent(page,compare.locator("summary"));const comparePicker=compare.getByRole("combobox",{name:"比較 ETF"});await comparePicker.selectOption("TW:00418A");const overlap=compare.getByTestId("etf-overlap-result");await overlap.waitFor();assert.match(await overlap.innerText(),/共同證券權重/);assert.equal(await comparePicker.locator('option[value="TW:00411A"]').count(),0,"PCF must not appear as actual fund holdings");await clickWithinContent(page,compare.locator("summary"));
     await etfPicker.selectOption("TW:00411A");
     await disclosure.getByText(/PCF 申贖揭露（非完整基金持股）/).waitFor();
     assert.match(await etfPicker.locator('option[value="TW:00411A"]').innerText(),/PCF 揭露/);

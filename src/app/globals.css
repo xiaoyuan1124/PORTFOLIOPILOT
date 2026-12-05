@@ -931,3 +931,5 @@ html.theme-tradescope .pp-trade-confirm{background:var(--ts-surface);}
 html.dark .pp-chart-focus{background:#111614;color:#e7eee9;}
 html.theme-tradescope .pp-chart-focus{background:var(--ts-bg);color:var(--ts-text);}
 .pp-chart-focus>.pp-chart-focus-toolbar{position:sticky;top:0;z-index:2;background:inherit;padding-bottom:4px;}
+
+.pp-etf-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start;}.pp-etf-compare-row{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:4px;align-items:center;font-variant-numeric:tabular-nums;}.pp-etf-compare-row>span:not(:first-child){text-align:right;overflow-wrap:anywhere;}@media(max-width:340px){.pp-etf-compare-grid{grid-template-columns:minmax(0,1fr);}}

@@ -18,6 +18,8 @@ import {additionalEtfSources} from "@/lib/etf-source-links";
 import { EtfCompositionTracker } from "./etf-composition-tracker";
 import {etfDirectory,resolveRequestedEtf} from "@/lib/research-priority";
 import {ResearchCost,EtfDirectorySelect} from "./research-cost";
+import {EtfOverlapPanel} from "./etf-overlap-panel";
+import {comparableSnapshots} from "@/lib/etf-overlap";
 import {SecurityPriceHistoryCard} from "./security-price-history-card";
 
 
@@ -162,6 +164,7 @@ export function EtfResearch({
   const positive = result?.rows.filter((row) => row.contributionPctPoints > 0).slice(0, 8) ?? [];
   const negative = result?.rows.filter((row) => row.contributionPctPoints < 0).slice(0, 8) ?? [];
   const quoteByCode=useMemo(()=>{const map=new Map<string,TwQuoteCache["quotes"]>();for(const q of quotes?.quotes??[]){const list=map.get(q.code)??[];list.push(q);map.set(q.code,list);}return map;},[quotes]);
+  const comparisonSnapshots=useMemo(()=>comparableSnapshots([...(officialCache?.compositions??[]),...state.etfCompositions],validDisclosures,quotes?.quotes??[],taipeiDate()),[officialCache,state.etfCompositions,validDisclosures,quotes]);
   const sortedConstituents = selected
     ? [...selected.constituents].sort((a, b) => b.weightPct - a.weightPct)
     : [];
@@ -207,6 +210,7 @@ export function EtfResearch({
 
       {canResume&&<button type="button" data-testid="resume-etf-research" className="pp-resume-research" onClick={()=>resumeView(lastView)}>接續上次研究 · {remembered.symbol} {remembered.name}<span className="pp-readable-muted">原研究區段 ›</span></button>}
       <EtfDirectorySelect entries={directory} value={selectedKey} onChange={selectEtf}/>
+      <EtfOverlapPanel key={selectedKey} selectedKey={selectedKey} snapshots={comparisonSnapshots} entries={directory}/>
       <p className="text-xs pp-readable-muted" data-testid="etf-coverage-count">目錄 {directory.length} 檔 · 有成分分析 {directory.filter(x=>x.hasComposition).length} 檔 · 另有股票／PCF 揭露 {directory.filter(x=>!x.hasComposition&&x.disclosureKind).length} 檔。其餘僅行情或待接來源。</p>
       {disclosureError&&<p role="status" className="text-xs">官方股票揭露讀取失敗：{disclosureError}。{disclosures?"保留上次讀取資料。":"請重新整理。"} </p>}
       {selectedEntry?.ambiguous&&<p role="status" className="text-xs text-amber-700 dark:text-amber-300">同代號存在市場身分衝突，暫不顯示成本、報價或成分分析。請核對持股及自選市場。</p>}{selectedEntry&&!selectedEntry.ambiguous&&<><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
