@@ -840,3 +840,19 @@ html[data-pp-text-scale="110"] .pp-today-amount,html[data-pp-text-scale="120"] .
 .pp-performance-metrics .pp-financial-metric .pp-metric-number{font-size:clamp(1rem,2.5vw,var(--pp-text-metric));}
 [data-testid=performance-section][data-experience=comfortable] .pp-performance-metrics .pp-perf-value .pp-metric-number{font-size:clamp(1.65rem,4vw,2.4rem);}
 .pp-today-metrics .pp-today-metric strong{font-variant-numeric:tabular-nums lining-nums;}
+
+/* Finance direction, portfolio weight changes and ledger actions are distinct semantic roles. */
+:root{--pp-weight-increase:#245c91;--pp-weight-decrease:#92450f;--pp-trade-bg:#315f49;--pp-trade-fg:#fff;--pp-trade-border:#53695b;--pp-trade-secondary:#26332d;}
+html.dark{--pp-weight-increase:#a0c9fa;--pp-weight-decrease:#f2b776;--pp-trade-bg:#c3d9cc;--pp-trade-fg:#17231d;--pp-trade-border:#829b8b;--pp-trade-secondary:#e5e8e1;}
+html.theme-tradescope{--pp-trade-bg:var(--ts-gold);--pp-trade-fg:#191b14;--pp-trade-border:#766746;--pp-trade-secondary:var(--ts-text);}
+.pp-weight-increase{color:var(--pp-weight-increase);}
+.pp-weight-decrease{color:var(--pp-weight-decrease);}
+.pp-weight-unchanged{color:var(--pp-neutral);}
+.pp-trade-action{min-width:44px;min-height:44px;border:1px solid var(--pp-trade-border);border-radius:var(--pp-ui-radius);line-height:1.4;white-space:normal;}
+.pp-trade-buy{background:var(--pp-trade-bg);color:var(--pp-trade-fg);}
+.pp-trade-sell{background:transparent;color:var(--pp-trade-secondary);}
+@media(hover:hover){.pp-trade-buy:hover{filter:brightness(.94);}.pp-trade-sell:hover{background:color-mix(in srgb,currentColor 7%,transparent);}}
+.pp-trade-action:disabled{cursor:not-allowed;opacity:.45;}
+.pp-holdings-head{font-size:var(--pp-text-helper);color:var(--pp-neutral);line-height:1.45;}
+.pp-holdings-row .pp-optional-gain,.pp-holdings-row .pp-optional-return{font-size:var(--pp-text-table);line-height:1.45;overflow-wrap:anywhere;}
+.pp-today-metric strong,.pp-holdings-row .tabular-nums,.pp-reading-preview{font-variant-numeric:tabular-nums lining-nums;}

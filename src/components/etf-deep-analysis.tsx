@@ -97,9 +97,9 @@ function coverageLabel(value: number) {
 function NumberCard({ label, value, helper }: { label: string; value: string; helper: string }) {
   return (
     <div className="min-w-0 rounded-xl border border-black/6 p-2.5 md:p-4 dark:border-white/8">
-      <p className="text-xs text-black/42 dark:text-white/42">{label}</p>
+      <p className="text-xs pp-readable-muted">{label}</p>
       <p className="mt-1 break-words text-lg font-semibold tabular-nums">{value}</p>
-      <p className="mt-1 break-words text-[11px] leading-5 pp-readable-muted">{helper}</p>
+      <p className="mt-1 break-words text-xs leading-5 pp-readable-muted">{helper}</p>
     </div>
   );
 }
@@ -126,14 +126,14 @@ function TopHoldingsChart({ rows }: { rows: Array<{ symbol: string; name: string
     <div className="mt-4 h-[220px] w-full min-w-0 max-w-full overflow-hidden" aria-label="前八大成份股權重圖">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 12, bottom: 4, left: 0 }}>
-          <XAxis type="number" domain={[0, "dataMax"]} tick={{fontSize:11}} tickFormatter={v=>Number(v).toFixed(1)+"%"}/>
-          <YAxis dataKey="label" type="category" width={54} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
+          <XAxis type="number" domain={[0, "dataMax"]} tick={{fontSize:12,fill:"var(--pp-chart-muted)"}} tickFormatter={v=>Number(v).toFixed(1)+"%"}/>
+          <YAxis dataKey="label" type="category" width={54} axisLine={false} tickLine={false} tick={{fontSize:12,fill:"var(--pp-chart-muted)"}} />
           <Tooltip
             cursor={{ fill: "rgba(69,107,88,.07)" }}
             formatter={(value) => [Number(value).toFixed(2) + "%", "權重"]}
             labelFormatter={(label) => String(label)}
           />
-          <Bar dataKey="weightPct" fill="#456b58" radius={[0, 6, 6, 0]} />
+          <Bar dataKey="weightPct" fill="var(--pp-chart-line)" radius={[0, 6, 6, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -153,16 +153,16 @@ function WeightChangeChart({ rows }: { rows: Array<{ symbol: string; name: strin
     <div className="mt-3 h-[230px] w-full min-w-0 max-w-full overflow-hidden" aria-label="ETF 成份權重變化圖">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 12, bottom: 4, left: 0 }}>
-          <XAxis type="number" tick={{ fontSize: 10 }} tickFormatter={(value) => (Number(value) >= 0 ? "+" : "") + Number(value).toFixed(1)} />
-          <YAxis dataKey="label" type="category" width={54} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
+          <XAxis type="number" tick={{fontSize:12,fill:"var(--pp-chart-muted)"}} tickFormatter={(value) => (Number(value) >= 0 ? "+" : "") + Number(value).toFixed(1)} />
+          <YAxis dataKey="label" type="category" width={54} axisLine={false} tickLine={false} tick={{fontSize:12,fill:"var(--pp-chart-muted)"}} />
           <ReferenceLine x={0} stroke="rgba(127,127,127,.45)" />
           <Tooltip
             cursor={{ fill: "rgba(69,107,88,.07)" }}
             formatter={(value) => [(Number(value) >= 0 ? "+" : "") + Number(value).toFixed(3) + "pt", "權重變化"]}
             labelFormatter={(label) => String(label)}
           />
-          <Bar dataKey="changePctPoints" radius={[4, 4, 4, 4]}>
-            {data.map((row) => <Cell key={row.label} fill={row.changePctPoints >= 0 ? "#456b58" : "#9a624f"} />)}
+          <Bar dataKey="changePctPoints" radius={[4, 4, 4, 4]} isAnimationActive={false}>
+            {data.map((row) => <Cell key={row.label} fill={row.changePctPoints>0?"var(--pp-weight-increase)":row.changePctPoints<0?"var(--pp-weight-decrease)":"var(--pp-neutral)"} />)}
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -342,7 +342,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
               <NumberCard label="Top 10" value={analysis.top10WeightPct.toFixed(1) + "%"} helper="前十大合計" />
             </div>
             <TopHoldingsChart rows={topConstituents} />
-            <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-black/42 dark:text-white/42">
+            <div className="mt-2 flex items-center justify-between gap-3 text-xs pp-readable-muted">
               <span>前 8 大成份 · 權重 %</span>
               <span>{composition.asOf}</span>
             </div>
@@ -354,7 +354,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="text-xs font-semibold">歷史快照與成份異動／調倉線索</p>
-                  <p className="mt-1 text-[11px] text-black/40 dark:text-white/40">
+                  <p className="mt-1 text-xs pp-readable-muted">
                     已保存 {snapshotDates.length} 個資料日{snapshotDates.length > 1 ? ` · ${snapshotDates.at(-1)} → ${snapshotDates[0]}` : ""}
                   </p>
                 </div>
@@ -381,7 +381,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                               <span className="min-w-0 break-words">{row.symbol} · {row.name}</span>
                               <strong className="shrink-0 tabular-nums">{row.currentWeightPct.toFixed(2)}%</strong>
                             </div>
-                          )) : <p className="text-[11px] pp-readable-muted">本期沒有新增成份。</p>}
+                          )) : <p className="text-xs pp-readable-muted">本期沒有新增成份。</p>}
                         </div>
                       </div>
                       <div className="rounded-xl bg-black/[.025] p-3 dark:bg-white/[.035]">
@@ -392,7 +392,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                               <span className="min-w-0 break-words">{row.symbol} · {row.name}</span>
                               <strong className="shrink-0 tabular-nums">{row.previousWeightPct.toFixed(2)}% → 0%</strong>
                             </div>
-                          )) : <p className="text-[11px] pp-readable-muted">本期沒有刪除成份。</p>}
+                          )) : <p className="text-xs pp-readable-muted">本期沒有刪除成份。</p>}
                         </div>
                       </div>
                     </div>
@@ -401,9 +401,9 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                   <div className="mt-3 min-w-0 max-w-full rounded-xl bg-black/[.025] p-2 sm:p-3 dark:bg-white/[.035]">
                     <div className="flex items-center justify-between gap-3">
                       <p className="text-xs font-semibold">權重變化最大</p>
-                      <span className="text-[10px] text-black/35 dark:text-white/35">百分點</span>
+                      <span className="text-xs pp-readable-muted">百分點</span>
                     </div>
-                    {weightMovementRows.length ? <WeightChangeChart rows={weightMovementRows} /> : <p className="mt-2 text-[11px] pp-readable-muted">兩期共同成份的權重沒有變化。</p>}
+                    {weightMovementRows.length ? <WeightChangeChart rows={weightMovementRows} /> : <p className="mt-2 text-xs pp-readable-muted">兩期共同成份的權重沒有變化。</p>}
                   </div>
 
                   {changedRows.length > 8 ? (
@@ -443,7 +443,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
               <Badge tone={ruleTone(top10Band)}>{bandLabel(top10Band, "top10")}</Badge>
-              <span className="text-black/45 dark:text-white/45">Top 10 {analysis.top10WeightPct.toFixed(1)}%</span>
+              <span className="pp-readable-muted">Top 10 {analysis.top10WeightPct.toFixed(1)}%</span>
             </div>
             <InfoDisclosure summary="集中度門檻" className="mt-3">
               Top 10 &lt;40% 描述為較分散；40–60% 為中度集中；&gt;60% 為高集中。HHI 與有效持股數用來補充觀察整體權重分布。
@@ -464,7 +464,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
               <Badge tone={ruleTone(sectorBand)}>{bandLabel(sectorBand, "sector")}</Badge>
-              <span className="text-black/45 dark:text-white/45">{topSector ? topSector.sector + " " + topSector.weightPct.toFixed(1) + "%" : "—"}</span>
+              <span className="pp-readable-muted">{topSector ? topSector.sector + " " + topSector.weightPct.toFixed(1) + "%" : "—"}</span>
             </div>
             <InfoDisclosure summary="產業集中門檻" className="mt-3">
               單一產業權重超過 50% 時描述為高產業集中。這是結構描述，不代表該產業未來表現。
@@ -557,8 +557,8 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                 <div className="mt-3 h-[210px] min-w-0 max-w-full" aria-label="ETF 官方歷史收盤價走勢">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={chartPoints.map(([date, close]) => ({ date, close }))} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
-                      <XAxis dataKey="date" axisLine={false} tickLine={false} minTickGap={32} tick={{ fontSize: 10 }} tickFormatter={(value) => String(value).slice(5)} />
-                      <YAxis width={64} domain={chartScaleForRange.domain} ticks={chartScaleForRange.ticks} tickFormatter={v=>formatAxis(Number(v),chartScaleForRange.step)} tick={{fontSize:11}}/>
+                      <XAxis dataKey="date" axisLine={false} tickLine={false} minTickGap={32} tick={{fontSize:12,fill:"var(--pp-chart-muted)"}} tickFormatter={(value) => String(value).slice(5)} />
+                      <YAxis width={64} domain={chartScaleForRange.domain} ticks={chartScaleForRange.ticks} tickFormatter={v=>formatAxis(Number(v),chartScaleForRange.step)} tick={{fontSize:12,fill:"var(--pp-chart-muted)"}}/>
                       <Tooltip
                         labelFormatter={(label) => String(label)}
                         formatter={(value) => [Number(value).toFixed(2), "收盤價"]}
@@ -568,7 +568,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
-                <p className="mt-2 text-[11px] pp-readable-muted">
+                <p className="mt-2 text-xs pp-readable-muted">
                   官方收盤歷史：{historyMetrics.firstDate ?? "—"} → {historyMetrics.latestDate ?? "—"} · {historyMetrics.points.length} 個交易日
                 </p>
                 <InfoDisclosure summary="價格報酬與風險指標怎麼解讀" className="mt-3">
@@ -577,10 +577,10 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
               </>
             ) : (
               <div className="mt-4 flex items-start gap-3 rounded-2xl bg-black/[.025] p-4 text-sm dark:bg-white/[.035]">
-                <Info size={17} className="mt-0.5 shrink-0 text-black/35 dark:text-white/35" />
+                <Info size={17} className="mt-0.5 shrink-0 pp-readable-muted" />
                 <div>
                   <p className="font-semibold">{historyLoading ? "正在載入歷史行情" : "歷史行情尚未可用"}</p>
-                  <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">{historyLoading ? "正在讀取此 ETF 的官方歷史價格分桶。" : historyError || "等待 GitHub Actions 建立官方歷史價格快取。"}</p>
+                  <p className="mt-1 text-xs leading-5 pp-readable-muted">{historyLoading ? "正在讀取此 ETF 的官方歷史價格分桶。" : historyError || "等待 GitHub Actions 建立官方歷史價格快取。"}</p>
                 </div>
               </div>
             )}
@@ -612,16 +612,16 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                     <div className="mt-3 space-y-2">
                       {topContributors.map((row, index) => (
                         <div key={row.market + ":" + row.symbol} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-white/65 px-3 py-2.5 dark:bg-white/[.045]">
-                          <span className="grid h-7 w-7 place-items-center rounded-lg bg-black/[.04] text-[11px] font-semibold dark:bg-white/[.06]">{index + 1}</span>
+                          <span className="grid h-7 w-7 place-items-center rounded-lg bg-black/[.04] text-xs font-semibold dark:bg-white/[.06]">{index + 1}</span>
                           <span className="min-w-0">
                             <strong className="block truncate text-xs">{row.symbol} · {row.name}</strong>
-                            <span className="mt-0.5 block text-[10px] text-black/40 dark:text-white/40">權重 {row.weightPct.toFixed(2)}% · 當日 {pct(row.changePct)}</span>
+                            <span className="mt-0.5 block text-xs pp-readable-muted">權重 {row.weightPct.toFixed(2)}% · 當日 {pct(row.changePct)}</span>
                           </span>
                           <strong className="text-xs tabular-nums text-[#315f49] dark:text-[#a8dab8]">{point(row.contributionPctPoints)}</strong>
                         </div>
                       ))}
                     </div>
-                  ) : <p className="mt-3 text-xs text-black/40 dark:text-white/40">本次已涵蓋成份沒有正貢獻。</p>}
+                  ) : <p className="mt-3 text-xs pp-readable-muted">本次已涵蓋成份沒有正貢獻。</p>}
                 </div>
 
                 <div className="rounded-2xl border border-[#b98b57]/20 bg-[#f5ece1]/60 p-3.5 dark:border-[#b98b57]/18 dark:bg-[#2a2117]/65">
@@ -633,16 +633,16 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                     <div className="mt-3 space-y-2">
                       {topDetractors.map((row, index) => (
                         <div key={row.market + ":" + row.symbol} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-white/65 px-3 py-2.5 dark:bg-white/[.045]">
-                          <span className="grid h-7 w-7 place-items-center rounded-lg bg-black/[.04] text-[11px] font-semibold dark:bg-white/[.06]">{index + 1}</span>
+                          <span className="grid h-7 w-7 place-items-center rounded-lg bg-black/[.04] text-xs font-semibold dark:bg-white/[.06]">{index + 1}</span>
                           <span className="min-w-0">
                             <strong className="block truncate text-xs">{row.symbol} · {row.name}</strong>
-                            <span className="mt-0.5 block text-[10px] text-black/40 dark:text-white/40">權重 {row.weightPct.toFixed(2)}% · 當日 {pct(row.changePct)}</span>
+                            <span className="mt-0.5 block text-xs pp-readable-muted">權重 {row.weightPct.toFixed(2)}% · 當日 {pct(row.changePct)}</span>
                           </span>
                           <strong className="text-xs tabular-nums text-[#8b6538] dark:text-[#e0bd8c]">{point(row.contributionPctPoints)}</strong>
                         </div>
                       ))}
                     </div>
-                  ) : <p className="mt-3 text-xs text-black/40 dark:text-white/40">本次已涵蓋成份沒有負貢獻。</p>}
+                  ) : <p className="mt-3 text-xs pp-readable-muted">本次已涵蓋成份沒有負貢獻。</p>}
                 </div>
               </div>
             ) : null}
@@ -653,7 +653,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                 <p className="flex items-center gap-2 text-xs font-semibold"><AlertTriangle size={14} />未納入本次歸因的已匯入成份</p>
                 <div className="mt-2 space-y-1">
                   {analysis.attributionExclusions.slice(0, 12).map((row) => (
-                    <div key={row.market + ":" + row.symbol} className="flex justify-between gap-3 text-[11px] leading-5">
+                    <div key={row.market + ":" + row.symbol} className="flex justify-between gap-3 text-xs leading-5">
                       <span className="min-w-0 truncate">{row.symbol} · {row.name} · {exclusionLabels[row.reason]}{row.quoteDate ? " (" + row.quoteDate + ")" : ""}</span>
                       <strong className="shrink-0">{row.weightPct.toFixed(2)}%</strong>
                     </div>
@@ -674,10 +674,10 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                   return (
                     <div key={row.etfMarket + ":" + row.etfSymbol} className="rounded-2xl border border-black/6 p-3 dark:border-white/8">
                       <div className="flex items-start justify-between gap-3">
-                        <span><strong className="block text-sm">{row.etfSymbol} · {row.etfName}</strong><span className="text-[11px] pp-readable-muted">成份日 {row.asOf} · 共同 {row.sharedCount} 檔</span></span>
+                        <span><strong className="block text-sm">{row.etfSymbol} · {row.etfName}</strong><span className="text-xs pp-readable-muted">成份日 {row.asOf} · 共同 {row.sharedCount} 檔</span></span>
                         <span className="text-right"><strong className="block">{row.overlapWeightPct.toFixed(1)}%</strong><Badge tone={ruleTone(band)}>{bandLabel(band, "overlap")}</Badge></span>
                       </div>
-                      {row.topShared.length ? <p className="mt-2 text-[11px] text-black/40 dark:text-white/40">主要重疊：{row.topShared.slice(0, 5).map((item) => item.symbol + " " + item.overlapWeightPct.toFixed(1) + "%").join(" · ")}</p> : null}
+                      {row.topShared.length ? <p className="mt-2 text-xs pp-readable-muted">主要重疊：{row.topShared.slice(0, 5).map((item) => item.symbol + " " + item.overlapWeightPct.toFixed(1) + "%").join(" · ")}</p> : null}
                     </div>
                   );
                 })}
@@ -686,7 +686,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                 </InfoDisclosure>
               </div>
             ) : (
-              <p className="mt-4 text-xs text-black/42 dark:text-white/42">unavailable：至少需要另一檔 ETF 的 composition 才能比較。</p>
+              <p className="mt-4 text-xs pp-readable-muted">unavailable：至少需要另一檔 ETF 的 composition 才能比較。</p>
             )}
           </details></CardContent>
         </Card>
@@ -699,7 +699,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
               <div className="flex justify-between gap-3"><span>成份來源類型</span><strong>{composition.sourceType}</strong></div>
               <div className="flex items-center justify-between gap-3"><span>來源</span><a className="inline-flex min-h-11 min-w-11 items-center gap-1 font-semibold underline underline-offset-2" href={composition.sourceUrl} target="_blank" rel="noreferrer">{composition.sourceName}<ExternalLink size={12} /></a></div>
               {["費用率", "基金規模 AUM", "成交量／買賣價差", "折溢價", "追蹤誤差", "指數規則", "換股頻率", "配息／累積型態"].map((label) => (
-                <div key={label} className="flex justify-between gap-3 border-t border-black/5 pt-2 dark:border-white/6"><span>{label}</span><strong className="text-black/35 dark:text-white/35">unavailable</strong></div>
+                <div key={label} className="flex justify-between gap-3 border-t border-black/5 pt-2 dark:border-white/6"><span>{label}</span><strong className="pp-readable-muted">unavailable</strong></div>
               ))}
             </div>
             <InfoDisclosure summary="為什麼部分欄位 unavailable" className="mt-3">

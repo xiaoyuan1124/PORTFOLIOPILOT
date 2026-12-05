@@ -115,7 +115,7 @@ export function Overview({
           <CardContent className="space-y-4 pt-4">
             {sectors.slice(0, 6).map((item) => <div key={item.key}><div className="mb-2 flex items-center justify-between gap-3 text-sm"><span className="truncate font-medium">{item.label}</span><span className="shrink-0 tabular-nums pp-readable-muted">{item.portfolioPct.toFixed(1)}%</span></div><div className="h-2 overflow-hidden rounded-full bg-black/5 dark:bg-white/8"><div className="h-full rounded-full bg-[#456b58]" style={{ width: `${Math.max(item.portfolioPct, 2)}%` }} /></div></div>)}
             {!sectors.length ? <p className="py-6 text-center text-sm pp-readable-muted">尚無配置資料。</p> : null}
-            {sectors.length ? <p className="text-[11px] leading-5 pp-readable-muted">已知成分覆蓋 {risk.riskCoveragePct.toFixed(1)}%</p> : null}
+            {sectors.length ? <p className="text-xs leading-5 pp-readable-muted">已知成分覆蓋 {risk.riskCoveragePct.toFixed(1)}%</p> : null}
           </CardContent>
         </Card>
 
@@ -163,7 +163,7 @@ export function Overview({
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="time" type="number" domain={["dataMin","dataMax"]} ticks={snapshotDateTicks(trend)} interval={0} padding={{left:12,right:12}} tickFormatter={v=>new Date(Number(v)).toISOString().slice(5,10)} axisLine={false} tickLine={false} tick={<NavAxisTick/>} minTickGap={24} />
-                    <YAxis width={76} domain={scale.domain} ticks={scale.ticks} tickFormatter={v=>formatAxis(Number(v),scale.step)} tick={{fontSize:11}} axisLine={false} tickLine={false}/>
+                    <YAxis width={76} domain={scale.domain} ticks={scale.ticks} tickFormatter={v=>formatAxis(Number(v),scale.step)} tick={{fontSize:12,fill:"var(--pp-chart-muted)"}} axisLine={false} tickLine={false}/>
                     <Tooltip
                       labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ""}
                       formatter={(value) => [exactMoney(Number(value)),"資產淨值"]}
@@ -195,7 +195,7 @@ export function Overview({
             {navRecovery}
             <p className="mt-1 text-xs pp-readable-muted">淨值含入出金；<button type="button" className="min-h-11 underline underline-offset-2" onClick={()=>onTask("performance")}>查看投資報酬</button></p>
             {futureSnapshotCount > 0 ? (
-              <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-5 text-[#8b6538] dark:text-[#d4ad7c]">
+              <p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-[#8b6538] dark:text-[#d4ad7c]">
                 <AlertTriangle className="mt-0.5 shrink-0" size={13} />
                 已排除 {futureSnapshotCount} 筆晚於今天（{today}）的未來淨值快照，避免污染目前趨勢與變動數字。
               </p>

@@ -116,13 +116,13 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
       <CardContent>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[.1em] text-black/45 dark:text-white/45">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[.1em] pp-readable-muted">
               <History size={15} /> ETF 成份異動追蹤
             </p>
             <h4 className="mt-2 break-words text-lg font-semibold">
               {selected.etfSymbol} · 官方持股快照比較
             </h4>
-            <p className="mt-1 text-xs leading-5 text-black/45 dark:text-white/45">
+            <p className="mt-1 text-xs leading-5 pp-readable-muted">
               比較同一 ETF 各官方資料日的成份清單與權重；只在本機保留已讀狀態。
             </p>
           </div>
@@ -134,7 +134,7 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
         </div>
 
         {loading && !timeline.length ? (
-          <p role="status" className="mt-4 text-sm text-black/45 dark:text-white/45">正在讀取官方 ETF 歷史快照…</p>
+          <p role="status" className="mt-4 text-sm pp-readable-muted">正在讀取官方 ETF 歷史快照…</p>
         ) : null}
         {error ? (
           <div role="status" className="mt-4 rounded-xl border border-[#b98b57]/25 bg-[#f8f1e8] p-3 text-xs leading-5 text-[#6f4c26] dark:bg-[#2a2117] dark:text-[#e0bd8c]">
@@ -145,7 +145,7 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
         {!timeline.length && !loading ? (
           <div className="mt-4 rounded-2xl border border-black/6 bg-black/[.018] p-4 text-sm dark:border-white/8 dark:bg-white/[.025]">
             <div className="flex items-center gap-2 font-semibold"><Clock3 size={16} />尚無可比較的兩期官方快照</div>
-            <p className="mt-2 text-xs leading-5 text-black/45 dark:text-white/45">
+            <p className="mt-2 text-xs leading-5 pp-readable-muted">
               {selected.sourceType === "user_import"
                 ? "這份 ETF 成份是手動匯入；為避免把不完整 CSV 當作官方完整成份，本追蹤只比較不同日期的官方來源。"
                 : "歷史快照至少需要同檔 ETF 的兩個官方資料日。GitHub 定期更新資料後，會在此自動顯示真正存在的比較結果。"}
@@ -194,7 +194,7 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
                 ["權重下降", selectedPair.summary.decreased]
               ] as const).map(([title, count]) => (
                 <div key={title} className="rounded-xl border border-black/6 px-3 py-3 dark:border-white/8">
-                  <p className="text-[11px] text-black/45 dark:text-white/45">{title}</p>
+                  <p className="text-xs pp-readable-muted">{title}</p>
                   <p className="mt-1 text-xl font-semibold tabular-nums">{count}</p>
                 </div>
               ))}
@@ -231,14 +231,12 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
                   <div key={`${row.market}:${row.symbol}`} className="flex min-w-0 items-start justify-between gap-3 rounded-xl bg-black/[.025] px-3 py-2.5 dark:bg-white/[.035]">
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-sm font-semibold">{row.symbol} · {row.name}</p>
-                      <p className="mt-1 text-[11px] pp-readable-muted">
+                      <p className="mt-1 text-xs pp-readable-muted">
                         {labels[row.changeType]} · {row.changeType==="added"?"未列入":row.previousWeightPct.toFixed(2)+"%"} → {row.changeType==="removed"?"未列入":row.currentWeightPct.toFixed(2)+"%"}
                       </p>
                       <div className="mt-2 space-y-1" aria-hidden="true"><div className="pp-weight-track"><span className="bg-current/30" style={{width:row.changeType==="added"?"0%":Math.max(0,Math.min(100,row.previousWeightPct))+"%"}}/></div><div className="pp-weight-track"><span className="bg-[#54836c]" style={{width:row.changeType==="removed"?"0%":Math.max(0,Math.min(100,row.currentWeightPct))+"%"}}/></div></div>
                     </div>
-                    <strong className={`shrink-0 text-xs tabular-nums ${row.changePctPoints >= 0
-                      ? "text-[#315f49] dark:text-[#a9d7b7]"
-                      : "text-[#9a624f] dark:text-[#e0ad91]"}`}>{delta(row.changePctPoints)}</strong>
+                    <strong className={`shrink-0 text-xs tabular-nums ${row.changePctPoints>0?"pp-weight-increase":row.changePctPoints<0?"pp-weight-decrease":"pp-weight-unchanged"}`}>{delta(row.changePctPoints)}</strong>
                   </div>
                 ))}
                 {filtered.length > 12 ? (
@@ -266,7 +264,7 @@ export function EtfCompositionTracker({ selected, snapshots, loading, error }: P
               {focused&&<><p className="mt-2 text-xs pp-readable-muted">每個資料日的公布權重；未列入不等於實際持有零股。</p><div data-testid="etf-observation-rows" className="my-2 max-h-60 overflow-y-auto">{observations.map(o=><div key={o.date} className="grid grid-cols-[6.5rem_1fr] items-center gap-2 border-t border-current/10 py-2 text-xs"><span>{o.date}</span><div className="min-w-0"><strong>{o.weight===null?"未列入":o.weight.toFixed(2)+"%"}</strong>{o.weight!==null&&<div className="mt-1 h-1.5 rounded bg-current/10"><div className="pp-exposure-bar h-full rounded bg-[#54836c]" style={{width:Math.min(100,o.weight)+"%"}}/></div>}</div></div>)}</div></>}
             </details>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0 text-[11px] leading-5 text-black/45 dark:text-white/45">
+              <div className="min-w-0 text-xs leading-5 pp-readable-muted">
                 <p>來源：{selectedPair.latest.sourceName} · 資料日 {selectedPair.latest.asOf}</p>
                 <a href={selectedPair.latest.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center gap-1 underline underline-offset-2">
                   開啟官方來源 <ExternalLink size={12} />
