@@ -9,6 +9,8 @@ import {HOLDING_COLUMNS,HOLDING_COLUMNS_KEY,parseHoldingColumns,type HoldingColu
 import {useHoldingSortMotion} from "./use-holding-sort-motion";
 import {HoldingInspector} from "./holding-inspector";
 import type {HoldingView} from "@/lib/task-navigation";
+import type {Density} from "@/lib/app-density";
+import {holdingPresentation} from "@/lib/holding-presentation";
 import { holdingCostTwd, holdingValueTwd, portfolioSummary } from "@/lib/calc";
 import { applyHoldingCorrections, accountName, holdingIdentityKey, type HoldingCorrection } from "@/lib/local-data";
 import {positionProfit,taiwanPnlClass,signedAmount,exactUnit} from "@/lib/position-profit";
@@ -769,19 +771,21 @@ export function HoldingsPanel({
   onResearch,
   onOpenEtfLookthrough,
   requestedCandidate,
-  workbench=false,view,onViewChange
+  workbench=false,view,onViewChange,density="standard"
 }: {
   state: AppState;
   onChange: (state: AppState) => boolean;
   onResearch?: (researchKey: string, researchType: "stock" | "etf") => void;
   onOpenEtfLookthrough?: () => void;
   requestedCandidate?: HoldingLookupCandidate;
-  workbench?:boolean;
+  workbench?:boolean;density?:Density;
   view?:HoldingView;onViewChange?:(view:HoldingView)=>void;
 }) {
-  const [columns,setColumns]=useState<HoldingColumn[]>(()=>{try{return parseHoldingColumns(JSON.parse(localStorage.getItem(HOLDING_COLUMNS_KEY)??"null"));}catch{return parseHoldingColumns(null);}});
+  const [savedColumns,setColumns]=useState<HoldingColumn[]|undefined>(()=>{try{const raw=JSON.parse(localStorage.getItem(HOLDING_COLUMNS_KEY)??"null");return Array.isArray(raw)?parseHoldingColumns(raw):undefined;}catch{return undefined;}});
+  const presentation=holdingPresentation(density,workbench,view?.display,savedColumns);
+  const columns=presentation.columns;
   const [inspected,setInspected]=useState("");
-  const [rowLimit,setRowLimit]=useState(50);
+  const [rowLimit,setRowLimit]=useState(presentation.initialRows);
   const [split,setSplit]=useState(62);
   function toggleColumn(c:HoldingColumn){const next=columns.includes(c)?columns.filter(x=>x!==c):[...columns,c];setColumns(next);try{localStorage.setItem(HOLDING_COLUMNS_KEY,JSON.stringify(next));}catch{}}
   const [localQuery, setLocalQuery] = useState("");
@@ -790,14 +794,14 @@ export function HoldingsPanel({
   const [addCandidate, setAddCandidate] = useState<HoldingLookupCandidate | undefined>(requestedCandidate);
   const [localSort, setLocalSort] = useState<SortMode>("value");
   const [localAccount, setLocalAccount] = useState("all");
-  const [localDisplay,setLocalDisplay]=useState<"compact"|"detail"|"allocation">(workbench?"compact":"detail");
-  const display=view?.display??localDisplay;
+  const [localDisplay,setLocalDisplay]=useState<HoldingView["display"]>();
+  const display=view?.display??localDisplay??presentation.display;
   const query=view?.query??localQuery,sort=view?.sort??localSort,account=view?.account??localAccount;
-  function setQuery(q:string){setRowLimit(50);if(onViewChange)onViewChange({query:q,sort,account,display});else setLocalQuery(q);}
+  function setQuery(q:string){setRowLimit(presentation.initialRows);if(onViewChange)onViewChange({query:q,sort,account,display:view?.display});else setLocalQuery(q);}
   const {listRef,capture}=useHoldingSortMotion(sort);
-  function setSort(s:SortMode){if(s===sort)return;capture();if(onViewChange)onViewChange({query,sort:s,account,display});else setLocalSort(s);}
-  function setAccount(a:string){setRowLimit(50);if(onViewChange)onViewChange({query,sort,account:a,display});else setLocalAccount(a);}
-  function clearFilters(){setRowLimit(50);if(onViewChange)onViewChange({query:"",sort,account:"all",display});else{setLocalQuery("");setLocalAccount("all");}}
+  function setSort(s:SortMode){if(s===sort)return;capture();if(onViewChange)onViewChange({query,sort:s,account,display:view?.display});else setLocalSort(s);}
+  function setAccount(a:string){setRowLimit(presentation.initialRows);if(onViewChange)onViewChange({query,sort,account:a,display:view?.display});else setLocalAccount(a);}
+  function clearFilters(){setRowLimit(presentation.initialRows);if(onViewChange)onViewChange({query:"",sort,account:"all",display:view?.display});else{setLocalQuery("");setLocalAccount("all");}}
   const [refreshing, setRefreshing] = useState(false);
   const [refreshFeedback, setRefreshFeedback] = useState<RefreshFeedback | null>(null);
   const refreshInFlight = useRef(false);
@@ -1042,7 +1046,7 @@ export function HoldingsPanel({
   }
 
   return (
-    <div className="space-y-3 pp-holdings-panel">
+    <div className="space-y-3 pp-holdings-panel" data-holdings-density={density}>
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-sm pp-readable-muted">目前總淨值</p>
@@ -1175,6 +1179,7 @@ export function HoldingsPanel({
               <div className="mini-metric"><span>{isCash?"台幣換算":"成本（TWD）"}</span><strong>{money(isCash?value:cost)}</strong></div>
               <div className="mini-metric"><span>未實現損益</span><strong className={taiwanPnlClass(gain??0)}>{isCash?"不計算":gain===null?"—":signedAmount(gain,"TWD")}</strong></div>
               <div className="mini-metric"><span>總資產占比</span><strong>{pct.toFixed(1)}%</strong></div>
+              {!isCash&&!columns.includes("prices")&&<><div className="mini-metric"><span>持有均價</span><strong>{holding.averageCost>0?exactUnit(holding.averageCost,holding.currency):"—"}</strong></div><div className="mini-metric"><span>現價</span><strong>{holding.price>0?exactUnit(holding.price,holding.currency):"—"}</strong></div></>}
             </div><p className="mt-2 text-xs opacity-70">{holding.sector} · {holding.market} · {holding.currency}{!isCash&&holding.priceSource&&holding.priceAsOf?" · "+holding.priceSource+" · "+closingPriceStatusLabel(holding.priceAsOf):""}</p></details>
           </div>;
           return (
@@ -1224,7 +1229,7 @@ export function HoldingsPanel({
       </div>
       {sorted.filter(h=>h.id===inspected&&h.type!=="cash").map(h=><HoldingInspector key={h.id} state={state} holding={h} onChange={onChange} onResearch={onResearch}/>)}
       </div>
-      {sorted.length>50&&<div className="flex flex-wrap items-center justify-between gap-2 text-xs pp-readable-muted" data-testid="holding-row-pagination"><span>顯示 {Math.min(rowLimit,sorted.length)} / {sorted.length} 筆 · 統計仍以全部部位計算</span>{rowLimit<sorted.length&&<GhostButton type="button" onClick={()=>setRowLimit(v=>v+50)}>顯示更多持股</GhostButton>}{rowLimit>50&&<GhostButton type="button" onClick={()=>setRowLimit(50)}>收合清單</GhostButton>}</div>}
+      {sorted.length>presentation.initialRows&&<div className="flex flex-wrap items-center justify-between gap-2 text-xs pp-readable-muted" data-testid="holding-row-pagination"><span>顯示 {Math.min(rowLimit,sorted.length)} / {sorted.length} 筆 · 統計仍以全部部位計算</span>{rowLimit<sorted.length&&<GhostButton type="button" onClick={()=>setRowLimit(v=>v+presentation.pageSize)}>顯示更多持股</GhostButton>}{rowLimit>presentation.initialRows&&<GhostButton type="button" onClick={()=>setRowLimit(presentation.initialRows)}>收合清單</GhostButton>}</div>}
       {!sorted.length ? (
         <EmptyState title={state.holdings.length?"找不到符合條件的部位":"尚無持股"} description={state.holdings.length?"可清除搜尋與帳戶篩選，查看所有部位。":"使用上方買進記帳，或從進階管理匯入既有庫存。"} action={state.holdings.length&&(query||account!=="all")?<GhostButton type="button" onClick={clearFilters}>清除搜尋與帳戶篩選</GhostButton>:undefined}/>
       ) : null}
