@@ -1,7 +1,7 @@
 import { holdingValueTwd, portfolioSummary } from "./calc";
 import { ETF_WEIGHT_EPSILON } from "./schema";
 import { normalizeEtfCompositionNames } from "./etf-composition-data";
-import { chooseCurrentEtfCompositions } from "./etf-composition-catalog";
+import { etfAnalysisDate, selectEffectiveEtfCompositions } from "./etf-composition-catalog";
 import type { EtfComposition, Holding, Market } from "./types";
 
 export type LookThroughContribution = {
@@ -52,7 +52,7 @@ export type LookThroughResult = {
 };
 
 function positionKey(market: Market, symbol: string) {
-  return `${market}:${symbol.toUpperCase()}`;
+  return `${market}:${symbol.trim().toUpperCase()}`;
 }
 
 function compositionCoveragePct(composition: EtfComposition) {
@@ -62,14 +62,15 @@ function compositionCoveragePct(composition: EtfComposition) {
 export function calculateEtfLookThrough(
   holdings: Holding[],
   compositions: EtfComposition[],
-  usdTwd: number
+  usdTwd: number,
+  asOf = etfAnalysisDate()
 ): LookThroughResult {
   const portfolioValueTwd = portfolioSummary(holdings, usdTwd).total;
   // Legacy/restored data can contain multiple dated copies of one fund.
   // Never let an old entry that happens to appear last silently override
   // the latest valid composition and distort exposure or concentration.
   const compositionByEtf = new Map(
-    chooseCurrentEtfCompositions(compositions).map((composition) => [
+    selectEffectiveEtfCompositions(compositions,asOf).map((composition) => [
       positionKey(composition.etfMarket, composition.etfSymbol),
       normalizeEtfCompositionNames(composition)
     ])

@@ -73,9 +73,10 @@ function marketLabel(market: string) {
 export function calculatePortfolioRisk(
   holdings: Holding[],
   compositions: EtfComposition[],
-  usdTwd: number
+  usdTwd: number,
+  asOf?: string
 ): PortfolioRiskResult {
-  const lookThrough = calculateEtfLookThrough(holdings, compositions, usdTwd);
+  const lookThrough = calculateEtfLookThrough(holdings, compositions, usdTwd, asOf);
   const portfolioValueTwd = lookThrough.portfolioValueTwd;
   const cashValueTwd = holdings
     .filter((holding) => holding.type === "cash")

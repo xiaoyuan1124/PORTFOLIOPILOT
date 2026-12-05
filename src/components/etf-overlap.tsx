@@ -1,19 +1,22 @@
 "use client";
 import {useMemo,useState} from "react";
 import type {AppState} from "@/lib/types";
-import {localDateKey} from "@/lib/calc";
+import {etfAnalysisDate} from "@/lib/etf-composition-catalog";
+import {useSharedExposure} from "./shared-exposure";
 import {heldEtfOverlap,compareEtfOverlap} from "@/lib/etf-overlap";
 import {Card,CardContent} from "./ui";
 export function EtfOverlap({state}:{state:AppState}){
  const [open,setOpen]=useState(false),[left,setLeft]=useState(""),[right,setRight]=useState("");
- const today=localDateKey();
- const funds=useMemo(()=>open?heldEtfOverlap(state.holdings,state.etfCompositions,today):[],[open,state.holdings,state.etfCompositions,today]);
+ const shared=useSharedExposure();
+ const effective=shared?.compositions??state.etfCompositions;
+ const today=shared?.asOf??etfAnalysisDate();
+ const funds=useMemo(()=>open?heldEtfOverlap(state.holdings,effective,today):[],[open,state.holdings,effective,today]);
  const a=funds.find(f=>f.key===left)??funds[0],b=funds.find(f=>f.key===right&&f.key!==a?.key)??funds.find(f=>f.key!==a?.key);
- const result=useMemo(()=>a&&b?compareEtfOverlap(a,b,state.etfCompositions,today):null,[a,b,state.etfCompositions,today]);
+ const result=useMemo(()=>a&&b?compareEtfOverlap(a,b,effective,today):null,[a,b,effective,today]);
  return <Card><CardContent><section data-testid="etf-overlap">
  <button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="flex w-full min-h-11 items-center justify-between gap-2 text-left font-semibold"><span>ETF 成分重疊比較</span><span className="text-xs pp-readable-muted">{open?"收起":"展開"}</span></button>
  {open&&<div className="space-y-3 text-sm pt-2">
- <p className="text-xs pp-readable-muted">以持有的兩檔 ETF 已揭露成分權重比較，取共同股票較小權重加總；資料缺漏不補猜，市場與代號共同辨識，不合併 ADR 與本地股票。</p>
+ <p className="text-xs pp-readable-muted">以持有的兩檔 ETF 已揭露成分權重比較，取共同股票較小權重加總；資料缺漏不補猜，市場與代號共同辨識，不合併 ADR 與本地股票。與本頁風險分析使用同一組有效成分。</p>
  {funds.length<2?<p>持有至少兩檔不同 ETF 後即可比較。</p>:<>
  <div className="grid gap-2 sm:grid-cols-2">
  <label className="min-w-0 text-xs">ETF A<select aria-label="ETF A" className="block w-full min-h-11 rounded-lg border border-current/20 bg-transparent px-2" value={a?.key??""} onChange={e=>setLeft(e.target.value)}>{funds.map(f=><option key={f.key} value={f.key}>{f.symbol} {f.name}</option>)}</select></label>

@@ -1,0 +1,55 @@
+[
+  {
+    "key": "US:VOO",
+    "market": "US",
+    "symbol": "VOO",
+    "name": "Vanguard S&P 500 ETF",
+    "url": "https://advisors.vanguard.com/investments/products/voo/vanguard-sp-500-etf",
+    "filing": {
+      "cik": "36405",
+      "series": "S000002839",
+      "classId": "C000092055",
+      "indexUrl": "https://www.sec.gov/Archives/edgar/data/1832433/000003640526000657/0000036405-26-000657-index.htm",
+      "xmlUrl": "https://www.sec.gov/Archives/edgar/data/36405/000003640526000657/primary_doc.xml",
+      "asOf": "2026-09-30"
+    }
+  },
+  {
+    "key": "US:QQQM",
+    "market": "US",
+    "symbol": "QQQM",
+    "name": "Invesco NASDAQ 100 ETF",
+    "url": "https://www.invesco.com/us/en/financial-products/etfs/invesco-nasdaq-100-etf.html",
+    "filing": {
+      "cik": "1378872",
+      "series": "S000069448",
+      "classId": "C000221604",
+      "indexUrl": "https://www.sec.gov/Archives/edgar/data/1378872/000137887226001969/0001378872-26-001969-index.htm",
+      "xmlUrl": "https://www.sec.gov/Archives/edgar/data/1378872/000137887226001969/primary_doc.xml",
+      "asOf": "2026-08-31"
+    }
+  },
+  {
+    "key": "US:VXUS",
+    "market": "US",
+    "symbol": "VXUS",
+    "name": "Vanguard Total International Stock ETF",
+    "url": "https://advisors.vanguard.com/investments/products/vxus/vanguard-total-international-stock-etf",
+    "filing": {
+      "cik": "736054",
+      "series": "S000002932",
+      "classId": "C000094038",
+      "indexUrl": "https://www.sec.gov/Archives/edgar/data/736054/000073605426000275/0000736054-26-000275-index.htm",
+      "xmlUrl": "https://www.sec.gov/Archives/edgar/data/736054/000073605426000275/primary_doc.xml",
+      "asOf": "2026-07-31"
+    }
+  },
+  {
+    "key": "TW:009827",
+    "market": "TW",
+    "symbol": "009827",
+    "name": "玉山未來全球算力",
+    "url": "https://www.esunam.com/act/etf_009827/",
+    "pcfUrl": "https://www.esunam.com/ETF/etf-pcf"
+  }
+]

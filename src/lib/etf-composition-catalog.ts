@@ -1,4 +1,5 @@
 import type { EtfComposition } from "./types";
+import { dateKeySchema, etfCompositionSchema } from "./schema";
 
 function compositionKey(item: EtfComposition) {
   return `${item.etfMarket}:${item.etfSymbol.trim().toUpperCase()}`;
@@ -33,4 +34,21 @@ export function chooseCurrentEtfCompositions(items: EtfComposition[]): EtfCompos
   }
 
   return [...result.values()];
+}
+
+/** Shared valuation date for ETF research and exposure, independent of device timezone. */
+export function etfAnalysisDate(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
+  return ["year","month","day"].map(k=>parts.find(p=>p.type===k)?.value??"").join("-");
+}
+
+/** Filter before selecting a winner: invalid or future rows cannot hide an older valid snapshot. */
+export function selectEffectiveEtfCompositions(items: readonly EtfComposition[], asOf: string): EtfComposition[] {
+  const date=dateKeySchema.safeParse(asOf);
+  if(!date.success)return [];
+  const valid=items.flatMap(item=>{
+    const parsed=etfCompositionSchema.safeParse(item);
+    return parsed.success&&parsed.data.asOf<=date.data?[parsed.data]:[];
+  });
+  return chooseCurrentEtfCompositions(valid);
 }

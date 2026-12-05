@@ -1,10 +1,10 @@
 import type {EtfComposition,Holding,Market} from "./types";
-import {chooseCurrentEtfCompositions} from "./etf-composition-catalog";
+import {selectEffectiveEtfCompositions} from "./etf-composition-catalog";
 import {etfCompositionSchema} from "./schema";
 type Fund={key:string;symbol:string;name:string;market:Market;coverage:number|null;asOf:string|null;sourceName:string|null};
 const key=(market:Market,symbol:string)=>market+":"+symbol.trim().toUpperCase();
 export function heldEtfOverlap(holdings:readonly Holding[],compositions:EtfComposition[],asOf:string){
- const current=new Map(chooseCurrentEtfCompositions(compositions.filter(c=>c.asOf<=asOf)).map(c=>[key(c.etfMarket,c.etfSymbol),c]));
+ const current=new Map(selectEffectiveEtfCompositions(compositions,asOf).map(c=>[key(c.etfMarket,c.etfSymbol),c]));
  const funds=new Map<string,Fund>();
  for(const h of holdings){
   if(h.type!=="etf"||h.quantity<=0)continue;
@@ -21,7 +21,7 @@ export function heldEtfOverlap(holdings:readonly Holding[],compositions:EtfCompo
 }
 export function compareEtfOverlap(a:{key:string},b:{key:string},compositions:EtfComposition[],asOf:string){
  if(a.key===b.key)throw Error("請選擇兩檔不同 ETF");
- const current=new Map(chooseCurrentEtfCompositions(compositions.filter(c=>c.asOf<=asOf)).map(c=>[key(c.etfMarket,c.etfSymbol),c]));
+ const current=new Map(selectEffectiveEtfCompositions(compositions,asOf).map(c=>[key(c.etfMarket,c.etfSymbol),c]));
  const one=etfCompositionSchema.safeParse(current.get(a.key)),two=etfCompositionSchema.safeParse(current.get(b.key));
  if(!one.success||!two.success)return null;
  const map=(c:EtfComposition)=>{

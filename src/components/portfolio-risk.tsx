@@ -3,6 +3,7 @@
 import { AlertTriangle, Info, Layers3, ShieldCheck } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { AppState } from "@/lib/types";
+import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import { buildPortfolioRiskNotices, calculatePortfolioRisk, portfolioRiskNoticeThresholds, type RiskSlice } from "@/lib/portfolio-risk";
 import { money } from "@/lib/utils";
 import { Badge, Card, CardContent, InfoDisclosure } from "./ui";
@@ -84,13 +85,15 @@ function CompanyExposureChart({
 }
 
 export function PortfolioRisk({ state }: { state: AppState }) {
-  const risk = calculatePortfolioRisk(state.holdings, state.etfCompositions, state.usdTwd);
+  const shared=useSharedExposure();
+  const risk = calculatePortfolioRisk(state.holdings, shared?.compositions??state.etfCompositions, state.usdTwd, shared?.asOf);
   const notices = buildPortfolioRiskNotices(risk);
 
   return (
     <div className="space-y-4 md:space-y-6">
       <Card>
         <CardContent>
+          <SharedExposureNote/>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 items-start gap-3">
               <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#edf2ee] text-[#335b46] dark:bg-[#17201b] dark:text-[#a8dab8]">

@@ -1,11 +1,12 @@
 "use client";
+import type {Density} from "@/lib/app-density";
 
 import { useMemo,useState,type ReactNode } from "react";
 import {DEFAULT_HOME,type HomePreferences,type HomeModule} from "@/lib/home-modules";
 import {MarketStatusCenter} from "./market-status-center";
 import {DailyPriority} from "./daily-priority";
 import type {PriorityTask} from "@/lib/daily-priority";
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, ArrowRight, Landmark, Layers3 } from "lucide-react";
 import type { AppState } from "@/lib/types";
 import {
@@ -22,12 +23,15 @@ import {
 } from "@/lib/calc";
 import { money, percent } from "@/lib/utils";
 import { calculatePortfolioRisk } from "@/lib/portfolio-risk";
+import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import { Card, CardContent, CardHeader, GhostButton, Metric } from "./ui";
 import { DailyPortfolioDrivers } from "./daily-portfolio-drivers";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import {WorkbenchMarket} from "./workbench-market";
 import {snapshotCoverage,snapshotPlot,snapshotDateTicks,snapshotComparisonLabel} from "@/lib/snapshot-history";
 import {NavAxisTick} from "./nav-axis-tick";
+import {NavSelection} from "./nav-selection";
+import {useNavChartTap} from "./use-nav-chart-tap";
 import {HomeHoldingsSummary} from "./home-holdings-summary";
 import {HomeModuleStack} from "./home-module-stack";
 
@@ -41,18 +45,19 @@ const ranges: Array<{ key: SnapshotRange; label: string }> = [
 
 export function Overview({
   state,
-  onNavigate,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery,onChange
+  onNavigate,homePrefs=DEFAULT_HOME,onOpenEvents,onTask,navRecovery,onChange,density="standard"
 }: {
   state: AppState;
   onChange:(state:AppState)=>boolean;
   navRecovery?:ReactNode;
-  homePrefs?:HomePreferences;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"]|"performance")=>void;
+  homePrefs?:HomePreferences;density?:Density;onOpenEvents?:()=>void;onTask:(target:PriorityTask["target"]|"performance")=>void;
   onNavigate?: (section: "portfolio" | "research" | "lab", researchKey?: string, researchType?: "stock" | "etf") => void;
 }) {
   const [range, setRange] = useState<SnapshotRange>("3M");
   const summary = portfolioSummary(state.holdings, state.usdTwd);
   const cash = portfolioCashSummary(state.holdings, state.usdTwd);
-  const risk = calculatePortfolioRisk(state.holdings, state.etfCompositions, state.usdTwd);
+  const shared=useSharedExposure();
+  const risk = calculatePortfolioRisk(state.holdings, shared?.compositions??state.etfCompositions, state.usdTwd);
   const sectors = risk.sectorExposures;
   const accounts = allocationByAccount(state.holdings, state.usdTwd);
   const today = localDateKey();
@@ -72,10 +77,11 @@ export function Overview({
   const scale=chartScale(trend.map(p=>p.value),6,1);
   const plot=snapshotPlot(trend), coverageHistory=snapshotCoverage(snapshots);
   const [assetDate,setAssetDate]=useState<string|null>(null);
+  const navTap=useNavChartTap(trend,setAssetDate);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
   const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
         <CardContent className="space-y-2.5 p-3.5 md:p-5">
-          <DailyPriority state={state} risk={risk} onTask={onTask}/>
+          <DailyPriority state={state} risk={risk} onTask={onTask}/><SharedExposureNote/>
           <details className="rounded-xl border border-black/8 px-3 py-2 dark:border-white/10" data-ux-role="home-trust-details">
             <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">計算依據</summary>
             <div className="mt-2 space-y-2 text-xs leading-5 text-black/55 dark:text-white/55">
@@ -149,36 +155,36 @@ export function Overview({
             </div>
 
             <div className={trend.length>1?"mt-3 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-black/[.025] p-1 dark:bg-white/[.035]":"hidden"}>
-              {ranges.map((item) => <button key={item.key} onClick={() => setRange(item.key)} className={`min-h-11 min-w-11 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${range === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "pp-readable-muted"}`}>{item.label}</button>)}
+              {ranges.map((item) => <button key={item.key} aria-pressed={range===item.key} onClick={() => {setRange(item.key);setAssetDate(null);}} className={`min-h-11 min-w-11 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${range === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "pp-readable-muted"}`}>{item.label}</button>)}
             </div>
 
-            <div className={trend.length>1?"mt-3 h-40":"mt-2 py-1"}>
+            <div {...navTap} className={trend.length>1?"pp-nav-chart mt-3 h-40":"mt-2 py-1"}>
               {trend.length > 1 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={plot} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="networth" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#456b58" stopOpacity={0.28} />
-                        <stop offset="100%" stopColor="#456b58" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--pp-nav-stroke)" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="var(--pp-nav-stroke)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="time" type="number" domain={["dataMin","dataMax"]} ticks={snapshotDateTicks(trend)} interval={0} padding={{left:12,right:12}} tickFormatter={v=>new Date(Number(v)).toISOString().slice(5,10)} axisLine={false} tickLine={false} tick={<NavAxisTick/>} minTickGap={24} />
-                    <YAxis width={76} domain={scale.domain} ticks={scale.ticks} tickFormatter={v=>formatAxis(Number(v),scale.step)} tick={{fontSize:11}} axisLine={false} tickLine={false}/>
+                    <YAxis width={76} domain={scale.domain} ticks={scale.ticks} tickFormatter={v=>formatAxis(Number(v),scale.step)} tick={{fontSize:11,fill:"var(--pp-chart-muted)"}} axisLine={false} tickLine={false}/>
                     <Tooltip
                       labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ""}
                       formatter={(value) => [exactMoney(Number(value)),"資產淨值"]}
                       contentStyle={{
                         borderRadius: 14,
                         border: "1px solid rgba(0,0,0,.08)",
-                        background: "#ffffff",
-                        color: "#1b241f",
+                        background: "var(--pp-chart-tooltip-bg)",
+                        color: "var(--pp-chart-tooltip-text)",
                         fontSize: 12
                       }}
-                      labelStyle={{ color: "#78817b", fontWeight: 500 }}
-                      itemStyle={{ color: "#456b58" }}
+                      labelStyle={{ color: "var(--pp-chart-tooltip-text)", fontWeight: 500 }}
+                      itemStyle={{ color: "var(--pp-chart-tooltip-text)" }}
                     />
-                    <Area connectNulls={false} dot={coverageHistory.missing>0&&trend.length<=120} isAnimationActive={false} type="linear" dataKey="value" stroke="#456b58" strokeWidth={2.5} fill="url(#networth)" />
-                  </AreaChart>
+                    <Area connectNulls={false} dot={coverageHistory.missing>0&&trend.length<=120} isAnimationActive={false} type="linear" dataKey="value" stroke="var(--pp-nav-stroke)" strokeWidth={2.5} fill="url(#networth)" />
+                  {selectedAsset&&<ReferenceLine x={Date.parse(selectedAsset.date+"T00:00:00Z")} stroke="var(--pp-chart-muted)" strokeDasharray="4 3" strokeOpacity={.85} ifOverflow="discard"/>}</AreaChart>
                 </ResponsiveContainer>
               ) : (
                 <div className="rounded-xl border border-dashed border-current/15 px-3 py-2 text-xs">
@@ -186,7 +192,7 @@ export function Overview({
                 </div>
               )}
             </div>
-            {selectedAsset&&<div className="mt-2 text-xs" data-testid="asset-selected-value"><p>資產日期 {selectedAsset.date} · <strong>{exactMoney(selectedAsset.value)}</strong>{currentSnapshots.find(s=>s.date===selectedAsset.date)?.origin==="reconstructed"?(currentSnapshots.find(s=>s.date===selectedAsset.date)?.inventoryBasis==="confirmed_inventory"?" · 歷史收盤回推（庫存已確認）":" · 歷史收盤回推"):currentSnapshots.find(s=>s.date===selectedAsset.date)?.provisional?" · 暫估（待收盤）":""}</p>{trend.length>1&&<input aria-label="查看資產日期" type="range" className="w-full min-h-11 accent-[#54836c]" min={0} max={trend.length-1} value={trend.indexOf(selectedAsset)} onChange={e=>setAssetDate(trend[Number(e.target.value)]?.date??null)}/>}</div>}
+            <NavSelection points={trend} date={assetDate} onSelect={setAssetDate} snapshots={snapshots} step={scale.step}/>
             <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs pp-readable-muted">
               <span>{snapshots.length} 筆快照 · {range === "ALL" ? "全部期間" : ranges.find((item) => item.key === range)?.label}</span>
               {period ? <span className="tabular-nums">{period.firstDate} 起淨值變動：{percent(period.pct)}</span> : null}
@@ -206,7 +212,7 @@ export function Overview({
 
       </section><HomeHoldingsSummary state={state} risk={risk} onChange={onChange} onOpen={()=>onTask("holdings")} onResearch={onNavigate}/></div>
 
-      <HomeModuleStack prefs={homePrefs} modules={modules}/>
+      <HomeModuleStack prefs={homePrefs} modules={modules} density={density}/>
     </div>
   );
 }

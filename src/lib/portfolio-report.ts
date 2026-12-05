@@ -61,6 +61,7 @@ export type PortfolioReport = {
   } | null;
   risk: {
     riskCoveragePct: number;
+    compositionSources?: {symbol:string;asOf:string;sourceName:string;sourceUrl:string}[];
     largestCompany: { symbol: string; name: string; portfolioPct: number } | null;
     largestSector: { label: string; portfolioPct: number } | null;
     top5CompanyPct: number;
@@ -110,7 +111,7 @@ export function buildPortfolioReport(
   const exactTwr = account === null ? exactTimeWeightedReturn(state, asOf) : null;
   const twrProxy = account === null ? modifiedDietzReturn(state, asOf) : null;
   const xirr = account === null ? portfolioXirr(state, asOf) : null;
-  const risk = calculatePortfolioRisk(scopedHoldings, state.etfCompositions, state.usdTwd);
+  const risk = calculatePortfolioRisk(scopedHoldings, state.etfCompositions, state.usdTwd, asOf);
   // Retain all activity records to detect cross-account transfers; only
   // holdings within the selected account enter the attributed total.
   const usdFxAttribution = analyzeUsdFxAttribution(scopedHoldings, state.activities, state.usdTwd, asOf);
@@ -191,6 +192,7 @@ export function buildPortfolioReport(
     daily,
     risk: {
       riskCoveragePct: risk.riskCoveragePct,
+      compositionSources:[...new Map(risk.companyExposures.flatMap(row=>row.contributions).map(row=>[row.etfMarket+":"+row.etfSymbol+":"+row.asOf,{symbol:row.etfSymbol,asOf:row.asOf,sourceName:row.sourceName,sourceUrl:row.sourceUrl}])).values()],
       largestCompany: risk.largestCompany
         ? {
             symbol: risk.largestCompany.symbol,
@@ -303,6 +305,7 @@ export function portfolioReportToCsv(report: PortfolioReport) {
     });
   });
 
+  for(const source of report.risk.compositionSources??[])rows.push({section:"曝險成分來源",metric:source.symbol,value:source.asOf,detail:source.sourceName+" · "+source.sourceUrl+"；目前資產曝險估算，非歷史淨值"});
   report.risk.notices.forEach((notice) => {
     rows.push({
       section: "提醒",
@@ -390,6 +393,7 @@ export function portfolioReportToMarkdown(report: PortfolioReport) {
   }
 
   lines.push("", "## 注意提醒");
+  for(const source of report.risk.compositionSources??[])lines.push(`- 曝險成分來源：${source.symbol} · ${source.asOf} · ${source.sourceName} · ${source.sourceUrl}（目前曝險估算，非歷史淨值）`);
   if (report.risk.notices.length) {
     report.risk.notices.forEach((notice) => lines.push(`- ${notice.title}：${notice.detail}`));
   } else {

@@ -13,6 +13,7 @@ import { groupDecisionSymbols,loadDecisionHistoryGroup,loadTwPriceHistoryIndex }
 import { HORIZON_LABELS,taipeiDate,type Horizon } from "@/lib/stock-decision";
 import { scanDecisionRow,rankDecisionRows,selectDecisionCandidates,type DecisionScanRow } from "@/lib/decision-scan";
 import { calculatePortfolioRisk } from "@/lib/portfolio-risk";
+import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import type { AppState } from "@/lib/types";
 import { Card,CardContent } from "./ui";
 import {compareWatchReview,parseWatchReview,WATCH_REVIEW_KEY} from "@/lib/watch-review";
@@ -24,6 +25,9 @@ const emptyInstitutional:InstitutionalCache={generatedAt:"",tradingDates:[],sour
 const statusLabels={met:"初步條件符合",wait:"等待",risk:"風險偏高",insufficient:"資料不足"};
 const fmt=(v:number|null,d=0)=>v===null?"—":v.toFixed(d);
 export function DecisionScanner({state,onOpenStock,defaultScope="all",trackChanges=false}:{state:AppState;onOpenStock?:(key:string)=>void;defaultScope?:"all"|"watch";trackChanges?:boolean}){
+  const shared=useSharedExposure();
+  const effective=shared?.compositions??state.etfCompositions;
+  const portfolioKey=useMemo(()=>JSON.stringify([state.holdings,effective,state.usdTwd]),[state.holdings,effective,state.usdTwd]);
   const [horizon,setHorizon]=useState<Horizon>("swing");
   const [scope,setScope]=useState<"all"|"watch">(defaultScope);
   const [filter,setFilter]=useState<"all"|DecisionScanRow["status"]>("all");
@@ -31,7 +35,7 @@ export function DecisionScanner({state,onOpenStock,defaultScope="all",trackChang
   const [page,setPage]=useState(1);
   const [busy,setBusy]=useState(false);
   const [progress,setProgress]=useState({done:0,total:0});
-  const [result,setResult]=useState<{rows:DecisionScanRow[];horizon:Horizon;scope:string;date:string;historyDate:string;benchmarkDate:string;quoteDates:string;failedGroups:number;stale:boolean;missingSources:string[]}|null>(null);
+  const [result,setResult]=useState<{rows:DecisionScanRow[];horizon:Horizon;scope:string;date:string;historyDate:string;benchmarkDate:string;quoteDates:string;failedGroups:number;stale:boolean;missingSources:string[];portfolioKey:string;riskCoveragePct:number}|null>(null);
   const [error,setError]=useState("");
   const [review,setReview]=useState<{changes:{key:string;name:string;asOf:string;from:string;to:string}[];message:string}|null>(null);
   const active=useRef<AbortController|null>(null);
@@ -39,6 +43,8 @@ export function DecisionScanner({state,onOpenStock,defaultScope="all",trackChang
   const rows=useMemo(()=>rankDecisionRows(result?.rows??[],filter,query),[result,filter,query]);
   const counts=useMemo(()=>Object.fromEntries(Object.keys(statusLabels).map(k=>[k,result?.rows.filter(r=>r.status===k).length??0])),[result]);
   async function run(){
+    // Freeze the analytical inputs for this entire asynchronous scan.
+    const portfolioRisk=calculatePortfolioRisk(state.holdings,effective,state.usdTwd);
     active.current?.abort();
     const controller=new AbortController();active.current=controller;
     const {signal}=controller;
@@ -59,7 +65,6 @@ export function DecisionScanner({state,onOpenStock,defaultScope="all",trackChang
       const peers=buildCompanySnapshots({quotes,revenue,valuations,strategies:evaluateOfficialStrategy(revenueHistory,institutional,quarterly)});
       const selected=selectDecisionCandidates(peers,state.watchlist??[],scope);
       const groups=groupDecisionSymbols(selected), benchmark=benchmarks?benchmarkById(benchmarks,"TWSE:TAIEX-PRICE"):null;
-      const portfolioRisk=calculatePortfolioRisk(state.holdings,state.etfCompositions,state.usdTwd);
       const output:DecisionScanRow[]=[];let failedGroups=0;
       setProgress({done:0,total:selected.length});
       for(let i=0;i<groups.length;i+=3){
@@ -78,7 +83,7 @@ export function DecisionScanner({state,onOpenStock,defaultScope="all",trackChang
       }
       if(!signal.aborted){
         const stale=offline||!benchmark||latest.TWSE!==benchmark.asOf||latest.TWSE!==index.endDate||latest.TPEx!==index.endDate;
-        setResult({rows:output,horizon,scope,date:[latest.TWSE,latest.TPEx].filter(Boolean).sort().at(-1)??"未知",historyDate:index.endDate??"未知",benchmarkDate:benchmark?.asOf??"未知",quoteDates:`上市 ${latest.TWSE??"—"}／上櫃 ${latest.TPEx??"—"}`,failedGroups,missingSources,stale});
+        setResult({rows:output,horizon,scope,date:[latest.TWSE,latest.TPEx].filter(Boolean).sort().at(-1)??"未知",historyDate:index.endDate??"未知",benchmarkDate:benchmark?.asOf??"未知",quoteDates:`上市 ${latest.TWSE??"—"}／上櫃 ${latest.TPEx??"—"}`,failedGroups,missingSources,stale,portfolioKey,riskCoveragePct:portfolioRisk.riskCoveragePct});
         if(trackChanges&&scope==="watch"){
           try{
             const key=WATCH_REVIEW_KEY+":"+horizon,prev=parseWatchReview(localStorage.getItem(key),horizon);
@@ -95,7 +100,7 @@ export function DecisionScanner({state,onOpenStock,defaultScope="all",trackChang
   function cancel(){active.current?.abort();active.current=null;setBusy(false);setResult(null);setError("已取消掃描，未保留部分結果。");}
   const size=30,shown=rows.slice(0,page*size);
   return <Card><CardContent className="space-y-3 p-4"><section data-testid="decision-scanner" className="space-y-3">
-    <h4 className="font-semibold">六面向買進評估掃描</h4>
+    <h4 className="font-semibold">六面向買進評估掃描</h4><SharedExposureNote/><p className="text-xs pp-readable-muted">每次掃描固定使用開始時的持倉與共用成分；資料更新後請重新掃描。</p>
     <p className="text-xs leading-5 opacity-70">沿用官方快取，在瀏覽器本機運算。全市場可能下載多個行情分組；不自動交易、不上傳持股。</p>
     <div className="grid grid-cols-2 gap-2">
       <label className="text-xs">投資期限<select className="field mt-1 w-full min-w-0" disabled={busy} value={horizon} onChange={e=>{setHorizon(e.target.value as Horizon);setResult(null);}}>{(Object.keys(HORIZON_LABELS) as Horizon[]).map(h=><option key={h} value={h}>{HORIZON_LABELS[h]}</option>)}</select></label>
@@ -107,6 +112,8 @@ export function DecisionScanner({state,onOpenStock,defaultScope="all",trackChang
     {trackChanges?<details className="text-xs"><summary className="flex min-h-11 cursor-pointer items-center">本機條件變化提醒</summary><p className="mt-2 leading-5 opacity-75">每次自選掃描後保存同期限有效狀態，僅比較較新的官方交易日。關閉網頁後不會自動掃描或推播。</p><button type="button" className="min-h-11 underline" onClick={()=>{try{for(const h of Object.keys(HORIZON_LABELS))localStorage.removeItem(WATCH_REVIEW_KEY+":"+h);setReview(null);}catch{setError("無法清除本機觀察基準");}}}>清除觀察基準</button></details>:null}
     {review&&result?<div className="rounded-lg border border-current/15 p-3 text-xs" data-testid="watch-review"><p>{review.message}</p>{review.changes.map(x=><button type="button" key={x.key} onClick={()=>onOpenStock?.(x.key)} className="block min-h-11 w-full border-b border-current/10 text-left">{x.name} · {statusLabels[x.from as keyof typeof statusLabels]} → {statusLabels[x.to as keyof typeof statusLabels]} · {x.asOf}</button>)}</div>:null}
     {result?<div data-testid="decision-scan-result" className="space-y-3">
+      <p className="text-xs pp-readable-muted">掃描開始時證券曝險覆蓋 {result.riskCoveragePct.toFixed(1)}%。</p>
+      {result.portfolioKey!==portfolioKey&&<p role="status" className="text-xs text-amber-700 dark:text-amber-300">持倉或成分已變更，本次掃描仍為舊快照，請重新掃描。</p>}
       <p className="text-xs opacity-70">行情截至 {result.date} · {HORIZON_LABELS[result.horizon]} · {result.rows.length} 檔</p>
       {result.stale?<p className="text-xs text-amber-700 dark:text-amber-300">資料尚未完全同步；若有同日官方收盤與大盤日曆確認，僅補一個末日收盤，不補內部缺日或OHLC。未通過資料驗證的評估不列入符合條件名單。</p>:null}
       <div className="text-xs opacity-75" data-testid="scan-source-dates">收盤：{result.quoteDates}｜歷史：{result.historyDate}｜大盤：{result.benchmarkDate}</div>
