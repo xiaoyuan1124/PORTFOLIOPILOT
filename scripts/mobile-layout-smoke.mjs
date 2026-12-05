@@ -2024,6 +2024,17 @@ try {
       assert.equal(Math.round(sizes.preview),height,"decorative preview follows density");
       assert.equal(sizes.controls.length,5);
       assert.ok(sizes.controls.every(h=>h>=44),"personalization controls retain full touch targets");
+      const compact=await motionPage.evaluate(()=>{
+        const choices=[...document.querySelectorAll(".pp-settings-personalization :is(.theme-choice,.layout-choice)")];
+        const home=document.querySelector('[data-testid="home-module-settings"]');
+        return {labels:choices.map(b=>({count:b.querySelectorAll('[data-testid$="choice-label"]').length,overflow:b.scrollWidth>b.clientWidth+2,pressed:b.getAttribute("aria-pressed")})),homeHeight:home?.getBoundingClientRect().height??0,homeOpen:home?.open,homeSummaryHeight:home?.querySelector("summary")?.getBoundingClientRect().height??0};
+      });
+      assert.equal(compact.labels.length,5);
+      assert.ok(compact.labels.every(b=>b.count===1&&!b.overflow),"compact choice labels remain readable without horizontal overflow");
+      assert.equal(compact.labels.filter(b=>b.pressed==="true").length,2,"one selected theme and one selected layout");
+      assert.equal(compact.homeOpen,false);
+      assert.ok(compact.homeSummaryHeight>=44&&compact.homeHeight<=compact.homeSummaryHeight+4,"closed home settings has no redundant vertical padding");
+      console.log("Compact personalization geometry",key,JSON.stringify(compact));
     }
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-density"),"professional");
     await group.getByRole("button",{name:"流暢",exact:true}).click();
