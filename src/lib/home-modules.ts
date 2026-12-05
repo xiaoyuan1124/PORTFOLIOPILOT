@@ -1,3 +1,4 @@
+import type {Density} from "./app-density";
 /** Local presentation only: never included in investment backup or financial state. */
 export const HOME_MODULES=["drivers","priority","allocation","market"] as const;
 export type HomeModule=typeof HOME_MODULES[number];
@@ -22,3 +23,13 @@ export function toggleHomeModule(prefs:HomePreferences,id:HomeModule):HomePrefer
  return {...safe,hidden:safe.hidden.includes(id)?safe.hidden.filter(x=>x!==id):[...safe.hidden,id]};
 }
 export function defaultHomeLayout(prefs:HomePreferences){return prefs.hidden.length===0&&HOME_MODULES.every((id,index)=>prefs.order[index]===id);}
+
+/** Mode defaults only apply if the owner has not customized the home modules. */
+export function homeModulePresentation(prefs:HomePreferences,density:Density):{layout:"custom"|"standard"|"comfortable"|"professional";primary:HomeModule[];secondary:HomeModule[]}{
+ const safe=parseHomePreferences(prefs);
+ const visible=safe.order.filter(id=>!safe.hidden.includes(id));
+ if(!defaultHomeLayout(safe))return {layout:"custom",primary:visible,secondary:[]};
+ if(density==="comfortable")return {layout:"comfortable",primary:["priority","drivers"],secondary:["allocation","market"]};
+ if(density==="professional")return {layout:"professional",primary:["priority","allocation"],secondary:["drivers","market"]};
+ return {layout:"standard",primary:["drivers"],secondary:["priority","allocation","market"]};
+}
