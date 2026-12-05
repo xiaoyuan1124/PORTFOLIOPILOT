@@ -29,51 +29,29 @@ export function DailyPortfolioDrivers({
   const [revenueLoading,setRevenueLoading]=useState(false);
   const [revenueRefresh,setRevenueRefresh]=useState(0);
   const [loading, setLoading] = useState(true);
+  const [eventLoading,setEventLoading]=useState(true);
+  const [refresh,setRefresh]=useState(0);
   const [quoteError, setQuoteError] = useState("");
 
-  async function reload() {
-    setLoading(true);
-    setQuoteError("");
-
+  function reload() {
+    setLoading(true);setEventLoading(true);setQuoteError("");
     if(detailsOpen){setRevenueLoading(true);setRevenueRefresh(v=>v+1);}
-    const [quoteResult, eventResult] = await Promise.allSettled([
-      researchQuotes(true),
-      researchMaterialEventSummary(true)
-    ]);
-
-    if (quoteResult.status === "fulfilled") setQuotes(quoteResult.value);
-    else {
-      setQuotes(null);
-      setQuoteError(quoteResult.reason instanceof Error ? quoteResult.reason.message : "無法載入官方台股收盤資料。");
-    }
-
-    setEvents(eventResult.status === "fulfilled" ? eventResult.value : null);
-    setLoading(false);
+    setRefresh(v=>v+1);
   }
 
+  // Asset estimates must not wait for lower-priority announcements.
   useEffect(() => {
-    let active = true;
-
-    void Promise.allSettled([
-      researchQuotes(),
-      researchMaterialEventSummary()
-    ]).then(([quoteResult, eventResult]) => {
-      if (!active) return;
-
-      if (quoteResult.status === "fulfilled") {
-        setQuotes(quoteResult.value);
-        setQuoteError("");
-      } else {
-        setQuotes(null);
-        setQuoteError(quoteResult.reason instanceof Error ? quoteResult.reason.message : "無法載入官方台股收盤資料。");
-      }
-
-      setEvents(eventResult.status === "fulfilled" ? eventResult.value : null);
-      setLoading(false);
-    });
-
-    return () => { active = false; };
-  }, []);
+    let active=true;
+    void researchQuotes(refresh>0).then(value=>{
+      if(active){setQuotes(value);setQuoteError("");}
+    },error=>{
+      if(active){setQuotes(null);setQuoteError(error instanceof Error?error.message:"無法載入官方台股收盤資料。");}
+    }).finally(()=>{if(active)setLoading(false);});
+    void researchMaterialEventSummary(refresh>0).then(value=>{
+      if(active)setEvents(value);
+    },()=>{if(active)setEvents(null);}).finally(()=>{if(active)setEventLoading(false);});
+    return()=>{active=false;};
+  },[refresh]);
 
   useEffect(()=>{
     if(!detailsOpen)return;
@@ -93,8 +71,8 @@ export function DailyPortfolioDrivers({
   );
   const digest=useMemo(()=>heldEventDigest(events,state.holdings,today),[events,state.holdings,today]);
   const eventCount=digest.seeded?"—":digest.todayRows.length.toString();
-  const eventStatus=digest.seeded?"官方資料暫不可用":events?.offlineFallback?"離線舊快取，未確認最新公告":digest.complete?"已取得今日快取，非即時":digest.unknown?"部分持股市場未確認":"來源日期待核對";
-  const visibleCount=digest.complete?eventCount:digest.todayRows.length?eventCount+"（部分）":"—";
+  const eventStatus=eventLoading?"公告讀取中":digest.seeded?"官方資料暫不可用":events?.offlineFallback?"離線舊快取，未確認最新公告":digest.complete?"已取得今日快取，非即時":digest.unknown?"部分持股市場未確認":"來源日期待核對";
+  const visibleCount=eventLoading?"—":digest.complete?eventCount:digest.todayRows.length?eventCount+"（部分）":"—";
   const heldSectorRows = useMemo(() => {
     if (!detailsOpen || !quotes || !revenue) return [];
     const held = heldMarketIndustries(revenue, state.holdings);
@@ -134,7 +112,7 @@ export function DailyPortfolioDrivers({
           <div className="rounded-lg border border-black/8 px-2 py-2 text-xs dark:border-white/10">
             <span className="pp-readable-muted">當日持倉影響估算</span>
             <strong className={"mt-1 block text-base tabular-nums "+((drivers?.totalImpactTwd??0)>0?"wb-price-up":(drivers?.totalImpactTwd??0)<0?"wb-price-down":"")}>{drivers?.latestDate ? money(drivers.totalImpactTwd) : "—"}</strong>
-            <span className="mt-1 block text-[11px] pp-readable-muted">{drivers?.latestDate ?? "等待官方收盤資料"} · 非實際損益</span>
+            <span className="mt-1 block text-[11px] pp-readable-muted">{drivers?.latestDate ?? (loading?"等待官方收盤資料":"無可比收盤資料")} · 非實際損益</span>
           </div>
         </div>
         {drivers?.excludedDifferentDate ? (
@@ -152,7 +130,7 @@ export function DailyPortfolioDrivers({
 
 
         {!!drivers?.rows.length&&<div className="grid grid-cols-2 gap-2" data-testid="home-driver-summary">{([["最大推升",contribution.topPositive],["最大拖累",contribution.topNegative]] as const).map(([label,row])=><div key={label} className="min-w-0 rounded-lg border border-current/10 p-2"><p className="text-xs pp-readable-muted">{label}</p>{row&&onNavigate?<button type="button" className="min-h-11 w-full text-left" onClick={()=>onNavigate("research",row.venue+":"+row.symbol,row.holdingType)}><strong className="block truncate text-sm">{row.symbol} {row.name}</strong><span className={"text-xs tabular-nums "+(row.impactTwd>0?"wb-price-up":"wb-price-down")}>{money(row.impactTwd)}</span></button>:<strong className="block text-sm">{row?row.symbol+" "+money(row.impactTwd):"—"}</strong>}</div>)}</div>}
-        {<details aria-label="持股公告摘要" className="rounded-lg border border-current/10 px-2" data-testid="held-event-digest"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">持股公告 · {visibleCount} 筆 · {eventStatus}</summary><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{digest.todayRows.length?"今日已取得公告":"近期已取得公告"}</h3>{onOpenEvents&&<button type="button" className="min-h-11 text-xs underline" onClick={onOpenEvents}>查看完整公告</button>}</div>{digest.preview.map(row=><div key={JSON.stringify([row.market,row.code,row.publishedDate,row.publishedTime,row.subject,"eventId" in row?row.eventId:row.detail])} className="border-t border-current/10 py-2"><p className="text-xs opacity-90">{row.code} {row.name} · {row.market} · {row.publishedDate} {row.publishedTime.slice(0,5)}</p><p className="mt-1 line-clamp-2 break-words text-sm font-medium">{row.subject}</p></div>)}{!digest.preview.length&&<p className="text-xs opacity-90">{digest.complete?"目前快取未列出持股公告，非即時監控。":"資料不足，不能判定沒有公告。"}</p>}<p className="mt-2 text-xs opacity-90">{digest.sourceDates.map(x=>x.market+" "+(x.day??"未知")).join(" · ")||"來源日期未知"}{digest.unknown?" · "+digest.unknown+" 個部位市場未確認":""}</p></details>}
+        {<details aria-label="持股公告摘要" className="rounded-lg border border-current/10 px-2" data-testid="held-event-digest"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">持股公告 · {visibleCount} 筆 · {eventStatus}</summary><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{digest.todayRows.length?"今日已取得公告":"近期已取得公告"}</h3>{onOpenEvents&&<button type="button" className="min-h-11 text-xs underline" onClick={onOpenEvents}>查看完整公告</button>}</div>{digest.preview.map(row=><div key={JSON.stringify([row.market,row.code,row.publishedDate,row.publishedTime,row.subject,"eventId" in row?row.eventId:row.detail])} className="border-t border-current/10 py-2"><p className="text-xs opacity-90">{row.code} {row.name} · {row.market} · {row.publishedDate} {row.publishedTime.slice(0,5)}</p><p className="mt-1 line-clamp-2 break-words text-sm font-medium">{row.subject}</p></div>)}{!digest.preview.length&&<p className="text-xs opacity-90">{eventLoading?"正在讀取公告；持倉變動可先查看。":digest.complete?"目前快取未列出持股公告，非即時監控。":"資料不足，不能判定沒有公告。"}</p>}<p className="mt-2 text-xs opacity-90">{digest.sourceDates.map(x=>x.market+" "+(x.day??"未知")).join(" · ")||"來源日期未知"}{digest.unknown?" · "+digest.unknown+" 個部位市場未確認":""}</p></details>}
         <details className="rounded-lg border border-black/8 px-2 text-xs dark:border-white/10" data-ux-role="daily-drivers-details" onToggle={e=>{const open=e.currentTarget.open;setDetailsOpen(open);if(open)setRevenueLoading(true);}}>
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold">查看變動明細與計算依據</summary>
           {detailsOpen&&<div className="mt-3 space-y-4">

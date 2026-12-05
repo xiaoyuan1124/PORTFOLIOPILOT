@@ -158,6 +158,13 @@ async function checkHomeDeferredRevenue(){
 }
 await checkHomeDeferredRevenue();
 
+async function checkIndependentHomeQuotes(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ let release;const gate=new Promise(resolve=>{release=resolve;});
+ try{const page=await ctx.newPage();let intercepted=false;await page.route(u=>u.pathname.endsWith("/tw-material-event-summary.json"),async route=>{intercepted=true;await gate;await route.continue();});await page.goto(url,{waitUntil:"domcontentloaded"});const daily=page.locator('[data-ux-role="daily-drivers-details"]');await daily.waitFor();await daily.locator("xpath=../..").getByRole("button",{name:"重新同步",exact:true}).waitFor();assert.ok(intercepted,"announcement request delayed");await page.getByTestId("held-event-digest").getByText(/公告讀取中/).waitFor();release();await page.waitForFunction(()=>!document.querySelector("[data-testid=held-event-digest] summary")?.textContent?.includes("公告讀取中"));console.log("Asset quotes independent of delayed announcement PASS");}finally{release();await ctx.close();}
+}
+await checkIndependentHomeQuotes();
+
 async function checkMarketQualityRetry(){
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"Asia/Taipei"});
   try {
@@ -799,12 +806,14 @@ try {
     const coverage=page.getByTestId("etf-coverage-count");
     await coverage.waitFor();assert.match(await coverage.innerText(),/有成分分析 \d+ 檔/);
     assert.ok(await etfPicker.locator('optgroup[label^="有成分或官方股票揭露"]').count(),"real-data ETFs grouped separately");
+    const directoryFilter=page.getByTestId("etf-directory-filter");await directoryFilter.getByRole("button",{name:"有成分／揭露",exact:true}).click();await directoryFilter.getByRole("textbox",{name:"搜尋 ETF 目錄"}).fill("00412A");assert.equal(await etfPicker.locator('option[value="TW:00412A"]').count(),1);await directoryFilter.getByRole("textbox",{name:"搜尋 ETF 目錄"}).fill("");await directoryFilter.getByRole("button",{name:"全部",exact:true}).click();
     await etfPicker.selectOption("TW:00412A");
     const disclosure=page.getByTestId("etf-global-disclosure");
     await disclosure.waitFor();await disclosure.getByText(/基金股票資產.*檔/).waitFor();
     assert.match(await etfPicker.locator('option[value="TW:00412A"]').innerText(),/官方股票揭露/);
     assert.equal(await page.getByText("00412A 尚無官方成份資料",{exact:true}).count(),0,"do not hide actual overseas disclosure");
-    await clickWithinContent(page,disclosure.getByRole("button",{name:"展開全部股票"}));
+    const disclosureSearch=disclosure.getByRole("textbox",{name:"搜尋官方揭露股票"});await disclosureSearch.fill("zzzz-no-match");await disclosure.getByText("沒有符合的股票。",{exact:true}).waitFor();await disclosureSearch.fill("");
+    while(await disclosure.getByRole("button",{name:"顯示更多股票",exact:true}).count())await clickWithinContent(page,disclosure.getByRole("button",{name:"顯示更多股票",exact:true}));
     await checkLayout(page,viewport.name,"etf-official-overseas-all");
     await etfPicker.selectOption("TW:00411A");
     await disclosure.getByText(/PCF 申贖揭露（非完整基金持股）/).waitFor();
