@@ -1357,6 +1357,13 @@ try {
     const dataBefore=await motionPage.evaluate(()=>localStorage.getItem("portfoliopilot:v1"));
     const density=motionPage.getByRole("group",{name:"資訊密度"});await density.getByRole("button",{name:"專業",exact:true}).click();
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-density"),"professional");
+    const reading=motionPage.getByTestId("reading-preferences");await reading.getByRole("group",{name:"文字大小"}).getByRole("button",{name:"120%",exact:true}).click();
+    assert.equal(await motionPage.locator("html").getAttribute("data-pp-text-scale"),"120");assert.equal(await motionPage.evaluate(()=>getComputedStyle(document.documentElement).fontSize),"19.2px");
+    const colors=reading.getByRole("combobox",{name:"漲跌色慣例"});await colors.selectOption("international");const international=await reading.locator(".wb-price-up").evaluate(el=>getComputedStyle(el).color);
+    await colors.selectOption("accessible");assert.notEqual(await reading.locator(".wb-price-up").evaluate(el=>getComputedStyle(el).color),international);
+    assert.equal(await motionPage.locator("html").getAttribute("data-pp-pnl"),"accessible");assert.equal(await motionPage.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),dataBefore,"appearance cannot modify portfolio");
+    assert.ok(await motionPage.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"enlarged settings must not overflow");
+    await reading.getByRole("group",{name:"文字大小"}).getByRole("button",{name:"100%",exact:true}).click();
     await group.getByRole("button",{name:"流暢",exact:true}).click();
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-motion"),"expressive");
     assert.equal(await motionPage.evaluate(()=>getComputedStyle(document.querySelector(".app-page-content")).animationName),reducedMotion==="reduce"?"none":"pp-page-in");
@@ -1366,6 +1373,7 @@ try {
     await motionPage.reload({waitUntil:"domcontentloaded"});await motionPage.getByTestId("classic-home").waitFor();
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-motion"),"off");
     assert.equal(await motionPage.locator("html").getAttribute("data-pp-density"),"professional");
+    assert.equal(await motionPage.locator("html").getAttribute("data-pp-pnl"),"accessible");assert.equal(await motionPage.locator("html").getAttribute("data-pp-text-scale"),"100");
     await motionPage.getByTestId("home-trade-actions").getByRole("button",{name:"買進記帳",exact:true}).click();
     assert.equal(await motionPage.locator(".pp-modal").evaluate(el=>getComputedStyle(el).animationName),"none");
     const us=motionPage.getByRole("group",{name:"買進市場"});await us.getByRole("button",{name:"新增美股（手動）"}).click();

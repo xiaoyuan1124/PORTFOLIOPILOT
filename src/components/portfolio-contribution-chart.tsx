@@ -34,7 +34,7 @@ export function PortfolioContributionChart({
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 0 }}>
           <XAxis
             type="number"
-            tick={{ fontSize: 10 }}
+            tick={{ fontSize: 12,fill:"var(--pp-chart-muted)" }}
             domain={scale.domain} ticks={scale.ticks} tickFormatter={v=>formatAxis(Number(v),scale.step)}
           />
           <YAxis
@@ -43,7 +43,7 @@ export function PortfolioContributionChart({
             width={62}
             axisLine={false}
             tickLine={false}
-            tick={{ fontSize: 11 }}
+            tick={{ fontSize: 12,fill:"var(--pp-chart-muted)" }}
           />
           <ReferenceLine x={0} stroke="rgba(127,127,127,.45)" />
           <Tooltip
@@ -55,9 +55,9 @@ export function PortfolioContributionChart({
               return `${row.symbol} · ${row.name} · ${row.type === "etf" ? "ETF" : "個股"} · ${row.changePct >= 0 ? "+" : ""}${Number(row.changePct).toFixed(2)}%`;
             }}
           />
-          <Bar dataKey="impactTwd" radius={[4, 4, 4, 4]}>
+          <Bar dataKey="impactTwd" radius={[4, 4, 4, 4]} isAnimationActive={false}>
             {data.map((row) => (
-              <Cell key={row.symbol} fill={row.impactTwd >= 0 ? "#456b58" : "#9a624f"} />
+              <Cell key={row.symbol} fill={row.impactTwd > 0 ? "var(--pp-profit)" : row.impactTwd < 0 ? "var(--pp-loss)" : "var(--pp-neutral)"} />
             ))}
           </Bar>
         </BarChart>

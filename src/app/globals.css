@@ -41,7 +41,7 @@ html.dark {
 body {
   margin: 0;
   min-height: 100dvh;
-  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
   background:
     radial-gradient(circle at 88% -10%, rgba(116, 151, 131, .16), transparent 34rem),
     radial-gradient(circle at 10% 110%, rgba(178, 163, 132, .10), transparent 36rem),
@@ -800,3 +800,36 @@ html.dark .pp-today-focused[data-experience=comfortable] .pp-today-primary{color
 [data-testid=performance-section][data-experience=professional] .pp-performance-metrics .pp-density-content{padding:8px;}
 @media(min-width:768px){[data-testid=performance-section][data-experience=comfortable] .pp-performance-metrics{grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(max-width:420px){.pp-today-tabs>button{padding-inline:5px;}.pp-today-hero-heading h2{font-size:.875rem;}}
+
+/* Phase 1 design foundation. Semantic finance colors stay independent of system status. */
+:root{--pp-profit:#b91c1c;--pp-loss:#166534;--pp-neutral:#515d57;--pp-text-label:.8125rem;--pp-text-metric:1.5rem;--pp-text-helper:.75rem;--pp-text-table:.8125rem;--pp-ui-radius:10px;--pp-status-success:#166534;--pp-status-warning:#92520b;--pp-status-error:#b91c1c;}
+html.dark{--pp-profit:#f18b86;--pp-loss:#78d3a0;--pp-neutral:#b6c2ba;--pp-status-success:#a8dab8;--pp-status-warning:#efbb74;--pp-status-error:#f18b86;}
+html[data-pp-pnl=international]{--pp-profit:#166534;--pp-loss:#b91c1c;}
+html.dark[data-pp-pnl=international]{--pp-profit:#78d3a0;--pp-loss:#f18b86;}
+html[data-pp-pnl=accessible]{--pp-profit:#1d4f9a;--pp-loss:#98430d;}
+html.dark[data-pp-pnl=accessible]{--pp-profit:#a0c9fa;--pp-loss:#f2b776;}
+html[data-pp-text-scale="110"]{font-size:110%;}
+html[data-pp-text-scale="120"]{font-size:120%;}
+html[data-pp-text-scale="130"]{font-size:130%;}
+html[data-pp-density=comfortable]{--pp-text-label:.875rem;--pp-text-metric:1.75rem;--pp-text-helper:.8125rem;--pp-text-table:.9375rem;--pp-ui-radius:12px;}
+html[data-pp-density=professional]{--pp-text-label:.8125rem;--pp-text-metric:1.375rem;--pp-text-helper:.75rem;--pp-text-table:.8125rem;--pp-ui-radius:8px;}
+.pp-financial-metric .pp-metric-label{font-size:var(--pp-text-label);line-height:1.45;}
+.pp-financial-metric .pp-metric-number{font-size:var(--pp-text-metric);line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums lining-nums;}
+.pp-financial-metric .pp-metric-helper{font-size:var(--pp-text-helper);line-height:1.5;overflow-wrap:anywhere;}
+.workbench-holding-head{font-size:var(--pp-text-helper);opacity:1;color:var(--pp-neutral);}
+.workbench-holding-main{font-variant-numeric:tabular-nums lining-nums;}
+.pp-today-tabs>button,.pp-section-switch>button{min-width:44px;min-height:44px;flex:1 1 auto;line-height:1.3;}
+.pp-today-toolbar .pp-today-tabs{flex-basis:100%;}
+@container(min-width:640px){.pp-today-toolbar .pp-today-tabs{flex-basis:0;}}
+.pp-today-mode{min-width:0;}
+.pp-today-mode select{min-width:44px;max-width:100%;font-size:max(.8125rem,12px);}
+.pp-reading-choice{min-width:44px;min-height:44px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:var(--pp-ui-radius);font-size:.8125rem;}
+.pp-reading-choice[aria-pressed=true]{background:color-mix(in srgb,currentColor 9%,transparent);font-weight:650;outline:1px solid currentColor;outline-offset:-1px;}
+.pp-reading-preview{display:flex;flex-wrap:wrap;gap:8px 14px;padding:10px;border-radius:var(--pp-ui-radius);border:1px solid color-mix(in srgb,currentColor 12%,transparent);font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums lining-nums;}
+html.theme-tradescope .pp-card :is(h2,h3){color:var(--ts-text);}
+html.theme-tradescope .pp-today-hero-heading h2{color:var(--ts-gold);}
+html.theme-tradescope .pp-badge-good{color:var(--pp-status-success);}
+html.theme-tradescope .pp-badge-warn{color:var(--pp-status-warning);}
+.pp-today-tabs>button[aria-pressed=true],.pp-section-switch>button[aria-pressed=true]{border-color:currentColor;}
+html[data-pp-text-scale="110"] .pp-today-amount,html[data-pp-text-scale="120"] .pp-today-amount,html[data-pp-text-scale="130"] .pp-today-amount{font-size:clamp(1.9rem,4.5cqw,3rem);}
+@media(max-width:480px){.field{font-size:max(16px,1rem);}.pp-reading-choice{min-width:0;}.pp-today-tabs{flex-wrap:wrap;}.pp-today-tabs>button{flex-basis:auto;}}
