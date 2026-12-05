@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, X, Inbox } from "lucide-react";
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import {useEffect,useRef,type ButtonHTMLAttributes,type HTMLAttributes,type ReactNode} from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -35,7 +35,9 @@ export function EmptyState({title,description,action,compact=false}:{title:strin
 }
 
 export function Metric({ label, value, helper }: { label: string; value: string; helper?: string }) {
-  return <div className="pp-financial-metric min-w-0"><p className="pp-metric-label font-medium pp-readable-muted">{label}</p><p key={value} className="pp-motion-value pp-metric-number mt-1 font-semibold tabular-nums tracking-tight">{value}</p>{helper ? <p className="pp-metric-helper mt-1 pp-readable-muted">{helper}</p> : null}</div>;
+  const numberRef=useRef<HTMLParagraphElement>(null),previous=useRef(value);
+  useEffect(()=>{const el=numberRef.current;if(previous.current===value||!el)return;previous.current=value;el.removeAttribute("data-value-changed");const frame=requestAnimationFrame(()=>el.setAttribute("data-value-changed","true"));return()=>{cancelAnimationFrame(frame);el.removeAttribute("data-value-changed");};},[value]);
+  return <div className="pp-financial-metric min-w-0"><p className="pp-metric-label font-medium pp-readable-muted">{label}</p><p ref={numberRef} onAnimationEnd={()=>numberRef.current?.removeAttribute("data-value-changed")} className="pp-motion-value pp-metric-number mt-1 font-semibold tabular-nums tracking-tight">{value}</p>{helper ? <p className="pp-metric-helper mt-1 pp-readable-muted">{helper}</p> : null}</div>;
 }
 
 

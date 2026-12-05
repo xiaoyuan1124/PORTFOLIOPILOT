@@ -14,6 +14,7 @@ import { PortfolioRisk } from "./portfolio-risk";
 import { PortfolioReportView } from "./portfolio-report";
 import { Performance } from "./performance";
 import {DailyPortfolioDrivers} from "./daily-portfolio-drivers";
+import {SegmentGroup} from "./segment-group";
 import type {Density} from "@/lib/app-density";
 
 export type PortfolioTab = "holdings" | "lookthrough" | "risk" | "targets" | "dividends" | "activity" | "performance" | "report";
@@ -123,7 +124,7 @@ export function Portfolio({
       {tab === "targets" ? <><PositionSimulator state={state}/><AllocationTargets state={state} onChange={onChange} /></> : null}
       {tab === "dividends" ? <DividendCenter state={state} /> : null}
       {tab === "activity" ? <ActivityLedger state={state} onChange={onChange} openNewRecord={openNewRecord} onNewRecordConsumed={onNewRecordConsumed} /> : null}
-      {tab === "performance" ? workbench?<div className="space-y-3" data-testid="performance-workspace"><div role="group" aria-label="績效閱讀區段" className="pp-section-switch">{([["returns","投資報酬"],["daily","當日變動"],["history","歷史淨值"],["records","紀錄與費用"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={performanceSection===id} onClick={()=>setPerformanceSection(id)}>{label}</button>)}</div>{performanceSection==="daily"?<DailyPortfolioDrivers state={state} onNavigate={(_,key,type)=>{if(key&&type)onResearch?.(key,type);}}/>:<Performance state={state} density={density} section={performanceSection}/>}</div>:<Performance state={state} density={density}/> : null}
+      {tab === "performance" ? workbench?<div className="space-y-3" data-testid="performance-workspace"><SegmentGroup label="績效閱讀區段" className="pp-section-switch" items={[["returns","投資報酬"],["daily","當日變動"],["history","歷史淨值"],["records","紀錄與費用"]] as const} value={performanceSection} onChange={setPerformanceSection}/>{performanceSection==="daily"?<DailyPortfolioDrivers state={state} onNavigate={(_,key,type)=>{if(key&&type)onResearch?.(key,type);}}/>:<Performance state={state} density={density} section={performanceSection}/>}</div>:<Performance state={state} density={density}/> : null}
       {tab === "report" ? <PortfolioReportView state={state} /> : null}
     </div>
   );

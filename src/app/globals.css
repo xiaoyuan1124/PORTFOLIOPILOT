@@ -856,3 +856,32 @@ html.theme-tradescope{--pp-trade-bg:var(--ts-gold);--pp-trade-fg:#191b14;--pp-tr
 .pp-holdings-head{font-size:var(--pp-text-helper);color:var(--pp-neutral);line-height:1.45;}
 .pp-holdings-row .pp-optional-gain,.pp-holdings-row .pp-optional-return{font-size:var(--pp-text-table);line-height:1.45;overflow-wrap:anywhere;}
 .pp-today-metric strong,.pp-holdings-row .tabular-nums,.pp-reading-preview{font-variant-numeric:tabular-nums lining-nums;}
+
+/* Shared surface hierarchy and motion polish. Geometry changes once; motion never blocks input. */
+:root{--pp-card-radius:14px;--pp-control-radius:10px;--pp-motion-fast:90ms;--pp-motion-selection:140ms;--pp-motion-normal:180ms;--pp-motion-page:180ms;--pp-motion-sheet:240ms;--pp-motion-value:160ms;--pp-surface-border:rgba(48,72,57,.13);--pp-surface-shadow:0 2px 10px rgba(31,51,42,.04);}
+html.dark{--pp-surface-border:rgba(210,226,215,.12);--pp-surface-shadow:none;}
+html.theme-tradescope{--pp-surface-border:var(--ts-border);--pp-surface-shadow:none;}
+html[data-pp-density=comfortable]{--pp-card-radius:18px;--pp-control-radius:12px;--pp-motion-selection:180ms;}
+html[data-pp-density=professional]{--pp-card-radius:8px;--pp-control-radius:8px;--pp-motion-selection:100ms;--pp-motion-page:120ms;--pp-motion-sheet:180ms;--pp-motion-value:120ms;}
+html[data-pp-motion=expressive]{--pp-motion-selection:200ms;--pp-motion-page:240ms;--pp-motion-sheet:280ms;--pp-motion-value:220ms;}
+html .pp-card,html.layout-workbench .pp-card,html.theme-tradescope .pp-card{border-radius:var(--pp-card-radius);box-shadow:var(--pp-surface-shadow);backdrop-filter:none;}
+html.layout-workbench .pp-card{box-shadow:none;}
+html .pp-primary-button,html .pp-ghost-button,html.layout-workbench .field,html .field{border-radius:var(--pp-control-radius);}
+.pp-primary-button,.pp-ghost-button,.pp-trade-action{min-width:44px;transition-property:background-color,border-color,color,scale;transition-duration:var(--pp-motion-fast);transition-timing-function:var(--pp-motion-ease);}
+.pp-trade-action:active:not(:disabled){scale:.98;}
+.pp-segment-group{position:relative;isolation:isolate;}
+.pp-segment-group .pp-segment-indicator{position:absolute;z-index:0;top:0;left:0;width:0;height:0;border-radius:var(--pp-control-radius);background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 45%,transparent);pointer-events:none;visibility:hidden;}
+.pp-segment-group .pp-segment-indicator[data-ready=true]{visibility:visible;}
+.pp-segment-group>button{position:relative;z-index:1;border-radius:var(--pp-control-radius);min-width:44px;}
+.pp-segment-group>button[aria-pressed=true]{background:transparent;border-color:transparent;}
+.pp-segment-group>button[aria-pressed=true]:focus-visible{outline-offset:2px;}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-pp-motion=off]) .pp-segment-indicator[data-ready=true]{transition:transform var(--pp-motion-selection) var(--pp-motion-ease),width var(--pp-motion-selection) var(--pp-motion-ease),height var(--pp-motion-selection) var(--pp-motion-ease);}
+ html:not([data-pp-motion=off]) .pp-financial-metric .pp-metric-number{animation:none;}
+ html:not([data-pp-motion=off]) .pp-financial-metric .pp-metric-number[data-value-changed=true]{animation:pp-value-in var(--pp-motion-value) ease-out;}
+}
+/* The chart area is laid out once per rail toggle rather than on each animation frame. */
+html [data-sidebar-mode] .app-desktop-sidebar,html [data-sidebar-mode] .app-mobile-main{transition:none;}
+html:not([data-pp-motion=off]) [data-sidebar-mode] .app-desktop-sidebar,html:not([data-pp-motion=off]) [data-sidebar-mode] .app-mobile-main{transition:none;}
+@media(prefers-reduced-motion:no-preference){html:not([data-pp-motion=off]) .app-desktop-sidebar nav button svg{transition:opacity var(--pp-motion-fast) ease-out;}}
+@media(prefers-reduced-motion:reduce){.pp-segment-indicator{transition:none!important;}}

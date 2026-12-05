@@ -15,6 +15,7 @@ import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
 import {money,percent} from "@/lib/utils";
 import {WorkbenchMarket} from "./workbench-market";
 import {Card,CardContent} from "./ui";
+import {SegmentGroup} from "./segment-group";
 import type {PortfolioTab} from "./portfolio";
 import {HomeModuleStack} from "./home-module-stack";
 import {DENSITIES,EXPERIENCE,resolveTodayPanel,type Density,type TodayPanel} from "@/lib/app-density";
@@ -56,7 +57,7 @@ export function WorkbenchHome({state,onAsset,homePrefs=DEFAULT_HOME,onTask,navRe
     </CardContent></Card>)};
   return <div className="workbench-home pp-home-page pp-today-focused" data-testid="workbench-home" data-experience={density} data-today-panel={panel}>
     {state.dataMode==="demo"?<p role="status" className="workbench-home-wide rounded-lg border border-amber-500/30 p-3 text-xs">DEMO 示範資料，並非真實資產。</p>:null}
-    <div className="pp-today-toolbar"><div role="group" aria-label="今日區段" className="pp-today-tabs">{([...(density==="standard"?[["all","總覽"] as const]:[]),["assets","資產走勢"] as const,...visible.map(id=>[id,id==="priority"?"待辦與風險":id==="market"?"市場":"配置"] as const)]).map(([id,label])=><button type="button" key={id} aria-pressed={panel===id} onClick={()=>setChoice(id as TodayPanel)}>{label}</button>)}</div>{onDensityChange&&<label className="pp-today-mode text-xs"><span className="sr-only">閱覽模式</span><select aria-label="閱覽模式" className="field min-h-11" value={density} onChange={e=>{setChoice(null);onDensityChange(e.target.value as Density);}}>{DENSITIES.map(id=><option value={id} key={id}>{EXPERIENCE[id].label}</option>)}</select></label>}</div>
+    <div className="pp-today-toolbar"><SegmentGroup<TodayPanel> label="今日區段" className="pp-today-tabs" value={panel} items={[...(density==="standard"?[["all","總覽"] as const]:[]),["assets","資產走勢"] as const,...visible.map(id=>[id as TodayPanel,id==="priority"?"待辦與風險":id==="market"?"市場":"配置"] as const)]} onChange={setChoice}/>{onDensityChange&&<label className="pp-today-mode text-xs"><span className="sr-only">閱覽模式</span><select aria-label="閱覽模式" className="field min-h-11" value={density} onChange={e=>{setChoice(null);onDensityChange(e.target.value as Density);}}>{DENSITIES.map(id=><option value={id} key={id}>{EXPERIENCE[id].label}</option>)}</select></label>}</div>
     <div className="pp-today-workspace">
     <div className="pp-home-core" data-testid="today-asset-core"><Card className="workbench-networth pp-today-hero min-w-0" data-testid="today-hero"><CardContent className="space-y-2 p-4">
       <div className="pp-today-hero-heading flex items-center justify-between"><h2 className="text-sm font-medium">總資產淨值</h2><button type="button" className="grid h-11 w-11 place-items-center" aria-label={hidden?"顯示資產金額":"隱藏資產金額"} onClick={()=>setHidden(v=>!v)}>{hidden?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
