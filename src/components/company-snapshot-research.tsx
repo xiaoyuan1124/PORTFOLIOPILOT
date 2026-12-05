@@ -1,6 +1,6 @@
 "use client";
 import type {Density} from "@/lib/app-density";
-import {stockResearchPresentation,type StockResearchTab} from "@/lib/stock-research-presentation";
+import {stockResearchPresentation,preferredStockResearchTab,parseStockResearchDefault,STOCK_RESEARCH_DEFAULT_KEY,STOCK_RESEARCH_TABS,type StockResearchTab} from "@/lib/stock-research-presentation";
 import {researchInstitutional as loadBundledInstitutional10d, researchQuotes as loadBundledTwQuotes, researchQuarterly as loadBundledQuarterlyMargins, researchRevenue as loadBundledRevenue, researchRevenueHistory as loadBundledRevenueHistory, researchValuations as loadBundledValuations} from "@/lib/research-data";
 
 import { useEffect, useMemo, useState } from "react";
@@ -99,7 +99,16 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
   const [query, setQuery] = useState("");
   const [browseOpen, setBrowseOpen] = useState(false);
   const presentation=stockResearchPresentation(density,workbench);
-  const [securityTab,setSecurityTab]=useState<StockResearchTab>(presentation.initialTab);
+  const [savedTab,setSavedTab]=useState<StockResearchTab|null>(()=>{if(density!=="professional"||typeof window==="undefined")return null;try{return parseStockResearchDefault(window.localStorage.getItem(STOCK_RESEARCH_DEFAULT_KEY));}catch{return null;}});
+  const [securityTab,setSecurityTab]=useState<StockResearchTab>(()=>preferredStockResearchTab(density,workbench,savedTab));
+  function saveDefaultTab(next:StockResearchTab|null){
+    try{
+      if(next===null)window.localStorage.removeItem(STOCK_RESEARCH_DEFAULT_KEY);
+      else window.localStorage.setItem(STOCK_RESEARCH_DEFAULT_KEY,next);
+      setSavedTab(next);
+      toast.success(next===null?"已恢復預設研究分頁":"已保存預設研究分頁");
+    }catch{toast.error("無法保存本機研究偏好，原設定未變更");}
+  }
   const showSecurity=(tab:string)=>securityTab==="all"||securityTab===tab;
   const [heldOnly, setHeldOnly] = useState(false);
   const [selectedKey, setSelectedKey] = useState(requestedKey ?? "");
@@ -225,7 +234,7 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
       {visible.slice(0, 16).map((row) => {
         const rowKey = `${row.market}:${row.code}`;
         const active = selected ? `${selected.market}:${selected.code}` === rowKey : false;
-        return <button key={rowKey} onClick={() => {setSelectedKey(rowKey);setSecurityTab("overview");setBrowseOpen(false);setQuery("");onRecentSecurity?.(rowKey,row.type);}} className={`min-w-[150px] rounded-2xl border p-3 text-left transition ${active ? "border-[#315f49]/35 bg-[#e7f1e9] dark:border-[#8ec7a3]/30 dark:bg-[#173426]" : "border-black/6 bg-white/60 hover:bg-white dark:border-white/8 dark:bg-white/4 dark:hover:bg-white/7"}`}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{row.code}</strong>{isHeldCompanySnapshot(row, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 truncate text-sm">{row.name}</p><p className="mt-1 truncate text-[11px] pp-readable-muted">{row.industry || row.market}</p></button>;
+        return <button key={rowKey} onClick={() => {setSelectedKey(rowKey);setSecurityTab(density==="professional"&&savedTab?savedTab:"overview");setBrowseOpen(false);setQuery("");onRecentSecurity?.(rowKey,row.type);}} className={`min-w-[150px] rounded-2xl border p-3 text-left transition ${active ? "border-[#315f49]/35 bg-[#e7f1e9] dark:border-[#8ec7a3]/30 dark:bg-[#173426]" : "border-black/6 bg-white/60 hover:bg-white dark:border-white/8 dark:bg-white/4 dark:hover:bg-white/7"}`}><div className="flex items-center justify-between gap-2"><strong className="text-sm">{row.code}</strong>{isHeldCompanySnapshot(row, heldKeys) ? <Badge tone="good">持有</Badge> : null}</div><p className="mt-1 truncate text-sm">{row.name}</p><p className="mt-1 truncate text-[11px] pp-readable-muted">{row.industry || row.market}</p></button>;
       })}
       {visible.length===0?<p role="status" className="py-2 text-sm pp-readable-muted">找不到符合的標的，請修改搜尋或篩選條件。</p>:null}
     </div> : null}
@@ -246,7 +255,8 @@ export function CompanySnapshotResearch({ state, requestedKey, onQuantResearch, 
 
       {onChange&&selected.quote&&<SecurityTradeActions key={selected.market+":"+selected.code} state={state} onChange={onChange} candidate={{code:selected.code,name:selected.name,venue:selected.market,close:selected.quote.close,date:selected.quote.date,industry:selected.industry||"未分類",type:selected.type}}/>}
       <ResearchCost holdings={state.holdings} symbol={selected.code} market="TW" venue={selected.market} identities={snapshots} close={selected.quote?.close}/>
-      {<div className="workbench-tabs" role="group" aria-label="個股研究分類">{[...(presentation.showAllTab?[{key:"all",label:"全部"}]:[]),{key:"overview",label:"總覽"},{key:"financial",label:"財務"},{key:"flow",label:"籌碼"},{key:"events",label:"事件"}].map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>setSecurityTab(item.key as typeof securityTab)}>{item.label}</button>)}</div>}
+       <div className="workbench-tabs" role="group" aria-label="個股研究分類">{STOCK_RESEARCH_TABS.filter(item=>item.key!=="all"||presentation.showAllTab).map(item=><button type="button" key={item.key} aria-pressed={securityTab===item.key} onClick={()=>setSecurityTab(item.key)}>{item.label}</button>)}</div>
+       {density==="professional"&&<details className="rounded-lg border border-current/10 px-3" data-testid="stock-research-default"><summary className="flex min-h-11 cursor-pointer items-center text-xs pp-readable-muted">專業工作區 · 預設分頁：{STOCK_RESEARCH_TABS.find(t=>t.key===(savedTab??presentation.initialTab))?.label}</summary><div className="flex flex-wrap items-center gap-2 pb-3"><p className="w-full text-xs pp-readable-muted">只保存本機研究偏好；一般分頁切換不會改寫預設。</p><button type="button" disabled={savedTab===securityTab} className="min-h-11 rounded-lg border border-current/15 px-3 text-xs font-medium disabled:opacity-50" onClick={()=>saveDefaultTab(securityTab)}>將目前分頁設為預設</button>{savedTab!==null&&<button type="button" className="min-h-11 rounded-lg border border-current/15 px-3 text-xs font-medium" onClick={()=>saveDefaultTab(null)}>恢復預設分頁</button>}</div></details>}
       {showSecurity("overview")&&<div className="space-y-3">
       {!presentation.decisionFirst&&<div data-testid="stock-research-price-history"><SecurityPriceHistoryCard market={selected.market} symbol={selected.code} workbench={workbench}/></div>}
       <StockDecisionPanel onRefresh={reload} onWatch={onChange && selected.quote ? addSelectedToWatchlist : undefined} watched={watched} key={selected.market + ":" + selected.code} snapshot={selected} peers={snapshots} state={state} latestMarketDate={caches ? cacheMarketFreshness(caches.quotes)[selected.market] : null} offline={Boolean(!caches || caches.quotes.offlineFallback || !Number.isFinite(Date.parse(caches.quotes.generatedAt)) || shouldRejectStaleClosingCache(caches.quotes) || error || loading)} />
