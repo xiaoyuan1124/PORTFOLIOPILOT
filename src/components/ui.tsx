@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, X, Inbox } from "lucide-react";
-import {useEffect,useRef,type ButtonHTMLAttributes,type HTMLAttributes,type ReactNode} from "react";
+import {createContext,useCallback,useContext,useEffect,useRef,type ButtonHTMLAttributes,type HTMLAttributes,type ReactNode} from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -63,6 +63,13 @@ export function InfoDisclosure({
   );
 }
 
+// Each controlled modal has its own optional draft guard. Successful saves close directly.
+const ModalDraftContext=createContext<((guard:(()=>boolean)|null)=>void)|null>(null);
+export function useModalDraftGuard(dirty:boolean){
+ const register=useContext(ModalDraftContext);
+ useEffect(()=>{if(!register||!dirty)return;register(()=>window.confirm("尚有未儲存的交易內容，確定捨棄並關閉？"));return()=>register(null);},[register,dirty]);
+}
+
 export function Modal({
   trigger,
   title,
@@ -76,8 +83,11 @@ export function Modal({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const closeGuard=useRef<(()=>boolean)|null>(null);
+  const registerGuard=useCallback((guard:(()=>boolean)|null)=>{closeGuard.current=guard;},[]);
+  function changeOpen(next:boolean){if(!next&&open!==undefined&&closeGuard.current&&!closeGuard.current())return;onOpenChange?.(next);}
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="pp-motion-overlay fixed inset-0 z-50 bg-black/40" />
@@ -90,7 +100,7 @@ export function Modal({
             </Dialog.Close>
           </div>
           <div className="pp-modal-body px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 md:px-6 md:pb-6">
-            {children}
+            <ModalDraftContext.Provider value={registerGuard}>{children}</ModalDraftContext.Provider>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

@@ -303,11 +303,21 @@ async function checkAssetFirstTrade(){
   const actions=page.getByTestId("asset-trade-actions");await actions.waitFor();
   await actions.getByRole("button",{name:"賣出",exact:true}).click();
   let form=page.getByTestId("quick-trade-form");await form.getByLabel("成交股數").fill("4");await form.getByLabel("成交價格").fill("120");
+  assert.equal(await form.getByLabel("成交股數").getAttribute("inputmode"),"numeric");
+  assert.match(await form.getByTestId("quick-trade-net").innerText(),/TWD 480/);
+  const beforeDraft=await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1"));
+  page.once("dialog",d=>d.dismiss());await page.getByRole("button",{name:"關閉",exact:true}).click();
+  await form.waitFor();assert.equal(await form.getByLabel("成交股數").inputValue(),"4");
+  page.once("dialog",d=>d.accept());await page.getByRole("button",{name:"關閉",exact:true}).click();
+  await form.waitFor({state:"hidden"});assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),beforeDraft,"discarding draft cannot mutate ledger");
+  await actions.getByRole("button",{name:"賣出",exact:true}).click();form=page.getByTestId("quick-trade-form");assert.equal(await form.getByLabel("成交股數").inputValue(),"");
+  await form.getByLabel("成交股數").fill("4");await form.getByLabel("成交價格").fill("120");
   assert.match(await form.getByTestId("quick-trade-realized").innerText(),/\+TWD 80/);
   await form.getByRole("button",{name:"確認記錄賣出"}).click();
   await page.getByTestId("asset-realized-pnl").getByText("+TWD 80.00",{exact:true}).waitFor();
   let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
   assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,6);assert.equal(saved.holdings.find(h=>h.type==="cash").price,480);assert.equal(saved.activities.length,1);
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:trade-accounts:v1"))),{TWD:"券商A"});
   await actions.getByRole("button",{name:"買進",exact:true}).click();form=page.getByTestId("quick-trade-form");
   await form.getByLabel("成交股數").fill("10");await form.getByLabel("成交價格").fill("100");
   assert.ok(await form.getByRole("button",{name:"確認記錄買進"}).isDisabled(),"no invented funding");
@@ -1416,7 +1426,7 @@ try {
     const us=motionPage.getByRole("group",{name:"買進市場"});await us.getByRole("button",{name:"新增美股（手動）"}).click();
     const usForm=motionPage.getByTestId("manual-us-trade");await usForm.waitFor();
     await usForm.getByLabel("美股代號").fill("VOO");await usForm.getByLabel("美股名稱").fill("Vanguard S&P 500 ETF");
-    await usForm.getByRole("combobox",{name:"美股類型",exact:true}).selectOption("etf");await motionPage.getByLabel("成交股數").fill("0.5");await motionPage.getByLabel("成交價格").fill("500");
+    await usForm.getByRole("combobox",{name:"美股類型",exact:true}).selectOption("etf");assert.equal(await motionPage.getByLabel("成交股數").getAttribute("inputmode"),"decimal");await motionPage.getByLabel("成交股數").fill("0.5");await motionPage.getByLabel("成交價格").fill("500");
     assert.equal(await motionPage.getByRole("button",{name:"確認記錄買進"}).isDisabled(),true,"manual US entry requires identity and actual funding confirmation");
     await motionCtx.close();
   }
