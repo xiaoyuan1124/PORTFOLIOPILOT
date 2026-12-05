@@ -99,7 +99,7 @@ async function checkGlobalEtfExposureSupplement(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
  try{
   const page=await ctx.newPage();
-  const asOf="2026-12-02";
+  const asOf=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const fund={symbol:"09999A",name:"測試跨市場基金",issuer:"Fixture",url:"https://example.com/fixture",kind:"assets",asOf,stockWeightPct:15.27,holdings:[{code:"2330",name:"台積電",shares:100,weightPct:9.33},{code:"6857 JP",name:"Fixture Japan",shares:100,weightPct:4.39},{code:"NVDA US",name:"NVIDIA Corp",shares:100,weightPct:1.55}]};
   const second={...fund,symbol:"09998A",name:"測試共同持股",stockWeightPct:12,holdings:[{code:"2330",name:"台積電",shares:100,weightPct:12}]};
   const third={...fund,symbol:"09997A",name:"測試不同持股",stockWeightPct:20,holdings:[{code:"2317",name:"鴻海",shares:100,weightPct:20}]};
@@ -107,8 +107,8 @@ async function checkGlobalEtfExposureSupplement(){
   const history=[fund,second,third,pcf];
   await page.route("**/data/us-etf-listing-candidates.json*",route=>route.fulfill({json:{version:1,sourceUrl:"https://www.sec.gov/files/company_tickers_exchange.json",fetchedAt:new Date(Date.now()-1000).toISOString(),fields:["cik","name","ticker","exchange"],data:[[1045810,"NVIDIA CORP","NVDA","Nasdaq"]]}}));
 
-  await page.route("**/data/tw-etf-disclosures.json*",route=>route.fulfill({json:{version:1,sources:history.map(s=>({symbol:s.symbol,status:"ok"})),history}}));
-  await page.route("**/data/tw-quotes.json*",route=>route.fulfill({json:{generatedAt:asOf+"T12:00:00Z",sources:[],quotes:[{code:"2330",name:"台積電",market:"TWSE",close:100,date:asOf},{code:"2317",name:"鴻海",market:"TWSE",close:100,date:asOf}]}}));
+  await page.route("**/data/tw-etf-disclosures.json*",route=>route.fulfill({json:{version:1,sources:history.map(s=>({symbol:s.symbol,status:"ok",asOf:s.asOf})),history}}));
+  await page.route("**/data/tw-quotes.json*",route=>route.fulfill({json:{generatedAt:new Date().toISOString(),sources:[],quotes:[{code:"2330",name:"台積電",market:"TWSE",close:100,date:asOf},{code:"2317",name:"鴻海",market:"TWSE",close:100,date:asOf}]}}));
   await page.addInitScript(()=>{
    localStorage.setItem("portfoliopilot:layout","classic");
    const h=(id,symbol,name,type,price,account)=>({id,symbol,name,type,price,averageCost:price,quantity:1,account,market:"TW",currency:"TWD",sector:"未分類",priceSource:"manual"});
@@ -129,6 +129,13 @@ async function checkGlobalEtfExposureSupplement(){
   assert.match(content,/2,933/,"direct plus supplementary ETF exposure");
   assert.match(content,/9\.3%/,"coverage remains partial");
   assert.deepEqual(await read(),before,"preview never changes holdings, ledger or saved compositions");
+  const markets=panel.getByTestId("issuer-market-amounts");
+  await clickWithinContent(page,markets.locator("summary").first());
+  await markets.getByText("日本標記",{exact:true}).waitFor();
+  assert.match(await markets.innerText(),/4\.39%.*439/,"Japan tagged amount stays a separate estimate");
+  assert.match(await markets.innerText(),/與上方公司曝險重疊，不可加總/);
+  await checkLayout(page,"iphone-390","issuer-market-amounts");
+  await clickWithinContent(page,markets.locator("summary").first());
   await checkLayout(page,"iphone-390","global-etf-exposure-supplement");
   await clickWithinContent(page,panel.locator("summary").first());
   assert.equal(await panel.getAttribute("open"),null);
