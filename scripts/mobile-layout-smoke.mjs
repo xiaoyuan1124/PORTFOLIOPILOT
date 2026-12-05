@@ -1549,7 +1549,13 @@ try {
     await stockPriceSummary.waitFor();
     await checkLayout(page,viewport.name,"compact-stock-overview");
     const securityTabs=page.getByRole("group",{name:"個股研究分類"});
+    const tabGeometry=()=>securityTabs.evaluate(el=>[...el.querySelectorAll("button")].map(b=>({label:b.textContent.trim(),width:b.getBoundingClientRect().width,weight:getComputedStyle(b).fontWeight,animation:getComputedStyle(b).animationName})));
+    const beforeTab=await tabGeometry();
     await securityTabs.getByRole("button",{name:"財務",exact:true}).click();
+    const afterTab=await tabGeometry();
+    assert.equal(await securityTabs.getByRole("button",{name:"財務",exact:true}).getAttribute("aria-pressed"),"true");
+    assert.deepEqual(afterTab,beforeTab,"changing research tabs must not resize or fade labels");
+    assert.ok(afterTab.every(b=>b.animation==="none"),"tab selection uses a stable label and color indicator");
     await page.getByRole("heading",{name:"市場與估值",exact:true}).waitFor();
     assert.equal(await page.getByTestId("workbench-price-chart").count(),0,"financial tab unmounts chart");
     await securityTabs.getByRole("button",{name:"籌碼",exact:true}).click();
