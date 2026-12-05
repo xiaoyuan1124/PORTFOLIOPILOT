@@ -203,6 +203,21 @@ async function checkGlobalEtfExposureSupplement(){
   assert.equal(await parsed.count(),0,"wrong series clears prior result");
   assert.deepEqual(await read(),before,"historical file import never changes holdings or compositions");
   console.log("Local N-PORT reader, wrong-series rejection and original weights PASS");
+  await picker.selectOption("US:QQQM");
+  const partial=page.getByTestId("issuer-observation");
+  await partial.getByText("官方部分持股 · 2026-11-24",{exact:true}).waitFor();
+  assert.match(await partial.innerText(),/46\.32%/);
+  assert.match(await partial.innerText(),/10\/105 筆/);
+  await clickWithinContent(page,partial.locator("summary").first());
+  await partial.getByText("AAPL · Apple",{exact:true}).waitFor();
+  await checkLayout(page,"iphone-390","issuer-qqqm-partial");
+  await picker.selectOption("TW:009827");
+  await partial.getByText("投信定審參考權重 · 2026-11-13",{exact:true}).waitFor();
+  assert.match(await partial.innerText(),/64\.89%/);
+  assert.match(await partial.innerText(),/非已驗證基金實際持股/);
+  assert.deepEqual(await read(),before,"issuer observations never enter local holdings or compositions");
+  console.log("Dated issuer partial holdings and rebalance reference remain distinct PASS");
+
 
 
  }finally{await ctx.close();}
