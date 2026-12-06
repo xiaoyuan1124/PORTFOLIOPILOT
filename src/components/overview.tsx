@@ -73,7 +73,7 @@ export function Overview({
   const [assetDate,setAssetDate]=useState<string|null>(null);
   const navTap=useNavChartTap(trend,setAssetDate);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
-  const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
+  const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} density={density} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
         <CardContent className="space-y-2.5 p-3.5 md:p-5">
           <DailyPriority state={state} risk={risk} onTask={onTask}/><SharedExposureNote/>
           <details className="rounded-xl border border-black/8 px-3 py-2 dark:border-white/10" data-ux-role="home-trust-details">
@@ -103,7 +103,7 @@ export function Overview({
         <Card className="min-w-0">
           <CardContent className="p-4 md:p-6">
             <div className="space-y-1">
-              <Metric label="總資產淨值" value={money(summary.total)} helper={daily ? `${snapshotComparisonLabel(currentSnapshots)} ${percent(daily.pct)}` : "依目前輸入價格估算"} />
+              <Metric label="總資產淨值" value={money(summary.total)} helper={daily ? snapshotComparisonLabel(currentSnapshots) : "依目前輸入價格估算"} />
                {priceCoverage.total>0&&<p className="mt-1 text-xs pp-readable-muted">台股估值：{priceCoverage.newestDate?(priceCoverage.aligned?priceCoverage.newestDate:priceCoverage.oldestDate+" 至 "+priceCoverage.newestDate)+" 收盤":"尚無官方收盤價"}{priceCoverage.manualOrUnknown>0?" · "+priceCoverage.manualOrUnknown+" 檔手動／未匹配":""}{currentSnapshots.at(-1)?.provisional?" · 今日暫估":""}</p>}
             </div>
 
