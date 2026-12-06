@@ -1393,6 +1393,7 @@ try {
     assert.equal(await page.locator('[data-ux-role="home-allocation-details"]').count(),0,"no historical allocation on home");
     await page.getByTestId("home-daily-moves").waitFor();
     assert.ok(await assetSummary.getByTestId("asset-key-metrics").evaluate(el=>el.getBoundingClientRect().top<document.querySelector("[data-testid=home-market-summary]").getBoundingClientRect().top),"net worth precedes market charts");
+    const sourceLink=page.getByTestId("taiex-official-intraday-link");await sourceLink.waitFor();assert.equal(await sourceLink.getAttribute("href"),"https://www.twse.com.tw/zh/indices/taiex/mi-5min-indices.html");assert.ok(await sourceLink.evaluate(el=>el.getBoundingClientRect().height>=44),"official report link touch target");
     for(const id of ["taiex-plot","tx-futures-plot"]){const plot=page.getByTestId(id);await plot.waitFor({timeout:20000});assert.ok(await plot.evaluate(el=>el.getBoundingClientRect().height>=250),"full-size market chart");}
     const dailySecondary=page.locator('[data-ux-role="daily-drivers-details"]');await dailySecondary.waitFor();
     assert.equal(await dailySecondary.getAttribute("open"),null,"daily attribution summarized by default");
