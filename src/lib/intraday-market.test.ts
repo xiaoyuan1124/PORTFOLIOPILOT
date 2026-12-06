@@ -9,5 +9,7 @@ describe("intraday observed values only",()=>{
  it("does not silently reorder or choose between conflicting observations",()=>{expect(validate({...base,points:[...base.points].reverse()})).toBeNull();expect(validate({...base,points:[base.points[0],{...base.points[0],value:1}]})).toBeNull();});
  it("deduplicates identical observations without inventing data",()=>{expect(validate({...base,points:[base.points[0],...base.points]})?.points).toEqual(base.points);});
  it("keeps cash session separate from futures",()=>{expect(validate({...base,instrument:"TAIEX",contract:null})).toBeNull();expect(validate({...base,instrument:"TAIEX",contract:null,points:[{time:"09:00:00",value:1}]})).not.toBeNull();});
+ it("accepts a single observed point without creating a synthetic second point",()=>{const series=validate({...base,points:[base.points[0]]})!;expect(intradayPlot(series,10)).toEqual([{time:31500,value:42000,observedTime:"08:45:00"}]);});
+ it("does not invent a close or bridge the session limits",()=>{const series=validate({...base,points:[{time:"13:44:58",value:42000},{time:"13:45:00",value:42001}]})!;expect(intradayPlot(series,10).length).toBe(2);expect(validate({...base,points:[{time:"13:45:01",value:42000}]})).toBeNull();});
  it("leaves a break in long gaps and preserves exact tooltip time",()=>{const s=validate(base)!;const plot=intradayPlot(s,10);expect(plot.map(p=>p.value)).toEqual([42000,42001,null,42002]);expect(plot.filter(p=>p.value!==null).map(p=>p.observedTime)).toEqual(base.points.map(p=>p.time));expect(()=>intradayPlot(s,0)).toThrow();});
 });
