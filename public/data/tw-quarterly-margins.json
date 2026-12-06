@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T16:36:23.701Z",
+  "generatedAt": "2026-12-06T09:19:34.580Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,7 +12,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-05T16:36:23.701Z",
+      "fetchedAt": "2026-12-06T09:19:34.580Z",
       "generalRows": 1051,
       "notApplicableRows": 35
     },
@@ -22,7 +22,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-05T16:36:23.701Z",
+      "fetchedAt": "2026-12-06T09:19:34.580Z",
       "generalRows": 892,
       "notApplicableRows": 7
     },
@@ -32,7 +32,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-05T16:36:23.701Z",
+      "fetchedAt": "2026-12-06T09:19:34.580Z",
       "generalRows": 1053,
       "notApplicableRows": 35
     },
@@ -42,7 +42,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-05T16:36:23.701Z",
+      "fetchedAt": "2026-12-06T09:19:34.580Z",
       "generalRows": 892,
       "notApplicableRows": 7
     },
@@ -52,7 +52,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-05T16:36:23.701Z",
+      "fetchedAt": "2026-12-06T09:19:34.580Z",
       "generalRows": 1053,
       "notApplicableRows": 35
     },
@@ -62,7 +62,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-05T16:36:23.701Z",
+      "fetchedAt": "2026-12-06T09:19:34.580Z",
       "generalRows": 893,
       "notApplicableRows": 7
     }
