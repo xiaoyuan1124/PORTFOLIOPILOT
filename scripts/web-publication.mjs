@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync} from "node:fs";
+import {readFileSync,writeFileSync,existsSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {setTimeout as delay} from "node:timers/promises";
 const [mode,sha,pageUrl]=process.argv.slice(2);
@@ -15,11 +15,15 @@ function quoteEvidence(data){
   }
   return {sha256:sha256(data),generatedAt:cache.generatedAt,marketDates};
 }
+const txPath="data/tw-tx-intraday.json";
+function txEvidence(root){const path=root+"/"+txPath;if(!existsSync(path))return null;const data=readFileSync(path);const cache=JSON.parse(data.toString("utf8"));if(cache.version!==1||cache.source!=="TAIFEX:TimeAndSalesData"||cache.series?.instrument!=="TX"||!Array.isArray(cache.series?.points)||cache.series.points.length<271||cache.series.points.length>301)throw Error("Invalid TX minute publication cache");return {sha256:sha256(data),date:cache.series.date,contract:cache.series.contract,points:cache.series.points.length};}
+const txExpected=txEvidence("public");
 const expected=quoteEvidence(readFileSync("public/data/tw-quotes.json"));
 if(mode==="stamp"){
   const built=quoteEvidence(readFileSync("out/data/tw-quotes.json"));
   if(built.sha256!==expected.sha256)throw Error("Built quote data differs from committed source");
-  writeFileSync("out/release.json",JSON.stringify({sha,quotes:expected})+"\n");
+  const txBuilt=txEvidence("out");if(JSON.stringify(txBuilt)!==JSON.stringify(txExpected))throw Error("Built TX minute cache differs from committed source");
+  writeFileSync("out/release.json",JSON.stringify({sha,quotes:expected,txIntraday:txExpected})+"\n");
   console.log("Release stamp:",sha,expected);
 }else if(mode==="verify"||mode==="probe"){
   const base=new URL(pageUrl.endsWith("/")?pageUrl:pageUrl+"/");
@@ -38,7 +42,9 @@ if(mode==="stamp"){
       if(marker.sha!==sha||marker.quotes?.sha256!==expected.sha256)throw Error("Published release marker does not match this build");
       const actual=quoteEvidence(await read("data/tw-quotes.json"));
       if(actual.sha256!==expected.sha256)throw Error("Published quote cache differs from committed payload");
-      console.log("Verified public release:",sha,actual);lastError=undefined;break;
+      if(JSON.stringify(marker.txIntraday??null)!==JSON.stringify(txExpected))throw Error("Published TX cache marker mismatch");
+      if(txExpected&&sha256(await read(txPath))!==txExpected.sha256)throw Error("Published TX minute cache differs from committed payload");
+      console.log("Verified public release:",sha,actual,"TX minute cache:",txExpected);lastError=undefined;break;
     }catch(error){lastError=error;console.warn("Publication check "+attempt+":",String(error));if(attempt<attempts)await delay(15000);}
   }
   if(lastError)throw lastError;
