@@ -2189,8 +2189,10 @@ try {
         return {container:home.width,market:market.width,a:a.toJSON(),b:b.toJSON(),overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
       });
       assert.ok(sizing.market>=sizing.container-2,"professional market retains full width "+JSON.stringify(sizing));
-      if(sizing.container>=880)assert.ok(sizing.b.left>=sizing.a.right+4,"wide professional secondary cards use independent columns");
-      else assert.ok(sizing.b.top>=sizing.a.bottom,"narrow professional secondary cards stack");
+      if(sizing.container>=880){
+       assert.ok(sizing.b.left>=sizing.a.right+4,"wide professional secondary cards use independent columns");
+       assert.ok(Math.abs(sizing.a.top-sizing.b.top)<=2,"secondary cards must start on same row; no legacy grid whitespace "+JSON.stringify(sizing));
+      }else assert.ok(sizing.b.top>=sizing.a.bottom&&sizing.b.top-sizing.a.bottom<=20,"narrow professional secondary cards stack without unintended space");
       assert.ok(sizing.overflow<=2,"professional tablet root overflow");
       await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}-home-professional.png`,animations:"disabled"});
       console.log("Professional tablet home geometry PASS",v.name,layout,JSON.stringify(sizing));
