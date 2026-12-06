@@ -26,6 +26,7 @@ export function DailyPortfolioDrivers({
   const [events, setEvents] = useState<MaterialEventSummaryCache | null>(null);
   const [revenue, setRevenue] = useState<RevenueCache | null>(null);
   const [detailsOpen,setDetailsOpen]=useState(false);
+  const [showAllMoves,setShowAllMoves]=useState(false);
   const [revenueLoading,setRevenueLoading]=useState(false);
   const [revenueRefresh,setRevenueRefresh]=useState(0);
   const [loading, setLoading] = useState(true);
@@ -84,9 +85,21 @@ export function DailyPortfolioDrivers({
 
   const today = localDateKey();
   const drivers = useMemo(
-    () => quotes ? buildDailyHoldingDrivers(state.holdings, quotes) : null,
+    () => quotes ? buildDailyHoldingDrivers(state.holdings.filter(h=>h.quantity>0), quotes) : null,
     [quotes, state.holdings]
   );
+  const dailyMoves=useMemo(()=>{
+    const matched=new Map((drivers?.rows??[]).map(row=>[row.holdingId,row]));
+    const unique=new Map<string,{name:string;symbol:string;market:string;change:number|null;pct:number|null;date:string|null}>();
+    for(const holding of state.holdings){
+      if(holding.type==="cash"||holding.quantity<=0)continue;
+      const row=matched.get(holding.id);
+      const symbol=holding.symbol.trim().toUpperCase();
+      const key=holding.market+":"+(row?.venue??holding.priceSource??"unknown")+":"+symbol;
+      if(!unique.has(key)||row)unique.set(key,{name:holding.name,symbol,market:holding.market,change:row?.change??null,pct:row?.changePct??null,date:row?.date??null});
+    }
+    return [...unique.values()].sort((a,b)=>Math.abs(b.pct??-0)-Math.abs(a.pct??-0)||a.symbol.localeCompare(b.symbol));
+  },[state.holdings,drivers]);
   const cashFlow = useMemo(
     () => externalCashFlowForDate(state.activities, today),
     [state.activities, today]
@@ -151,6 +164,13 @@ export function DailyPortfolioDrivers({
         ) : null}
 
 
+        <section data-testid="home-daily-moves" className="space-y-2">
+          <div><h3 className="text-base font-semibold">持有標的單日漲跌</h3><p className="text-xs pp-readable-muted">{drivers?.latestDate?"最近有效交易日 "+drivers.latestDate:"尚無可驗證交易日"} · 非即時報價；無資料不補猜。</p></div>
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(70px,.6fr)_minmax(65px,.6fr)] gap-2 border-b border-current/10 py-1 text-xs pp-readable-muted"><span>標的</span><span className="text-right">股價漲跌</span><span className="text-right">漲跌幅</span></div>
+          {dailyMoves.slice(0,showAllMoves?dailyMoves.length:8).map(row=><div key={row.market+":"+row.symbol+":"+row.name+":"+dailyMoves.indexOf(row)} data-testid="home-daily-move-row" className="grid min-h-11 grid-cols-[minmax(0,1fr)_minmax(70px,.6fr)_minmax(65px,.6fr)] items-center gap-2 border-b border-current/10 py-1 text-xs"><span className="min-w-0"><strong className="block truncate">{row.symbol} {row.name}</strong><span className="pp-readable-muted">{row.date??(row.market==="US"?"美股日行情未接入":"日漲跌資料不足")}</span></span><span className={"text-right tabular-nums "+((row.change??0)>0?"wb-price-up":(row.change??0)<0?"wb-price-down":"")}>{row.change===null?"—":(row.change>0?"+":"")+row.change.toLocaleString("zh-TW",{maximumFractionDigits:4})}</span><span className={"text-right tabular-nums "+((row.pct??0)>0?"wb-price-up":(row.pct??0)<0?"wb-price-down":"")}>{row.pct===null?"—":percent(row.pct,2)}</span></div>)}
+          {!dailyMoves.length&&<p className="py-2 text-xs pp-readable-muted">尚無持有標的。</p>}
+          {dailyMoves.length>8&&<button type="button" aria-expanded={showAllMoves} className="min-h-11 text-xs underline" onClick={()=>setShowAllMoves(v=>!v)}>{showAllMoves?"收合至前八檔":"顯示全部 "+dailyMoves.length+" 檔"}</button>}
+        </section>
         {!!drivers?.rows.length&&<div className="grid grid-cols-2 gap-2" data-testid="home-driver-summary">{([["最大推升",contribution.topPositive],["最大拖累",contribution.topNegative]] as const).map(([label,row])=><div key={label} className="min-w-0 rounded-lg border border-current/10 p-2"><p className="text-xs pp-readable-muted">{label}</p>{row&&onNavigate?<button type="button" className="min-h-11 w-full text-left" onClick={()=>onNavigate("research",row.venue+":"+row.symbol,row.holdingType)}><strong className="block truncate text-sm">{row.symbol} {row.name}</strong><span className={"text-xs tabular-nums "+(row.impactTwd>0?"wb-price-up":"wb-price-down")}>{money(row.impactTwd)}</span></button>:<strong className="block text-sm">{row?row.symbol+" "+money(row.impactTwd):"—"}</strong>}</div>)}</div>}
         {<details aria-label="持股公告摘要" className="rounded-lg border border-current/10 px-2" data-testid="held-event-digest"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">持股公告 · {visibleCount} 筆 · {eventStatus}</summary><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{digest.todayRows.length?"今日已取得公告":"近期已取得公告"}</h3>{onOpenEvents&&<button type="button" className="min-h-11 text-xs underline" onClick={onOpenEvents}>查看完整公告</button>}</div>{digest.preview.map(row=><div key={JSON.stringify([row.market,row.code,row.publishedDate,row.publishedTime,row.subject,"eventId" in row?row.eventId:row.detail])} className="border-t border-current/10 py-2"><p className="text-xs opacity-90">{row.code} {row.name} · {row.market} · {row.publishedDate} {row.publishedTime.slice(0,5)}</p><p className="mt-1 line-clamp-2 break-words text-sm font-medium">{row.subject}</p></div>)}{!digest.preview.length&&<p className="text-xs opacity-90">{digest.complete?"目前快取未列出持股公告，非即時監控。":"資料不足，不能判定沒有公告。"}</p>}<p className="mt-2 text-xs opacity-90">{digest.sourceDates.map(x=>x.market+" "+(x.day??"未知")).join(" · ")||"來源日期未知"}{digest.unknown?" · "+digest.unknown+" 個部位市場未確認":""}</p></details>}
         <details className="rounded-lg border border-black/8 px-2 text-xs dark:border-white/10" data-ux-role="daily-drivers-details" onToggle={e=>{const open=e.currentTarget.open;setDetailsOpen(open);if(open)setRevenueLoading(true);}}>

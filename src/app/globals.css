@@ -553,6 +553,7 @@ html.dark .pp-readable-muted{color:#b6c2ba;}
 html.theme-tradescope .pp-readable-muted{color:#b4b7aa;}
 
 /* Asset-first responsive layout. Independent secondary lanes avoid shared row gaps. */
+.pp-home-core:has(> :only-child){grid-template-columns:minmax(0,1fr)!important;}
 .pp-home-page{display:flex;flex-direction:column;gap:12px;min-width:0;container-type:inline-size;}
 .pp-home-core,.pp-home-module-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;min-width:0;}
 .pp-home-lane,.pp-home-module-custom{display:flex;flex-direction:column;gap:12px;min-width:0;}
