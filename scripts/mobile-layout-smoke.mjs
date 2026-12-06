@@ -104,7 +104,9 @@ await checkColdSearchBudget();
 // Real candidate remains outside the static preview. Inject it only into isolated test contexts.
 let publishedTxCandidate=null;
 try{publishedTxCandidate=JSON.parse(await readFile("public/data/tw-tx-intraday.json","utf8"));}catch(e){if(e.code!=="ENOENT")throw e;}
-if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxCandidate){
+const publishedDailyTx=JSON.parse(await readFile("public/data/tw-tx-futures.json","utf8")).points.at(-1);
+const publishedTxMatches=publishedTxCandidate?.series?.date===publishedDailyTx?.date&&publishedTxCandidate?.series?.contract===publishedDailyTx?.contract&&publishedTxCandidate?.officialClose===publishedDailyTx?.close;
+if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxMatches){
  const injected=process.env.PP_TX_REAL_CANDIDATE==="1";
  const candidate=injected?JSON.parse(await readFile("intraday-validation/tx-candidate.json","utf8")):publishedTxCandidate;
  for(const [name,width,height] of [["iphone-390",390,844],["ipad-landscape",1180,820]]){
@@ -139,6 +141,22 @@ if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxCandidate){
  }
 }
 
+
+// A missing or unmatched intraday file must not disable official daily history.
+for(const failure of ["missing","wrong-contract"]){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{
+  const page=await ctx.newPage();
+  await page.route("**/data/tw-tx-intraday.json",route=>failure==="missing"?route.fulfill({status:404,body:"Not found"}):route.fulfill({json:{version:1,source:"TAIFEX:TimeAndSalesData",sampling:"last-unambiguous-observation-per-minute",officialClose:publishedDailyTx.close,series:{instrument:"TX",date:publishedDailyTx.date,contract:"190001",session:"regular",points:publishedTxCandidate?.series?.points??[]}}}));
+  const response=page.waitForResponse(r=>r.url().endsWith("/data/tw-tx-intraday.json"));
+  await page.goto(url,{waitUntil:"domcontentloaded"});await response;
+  const tx=page.getByTestId("tx-futures-chart");
+  await tx.getByTestId("tx-futures-plot").waitFor({timeout:20000});
+  assert.equal(await tx.getByTestId("intraday-plot").count(),0,"invalid cache must not show intraday observations");
+  assert.equal(await tx.getByRole("button",{name:"分時",exact:true}).count(),0,"invalid cache must not offer intraday mode");
+  console.log("TX daily fallback PASS",failure);
+ }finally{await ctx.close();}
+}
 
 // Tracked research is an optional history, not a barrier in front of search.
 async function checkTrackedResearchPresentation(){
