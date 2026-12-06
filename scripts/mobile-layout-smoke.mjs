@@ -101,6 +101,29 @@ async function checkColdSearchBudget(){
 }
 await checkColdSearchBudget();
 
+// Daily-home density must change actual information quantity, not just spacing.
+for(const [layout,width,height,density,limit] of [["classic",390,844,"comfortable",4],["classic",390,844,"standard",8],["workbench",1180,820,"professional",16],["workbench",390,844,"professional",16]]){
+ const ctx=await browser.newContext({viewport:{width,height},hasTouch:true,serviceWorkers:"block"});
+ try{
+  await ctx.addInitScript(({layout,density})=>{localStorage.setItem("portfoliopilot:layout",layout);localStorage.setItem("portfoliopilot:density:v1",density);localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings:Array.from({length:18},(_,i)=>({id:"home-density-"+i,symbol:"TEST"+i,name:"測試 "+i,market:"US",type:"stock",quantity:1,price:10,averageCost:9,currency:"USD",sector:"測試",account:"A",priceSource:"manual"})),journal:[],activities:[],snapshots:[],etfCompositions:[]}));},{layout,density});
+  const page=await ctx.newPage();await page.goto(url,{waitUntil:"domcontentloaded"});
+  const home=page.getByTestId(layout==="classic"?"classic-home":"workbench-home"),moves=home.getByTestId("home-daily-moves");await moves.waitFor();
+  const rows=moves.getByTestId("home-daily-move-row");assert.equal(await rows.count(),limit,"home daily initial row budget");
+  await clickWithinContent(page,moves.getByRole("button",{name:"顯示全部 18 檔"}));assert.equal(await rows.count(),18);
+  await clickWithinContent(page,moves.getByRole("button",{name:"收合至前 "+limit+" 檔"}));assert.equal(await rows.count(),limit);
+  const pair=home.getByTestId("home-secondary-pair");assert.equal(await pair.count(),density==="professional"?1:0);
+  if(density==="professional"){
+   const geometry=await pair.evaluate(el=>({width:el.getBoundingClientRect().width,children:[...el.children].map(x=>x.getBoundingClientRect().toJSON()),market:document.querySelector('[data-testid="home-market-summary"]').getBoundingClientRect().toJSON()}));
+   assert.ok(geometry.market.width>=geometry.width-2,"market remains full width");
+   if(geometry.width>=880){assert.ok(geometry.children[1].left>=geometry.children[0].right-2,"professional wide secondary split");}else{assert.ok(geometry.children[1].top>=geometry.children[0].bottom-2,"professional narrow secondary stack");}
+  }
+  assert.equal(await home.getByTestId("home-holdings-summary").count(),0);assert.equal(await home.getByTestId("home-trade-actions").count(),0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"density viewport overflow");
+  console.log("Home density daily move budget PASS",layout,width,density,limit);
+ }finally{await ctx.close();}
+}
+
+
 // Real candidate remains outside the static preview. Inject it only into isolated test contexts.
 let publishedTxCandidate=null;
 try{publishedTxCandidate=JSON.parse(await readFile("public/data/tw-tx-intraday.json","utf8"));}catch(e){if(e.code!=="ENOENT")throw e;}

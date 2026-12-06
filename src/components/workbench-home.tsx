@@ -41,7 +41,7 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
   const [assetDate,setAssetDate]=useState<string|null>(null);
   const navTap=useNavChartTap(trend,setAssetDate);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
-  const modules:Record<HomeModule,ReactNode>={drivers:(<div className="workbench-drivers min-w-0">{hidden?<Card><CardContent className="p-4 text-xs">今日損益貢獻已隱藏。</CardContent></Card>:<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>}</div>),priority:(<Card className="workbench-priority min-w-0"><CardContent className="space-y-2 p-4">
+  const modules:Record<HomeModule,ReactNode>={drivers:(<div className="workbench-drivers min-w-0">{hidden?<Card><CardContent className="p-4 text-xs">今日損益貢獻已隱藏。</CardContent></Card>:<DailyPortfolioDrivers density={density} state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>}</div>),priority:(<Card className="workbench-priority min-w-0"><CardContent className="space-y-2 p-4">
       <DailyPriority state={state} risk={risk} hidden={hidden} onTask={onTask}/>{!hidden&&<SharedExposureNote/>}
     {homePrefs.hidden.includes("market")&&<MarketStatusCenter/>}
     </CardContent></Card>),market:(<div className="workbench-market min-w-0"><WorkbenchMarket/></div>)};
