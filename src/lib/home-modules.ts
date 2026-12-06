@@ -31,6 +31,9 @@ export function homeModulePresentation(prefs:HomePreferences,density:Density):{l
  const visible=safe.order.filter(id=>!safe.hidden.includes(id));
  if(!defaultHomeLayout(safe))return {layout:"custom",primary:visible,secondary:[]};
  if(density==="comfortable")return {layout:"comfortable",primary:["market","drivers","priority"],secondary:[]};
- if(density==="professional")return {layout:"professional",primary:["market","drivers","priority"],secondary:[]};
+ if(density==="professional")return {layout:"professional",primary:["market"],secondary:["drivers","priority"]};
  return {layout:"standard",primary:["market","drivers","priority"],secondary:[]};
 }
+
+/** Presentation-only row budgets; every mode can expand to all daily moves. */
+export function homeDailyMoveLimit(density:Density):number{return density==="comfortable"?4:density==="professional"?16:8;}
