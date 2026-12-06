@@ -718,11 +718,27 @@ async function measureAssetTaskTiming(){
 }
 await measureAssetTaskTiming();
 
+async function checkDailyHomeMoveLimit(page,limit,total){
+ const moves=page.getByTestId("home-daily-moves");
+ const rows=moves.getByTestId("home-daily-move-row");
+ await rows.first().waitFor();
+ assert.equal(await moves.getAttribute("data-initial-limit"),String(limit));
+ assert.equal(await rows.count(),limit,"initial movers match density");
+ const expand=moves.getByRole("button",{name:"顯示全部 "+total+" 檔",exact:true});
+ await clickWithinContent(page,expand);
+ assert.equal(await rows.count(),total,"all daily movers remain accessible");
+ await clickWithinContent(page,moves.getByRole("button",{name:"收合至前 "+limit+" 檔",exact:true}));
+ assert.equal(await rows.count(),limit,"collapse restores density-specific limit");
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings.length),total,"presentation does not change holdings");
+ console.log("Home daily movers expansion PASS",limit,total);
+}
+
 async function measureLargeHoldingList(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
  try{
   await ctx.addInitScript(()=>{localStorage.setItem("portfoliopilot:layout","classic");localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"demo",usdTwd:32,holdings:Array.from({length:120},(_,i)=>({id:"synthetic-"+i,symbol:"SYN"+String(i).padStart(3,"0"),name:"Synthetic "+i,market:"US",currency:"USD",type:"stock",sector:"未分類",account:"A",quantity:1,price:i+1,averageCost:1,priceSource:"manual"})),journal:[],activities:[],snapshots:[],etfCompositions:[]}));});
   const page=await ctx.newPage();await page.goto(url,{waitUntil:"domcontentloaded"});await page.getByTestId("classic-home").waitFor();await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings.length===120);
+  await checkDailyHomeMoveLimit(page,8,120);
   const start=performance.now();await page.locator(".app-mobile-nav").getByRole("button",{name:"投資組合",exact:true}).click();const list=page.getByTestId("holdings-display-list");await list.waitFor();const firstMs=Math.round(performance.now()-start);
   assert.equal(await list.locator("[data-holding-motion-id]").count(),50);const pagination=page.getByTestId("holding-row-pagination");await pagination.getByRole("button",{name:"顯示更多持股"}).click();assert.equal(await list.locator("[data-holding-motion-id]").count(),100);await pagination.getByRole("button",{name:"顯示更多持股"}).click();assert.equal(await list.locator("[data-holding-motion-id]").count(),120);await pagination.getByRole("button",{name:"收合清單"}).click();assert.equal(await list.locator("[data-holding-motion-id]").count(),50);
   await page.getByLabel("持股排序").selectOption("name");assert.ok((await list.locator("[data-holding-motion-id]").first().innerText()).includes("SYN000"));assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings.length),120);await checkLayout(page,"synthetic-120","holdings");
@@ -732,6 +748,7 @@ async function measureLargeHoldingList(){
    await page.reload({waitUntil:"domcontentloaded"});
    await page.locator("html[data-pp-density='"+density+"']").waitFor();
    await page.getByTestId("classic-home").waitFor();
+   await checkDailyHomeMoveLimit(page,density==="comfortable"?4:12,120);
    await page.locator(".app-mobile-nav").getByRole("button",{name:"投資組合",exact:true}).click();
    const modeList=page.getByTestId("holdings-display-list");
    await modeList.waitFor();
@@ -2163,6 +2180,24 @@ try {
       await home.getByTestId("home-daily-moves").getByText("QQQM 測試 ETF",{exact:true}).waitFor();
       assert.match(await home.getByTestId("home-daily-moves").innerText(),/美股日行情未接入/);
       await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}.png`,animations:"disabled"});
+      await p.evaluate(()=>localStorage.setItem("portfoliopilot:density:v1","professional"));
+      await p.reload({waitUntil:"domcontentloaded"});
+      const proHome=p.locator('[data-home-presentation="professional"]');await proHome.waitFor();
+      const lane=proHome.getByTestId("home-secondary-lane");await lane.waitFor();
+      const sizing=await lane.evaluate(el=>{
+        const a=el.children[0].getBoundingClientRect(),b=el.children[1].getBoundingClientRect(),market=document.querySelector('[data-testid="home-market-summary"]').getBoundingClientRect(),home=document.querySelector(".pp-home-page").getBoundingClientRect();
+        return {container:home.width,market:market.width,a:a.toJSON(),b:b.toJSON(),overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
+      });
+      assert.ok(sizing.market>=sizing.container-2,"professional market retains full width "+JSON.stringify(sizing));
+      if(sizing.container>=880)assert.ok(sizing.b.left>=sizing.a.right+4,"wide professional secondary cards use independent columns");
+      else assert.ok(sizing.b.top>=sizing.a.bottom,"narrow professional secondary cards stack");
+      assert.ok(sizing.overflow<=2,"professional tablet root overflow");
+      await p.screenshot({path:`mobile-artifacts/${v.name}-${layout}-home-professional.png`,animations:"disabled"});
+      console.log("Professional tablet home geometry PASS",v.name,layout,JSON.stringify(sizing));
+      await p.evaluate(()=>localStorage.setItem("portfoliopilot:density:v1","standard"));
+      await p.reload({waitUntil:"domcontentloaded"});
+      await p.locator('[data-home-presentation="standard"]').waitFor();
+
       await p.locator(".app-desktop-sidebar").getByRole("button",{name:layout==="classic"?"投資組合":"資產",exact:true}).click();
       await p.getByTestId("asset-trade-actions").getByRole("button",{name:"買進",exact:true}).click();
       await p.getByTestId("quick-trade-form").getByLabel("搜尋買進標的").waitFor();
