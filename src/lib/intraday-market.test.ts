@@ -11,6 +11,14 @@ describe("intraday observed values only",()=>{
   expect(intradayTimeAtPosition(99,first,{x:100,time:31500},base.points,10)).toBeNull();
   expect(intradayTimeAtPosition(105,first,last,base.points,0)).toBeNull();
  });
+ it("accepts endpoint rounding on a narrow phone without inventing a future price",()=>{
+  const points=[{time:"08:45:57",value:1},{time:"13:42:57",value:2}];
+  const first={x:50,time:31500},last={x:300,time:49500};
+  expect(intradayTimeAtPosition(50.5,first,last,points,120)).toBe("08:45:57");
+  expect(intradayTimeAtPosition(298,first,last,points,120)).toBe("13:42:57");
+  expect(intradayTimeAtPosition(300,first,last,points,120)).toBeNull();
+  expect(intradayTimeAtPosition(175,first,last,points,120)).toBeNull();
+ });
  it("does not select future unobserved parts of the session",()=>{
   expect(intradayTimeAtPosition(180,{x:100,time:31500},{x:200,time:31600},base.points,10)).toBeNull();
  });

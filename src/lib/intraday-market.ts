@@ -46,7 +46,10 @@ export function intradayTimeAtPosition(x:number,first:{x:number;time:number},las
  if(![x,first.x,last.x,first.time,last.time,maxGapSeconds].every(Number.isFinite)||last.x<=first.x||last.time<=first.time||maxGapSeconds<=0||x<first.x-1||x>last.x+1||!points.length)return null;
  const time=first.time+Math.max(0,Math.min(1,(x-first.x)/(last.x-first.x)))*(last.time-first.time);
  const earliest=secondsSinceMidnight(points[0]!.time),latest=secondsSinceMidnight(points.at(-1)!.time);
- if(time<earliest-.5||time>latest+.5)return null;
+ // A touch coordinate is quantized to screen pixels. Permit only half a pixel
+ // of rounding at the first/last actual point, never extrapolate a price.
+ const edgeTolerance=Math.min(maxGapSeconds/2,Math.max(.5,(last.time-first.time)/(last.x-first.x)/2));
+ if(time<earliest-edgeTolerance||time>latest+edgeTolerance)return null;
  let lo=0,hi=points.length-1;
  while(lo<hi){const mid=Math.floor((lo+hi)/2);if(secondsSinceMidnight(points[mid]!.time)<time)lo=mid+1;else hi=mid;}
  const after=points[lo]!,before=points[Math.max(0,lo-1)]!;

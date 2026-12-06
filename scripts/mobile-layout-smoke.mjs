@@ -132,6 +132,19 @@ if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxMatches){
    },candidate.series.points[Math.floor(candidate.series.points.length/2)].time);
    assert.ok(target,"plot coordinate available");await page.touchscreen.tap(target.x,target.y);
    assert.match(await selected.innerText(),new RegExp(candidate.series.points[Math.floor(candidate.series.points.length/2)].time));
+   // When the source has an unobserved session tail, a tap there must explain
+   // the missing data rather than silently presenting the previous price as new.
+   const tail=await plot.evaluate((el,lastTime)=>{
+    const ticks=el.querySelectorAll("[data-intraday-time]"),a=ticks[0],b=ticks[ticks.length-1],line=el.querySelector(".recharts-reference-line line");
+    if(!a||!b||!line)return null;
+    const x=a.getBoundingClientRect(),z=b.getBoundingClientRect(),y=line.getBoundingClientRect();
+    const [h,m,s]=lastTime.split(":").map(Number),end=Number(b.dataset.intradayTime);
+    const last=h*3600+m*60+s,span=end-Number(a.dataset.intradayTime),width=z.x+z.width/2-x.x-x.width/2;
+    if(end-last<Math.max(120,span/width*2))return null;
+    return {x:z.x+z.width/2-1,y:y.top+y.height/2};
+   },candidate.series.points.at(-1).time);
+   if(tail){await page.touchscreen.tap(tail.x,tail.y);await tx.getByTestId("intraday-selection-status").filter({hasText:/此位置沒有可驗證/}).waitFor();assert.match(await selected.innerText(),/上次觀測/);await slider.focus();await slider.press("End");await tx.getByTestId("intraday-selection-status").filter({hasText:/點選曲線/}).waitFor();}
+
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));
    await page.screenshot({path:"mobile-artifacts/"+name+"-tx-intraday.png",animations:"disabled"});
    await clickWithinContent(page,tx.getByRole("button",{name:"日線",exact:true}));await tx.getByTestId("tx-futures-plot").waitFor();
