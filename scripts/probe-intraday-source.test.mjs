@@ -1,4 +1,4 @@
-import test from "node:test";
+import {test} from "vitest";
 import assert from "node:assert/strict";
 import {inspectPrefix} from "./probe-intraday-source.mjs";
 const fields=["交易日期","商品代號","到期月份(週別)","成交時間","成交價格"];
