@@ -11,3 +11,6 @@ Both instruments use Asia/Taipei timestamps, explicit trading date, source, and 
 
 ## Release gate
 No live fetch, redistribution, workflow change, public cache or paid subscription in this change. Test normalization, session isolation, timestamp validation and gap preservation with synthetic fixtures. Real source retrieval and contract/official close reconciliation, source attribution and device interaction require separate verification.
+
+## Follow-up verification
+The official TAIFEX OAS specification is reachable at https://openapi.taifex.com.tw/swagger.json and lists TimeAndSalesData; government dataset 20668 confirms daily cadence, fields and open license. The actual API payload https://openapi.taifex.com.tw/v1/TimeAndSalesData remains inaccessible in this environment. No runtime provider or public distribution enabled. A reusable chart consumes only validated normalized observations; it shows actual date/session, full-size axes, exact selected timestamp/value and null gaps. It is not mounted into the production home until a source adapter has been validated. A slider selects actual observations; direct chart tapping and physical device tests remain open.
