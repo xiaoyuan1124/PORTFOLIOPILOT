@@ -53,6 +53,12 @@ jobs:
           npm run build
           mkdir -p mobile-preview/PORTFOLIOPILOT
           cp -a out/. mobile-preview/PORTFOLIOPILOT/
+      - name: Prepare verified TX candidate for isolated browser test
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/tx-intraday-home-preview-20261206'
+        run: |
+          node scripts/inspect-taifex-stream.mjs
+          test -s intraday-validation/tx-candidate.json
+          echo "PP_TX_REAL_CANDIDATE=1" >> "$GITHUB_ENV"
       - name: Check iPhone-scale layouts and capture screenshots
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 --directory mobile-preview >/tmp/portfoliopilot-preview.log 2>&1 &
