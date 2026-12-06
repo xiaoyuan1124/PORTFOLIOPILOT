@@ -192,7 +192,7 @@ export function EtfResearch({
     : [];
 
   return (
-    <div className="w-full min-w-0 max-w-full space-y-3" data-etf-research-density={density}>
+    <div className="pp-etf-research w-full min-w-0 max-w-full space-y-3" data-etf-research-density={density}>
       <div className="rounded-[24px] border border-black/6 bg-[#1f332a] p-3.5 md:p-5 text-white shadow-sm dark:border-white/8 dark:bg-[#dce9e2] dark:text-[#122018]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -208,6 +208,8 @@ export function EtfResearch({
         </div>
       </div>
 
+      <div className="pp-etf-workspace" data-testid="etf-responsive-workspace">
+      <div className="pp-etf-browser min-w-0 space-y-3" data-testid="etf-browser-pane">
       <EtfDirectorySelect entries={directory} value={selectedKey} onChange={selectEtf}/>
       {density!=="standard"&&<p className="text-xs pp-readable-muted">{presentation.description}</p>}
 
@@ -236,6 +238,8 @@ export function EtfResearch({
 
       <p className="text-xs pp-readable-muted" data-testid="etf-coverage-count">目錄 {directory.length} 檔 · 有成分分析 {directory.filter(x=>x.hasComposition).length} 檔 · 另有股票／PCF 揭露 {directory.filter(x=>!x.hasComposition&&x.disclosureKind).length} 檔。另有部分持股／定審參考 {directory.filter(x=>!x.ambiguous&&!x.hasComposition&&!x.disclosureKind&&issuerObservationFor(x.key,taipeiDate())).length} 檔；其餘為僅行情或待接來源。</p>
       {disclosureError&&<p role="status" className="text-xs">官方股票揭露讀取失敗：{disclosureError}。{disclosures?"保留上次讀取資料。":"請重新整理。"} </p>}
+      </div>
+      <div className="pp-etf-detail min-w-0 space-y-3" data-testid="etf-detail-pane">
       {selectedEntry?.ambiguous&&<p role="status" className="text-xs text-amber-700 dark:text-amber-300">同代號存在市場身分衝突，暫不顯示成本、報價或成分分析。請核對持股及自選市場。</p>}{selectedEntry&&!selectedEntry.ambiguous&&<><ResearchCost holdings={state.holdings} symbol={selectedEntry.symbol} market={selectedEntry.market} venue={selectedEntry.venue??undefined} identities={(quotes?.quotes??[]).map(q=>({market:q.market,code:q.code}))} close={quote?.close}/><p className="text-xs">{selectedEntry.symbol} {selectedEntry.name} · 官方收盤 {quote?.close??"—"} · {quote?.date??"資料不足"}</p></>}
       {onChange&&selectedEntry?.venue&&quote&&!selectedEntry.ambiguous&&<SecurityTradeActions key={selectedKey} state={state} onChange={onChange} candidate={{code:selectedEntry.symbol,name:selectedEntry.name,venue:selectedEntry.venue,close:quote.close,date:quote.date,industry:"ETF",type:"etf"}}/>}
       {!selected && !selectedEntry?.disclosureKind && !overseasEtfSources.some(s=>s.key===selectedEntry?.key) ? (
@@ -404,6 +408,8 @@ export function EtfResearch({
           </Card>
         </>
       ) : null}
+      </div>
+      </div>
     </div>
   );
 }
