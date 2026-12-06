@@ -36,6 +36,11 @@ jobs:
             package-lock.json
           if-no-files-found: ignore
           retention-days: 7
+      - name: Test bounded intraday source inspection
+        run: node --test scripts/probe-intraday-source.test.mjs
+      - name: Discover actual official intraday response (development PR only)
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/intraday-market-data-20261206'
+        run: node scripts/probe-intraday-source.mjs
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
