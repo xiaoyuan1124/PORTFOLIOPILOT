@@ -22,6 +22,9 @@ on:
       - "scripts/lib/quarterly-financials.mjs"
       - "scripts/update-benchmarks.mjs"
       - "scripts/update-tx-futures.mjs"
+      - "scripts/update-tx-intraday.mjs"
+      - "scripts/inspect-taifex-stream.mjs"
+      - "scripts/probe-intraday-source.mjs"
       - "scripts/lib/tx-futures.mjs"
       - "scripts/lib/history-repair.mjs"
       - "scripts/update-sector-rotation.mjs"
@@ -144,6 +147,13 @@ jobs:
       - name: Refresh TAIFEX near-month TX daily prices
         continue-on-error: true
         run: timeout 110s node scripts/update-tx-futures.mjs
+      - name: Refresh TAIFEX minute observations after daily TX reference
+        id: tx_intraday
+        continue-on-error: true
+        run: timeout 150s node scripts/update-tx-intraday.mjs --publish
+      - name: Report TX intraday fallback
+        if: steps.tx_intraday.outcome == 'failure'
+        run: echo "::warning::TX intraday source unavailable or unmatched; prior cache retained, UI falls back to daily history when dates differ."
       - name: Precompute daily sector rotation
         continue-on-error: true
         run: node scripts/update-sector-rotation.mjs
@@ -151,6 +161,7 @@ jobs:
         run: |
           if test -f public/data/tw-institutional-history.json; then git add public/data/tw-institutional-history.json; fi
           if test -f public/data/tw-tx-futures.json; then git add public/data/tw-tx-futures.json; fi
+          if test -f public/data/tw-tx-intraday.json; then git add public/data/tw-tx-intraday.json; fi
           if test -f public/data/tw-etf-disclosures.json; then git add public/data/tw-etf-disclosures.json; fi
           if test -f public/data/us-etf-listing-candidates.json; then git add public/data/us-etf-listing-candidates.json; fi
           for cache in public/data/us-nport-*.json; do if test -f "$cache"; then git add "$cache"; fi; done
