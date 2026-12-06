@@ -4,7 +4,7 @@ export const HOME_MODULES=["market","drivers","priority"] as const;
 export type HomeModule=typeof HOME_MODULES[number];
 export type HomePreferences={order:HomeModule[];hidden:HomeModule[]};
 export const HOME_PREF_KEY="portfoliopilot:home-modules:v1";
-export const HOME_MODULE_LABELS:Record<HomeModule,string>={drivers:"今日損益貢獻",priority:"風險與資料狀態",market:"市場收盤"};
+export const HOME_MODULE_LABELS:Record<HomeModule,string>={drivers:"今日損益貢獻",priority:"風險與資料狀態",market:"市場走勢"};
 export const DEFAULT_HOME:HomePreferences={order:[...HOME_MODULES],hidden:[]};
 const isModule=(value:unknown):value is HomeModule=>typeof value==="string"&&(HOME_MODULES as readonly string[]).includes(value);
 export function parseHomePreferences(raw:unknown):HomePreferences{
@@ -31,6 +31,9 @@ export function homeModulePresentation(prefs:HomePreferences,density:Density):{l
  const visible=safe.order.filter(id=>!safe.hidden.includes(id));
  if(!defaultHomeLayout(safe))return {layout:"custom",primary:visible,secondary:[]};
  if(density==="comfortable")return {layout:"comfortable",primary:["market","drivers","priority"],secondary:[]};
- if(density==="professional")return {layout:"professional",primary:["market","drivers","priority"],secondary:[]};
+ if(density==="professional")return {layout:"professional",primary:["market"],secondary:["drivers","priority"]};
  return {layout:"standard",primary:["market","drivers","priority"],secondary:[]};
 }
+
+/** Keep all holdings accessible; mode changes only the initial list length. */
+export function homeDailyMoveLimit(density:Density){return density==="comfortable"?4:density==="professional"?12:8;}
