@@ -5,6 +5,7 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import type { AppState } from "@/lib/types";
 import type {Density} from "@/lib/app-density";
 import {homeDailyMoveLimit} from "@/lib/home-modules";
+import {homeDailyMoves} from "@/lib/home-daily-moves";
 import { localDateKey } from "@/lib/calc";
 import { money, percent } from "@/lib/utils";
 import { buildDailyHoldingDrivers, externalCashFlowForDate, summarizeDailyHoldingDrivers } from "@/lib/daily-drivers";
@@ -93,18 +94,7 @@ export function DailyPortfolioDrivers({
     () => quotes ? buildDailyHoldingDrivers(state.holdings.filter(h=>h.quantity>0), quotes) : null,
     [quotes, state.holdings]
   );
-  const dailyMoves=useMemo(()=>{
-    const matched=new Map((drivers?.rows??[]).map(row=>[row.holdingId,row]));
-    const unique=new Map<string,{name:string;symbol:string;market:string;change:number|null;pct:number|null;date:string|null}>();
-    for(const holding of state.holdings){
-      if(holding.type==="cash"||holding.quantity<=0)continue;
-      const row=matched.get(holding.id);
-      const symbol=holding.symbol.trim().toUpperCase();
-      const key=holding.market+":"+(row?.venue??holding.priceSource??"unknown")+":"+symbol;
-      if(!unique.has(key)||row)unique.set(key,{name:holding.name,symbol,market:holding.market,change:row?.change??null,pct:row?.changePct??null,date:row?.date??null});
-    }
-    return [...unique.values()].sort((a,b)=>Math.abs(b.pct??-0)-Math.abs(a.pct??-0)||a.symbol.localeCompare(b.symbol));
-  },[state.holdings,drivers]);
+  const dailyMoves=useMemo(()=>homeDailyMoves(state.holdings,drivers?.rows??[],quotes),[state.holdings,drivers,quotes]);
   const cashFlow = useMemo(
     () => externalCashFlowForDate(state.activities, today),
     [state.activities, today]
@@ -172,7 +162,7 @@ export function DailyPortfolioDrivers({
         <section data-testid="home-daily-moves" data-initial-limit={moveLimit} className="space-y-2">
           <div><h3 className="text-base font-semibold">持有標的單日漲跌</h3><p className="text-xs pp-readable-muted">{drivers?.latestDate?"最近有效交易日 "+drivers.latestDate:"尚無可驗證交易日"} · 非即時報價；無資料不補猜。</p></div>
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(70px,.6fr)_minmax(65px,.6fr)] gap-2 border-b border-current/10 py-1 text-xs pp-readable-muted"><span>標的</span><span className="text-right">股價漲跌</span><span className="text-right">漲跌幅</span></div>
-          {dailyMoves.slice(0,showAllMoves?dailyMoves.length:moveLimit).map(row=><div key={row.market+":"+row.symbol+":"+row.name+":"+dailyMoves.indexOf(row)} data-testid="home-daily-move-row" className="grid min-h-11 grid-cols-[minmax(0,1fr)_minmax(70px,.6fr)_minmax(65px,.6fr)] items-center gap-2 border-b border-current/10 py-1 text-xs"><span className="min-w-0"><strong className="block truncate">{row.symbol} {row.name}</strong><span className="pp-readable-muted">{row.date??(row.market==="US"?"美股日行情未接入":"日漲跌資料不足")}</span></span><span className={"text-right tabular-nums "+((row.change??0)>0?"wb-price-up":(row.change??0)<0?"wb-price-down":"")}>{row.change===null?"—":(row.change>0?"+":"")+row.change.toLocaleString("zh-TW",{maximumFractionDigits:4})}</span><span className={"text-right tabular-nums "+((row.pct??0)>0?"wb-price-up":(row.pct??0)<0?"wb-price-down":"")}>{row.pct===null?"—":percent(row.pct,2)}</span></div>)}
+          {dailyMoves.slice(0,showAllMoves?dailyMoves.length:moveLimit).map(row=><div key={row.key} data-testid="home-daily-move-row" className="grid min-h-11 grid-cols-[minmax(0,1fr)_minmax(70px,.6fr)_minmax(65px,.6fr)] items-center gap-2 border-b border-current/10 py-1 text-xs"><span className="min-w-0"><strong className="block truncate">{row.symbol} {row.name}</strong><span className="pp-readable-muted">{row.date??(row.market==="US"?"美股日行情未接入":"日漲跌資料不足")}</span></span><span className={"text-right tabular-nums "+((row.change??0)>0?"wb-price-up":(row.change??0)<0?"wb-price-down":"")}>{row.change===null?"—":(row.change>0?"+":"")+row.change.toLocaleString("zh-TW",{maximumFractionDigits:4})}</span><span className={"text-right tabular-nums "+((row.pct??0)>0?"wb-price-up":(row.pct??0)<0?"wb-price-down":"")}>{row.pct===null?"—":percent(row.pct,2)}</span></div>)}
           {!dailyMoves.length&&<p className="py-2 text-xs pp-readable-muted">尚無持有標的。</p>}
           {dailyMoves.length>moveLimit&&<button type="button" aria-expanded={showAllMoves} className="min-h-11 text-xs underline" onClick={()=>setExpandedMode(showAllMoves?null:density)}>{showAllMoves?"收合至前 "+moveLimit+" 檔":"顯示全部 "+dailyMoves.length+" 檔"}</button>}
         </section>
