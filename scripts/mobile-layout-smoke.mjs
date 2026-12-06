@@ -102,13 +102,16 @@ async function checkColdSearchBudget(){
 await checkColdSearchBudget();
 
 // Real candidate remains outside the static preview. Inject it only into isolated test contexts.
-if(process.env.PP_TX_REAL_CANDIDATE==="1"){
- const candidate=JSON.parse(await readFile("intraday-validation/tx-candidate.json","utf8"));
+let publishedTxCandidate=null;
+try{publishedTxCandidate=JSON.parse(await readFile("public/data/tw-tx-intraday.json","utf8"));}catch(e){if(e.code!=="ENOENT")throw e;}
+if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxCandidate){
+ const injected=process.env.PP_TX_REAL_CANDIDATE==="1";
+ const candidate=injected?JSON.parse(await readFile("intraday-validation/tx-candidate.json","utf8")):publishedTxCandidate;
  for(const [name,width,height] of [["iphone-390",390,844],["ipad-landscape",1180,820]]){
   const ctx=await browser.newContext({viewport:{width,height},hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
   try{
    const page=await ctx.newPage();
-   await page.route("**/data/tw-tx-intraday.json",r=>r.fulfill({json:candidate}));
+   if(injected)await page.route("**/data/tw-tx-intraday.json",r=>r.fulfill({json:candidate}));
    await page.goto(url,{waitUntil:"domcontentloaded"});
    const tx=page.getByTestId("tx-futures-chart"),plot=tx.getByTestId("intraday-plot"),selected=tx.getByTestId("intraday-selected");
    await plot.waitFor({timeout:30000});
@@ -1394,7 +1397,11 @@ try {
     await page.getByTestId("home-daily-moves").waitFor();
     assert.ok(await assetSummary.getByTestId("asset-key-metrics").evaluate(el=>el.getBoundingClientRect().top<document.querySelector("[data-testid=home-market-summary]").getBoundingClientRect().top),"net worth precedes market charts");
     const sourceLink=page.getByTestId("taiex-official-intraday-link");await sourceLink.waitFor();assert.equal(await sourceLink.getAttribute("href"),"https://www.twse.com.tw/zh/indices/taiex/mi-5min-indices.html");assert.ok(await sourceLink.evaluate(el=>el.getBoundingClientRect().height>=44),"official report link touch target");
-    for(const id of ["taiex-plot","tx-futures-plot"]){const plot=page.getByTestId(id);await plot.waitFor({timeout:20000});assert.ok(await plot.evaluate(el=>el.getBoundingClientRect().height>=250),"full-size market chart");}
+    const cashPlot=page.getByTestId("taiex-plot");await cashPlot.waitFor({timeout:20000});assert.ok(await cashPlot.evaluate(el=>el.getBoundingClientRect().height>=250),"full-size cash chart");
+    const tx=page.getByTestId("tx-futures-chart");
+    const txPlot=tx.locator('[data-testid="tx-futures-plot"],[data-testid="intraday-plot"]');
+    await txPlot.first().waitFor({timeout:20000});
+    assert.ok(await txPlot.first().evaluate(el=>el.getBoundingClientRect().height>=250),"full-size TX chart in either verified mode");
     const dailySecondary=page.locator('[data-ux-role="daily-drivers-details"]');await dailySecondary.waitFor();
     assert.equal(await dailySecondary.getAttribute("open"),null,"daily attribution summarized by default");
     await page.locator('[data-ux-role="daily-key-metrics"]').waitFor();
