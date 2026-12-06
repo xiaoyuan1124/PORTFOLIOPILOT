@@ -470,6 +470,9 @@ async function checkGlobalEtfExposureSupplement(){
    await homeMode.waitFor();
    await homeMode.getByTestId("home-market-summary").waitFor();
    await homeMode.getByTestId("home-daily-moves").waitFor();
+   assert.equal(await homeMode.getByTestId("home-daily-moves").getAttribute("data-initial-limit"),density==="comfortable"?"4":"12");
+   assert.equal(await homeMode.getByTestId("home-secondary-lane").count(),density==="professional"?1:0);
+   if(density==="professional")assert.equal(await homeMode.getByTestId("home-secondary-lane").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length),1,"phone keeps secondary cards stacked");
    assert.equal(await homeMode.locator('[data-ux-role="home-allocation-details"]').count(),0);
    await checkLayout(page,"iphone-390","home-density-"+density);
    await page.locator(".app-mobile-nav").getByRole("button",{name:"研究",exact:true}).click();
@@ -1827,7 +1830,7 @@ try {
       await page.getByText("首頁模組與排序",{exact:true}).click();
       const prefs=page.getByRole("group",{name:"首頁模組"});
       assert.ok(await prefs.getByRole("checkbox",{name:/風險與資料狀態/}).isDisabled());
-      await prefs.getByRole("checkbox",{name:"市場收盤",exact:true}).uncheck();
+      await prefs.getByRole("checkbox",{name:"市場走勢",exact:true}).uncheck();
       await prefs.getByRole("button",{name:"上移 風險與資料狀態"}).click();
       assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),originalData);
       await nav.getByRole("button",{name:"今日",exact:true}).click();
