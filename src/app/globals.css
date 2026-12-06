@@ -559,7 +559,8 @@ html.theme-tradescope .pp-readable-muted{color:#b4b7aa;}
 .pp-home-lane,.pp-home-module-custom{display:flex;flex-direction:column;gap:12px;min-width:0;}
 /* Market charts keep the full width in every density. Only professional secondary cards share a wide row. */
 .pp-home-secondary-lane{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--pp-density-gap,12px);align-items:start;min-width:0;}
-.pp-home-secondary-lane>*{min-width:0;}
+/* Legacy workbench grid positions must not create implicit rows in the new lane. */
+.pp-home-secondary-lane>*{min-width:0;grid-column:auto;grid-row:auto;}
 @container(min-width:880px){.pp-home-secondary-lane{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);}}
 .pp-home-holding-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.9fr) minmax(0,.85fr);align-items:center;gap:6px;}
 .pp-home-holding-row>span{min-width:0;overflow-wrap:anywhere;}
