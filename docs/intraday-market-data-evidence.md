@@ -1,0 +1,13 @@
+# Intraday market data: source verification and release boundary
+
+## Sources inspected 2026-12-06
+- TWSE post-session five-second index table: https://www.twse.com.tw/zh/indices/taiex/mi-5min-indices.html . The HTML report https://www.twse.com.tw/exchangeReport/MI_5MINS_INDEX?date=&response=html visibly contains time and TAIEX values. Dated JSON could not be retrieved in the research environment. Public report access alone is not a redistribution license; see https://www.twse.com.tw/zh/products/information/qa.html and https://www.twse.com.tw/zh/products/information/stock.html . Do not enable public redistribution or claim live data without verifying applicable authorization.
+- TAIFEX daily time-and-sales government dataset https://data.gov.tw/dataset/20668 explicitly lists daily update, free access and Open Government Data License v1.0; fields include trading date, product, expiry, time and price. Linked resource https://www.taifex.com.tw/data_gov/taifex_open_data.asp?data_name=TimeAndSalesData could not be fetched in this research environment. Validate actual payload, license scope, date and session semantics before publication. Do not substitute a different download with uncertain licensing.
+- Official previous 30 trading days download https://www.taifex.com.tw/cht/3/dlFutPrevious30DaysSalesData is not assumed to have the same license.
+- Daily data is post-session, not live. An open-data endpoint with a daily update is insufficient for live market hours.
+
+## Planned contract
+Both instruments use Asia/Taipei timestamps, explicit trading date, source, and availability. TAIEX cash session 09:00–13:30; TX regular session 08:45–13:45, subject to actual expiry/session rules. TX is one explicitly identified monthly contract; never join different contracts or night and day sessions. Reject invalid dates, unexpected schema, conflicting values, future data, and absent series. Plot only observed values; leave missing intervals blank, no forward fill or interpolation. Tooltip and keyboard/touch selection expose the actual observation timestamp and price. Latest completed trading date must remain visible on weekends and holidays. Existing daily closing series stays labeled daily; no intraday fallback from daily data.
+
+## Release gate
+No live fetch, redistribution, workflow change, public cache or paid subscription in this change. Test normalization, session isolation, timestamp validation and gap preservation with synthetic fixtures. Real source retrieval and contract/official close reconciliation, source attribution and device interaction require separate verification.
