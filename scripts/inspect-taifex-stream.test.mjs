@@ -13,3 +13,18 @@ test("full UTF-8 stream, chunk boundaries and exact coverage per date/contract",
 test("future date, invalid time, malformed row block coverage",async()=>{const r=await inspect([row("084500","1"),row("084560","2"),row("084500","2","202612","20261207"),"broken,row"]);expect(r.status).toBe("coverage-unverified");expect(r.invalidTx).toBe(2);expect(r.malformed).toBe(1);});
 test("unrecognized header, empty input and bounds fail closed",async()=>{await expect(inspectTaifexStream(chunks("date,price\n1,2"),{asOfDate:"2026-12-06"})).rejects.toThrow("headers");await expect(inspect([])).rejects.toThrow("no data");await expect(inspect([row("084500","1")],{maxBytes:10})).rejects.toThrow("byte limit");await expect(inspect([row("084500","1"),row("084501","2")],{maxRows:1})).rejects.toThrow("row limit");});
 test("rejects invalid UTF-8 and partial stream transport failure",async()=>{async function* bad(){yield Buffer.from([255]);}await expect(inspectTaifexStream(bad(),{asOfDate:"2026-12-06"})).rejects.toThrow();async function* broken(){yield Buffer.from(header+"\n"+row("084500","1")+"\n");throw Error("connection reset");}await expect(inspectTaifexStream(broken(),{asOfDate:"2026-12-06"})).rejects.toThrow("connection reset");});
+
+test("builds candidate only for explicit latest official date and contract with sufficient coverage",async()=>{
+ const rows=Array.from({length:301},(_,i)=>{const minute=525+i;return row(String(Math.floor(minute/60)).padStart(2,"0")+String(minute%60).padStart(2,"0")+"00",String(40000+i));});
+ let cache=null;
+ const r=await inspect(rows,{reference:{date:"2026-12-04",contract:"202612",close:49999},onCandidate:x=>{cache=x;}});
+ expect(r.candidate).toMatchObject({date:"2026-12-04",contract:"202612",points:301,lastObservationEqualsOfficialClose:false});
+ expect(cache.series.points.at(-1)).toEqual({time:"13:45:00",value:40300});
+ expect(cache.officialClose).toBe(49999);
+ expect(JSON.stringify(r)).not.toContain('"value"');
+ for(const reference of [{date:"2026-12-04",contract:"202701",close:49999},{date:"2026-12-03",contract:"202612",close:49999},{date:"2026-12-04",contract:"202612",close:0}]){
+  expect((await inspect(rows,{reference})).candidate).toBeNull();
+ }
+ expect((await inspect(rows.slice(0,200),{reference:{date:"2026-12-04",contract:"202612",close:49999}})).candidate).toBeNull();
+ expect((await inspect([...rows,"broken,row"],{reference:{date:"2026-12-04",contract:"202612",close:49999}})).candidate).toBeNull();
+});
