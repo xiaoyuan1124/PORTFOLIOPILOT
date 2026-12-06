@@ -143,7 +143,7 @@ if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxMatches){
     if(end-last<Math.max(120,span/width*2))return null;
     return {x:z.x+z.width/2-1,y:y.top+y.height/2};
    },candidate.series.points.at(-1).time);
-   if(tail){await page.touchscreen.tap(tail.x,tail.y);await tx.getByTestId("intraday-selection-status").getByText(/此位置沒有可驗證/).waitFor();assert.match(await selected.innerText(),/上次觀測/);await slider.focus();await slider.press("End");await tx.getByTestId("intraday-selection-status").getByText(/點選曲線/).waitFor();}
+   if(tail){await page.touchscreen.tap(tail.x,tail.y);await tx.getByTestId("intraday-selection-status").filter({hasText:/此位置沒有可驗證/}).waitFor();assert.match(await selected.innerText(),/上次觀測/);await slider.focus();await slider.press("End");await tx.getByTestId("intraday-selection-status").filter({hasText:/點選曲線/}).waitFor();}
 
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));
    await page.screenshot({path:"mobile-artifacts/"+name+"-tx-intraday.png",animations:"disabled"});
