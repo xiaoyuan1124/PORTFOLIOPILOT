@@ -572,6 +572,14 @@ html.theme-tradescope .pp-readable-muted{color:#b4b7aa;}
  .app-topbar{padding-inline:16px;padding-block:8px;}
 }
 
+/* ETF browser and analysis: adapt to actual available width, not device names. */
+.pp-etf-research{container-type:inline-size;min-width:0;}
+.pp-etf-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;min-width:0;}
+.pp-etf-browser,.pp-etf-detail{min-width:0;overflow-wrap:anywhere;}
+@container(min-width:880px){
+ .pp-etf-workspace{grid-template-columns:minmax(220px,1fr) minmax(0,2.8fr);}
+ .pp-etf-browser{border:1px solid rgba(127,127,127,.22);border-radius:12px;padding:12px;}
+}
 /* Wide research view uses the existing stock browser as a persistent master pane. */
 .pp-stock-research{container-type:inline-size;min-width:0;}
 .pp-stock-split,.pp-stock-detail,.pp-stock-browser{min-width:0;}
