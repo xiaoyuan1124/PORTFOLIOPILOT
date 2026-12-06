@@ -73,7 +73,7 @@ export function Overview({
   const [assetDate,setAssetDate]=useState<string|null>(null);
   const navTap=useNavChartTap(trend,setAssetDate);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
-  const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
+  const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers density={density} state={state} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
         <CardContent className="space-y-2.5 p-3.5 md:p-5">
           <DailyPriority state={state} risk={risk} onTask={onTask}/><SharedExposureNote/>
           <details className="rounded-xl border border-black/8 px-3 py-2 dark:border-white/10" data-ux-role="home-trust-details">
