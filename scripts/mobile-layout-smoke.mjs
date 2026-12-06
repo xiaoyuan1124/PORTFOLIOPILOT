@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir,writeFile } from "node:fs/promises";
+import { mkdir,writeFile,readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const url = process.env.PORTFOLIOPILOT_MOBILE_URL ?? "http://127.0.0.1:4173/PORTFOLIOPILOT/";
@@ -100,6 +100,42 @@ async function checkColdSearchBudget(){
  }finally{await context.close();}
 }
 await checkColdSearchBudget();
+
+// Real candidate remains outside the static preview. Inject it only into isolated test contexts.
+if(process.env.PP_TX_REAL_CANDIDATE==="1"){
+ const candidate=JSON.parse(await readFile("intraday-validation/tx-candidate.json","utf8"));
+ for(const [name,width,height] of [["iphone-390",390,844],["ipad-landscape",1180,820]]){
+  const ctx=await browser.newContext({viewport:{width,height},hasTouch:true,serviceWorkers:"block",reducedMotion:"reduce"});
+  try{
+   const page=await ctx.newPage();
+   await page.route("**/data/tw-tx-intraday.json",r=>r.fulfill({json:candidate}));
+   await page.goto(url,{waitUntil:"domcontentloaded"});
+   const tx=page.getByTestId("tx-futures-chart"),plot=tx.getByTestId("intraday-plot"),selected=tx.getByTestId("intraday-selected");
+   await plot.waitFor({timeout:30000});
+   assert.ok(await plot.evaluate(e=>e.getBoundingClientRect().height>=250));
+   const slider=tx.getByRole("slider",{name:"查看分時指數時間"});
+   await slider.focus();await slider.press("Home");
+   assert.match(await selected.innerText(),new RegExp(candidate.series.points[0].time));
+   await slider.press("End");assert.match(await selected.innerText(),new RegExp(candidate.series.points.at(-1).time));
+   await plot.scrollIntoViewIfNeeded();
+   const target=await plot.evaluate((el,time)=>{
+    const ticks=el.querySelectorAll("[data-intraday-time]"),a=ticks[0],b=ticks[ticks.length-1],line=el.querySelector(".recharts-reference-line line");
+    if(!a||!b||!line)return null;
+    const x=a.getBoundingClientRect(),z=b.getBoundingClientRect(),y=line.getBoundingClientRect();
+    const [h,m,s]=time.split(":").map(Number),t=h*3600+m*60+s;
+    return {x:x.x+x.width/2+(t-Number(a.dataset.intradayTime))/(Number(b.dataset.intradayTime)-Number(a.dataset.intradayTime))*(z.x+z.width/2-x.x-x.width/2),y:y.top+y.height/2};
+   },candidate.series.points[Math.floor(candidate.series.points.length/2)].time);
+   assert.ok(target,"plot coordinate available");await page.touchscreen.tap(target.x,target.y);
+   assert.match(await selected.innerText(),new RegExp(candidate.series.points[Math.floor(candidate.series.points.length/2)].time));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));
+   await page.screenshot({path:"mobile-artifacts/"+name+"-tx-intraday.png",animations:"disabled"});
+   await clickWithinContent(page,tx.getByRole("button",{name:"日線",exact:true}));await tx.getByTestId("tx-futures-plot").waitFor();
+   await clickWithinContent(page,tx.getByRole("button",{name:"分時",exact:true}));await plot.waitFor();
+   console.log("Actual TX candidate interaction PASS",name,candidate.series.date,candidate.series.points.length);
+  }finally{await ctx.close();}
+ }
+}
+
 
 // Tracked research is an optional history, not a barrier in front of search.
 async function checkTrackedResearchPresentation(){
