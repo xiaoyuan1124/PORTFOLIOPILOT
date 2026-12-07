@@ -11,7 +11,7 @@ function IntradayAxisTick({x=0,y=0,payload}:{x?:number;y?:number;payload?:{value
  if(!Number.isFinite(time))return null;
  return <text data-intraday-time={time} x={x} y={y+12} textAnchor="middle" fontSize={10} fill="var(--pp-chart-muted,#78817b)">{clock(time)}</text>;
 }
-export function IntradayMarketChart({series,asOfDate,maxGapSeconds,embedded=false}:{series:IntradaySeries;asOfDate:string;maxGapSeconds:number;embedded?:boolean}){
+export function IntradayMarketChart({series,asOfDate,maxGapSeconds,embedded=false,bucketSeconds}:{series:IntradaySeries;asOfDate:string;maxGapSeconds:number;embedded?:boolean;bucketSeconds?:number}){
  const verified=useMemo(()=>validateIntradaySeries(series,asOfDate),[series,asOfDate]);
  const [chosen,setChosen]=useState<{identity:string;time:string}|null>(null);
  const [missingIdentity,setMissingIdentity]=useState<string|null>(null);
@@ -21,7 +21,7 @@ export function IntradayMarketChart({series,asOfDate,maxGapSeconds,embedded=fals
  const missing=missingIdentity===identity;
  const selected=points.find(p=>chosen?.identity===identity&&p.time===chosen.time)??points.at(-1);
  if(!verified||!selected||!Number.isFinite(maxGapSeconds)||maxGapSeconds<=0)return <p role="status" className="text-sm pp-readable-muted">分時資料未通過驗證，暫不顯示。</p>;
- const plot=intradayPlot(verified,maxGapSeconds);
+ const plot=intradayPlot(verified,maxGapSeconds,bucketSeconds);
  const scale=chartScale(points.map(p=>p.value),6,1);
  const start=verified.instrument==="TAIEX"?32400:31500,end=verified.instrument==="TAIEX"?48600:49500;
  const ticks=[start,36000,39600,43200,end];
@@ -34,7 +34,7 @@ export function IntradayMarketChart({series,asOfDate,maxGapSeconds,embedded=fals
   const bounds=line.getBoundingClientRect();
   if(bounds.height<=0||y<bounds.top||y>bounds.bottom)return;
   const a=first.getBoundingClientRect(),b=last.getBoundingClientRect();
-  const time=intradayTimeAtPosition(x,{x:a.x+a.width/2,time:Number(first.dataset.intradayTime)},{x:b.x+b.width/2,time:Number(last.dataset.intradayTime)},points,maxGapSeconds);
+  const time=intradayTimeAtPosition(x,{x:a.x+a.width/2,time:Number(first.dataset.intradayTime)},{x:b.x+b.width/2,time:Number(last.dataset.intradayTime)},points,maxGapSeconds,bucketSeconds);
   if(time){setChosen(prev=>prev?.identity===identity&&prev.time===time?prev:{identity,time});setMissingIdentity(null);}else setMissingIdentity(identity);
  }
  function down(event:PointerEvent<HTMLDivElement>){
