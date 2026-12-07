@@ -56,7 +56,8 @@ export function buildPortfolioWidgetSnapshot(
     return null;
   }
 
-  const summary = portfolioStateSummary(state);
+  let summary:ReturnType<typeof portfolioStateSummary>;
+  try{summary=portfolioStateSummary(state);}catch{return null;}
   if (!Number.isFinite(summary.total) || summary.total < 0 || !Number.isFinite(summary.gainPct)) {
     return null;
   }
