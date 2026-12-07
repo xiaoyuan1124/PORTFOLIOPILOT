@@ -1,5 +1,6 @@
 import type { AppState, PortfolioActivity } from "./types";
 import { portfolioStateSummary } from "./calc";
+import {securitiesOnlyFlowTwd} from "./settlement-links";
 
 const DAY_MS = 86_400_000;
 
@@ -155,6 +156,19 @@ export function calculateXirr(flows: DatedCashFlow[]) {
 
 export function portfolioXirr(state: AppState, valuationDate: string) {
   const currentValue = portfolioStateSummary(state).total;
+  // Securities-only executions are capital entering/leaving the observed scope,
+  // not bank deposits. Use an observed opening balance rather than assume zero.
+  if(state.activities.some(a=>a.date<=valuationDate&&a.settlement?.status==="untracked")){
+    const start=state.snapshots.filter(s=>s.date<valuationDate&&Number.isFinite(s.total)&&s.total>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    if(!start||currentValue<0)return null;
+    const flows:DatedCashFlow[]=[{date:start.date,value:-start.total}];
+    for(const a of state.activities)if(a.date>start.date&&a.date<=valuationDate){
+      const signed=a.type==="deposit"?activityAmountTwd(a):a.type==="withdrawal"?-activityAmountTwd(a):securitiesOnlyFlowTwd(a);
+      if(signed!==0)flows.push({date:a.date,value:-signed});
+    }
+    flows.push({date:valuationDate,value:currentValue});
+    return calculateXirr(flows);
+  }
   const flows: DatedCashFlow[] = state.activities
     .filter((activity) => activity.date <= valuationDate)
     .flatMap((activity) => {
@@ -185,12 +199,12 @@ export function modifiedDietzReturn(state: AppState, throughDate?: string) {
 
     const periodFlows = state.activities
       .filter((activity) =>
-        (activity.type === "deposit" || activity.type === "withdrawal") &&
+        (activity.type === "deposit" || activity.type === "withdrawal" || activity.settlement?.status==="untracked") &&
         activity.date > start.date &&
         activity.date <= end.date
       )
       .map((activity) => {
-        const signed = activityAmountTwd(activity) * (activity.type === "deposit" ? 1 : -1);
+        const signed = activity.settlement?.status==="untracked"?securitiesOnlyFlowTwd(activity):activityAmountTwd(activity) * (activity.type === "deposit" ? 1 : -1);
         const elapsedDays = daysBetween(start.date, activity.date);
         const remaining = Math.max(0, totalDays - elapsedDays);
         const weight = Math.min(1, Math.max(0, (remaining + 0.5) / totalDays));
@@ -265,6 +279,8 @@ export function exactTimeWeightedReturn(state: AppState, valuationDate: string):
     .map((activity, index) => ({ activity, index }))
     .filter(({ activity }) => isExternalFlow(activity) && activity.date <= valuationDate);
 
+  const untracked=state.activities.filter(a=>a.date<=valuationDate&&a.settlement?.status==="untracked");
+  if(untracked.length)return exactInsufficient(valuationDate,external.length+untracked.length,external.filter(({activity})=>activity.preFlowValueTwd!==undefined).length,"僅股票記帳的成交款缺乏成交前精確估值；不以入金或日收盤冒充 Exact TWR 邊界。",untracked.map(a=>a.id));
   const externalFlowCount = external.length;
   const boundedFlowCount = external.filter(({ activity }) => activity.preFlowValueTwd !== undefined).length;
 
