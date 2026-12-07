@@ -1,5 +1,5 @@
 import type {AppState,PortfolioActivity} from "./types";
-import {portfolioSummary} from "./calc";
+import {portfolioStateSummary} from "./calc";
 import {accountName} from "./local-data";
 
 /** A pending trade stays pending until actual settlement is confirmed.
@@ -23,8 +23,5 @@ export function pendingTaiwanSettlement(activities:readonly PortfolioActivity[],
 }
 /** Opt-in accounting boundary. Settlement offsets both NAV and cost, not investment gain. */
 export function settlementAdjustedSummary(state:AppState){
- const raw=portfolioSummary(state.holdings,state.usdTwd);
- const pending=pendingTaiwanSettlement(state.activities);
- const total=raw.total+pending.net,cost=raw.cost+pending.net;
- return {...raw,total,cost,gain:raw.gain,gainPct:cost>0?raw.gain/cost*100:0,pending};
+ return {...portfolioStateSummary(state),pending:pendingTaiwanSettlement(state.activities)};
 }
