@@ -117,11 +117,17 @@ if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxMatches){
    await page.goto(url,{waitUntil:"domcontentloaded"});
    const tx=page.getByTestId("tx-futures-chart"),plot=tx.getByTestId("intraday-plot"),selected=tx.getByTestId("intraday-selected");
    await plot.waitFor({timeout:30000});
+   await tx.getByTestId("tx-official-close").waitFor();
+   assert.match(await tx.getByTestId("tx-official-close").innerText(),new RegExp(String(candidate.officialClose.toLocaleString("zh-TW")).replaceAll(".","\\.")));
+   await tx.getByTestId("tx-observation-source").getByRole("link",{name:"開放資料集",exact:true}).waitFor();
+   assert.equal(await tx.getByTestId("tx-observation-source").getByRole("link",{name:"政府資料開放授權第1版",exact:true}).getAttribute("href"),"https://data.gov.tw/license");
+   assert.equal(await tx.getByRole("heading",{name:/台指期分時/}).count(),0,"embedded chart must not repeat its parent title");
    assert.ok(await plot.evaluate(e=>e.getBoundingClientRect().height>=250));
    const slider=tx.getByRole("slider",{name:"查看分時指數時間"});
    await slider.focus();await slider.press("Home");
    assert.match(await selected.innerText(),new RegExp(candidate.series.points[0].time));
    await slider.press("End");assert.match(await selected.innerText(),new RegExp(candidate.series.points.at(-1).time));
+   assert.ok((await slider.getAttribute("aria-valuetext")).includes(candidate.series.points.at(-1).time),"screen readers receive actual observation time");
    await plot.scrollIntoViewIfNeeded();
    const target=await plot.evaluate((el,time)=>{
     const ticks=el.querySelectorAll("[data-intraday-time]"),a=ticks[0],b=ticks[ticks.length-1],line=el.querySelector(".recharts-reference-line line");
@@ -132,6 +138,35 @@ if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxMatches){
    },candidate.series.points[Math.floor(candidate.series.points.length/2)].time);
    assert.ok(target,"plot coordinate available");await page.touchscreen.tap(target.x,target.y);
    assert.match(await selected.innerText(),new RegExp(candidate.series.points[Math.floor(candidate.series.points.length/2)].time));
+   const scrubTime=candidate.series.points[Math.floor(candidate.series.points.length*0.75)].time;
+   const scrubEnd=await plot.evaluate((el,time)=>{
+    const ticks=el.querySelectorAll("[data-intraday-time]"),a=ticks[0],b=ticks[ticks.length-1];
+    const x=a.getBoundingClientRect(),z=b.getBoundingClientRect(),[h,m,s]=time.split(":").map(Number),t=h*3600+m*60+s;
+    return x.x+x.width/2+(t-Number(a.dataset.intradayTime))/(Number(b.dataset.intradayTime)-Number(a.dataset.intradayTime))*(z.x+z.width/2-x.x-x.width/2);
+   },scrubTime);
+   const surface=plot.getByTestId("intraday-hit-surface");await surface.waitFor();
+   assert.match(await surface.evaluate(el=>getComputedStyle(el).touchAction),/pan-y/);
+   await surface.evaluate(el=>{window.__txTouchTrace=[];for(const name of ["pointerdown","pointermove","pointerup","pointercancel","gotpointercapture","lostpointercapture"])el.addEventListener(name,e=>window.__txTouchTrace.push({name,x:e.clientX,y:e.clientY,id:e.pointerId}));});
+   const session=await ctx.newCDPSession(page);
+   try{
+    const touch=(type,x,y)=>session.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y,id:1}]});
+    await touch("touchStart",target.x,target.y);
+    for(let i=1;i<=6;i++)await touch("touchMove",target.x+(scrubEnd-target.x)*i/6,target.y);
+    await touch("touchEnd",scrubEnd,target.y);
+    try{await selected.filter({hasText:new RegExp(scrubTime)}).waitFor({timeout:3000});}catch(error){console.log("TX scrub pointer trace",name,JSON.stringify(await page.evaluate(()=>window.__txTouchTrace)));throw error;}
+    const trace=await page.evaluate(()=>window.__txTouchTrace);
+    assert.ok(trace.filter(e=>e.name==="pointermove").length>=3,"multiple touch moves must reach stable hit surface");
+    assert.ok(trace.some(e=>e.name==="pointerup")&&!trace.some(e=>e.name==="pointercancel"),"horizontal gesture reaches pointer release without cancellation");
+    assert.match(await selected.innerText(),new RegExp(scrubTime),"horizontal touch scrub selects a real endpoint");
+    const before=await selected.innerText();
+    await touch("touchStart",scrubEnd,target.y);
+    await touch("touchMove",scrubEnd,target.y-35);
+    await touch("touchMove",scrubEnd,target.y-85);
+    await touch("touchEnd",scrubEnd,target.y-85);
+    assert.equal(await selected.innerText(),before,"vertical page gesture must not select another observation");
+    console.log("TX touch scrub PASS",name);
+   }finally{await session.detach();}
+   await plot.scrollIntoViewIfNeeded();
    // When the source has an unobserved session tail, a tap there must explain
    // the missing data rather than silently presenting the previous price as new.
    const tail=await plot.evaluate((el,lastTime)=>{
@@ -143,7 +178,7 @@ if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxMatches){
     if(end-last<Math.max(120,span/width*2))return null;
     return {x:z.x+z.width/2-1,y:y.top+y.height/2};
    },candidate.series.points.at(-1).time);
-   if(tail){await page.touchscreen.tap(tail.x,tail.y);await tx.getByTestId("intraday-selection-status").filter({hasText:/此位置沒有可驗證/}).waitFor();assert.match(await selected.innerText(),/上次觀測/);await slider.focus();await slider.press("End");await tx.getByTestId("intraday-selection-status").filter({hasText:/點選曲線/}).waitFor();}
+   if(tail){await page.touchscreen.tap(tail.x,tail.y);await tx.getByTestId("intraday-selection-status").filter({hasText:/此位置沒有可驗證/}).waitFor();assert.match(await selected.innerText(),/上次觀測/);await slider.focus();await slider.press("End");await tx.getByTestId("intraday-selection-status").filter({hasText:/點選或左右拖曳曲線/}).waitFor();}
 
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));
    await page.screenshot({path:"mobile-artifacts/"+name+"-tx-intraday.png",animations:"disabled"});
@@ -1447,6 +1482,7 @@ try {
     assert.equal(await page.locator('[data-ux-role="home-allocation-details"]').count(),0,"no historical allocation on home");
     await page.getByTestId("home-daily-moves").waitFor();
     assert.ok(await assetSummary.getByTestId("asset-key-metrics").evaluate(el=>el.getBoundingClientRect().top<document.querySelector("[data-testid=home-market-summary]").getBoundingClientRect().top),"net worth precedes market charts");
+    const sourceRow=page.getByTestId("taiex-source-row");await sourceRow.waitFor();assert.equal(await sourceRow.getByRole("link",{name:"證交所日行情",exact:true}).getAttribute("href"),"https://www.twse.com.tw/zh/indices/taiex/fmtqik.html");
     const sourceLink=page.getByTestId("taiex-official-intraday-link");await sourceLink.waitFor();assert.equal(await sourceLink.getAttribute("href"),"https://www.twse.com.tw/zh/indices/taiex/mi-5min-indices.html");assert.ok(await sourceLink.evaluate(el=>el.getBoundingClientRect().height>=44),"official report link touch target");
     const cashPlot=page.getByTestId("taiex-plot");await cashPlot.waitFor({timeout:20000});assert.ok(await cashPlot.evaluate(el=>el.getBoundingClientRect().height>=250),"full-size cash chart");
     const tx=page.getByTestId("tx-futures-chart");
