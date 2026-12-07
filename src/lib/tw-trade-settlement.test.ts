@@ -2,6 +2,7 @@ import {describe,it,expect} from "vitest";
 import {emptyState} from "./demo-data";
 import {localDateKey} from "./calc";
 import {appStateSchema} from "./schema";
+import {applyQuickTrade} from "./quick-trade";
 import {applyOpeningBuy,applyManagedTrade,revertManagedTrade,realizedManagedTradePnlTwd} from "./trade-inventory";
 import {pendingTaiwanSettlement,settlementAdjustedSummary} from "./tw-trade-settlement";
 import type {AppState,Holding} from "./types";
@@ -40,6 +41,21 @@ describe("Taiwan execution before settlement",()=>{
   expect(appStateSchema.safeParse({...next,activities:[{...a,settlement:{...a.settlement,deltaTwd:1300}}]}).success).toBe(false);
   const legacy=applyManagedTrade({...state,holdings:[h,{...cash,price:2000,averageCost:2000}]},{...input,deferTaiwanSettlement:false,cashHoldingId:cash.id,type:"buy",holdingId:h.id});
   expect(appStateSchema.safeParse({...next,activities:[{...a,cashImpact:legacy.activities[0]?.cashImpact}]}).success).toBe(false);
+ });
+ it("quick buy needs neither funding nor a cash account and rejects attached deposit",()=>{
+  const next=applyQuickTrade({...emptyState,holdings:[]},{...input,type:"buy",position:h,funding:0,fundingConfirmed:false});
+  expect(next.holdings).toHaveLength(1);expect(next.activities.map(a=>a.type)).toEqual(["buy"]);
+  expect(next.activities[0]?.settlement?.deltaTwd).toBe(-1300);
+  expect(()=>applyQuickTrade(state,{...input,type:"buy",holdingId:h.id,funding:1300,fundingConfirmed:true})).toThrow(/不可附加入金/);
+ });
+ it("does not mix pending amounts across brokers, or alter other account balances",()=>{
+  const other={...h,id:"other",account:"B"};
+  const initial={...state,holdings:[h,cash,other]};
+  const buy=applyManagedTrade(initial,{...input,type:"buy",holdingId:h.id});
+  const sell=applyManagedTrade(buy,{...input,id:"sale",type:"sell",holdingId:other.id});
+  const pending=pendingTaiwanSettlement(sell.activities);
+  expect(pending).toMatchObject({payable:1300,receivable:1300,net:0,accounts:[{account:"A",payable:1300,receivable:0,net:-1300},{account:"B",payable:0,receivable:1300,net:1300}]});
+  expect(sell.holdings.find(x=>x.id==="c")).toEqual(cash);
  });
  it("does not assume settlement has occurred after the trade date",()=>{
   const next=applyManagedTrade(state,{...input,type:"buy",holdingId:h.id});
