@@ -28,12 +28,12 @@ export function secondsSinceMidnight(time:string){const [h,m,s]=time.split(":").
 /** Return observed points plus null gap markers for plotting with connectNulls=false.
  * The caller must choose a maximum gap based on the verified source cadence.
  */
-export function intradayPlot(series:IntradaySeries,maxGapSeconds:number):{time:number;value:number|null;observedTime:string|null}[]{
- if(!Number.isFinite(maxGapSeconds)||maxGapSeconds<=0)throw Error("Invalid source gap threshold");
+export function intradayPlot(series:IntradaySeries,maxGapSeconds:number,bucketSeconds?:number):{time:number;value:number|null;observedTime:string|null}[]{
+ if(!Number.isFinite(maxGapSeconds)||maxGapSeconds<=0||(bucketSeconds!==undefined&&(!Number.isInteger(bucketSeconds)||bucketSeconds<=0)))throw Error("Invalid source gap threshold");
  const plot:{time:number;value:number|null;observedTime:string|null}[]=[];
  for(const p of series.points){
   const time=secondsSinceMidnight(p.time),prev=plot.at(-1);
-  if(prev&&time-prev.time>maxGapSeconds)plot.push({time:prev.time+(time-prev.time)/2,value:null,observedTime:null});
+  if(prev&&(time-prev.time>maxGapSeconds||(bucketSeconds!==undefined&&Math.floor(time/bucketSeconds)-Math.floor(prev.time/bucketSeconds)>1)))plot.push({time:prev.time+(time-prev.time)/2,value:null,observedTime:null});
   plot.push({time,value:p.value,observedTime:p.time});
  }
  return plot;
@@ -42,7 +42,7 @@ export function intradayPlot(series:IntradaySeries,maxGapSeconds:number):{time:n
 /** Screen position -> nearest real observation; a missing interval is not a price.
  * Only select within half the source gap threshold and within the observed range.
  */
-export function intradayTimeAtPosition(x:number,first:{x:number;time:number},last:{x:number;time:number},points:readonly IntradayPoint[],maxGapSeconds:number):string|null{
+export function intradayTimeAtPosition(x:number,first:{x:number;time:number},last:{x:number;time:number},points:readonly IntradayPoint[],maxGapSeconds:number,bucketSeconds?:number):string|null{
  if(![x,first.x,last.x,first.time,last.time,maxGapSeconds].every(Number.isFinite)||last.x<=first.x||last.time<=first.time||maxGapSeconds<=0||x<first.x-1||x>last.x+1||!points.length)return null;
  const time=first.time+Math.max(0,Math.min(1,(x-first.x)/(last.x-first.x)))*(last.time-first.time);
  const earliest=secondsSinceMidnight(points[0]!.time),latest=secondsSinceMidnight(points.at(-1)!.time);
@@ -53,6 +53,11 @@ export function intradayTimeAtPosition(x:number,first:{x:number;time:number},las
  let lo=0,hi=points.length-1;
  while(lo<hi){const mid=Math.floor((lo+hi)/2);if(secondsSinceMidnight(points[mid]!.time)<time)lo=mid+1;else hi=mid;}
  const after=points[lo]!,before=points[Math.max(0,lo-1)]!;
+ if(bucketSeconds!==undefined){
+  if(!Number.isInteger(bucketSeconds)||bucketSeconds<=0)return null;
+  const bucket=Math.floor(time/bucketSeconds);
+  if(![before,after].some(p=>Math.floor(secondsSinceMidnight(p.time)/bucketSeconds)===bucket))return null;
+ }
  const nearest=Math.abs(secondsSinceMidnight(before.time)-time)<=Math.abs(secondsSinceMidnight(after.time)-time)?before:after;
  return Math.abs(secondsSinceMidnight(nearest.time)-time)<=maxGapSeconds/2?nearest.time:null;
 }
