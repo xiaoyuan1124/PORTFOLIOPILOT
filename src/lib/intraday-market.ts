@@ -56,3 +56,10 @@ export function intradayTimeAtPosition(x:number,first:{x:number;time:number},las
  const nearest=Math.abs(secondsSinceMidnight(before.time)-time)<=Math.abs(secondsSinceMidnight(after.time)-time)?before:after;
  return Math.abs(secondsSinceMidnight(nearest.time)-time)<=maxGapSeconds/2?nearest.time:null;
 }
+
+/** Lock to the dominant gesture after a small dead zone. Vertical swipes belong to the page. */
+export function intradayGesture(dx:number,dy:number):"pending"|"scrub"|"scroll"{
+ if(!Number.isFinite(dx)||!Number.isFinite(dy))return "scroll";
+ if(Math.hypot(dx,dy)<=10)return "pending";
+ return Math.abs(dx)>Math.abs(dy)*1.25?"scrub":"scroll";
+}
