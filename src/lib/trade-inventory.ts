@@ -261,6 +261,7 @@ function newerOfficialMarkOnly(current:Holding|null,expected:Holding|null){
 export function revertManagedTrade(state: AppState, activityId: string): AppState {
   const activity = state.activities.find((item) => item.id === activityId);
   const impact = activity?.inventoryImpact;
+  if(state.activities.some(a=>a.settlementBatch?.tradeIds.includes(activityId)))throw Error("已核銷的成交不能直接刪除，請先安全撤銷交割紀錄。");
   if (!activity || !impact || impact.kind !== "trade") {
     throw new Error("這筆紀錄不是可回滾的持股連動交易。");
   }
