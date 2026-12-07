@@ -1,5 +1,5 @@
 import type { AppState, Holding, PortfolioActivity } from "./types";
-import { localDateKey, portfolioSummary } from "./calc";
+import { localDateKey, portfolioStateSummary } from "./calc";
 import { accountName } from "./local-data";
 import { hasLaterRecordedActivity } from "./activity-order";
 
@@ -218,7 +218,7 @@ export function applyCashLinkedActivity(state: AppState, input: CashLinkedActivi
   const after = nextCashSnapshot(cash, delta);
 
   const capturedPreFlowValueTwd = input.capturePreFlowFromCurrentState
-    ? portfolioSummary(state.holdings, state.usdTwd).total
+    ? portfolioStateSummary(state).total
     : input.preFlowValueTwd;
   const preFlowValueSource = input.capturePreFlowFromCurrentState
     ? "system_current_state" as const
