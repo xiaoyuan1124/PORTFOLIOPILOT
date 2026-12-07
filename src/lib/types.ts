@@ -167,7 +167,7 @@ export interface PortfolioActivity {
   inventoryImpact?: InventoryImpact;
   cashImpact?: CashImpact;
   /** Execution recorded; bank settlement is not inferred from the date. */
-  settlement?: { status: "pending"; market: "TW"; deltaTwd: number };
+  settlement?: { status: "pending" | "untracked"; market: "TW"; deltaTwd: number };
   /** Confirmed internal bank settlement; execution records stay immutable. */
   settlementBatch?: { tradeIds: string[]; netTwd: number; cash?: {cashHoldingId:string;before:Holding;after:Holding} };
   cashTransferImpact?: CashTransferImpact;
