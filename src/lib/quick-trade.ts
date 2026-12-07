@@ -6,7 +6,7 @@ import {applyManagedTrade,applyOpeningBuy,type NewPositionDraft} from "./trade-i
 
 export type QuickTradeInput={
  id:string;date:string;type:"buy"|"sell";holdingId?:string;position?:NewPositionDraft;
- quantity:number;price:number;fee:number;tax:number;fxRate:number;funding:number;fundingConfirmed:boolean;note:string;deferTaiwanSettlement?:boolean;
+ quantity:number;price:number;fee:number;tax:number;fxRate:number;funding:number;fundingConfirmed:boolean;note:string;deferTaiwanSettlement?:boolean;securitiesOnly?:boolean;
 };
 export function sameAccountCash(state:AppState,security:Pick<Holding,"currency"|"account">){
  const matches=state.holdings.filter(h=>h.type==="cash"&&h.currency===security.currency&&accountName(h.account).toLowerCase()===accountName(security.account).toLowerCase());
@@ -35,7 +35,7 @@ export function applyQuickTrade(state:AppState,input:QuickTradeInput):AppState{
  if(input.deferTaiwanSettlement){
   if(security.market!=="TW"||security.currency!=="TWD")throw Error("待交割目前只支援台幣台股。");
   if(input.funding!==0)throw Error("待交割交易不可附加入金。");
-  const common={id:input.id,date:input.date,cashHoldingId:"",deferTaiwanSettlement:true,quantity:input.quantity,price:input.price,fee:input.fee,tax:input.tax,fxRate:1,note:input.note};
+  const common={id:input.id,date:input.date,cashHoldingId:"",deferTaiwanSettlement:true,securitiesOnly:input.securitiesOnly,quantity:input.quantity,price:input.price,fee:input.fee,tax:input.tax,fxRate:1,note:input.note};
   return held?applyManagedTrade(state,{...common,type:input.type,holdingId:held.id}):applyOpeningBuy(state,{...common,position:input.position!});
  }
  let working=state;
