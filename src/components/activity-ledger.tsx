@@ -6,7 +6,7 @@ import { ArrowDownCircle, ArrowRightLeft, ArrowUpCircle, Banknote, Layers3, Penc
 import { toast } from "sonner";
 import type { ActivityType, AppState, Currency, Market, PortfolioActivity } from "@/lib/types";
 import { isCashFxActivityType, isCashTransferActivityType, isExternalActivityType, isPositionTransferActivityType, isTradeActivityType } from "@/lib/activity-data";
-import { localDateKey, localTimeKey, portfolioSummary } from "@/lib/calc";
+import { localDateKey, localTimeKey, portfolioStateSummary } from "@/lib/calc";
 import {
   buildHoldingLookupCatalog,
   searchHoldingLookupCatalog,
@@ -945,7 +945,7 @@ function ActivityForm({
   const tradeCashSufficient = type !== "buy" || (selectedTradeCash !== null && tradeNet <= selectedTradeCash.price + 1e-9);
   const cashOnlySufficient = historicalCash || !cashOnlyDebit || (selectedCash !== null && amount <= selectedCash.price + 1e-9);
   const transferSufficient = selectedTransferFrom !== null && amount <= selectedTransferFrom.price + 1e-9;
-  const currentPortfolioValueTwd = portfolioSummary(state.holdings, state.usdTwd).total;
+  const currentPortfolioValueTwd = portfolioStateSummary(state).total;
   const effectiveFxRate = external && boundaryMode === "auto" && currency === "USD" ? state.usdTwd : fxRate;
   const boundaryValid = !external ||
     (boundaryMode === "auto"
