@@ -8,10 +8,11 @@ function match(a:Holding|null,b:Holding|null){
  return a.id===b.id&&a.market===b.market&&a.symbol===b.symbol&&a.type===b.type&&a.currency===b.currency&&(a.account??"")===(b.account??"")&&a.quantity===b.quantity&&(a.type==="cash"?a.price===b.price:a.averageCost===b.averageCost);
 }
 function patches(a:PortfolioActivity):Patch[]{
+ if(a.type==="settlement"){const cash=a.settlementBatch?.cash;if(!a.settlementBatch)throw Error("交割核銷缺紀錄："+a.date);return cash?[{id:cash.cashHoldingId,before:cash.before,after:cash.after}]:[];}
  if(a.historicalTrade)throw Error("存在僅記帳的歷史交易："+a.date);
  if(a.type==="buy"||a.type==="sell"){
-  if(a.inventoryImpact?.kind!=="trade"||!a.cashImpact)throw Error("交易缺庫存或現金異動紀錄："+a.date);
-  return [{id:a.inventoryImpact.holdingId,before:a.inventoryImpact.before,after:a.inventoryImpact.after},{id:a.cashImpact.cashHoldingId,before:a.cashImpact.before,after:a.cashImpact.after}];
+  if(a.inventoryImpact?.kind!=="trade"||(!a.cashImpact&&!a.settlement))throw Error("交易缺庫存或現金／交割異動紀錄："+a.date);
+  return [{id:a.inventoryImpact.holdingId,before:a.inventoryImpact.before,after:a.inventoryImpact.after},...(a.cashImpact?[{id:a.cashImpact.cashHoldingId,before:a.cashImpact.before,after:a.cashImpact.after}]:[])];
  }
  if(a.type==="corporate_action"){
   const i=a.inventoryImpact;
