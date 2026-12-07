@@ -13,7 +13,7 @@ import {
   dailySnapshotDelta,
   localDateKey,
   officialPriceCoverage,
-  portfolioSummary,
+  portfolioStateSummary,
   snapshotPeriodDelta,
   snapshotsForRange,
   snapshotsThroughDate,
@@ -51,7 +51,7 @@ export function Overview({
   onNavigate?: (section: "portfolio" | "research" | "lab", researchKey?: string, researchType?: "stock" | "etf") => void;
 }) {
   const [range, setRange] = useState<SnapshotRange>("3M");
-  const summary = portfolioSummary(state.holdings, state.usdTwd);
+  const summary = portfolioStateSummary(state);
   const shared=useSharedExposure();
   const risk = calculatePortfolioRisk(state.holdings, shared?.compositions??state.etfCompositions, state.usdTwd);
   const today = localDateKey();
