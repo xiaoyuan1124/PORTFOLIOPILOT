@@ -7,3 +7,8 @@ const check=(raw:unknown,reference=ref)=>validateTxIntradayCache(raw,reference,"
 test("accepts complete sampled cache without forcing sampled last price to official close",()=>{expect(check(base)?.series.points.at(-1)?.value).toBe(40300);});
 test("rejects stale or mismatched date, contract, close, source and sampling",()=>{for(const r of [{...ref,date:"2026-12-03"},{...ref,contract:"202701"},{...ref,close:40691}])expect(check(base,r)).toBeNull();for(const x of [{version:2},{source:"unknown"},{sampling:"minute-close"}])expect(check({...base,...x})).toBeNull();});
 test("rejects low coverage and duplicate minutes",()=>{expect(check({...base,series:{...base.series,points:points.slice(0,270)}})).toBeNull();expect(check({...base,series:{...base.series,points:[points[0],{time:"08:45:01",value:3},...points.slice(2)]}})).toBeNull();});
+
+test("rejects identical raw duplicate observations instead of silently normalizing the minute cache",()=>{
+ expect(check({...base,series:{...base.series,points:[points[0],...points]}})).toBeNull();
+ expect(check({...base,series:{...base.series,points:[points[0],...points.slice(0,300)]}})).toBeNull();
+});
