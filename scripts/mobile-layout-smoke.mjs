@@ -1317,11 +1317,10 @@ async function checkHoldingEconomics(viewport) {
         await trade.getByTestId("trade-prefilled-security").waitFor();
         assert.match(await trade.getByTestId("trade-prefilled-security").innerText(),/2330.*台積電/);
         assert.equal(await trade.getByLabel("交易類型").inputValue(),"buy");
-        assert.equal(await trade.getByLabel("交易現金帳戶").inputValue(),"","other account must not be chosen automatically");
+        assert.equal(await trade.getByLabel("交易現金帳戶").count(),0,"Taiwan advanced trade needs no cash account");
         assert.equal(await trade.getByLabel("實際成交價").inputValue(),"");
         assert.equal(await trade.getByLabel("成交股數").inputValue(),"");
         assert.ok(await trade.getByRole("button",{name:"確認記錄買進"}).isDisabled());
-        await trade.getByLabel("交易現金帳戶").selectOption("fixture-cash");
         await trade.getByLabel("成交股數").fill("1");
         await trade.getByLabel("實際成交價").fill("900");
         await trade.getByText("定期定額模板",{exact:true}).click();
@@ -1344,7 +1343,7 @@ async function checkHoldingEconomics(viewport) {
         await trade.getByRole("button",{name:"套用模板",exact:true}).click();
         await trade.getByText("模板已變更或移除，請核對最新設定後重新套用。",{exact:true}).waitFor();
         await trade.getByRole("button",{name:"套用模板",exact:true}).click();
-        assert.equal(await trade.getByLabel("交易現金帳戶").inputValue(),"fixture-cash");
+        assert.equal(await trade.getByLabel("交易現金帳戶").count(),0);
         assert.equal(await trade.getByLabel(/每月計畫金額/).inputValue(),"3000");
         assert.equal(await trade.getByLabel("實際成交價").inputValue(),"","template never copies price");
         assert.equal(await trade.getByLabel("成交股數").inputValue(),"","template never copies quantity");
@@ -1354,12 +1353,12 @@ async function checkHoldingEconomics(viewport) {
         assert.equal(await trade.getByLabel("成交股數").inputValue(),"1");
         await trade.getByLabel("成交股數").fill("100");
         await trade.getByLabel("實際成交價").fill("900");
-        assert.ok(await trade.getByRole("button",{name:"確認記錄買進"}).isDisabled(),"insufficient cash");
+        assert.ok(await trade.getByRole("button",{name:"確認記錄買進"}).isEnabled(),"Taiwan executed buy is not blocked by tracked cash");
         await trade.getByLabel("成交股數").fill("1");
         await trade.getByRole("button",{name:"確認記錄買進"}).click();
         await trade.waitFor({state:"hidden"});
         assert.equal(await page.evaluate(()=>sessionStorage.getItem("portfoliopilot:session-trade-draft:v1")),null,"confirmed draft cleared");
-        await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}");return d.holdings?.find(h=>h.id==="fixture-tw")?.quantity===3&&d.holdings?.find(h=>h.id==="fixture-cash")?.price===9100&&d.activities?.length===1;});
+        await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}");return d.holdings?.find(h=>h.id==="fixture-tw")?.quantity===3&&d.holdings?.find(h=>h.id==="fixture-cash")?.price===10000&&d.activities?.length===1&&d.activities[0]?.settlement?.deltaTwd===-900;});
         await page.getByRole("button",{name:"更多操作：台積電",exact:true}).click();
         await page.getByRole("dialog").getByRole("button",{name:"記錄賣出",exact:true}).click();
         await trade.getByTestId("trade-prefilled-security").waitFor();
@@ -1369,14 +1368,13 @@ async function checkHoldingEconomics(viewport) {
         assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").activities.length),1,"cancel never writes");
         await page.getByRole("button",{name:"更多操作：台積電",exact:true}).click();
         await page.getByRole("dialog").getByRole("button",{name:"記錄賣出",exact:true}).click();
-        await trade.getByLabel("交易現金帳戶").selectOption("fixture-cash");
         await trade.getByLabel("成交股數").fill("4");
         await trade.getByLabel("實際成交價").fill("1000");
         assert.ok(await trade.getByRole("button",{name:"確認記錄賣出"}).isDisabled(),"cannot sell more than held");
         await trade.getByLabel("成交股數").fill("1");
         await trade.getByRole("button",{name:"確認記錄賣出"}).click();
         await trade.waitFor({state:"hidden"});
-        await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}");return d.holdings?.find(h=>h.id==="fixture-tw")?.quantity===2&&d.holdings?.find(h=>h.id==="fixture-cash")?.price===10100&&d.activities?.length===2;});
+        await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}");return d.holdings?.find(h=>h.id==="fixture-tw")?.quantity===2&&d.holdings?.find(h=>h.id==="fixture-cash")?.price===10000&&d.activities?.length===2&&d.activities[1]?.settlement?.deltaTwd===1000;});
 
       }
       if(layout==="workbench"){
