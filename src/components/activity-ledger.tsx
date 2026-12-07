@@ -1936,6 +1936,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
                       {external ? <Badge tone="good">外部現金流</Badge> : (transfer || fxConversion || positionTransfer) ? <Badge>內部資產搬移</Badge> : <Badge>內部紀錄</Badge>}
                       {activity.inventoryImpact ? <Badge tone="good">已套用持股</Badge> : null}
                       {activity.cashImpact ? <Badge tone="good">已連動現金</Badge> : null}
+                      {activity.settlement ? <Badge>待交割</Badge> : null}
                       {historicalTrade ? <Badge tone="warn">歷史買賣・Ledger-only</Badge> : null}
                       {activity.historicalTrade?.importSource === "csv" ? <Badge>CSV 匯入</Badge> : null}
                       {ledgerOnlyCash ? <Badge tone="warn">Ledger-only・未改目前現金</Badge> : null}
@@ -1991,6 +1992,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
                         股數倍率 ×{activity.inventoryImpact.ratio.toLocaleString()} · 股數 {activity.inventoryImpact.before.quantity.toLocaleString()} → {activity.inventoryImpact.after.quantity.toLocaleString()} · 平均成本 {activity.inventoryImpact.before.averageCost.toLocaleString()} → {activity.inventoryImpact.after.averageCost.toLocaleString()}
                       </p>
                     ) : null}
+                    {activity.settlement&&<p className="text-xs pp-readable-muted">待交割{activity.settlement.deltaTwd<0?"應付":"應收"} TWD {Math.abs(activity.settlement.deltaTwd).toLocaleString("zh-TW")} · 非銀行實際扣／入款</p>}
                     {activity.cashImpact ? (
                       <p className="mt-1 text-xs pp-readable-muted">
                         {accountName(activity.cashImpact.before.account)} · 現金 {activity.cashImpact.delta > 0 ? "+" : ""}{activity.cashImpact.delta.toLocaleString()} · {activity.cashImpact.before.price.toLocaleString()} → {(activity.cashImpact.after?.price ?? 0).toLocaleString()}
