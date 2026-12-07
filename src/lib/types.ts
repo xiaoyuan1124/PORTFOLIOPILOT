@@ -181,6 +181,8 @@ export interface NetWorthSnapshot {
   priceDate?: string;
   inventoryKey?: string;
   provisional?: true;
+  /** Net receivables less payables included in total and cost. */
+  pendingSettlementTwd?: number;
   observed?: {total:number;cost:number;gain:number;usdTwd:number};
   total: number;
   cost: number;
