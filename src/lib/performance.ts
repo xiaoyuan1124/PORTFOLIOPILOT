@@ -1,5 +1,5 @@
 import type { AppState, PortfolioActivity } from "./types";
-import { portfolioSummary } from "./calc";
+import { portfolioStateSummary } from "./calc";
 
 const DAY_MS = 86_400_000;
 
@@ -154,7 +154,7 @@ export function calculateXirr(flows: DatedCashFlow[]) {
 }
 
 export function portfolioXirr(state: AppState, valuationDate: string) {
-  const currentValue = portfolioSummary(state.holdings, state.usdTwd).total;
+  const currentValue = portfolioStateSummary(state).total;
   const flows: DatedCashFlow[] = state.activities
     .filter((activity) => activity.date <= valuationDate)
     .flatMap((activity) => {
@@ -260,7 +260,7 @@ function exactInsufficient(
 }
 
 export function exactTimeWeightedReturn(state: AppState, valuationDate: string): ExactTwrResult {
-  const currentValue = portfolioSummary(state.holdings, state.usdTwd).total;
+  const currentValue = portfolioStateSummary(state).total;
   const external = state.activities
     .map((activity, index) => ({ activity, index }))
     .filter(({ activity }) => isExternalFlow(activity) && activity.date <= valuationDate);
