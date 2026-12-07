@@ -31,7 +31,7 @@ export function TradeCorrectionForm({state,activity,onChange}:{state:AppState;ac
   </div>
   <label className="block text-xs">備註<input className="field mt-1 w-full" value={note} onChange={e=>setNote(e.target.value)}/></label>
   {error?<p role="alert" className="text-xs text-amber-700 dark:text-amber-300">{error}</p>:null}
-  {corrected&&corrected.inventoryImpact?.kind==="trade"&&<div className="rounded-lg border border-current/15 p-2 text-xs" role="status"><p>成交淨額：{original.currency} {fmt(original.amount)} → {fmt(corrected.amount)}</p><p>更正後股數：{fmt(corrected.inventoryImpact.after?.quantity??0)}</p>{corrected.settlement?<p>更正後待交割：{fmt(corrected.settlement.deltaTwd)} TWD（銀行現金不變）</p>:<p>更正後現金：{fmt(corrected.cashImpact?.after.price??0)}</p>}{corrected.type==="sell"&&<p>更正後已實現損益：{fmt(corrected.inventoryImpact.realizedPnl)}</p>}</div>}
+  {corrected&&corrected.inventoryImpact?.kind==="trade"&&<div className="rounded-lg border border-current/15 p-2 text-xs" role="status"><p>成交淨額：{original.currency} {fmt(original.amount)} → {fmt(corrected.amount)}</p><p>更正後股數：{fmt(corrected.inventoryImpact.after?.quantity??0)}</p>{corrected.settlement?<p>更正後{corrected.settlement.status==="untracked"?"成交款":"待交割"}：{fmt(corrected.settlement.deltaTwd)} TWD（銀行現金不變）</p>:<p>更正後現金：{fmt(corrected.cashImpact?.after.price??0)}</p>}{corrected.type==="sell"&&<p>更正後已實現損益：{fmt(corrected.inventoryImpact.realizedPnl)}</p>}</div>}
   <Button type="submit" disabled={!next} className="w-full">確認更正交易</Button>
  </form>;
 }
