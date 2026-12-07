@@ -51,7 +51,7 @@ import { activityAmountTwd } from "@/lib/performance";
 import { canOfferTradeCorrection } from "@/lib/trade-correction";
 import { TradeCorrectionForm } from "./trade-correction-form";
 import { SettlementReconciliation } from "./settlement-reconciliation";
-import {settledTaiwanTradeIds} from "@/lib/settlement-links";
+import {isTaiwanSecuritiesOnly,settledTaiwanTradeIds} from "@/lib/settlement-links";
 import {revertTaiwanSettlement} from "@/lib/tw-trade-settlement";
 import { HistoricalTradeReconciliation } from "./historical-trade-reconciliation";
 import { DecisionReview } from "./decision-review";
@@ -204,6 +204,7 @@ function OpeningBuyForm({
       date: today,
       cashHoldingId: deferred?"":selectedCash!.id,
       deferTaiwanSettlement:deferred,
+      securitiesOnly:deferred&&isTaiwanSecuritiesOnly(state,{market,currency,account:brokerAccount}),
       position: {
         id: `holding-${activityId}`,
         symbol,
@@ -1122,6 +1123,7 @@ function ActivityForm({
         holdingId: selectedHolding.id,
         cashHoldingId: deferredTrade?"":selectedTradeCash!.id,
         deferTaiwanSettlement:deferredTrade,
+        securitiesOnly:isTaiwanSecuritiesOnly(state,selectedHolding),
         quantity,
         price,
         fee,
@@ -1947,7 +1949,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
                       {external ? <Badge tone="good">外部現金流</Badge> : (transfer || fxConversion || positionTransfer) ? <Badge>內部資產搬移</Badge> : <Badge>內部紀錄</Badge>}
                       {activity.inventoryImpact ? <Badge tone="good">已套用持股</Badge> : null}
                       {activity.cashImpact ? <Badge tone="good">已連動現金</Badge> : null}
-                      {activity.settlement ? <Badge>{settledTaiwanTradeIds(state.activities).has(activity.id)?"已交割":"待交割"}</Badge> : null}
+                      {activity.settlement ? <Badge>{activity.settlement.status==="untracked"?"僅股票記帳":settledTaiwanTradeIds(state.activities).has(activity.id)?"已交割":"待交割"}</Badge> : null}
                       {historicalTrade ? <Badge tone="warn">歷史買賣・Ledger-only</Badge> : null}
                       {activity.historicalTrade?.importSource === "csv" ? <Badge>CSV 匯入</Badge> : null}
                       {ledgerOnlyCash ? <Badge tone="warn">Ledger-only・未改目前現金</Badge> : null}
@@ -2003,7 +2005,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
                         股數倍率 ×{activity.inventoryImpact.ratio.toLocaleString()} · 股數 {activity.inventoryImpact.before.quantity.toLocaleString()} → {activity.inventoryImpact.after.quantity.toLocaleString()} · 平均成本 {activity.inventoryImpact.before.averageCost.toLocaleString()} → {activity.inventoryImpact.after.averageCost.toLocaleString()}
                       </p>
                     ) : null}
-                    {activity.settlement&&<p className="text-xs pp-readable-muted">{settledTaiwanTradeIds(state.activities).has(activity.id)?"成交交割款":"待交割"}{activity.settlement.deltaTwd<0?"應付":"應收"} TWD {Math.abs(activity.settlement.deltaTwd).toLocaleString("zh-TW")} · 成交紀錄與銀行款項分開</p>}
+                    {activity.settlement&&<p className="text-xs pp-readable-muted">{activity.settlement.status==="untracked"?"成交款（未追蹤銀行）":settledTaiwanTradeIds(state.activities).has(activity.id)?"成交交割款":"待交割"}{activity.settlement.deltaTwd<0?"應付":"應收"} TWD {Math.abs(activity.settlement.deltaTwd).toLocaleString("zh-TW")} · 成交紀錄與銀行款項分開</p>}
                     {activity.settlementBatch&&<p className="text-xs pp-readable-muted">已核銷 {activity.settlementBatch.tradeIds.length} 筆成交 · 淨額 TWD {activity.settlementBatch.netTwd.toLocaleString("zh-TW")} · 非外部入出金</p>}
                     {activity.cashImpact ? (
                       <p className="mt-1 text-xs pp-readable-muted">
