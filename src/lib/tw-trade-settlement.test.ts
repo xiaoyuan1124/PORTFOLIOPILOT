@@ -122,3 +122,25 @@ describe("confirmed Taiwan settlement batches",()=>{
   expect(appStateSchema.safeParse({...next,activities:[next.activities[0],{...event,settlementBatch:{...event.settlementBatch,tradeIds:["unknown"]}}]}).success).toBe(false);
  });
 });
+
+describe("securities-only accounting",()=>{
+ it("keeps share value and cost visible without a permanent bank liability",()=>{
+  const initial={...emptyState,holdings:[h]};
+  const next=applyManagedTrade(initial,{...input,type:"buy",holdingId:h.id,securitiesOnly:true});
+  expect(next.activities[0]?.settlement?.status).toBe("untracked");
+  expect(pendingTaiwanSettlement(next.activities).net).toBe(0);
+  expect(portfolioStateSummary(next)).toMatchObject({total:2800,cost:2500,gain:300});
+  expect(appStateSchema.safeParse(next).success).toBe(true);
+  expect(revertManagedTrade(next,"trade")).toEqual(initial);
+  const corrected=correctLatestTrade(next,next.activities[0]!,{quantity:50,price:13,fee:0,tax:0,fxRate:1,note:""});
+  expect(corrected.activities[0]?.settlement?.status).toBe("untracked");
+ });
+ it("fully sells without fictitious cash or permanent receivable",()=>{
+  const next=applyManagedTrade({...emptyState,holdings:[h]},{...input,type:"sell",holdingId:h.id,securitiesOnly:true});
+  expect(next.holdings).toEqual([]);
+  expect(portfolioStateSummary(next).total).toBe(0);
+  expect(realizedManagedTradePnlTwd(next.activities)).toBe(100);
+  expect(withTodaySnapshot(next).snapshots.at(-1)?.total).toBe(0);
+  expect(pendingTaiwanSettlement(next.activities).receivable).toBe(0);
+ });
+});
