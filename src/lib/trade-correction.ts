@@ -3,7 +3,7 @@ import {localDateKey} from "./calc";
 import {applyManagedTrade,applyOpeningBuy,revertManagedTrade} from "./trade-inventory";
 export type TradeCorrection={quantity:number;price:number;fee:number;tax:number;fxRate:number;note:string};
 export function canOfferTradeCorrection(state:AppState,a:PortfolioActivity){
- return a.date===localDateKey()&&(a.type==="buy"||a.type==="sell")&&a.inventoryImpact?.kind==="trade"&&Boolean(a.cashImpact||a.settlement?.status==="pending")&&!a.historicalTrade&&!state.activities.some(x=>x.settlementBatch?.tradeIds.includes(a.id))&&state.activities.at(-1)?.id===a.id&&!state.activities.some(x=>x.date>a.date);
+ return a.date===localDateKey()&&(a.type==="buy"||a.type==="sell")&&a.inventoryImpact?.kind==="trade"&&Boolean(a.cashImpact||a.settlement)&&!a.historicalTrade&&!state.activities.some(x=>x.settlementBatch?.tradeIds.includes(a.id))&&state.activities.at(-1)?.id===a.id&&!state.activities.some(x=>x.date>a.date);
 }
 // Only the last recorded, same-day trade can be corrected. This deliberately
 // disallows replay across later cash flows (including TWR boundary snapshots).
@@ -20,7 +20,7 @@ export function correctLatestTrade(state:AppState,expected:PortfolioActivity,inp
  const net=original.type==="buy"?gross+input.fee+input.tax:gross-input.fee-input.tax;
  if(!Number.isFinite(net)||net<=0)throw Error("成交淨額無效。");
  const restored=revertManagedTrade(state,original.id);
- const common={...input,id:original.id,date:original.date,cashHoldingId:original.cashImpact?.cashHoldingId??"",deferTaiwanSettlement:original.settlement?.status==="pending"};
+ const common={...input,id:original.id,date:original.date,cashHoldingId:original.cashImpact?.cashHoldingId??"",deferTaiwanSettlement:!!original.settlement,securitiesOnly:original.settlement?.status==="untracked"};
  let next:AppState;
  if(impact.before){
    next=applyManagedTrade(restored,{...common,type:original.type as "buy"|"sell",holdingId:impact.holdingId});
