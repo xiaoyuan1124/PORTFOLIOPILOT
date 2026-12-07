@@ -26,7 +26,7 @@ export function HistoricalNavPreview({state}:{state:AppState}){
      for(const [key,value] of rows)series.set(key,value);
     }
    }
-   setOutcome({source:state,date,result:valueHistoricalInventory(restored.holdings,date,index,series),reversed:restored.reversed});
+   setOutcome({source:state,date,result:valueHistoricalInventory(restored.holdings,date,index,series,restored.pendingSettlementTwd),reversed:restored.reversed});
   }catch(error){setOutcome({source:state,date,error:error instanceof Error?error.message:"歷史估值失敗"});}
   finally{setBusy(false);}
  }
