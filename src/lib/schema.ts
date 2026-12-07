@@ -1129,10 +1129,19 @@ export const snapshotSchema = z.object({
   inventoryKey: z.string().max(8192).optional(),
   provisional: z.literal(true).optional(),
   observed: z.object({total:z.number().finite().nonnegative(),cost:z.number().finite().nonnegative(),gain:z.number().finite(),usdTwd:z.number().finite().positive()}).optional(),
-  total: z.number().finite().nonnegative(),
-  cost: z.number().finite().nonnegative(),
+  pendingSettlementTwd: z.number().finite().optional(),
+  total: z.number().finite(),
+  cost: z.number().finite(),
   gain: z.number().finite(),
   usdTwd: z.number().finite().positive()
+}).superRefine((snapshot,ctx)=>{
+  const offset=snapshot.pendingSettlementTwd??0;
+  if(snapshot.total-offset< -1e-8||snapshot.cost-offset< -1e-8){
+    ctx.addIssue({code:"custom",path:["total"],message:"資產快照不得出現無待交割依據的負估值。"});
+  }
+  if(snapshot.pendingSettlementTwd!==undefined&&Math.abs(snapshot.total-snapshot.cost-snapshot.gain)>1e-6){
+    ctx.addIssue({code:"custom",path:["gain"],message:"含待交割快照的資產、成本與損益必須一致。"});
+  }
 });
 
 export const allocationTargetSchema = z.object({
