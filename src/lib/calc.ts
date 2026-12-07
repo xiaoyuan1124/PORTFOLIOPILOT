@@ -195,7 +195,7 @@ export function withTodaySnapshot(state: AppState, date = new Date()): AppState 
   // A brand-new empty portfolio does not need a meaningless zero snapshot.
   // Once history exists, however, transitioning to zero holdings must write
   // today's zero-value snapshot so the timeline does not retain a stale value.
-  if (!state.holdings.length && !state.snapshots.length && !state.activities.some(a=>a.settlement?.status==="pending")) return state;
+  if (!state.holdings.length && !state.snapshots.length && !state.activities.some(a=>a.settlement)) return state;
 
   const next = makeSnapshot(state, date);
   const snapshots = state.snapshots.filter((item) => item.date !== next.date);
