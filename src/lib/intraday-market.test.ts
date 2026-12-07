@@ -37,3 +37,14 @@ describe("intraday touch gesture",()=>{
  it("preserves tap dead zone and recognizes horizontal motion in either direction",()=>{expect(intradayGesture(6,4)).toBe("pending");expect(intradayGesture(25,3)).toBe("scrub");expect(intradayGesture(-25,3)).toBe("scrub");});
  it("does not capture vertical or ambiguous diagonal scrolling",()=>{expect(intradayGesture(4,25)).toBe("scroll");expect(intradayGesture(20,20)).toBe("scroll");expect(intradayGesture(NaN,0)).toBe("scroll");});
 });
+
+describe("explicit observation bucket gaps",()=>{
+ it("breaks a missing minute even when elapsed time is under 120 seconds",()=>{
+  const s=validate({...base,points:[{time:"08:45:57",value:42000},{time:"08:47:01",value:42001},{time:"08:48:59",value:42002}]})!;
+  const result=intradayPlot(s,120,60);
+  expect(result.map(p=>p.value)).toEqual([42000,null,42001,42002]);
+  expect(result[1]).toEqual({time:31560,value:null,observedTime:null});
+  expect(intradayPlot(s,120).map(p=>p.value)).toEqual([42000,42001,42002]);
+ });
+ it("does not accept nonsensical bucket widths",()=>{for(const n of [0,-1,Infinity,NaN,1.5])expect(()=>intradayPlot(validate(base)!,120,n)).toThrow();});
+});
