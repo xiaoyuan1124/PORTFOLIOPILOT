@@ -2,7 +2,7 @@
 
 import { Coins, Landmark, WalletCards } from "lucide-react";
 import type { AppState } from "@/lib/types";
-import { localDateKey, portfolioSummary } from "@/lib/calc";
+import { localDateKey, portfolioStateSummary } from "@/lib/calc";
 import {
   exactTimeWeightedReturn,
   ledgerEconomicsSummary,
@@ -19,7 +19,7 @@ import { Badge, Card, CardContent, CardHeader, InfoDisclosure, Metric } from "./
 
 export function Performance({ state }: { state: AppState }) {
   const valuationDate = localDateKey();
-  const summary = portfolioSummary(state.holdings, state.usdTwd);
+  const summary = portfolioStateSummary(state);
   const contributions = netExternalContributions(state.activities, valuationDate);
   const economics = ledgerEconomicsSummary(state.activities, valuationDate);
   const xirr = portfolioXirr(state, valuationDate);
