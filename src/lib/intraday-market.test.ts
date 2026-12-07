@@ -37,3 +37,22 @@ describe("intraday touch gesture",()=>{
  it("preserves tap dead zone and recognizes horizontal motion in either direction",()=>{expect(intradayGesture(6,4)).toBe("pending");expect(intradayGesture(25,3)).toBe("scrub");expect(intradayGesture(-25,3)).toBe("scrub");});
  it("does not capture vertical or ambiguous diagonal scrolling",()=>{expect(intradayGesture(4,25)).toBe("scroll");expect(intradayGesture(20,20)).toBe("scroll");expect(intradayGesture(NaN,0)).toBe("scroll");});
 });
+
+describe("minute-sampled source gaps",()=>{
+ const points=[{time:"08:45:59",value:41000},{time:"08:47:00",value:41010},{time:"08:48:00",value:41020}];
+ const series=validate({...base,points})!;
+ const first={x:0,time:31500},last={x:180,time:31680};
+ it("breaks a missing minute even when timestamps are only 61 seconds apart",()=>{
+  expect(intradayPlot(series,120,60).map(p=>p.value)).toEqual([41000,null,41010,41020]);
+  expect(intradayPlot(series,120).map(p=>p.value)).toEqual([41000,41010,41020]);
+ });
+ it("does not present the previous or next price as a missing minute observation",()=>{
+  for(const x of [60,61,90,119])expect(intradayTimeAtPosition(x,first,last,points,120,60)).toBeNull();
+  expect(intradayTimeAtPosition(59,first,last,points,120,60)).toBe("08:45:59");
+  expect(intradayTimeAtPosition(120,first,last,points,120,60)).toBe("08:47:00");
+ });
+ it("rejects invalid bucket cadence",()=>{
+  expect(()=>intradayPlot(series,120,0)).toThrow();
+  expect(intradayTimeAtPosition(59,first,last,points,120,0)).toBeNull();
+ });
+});
