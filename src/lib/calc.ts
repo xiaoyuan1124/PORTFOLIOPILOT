@@ -1,4 +1,5 @@
 import type { AppState, Holding, NetWorthSnapshot } from "./types";
+import {unsettledTaiwanTrades} from "./settlement-links";
 
 export type SnapshotRange = "1M" | "3M" | "YTD" | "1Y" | "ALL";
 
@@ -30,7 +31,7 @@ export function portfolioSummary(holdings: Holding[], usdTwd: number) {
 export function portfolioStateSummary(state: AppState) {
   const raw=portfolioSummary(state.holdings,state.usdTwd);
   let settlementNet=0;
-  for(const activity of state.activities)if(activity.settlement?.status==="pending")settlementNet+=activity.settlement.deltaTwd;
+  for(const activity of unsettledTaiwanTrades(state.activities))settlementNet+=activity.settlement!.deltaTwd;
   const total=raw.total+settlementNet,cost=raw.cost+settlementNet;
   if(![total,cost,settlementNet].every(Number.isFinite))throw Error("待交割淨值超出安全範圍");
   return {...raw,total,cost,gainPct:cost>0?raw.gain/cost*100:0,settlementNet};
