@@ -24,6 +24,18 @@ export function portfolioSummary(holdings: Holding[], usdTwd: number) {
   return { total, cost, gain, gainPct };
 }
 
+/** State-level net asset valuation, including pending Taiwan settlement exactly once.
+ * Keep the holdings-only helper for gross exposure and allocation analysis.
+ */
+export function portfolioStateSummary(state: AppState) {
+  const raw=portfolioSummary(state.holdings,state.usdTwd);
+  let settlementNet=0;
+  for(const activity of state.activities)if(activity.settlement?.status==="pending")settlementNet+=activity.settlement.deltaTwd;
+  const total=raw.total+settlementNet,cost=raw.cost+settlementNet;
+  if(![total,cost,settlementNet].every(Number.isFinite))throw Error("待交割淨值超出安全範圍");
+  return {...raw,total,cost,gainPct:cost>0?raw.gain/cost*100:0};
+}
+
 export function allocationBySector(holdings: Holding[], usdTwd: number) {
   const total = holdings.reduce((sum, h) => sum + holdingValueTwd(h, usdTwd), 0);
   const map = new Map<string, number>();
@@ -167,7 +179,7 @@ export function localTimeKey(date = new Date()) {
 }
 
 export function makeSnapshot(state: AppState, date = new Date()): NetWorthSnapshot {
-  const summary = portfolioSummary(state.holdings, state.usdTwd);
+  const summary = portfolioStateSummary(state);
   return {
     date: localDateKey(date),
     total: summary.total,
