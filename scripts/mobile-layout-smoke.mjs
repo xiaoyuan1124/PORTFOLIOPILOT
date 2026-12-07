@@ -997,7 +997,7 @@ async function checkAssetFirstTrade(){
   await form.getByRole("button",{name:"確認記錄賣出"}).click();
   await page.getByTestId("asset-realized-pnl").getByText("+TWD 80.00",{exact:true}).waitFor();
   let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
-  assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,6);assert.equal(saved.holdings.filter(h=>h.type==="cash").length,0);assert.equal(saved.activities[0].settlement.deltaTwd,480);assert.equal(saved.activities.length,1);
+  assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,6);assert.equal(saved.holdings.filter(h=>h.type==="cash").length,0);assert.equal(saved.activities[0].settlement.deltaTwd,480);assert.equal(saved.activities[0].settlement.status,"untracked");assert.equal(saved.activities.length,1);
   await actions.getByRole("button",{name:"買進",exact:true}).click();form=page.getByTestId("quick-trade-form");
   await form.getByLabel("成交股數").fill("10");await form.getByLabel("成交價格").fill("100");
   assert.ok(await form.getByRole("button",{name:"確認記錄買進"}).isEnabled(),"Taiwan execution requires no funding");
@@ -1006,7 +1006,7 @@ async function checkAssetFirstTrade(){
   await form.getByRole("button",{name:"確認記錄買進"}).click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length===2);
   saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
-  assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,16);assert.equal(saved.holdings.filter(h=>h.type==="cash").length,0);assert.deepEqual(saved.activities.map(a=>a.type),["sell","buy"]);assert.equal(saved.activities.at(-1).settlement.deltaTwd,-1000);
+  assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,16);assert.equal(saved.holdings.filter(h=>h.type==="cash").length,0);assert.deepEqual(saved.activities.map(a=>a.type),["sell","buy"]);assert.equal(saved.activities.at(-1).settlement.deltaTwd,-1000);assert.equal(saved.activities.at(-1).settlement.status,"untracked");assert.equal(saved.snapshots.at(-1).total,saved.holdings.reduce((sum,h)=>sum+h.price*h.quantity,0));
   await checkLayout(page,"iphone-390","asset-first-trade");
   console.log("Asset-first buy/sell, realized PnL and no forced funding PASS");
   // Latest managed buy correction is an atomic replacement, not a second trade.
@@ -1026,7 +1026,7 @@ async function checkAssetFirstTrade(){
   assert.equal(saved.activities.length,2);
   assert.equal(saved.activities.at(-1).quantity,9);
   assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,15);
-  assert.equal(saved.holdings.filter(h=>h.type==="cash").length,0);assert.equal(saved.activities.at(-1).settlement.deltaTwd,-900);
+  assert.equal(saved.holdings.filter(h=>h.type==="cash").length,0);assert.equal(saved.activities.at(-1).settlement.deltaTwd,-900);assert.equal(saved.activities.at(-1).settlement.status,"untracked");
   console.log("Atomic latest trade correction PASS");
   const review=page.getByTestId("decision-review");
   await review.waitFor();
