@@ -117,11 +117,17 @@ if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxMatches){
    await page.goto(url,{waitUntil:"domcontentloaded"});
    const tx=page.getByTestId("tx-futures-chart"),plot=tx.getByTestId("intraday-plot"),selected=tx.getByTestId("intraday-selected");
    await plot.waitFor({timeout:30000});
+   await tx.getByTestId("tx-official-close").waitFor();
+   assert.match(await tx.getByTestId("tx-official-close").innerText(),new RegExp(String(candidate.officialClose.toLocaleString("zh-TW")).replaceAll(".","\\.")));
+   await tx.getByTestId("tx-observation-source").getByRole("link",{name:"開放資料集",exact:true}).waitFor();
+   assert.equal(await tx.getByTestId("tx-observation-source").getByRole("link",{name:"政府資料開放授權第1版",exact:true}).getAttribute("href"),"https://data.gov.tw/license");
+   assert.equal(await tx.getByRole("heading",{name:/台指期分時/}).count(),0,"embedded chart must not repeat its parent title");
    assert.ok(await plot.evaluate(e=>e.getBoundingClientRect().height>=250));
    const slider=tx.getByRole("slider",{name:"查看分時指數時間"});
    await slider.focus();await slider.press("Home");
    assert.match(await selected.innerText(),new RegExp(candidate.series.points[0].time));
    await slider.press("End");assert.match(await selected.innerText(),new RegExp(candidate.series.points.at(-1).time));
+   assert.ok((await slider.getAttribute("aria-valuetext")).includes(candidate.series.points.at(-1).time),"screen readers receive actual observation time");
    await plot.scrollIntoViewIfNeeded();
    const target=await plot.evaluate((el,time)=>{
     const ticks=el.querySelectorAll("[data-intraday-time]"),a=ticks[0],b=ticks[ticks.length-1],line=el.querySelector(".recharts-reference-line line");
@@ -1447,6 +1453,7 @@ try {
     assert.equal(await page.locator('[data-ux-role="home-allocation-details"]').count(),0,"no historical allocation on home");
     await page.getByTestId("home-daily-moves").waitFor();
     assert.ok(await assetSummary.getByTestId("asset-key-metrics").evaluate(el=>el.getBoundingClientRect().top<document.querySelector("[data-testid=home-market-summary]").getBoundingClientRect().top),"net worth precedes market charts");
+    const sourceRow=page.getByTestId("taiex-source-row");await sourceRow.waitFor();assert.equal(await sourceRow.getByRole("link",{name:"證交所日行情",exact:true}).getAttribute("href"),"https://www.twse.com.tw/zh/indices/taiex/fmtqik.html");
     const sourceLink=page.getByTestId("taiex-official-intraday-link");await sourceLink.waitFor();assert.equal(await sourceLink.getAttribute("href"),"https://www.twse.com.tw/zh/indices/taiex/mi-5min-indices.html");assert.ok(await sourceLink.evaluate(el=>el.getBoundingClientRect().height>=44),"official report link touch target");
     const cashPlot=page.getByTestId("taiex-plot");await cashPlot.waitFor({timeout:20000});assert.ok(await cashPlot.evaluate(el=>el.getBoundingClientRect().height>=250),"full-size cash chart");
     const tx=page.getByTestId("tx-futures-chart");
