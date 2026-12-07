@@ -1,4 +1,4 @@
-import { portfolioSummary, latestOfficialPriceDate } from "./calc";
+import { portfolioStateSummary, latestOfficialPriceDate } from "./calc";
 import type { TwQuoteCache } from "./market-data";
 import type { AppState, WatchlistItem } from "./types";
 
@@ -56,7 +56,7 @@ export function buildPortfolioWidgetSnapshot(
     return null;
   }
 
-  const summary = portfolioSummary(state.holdings, state.usdTwd);
+  const summary = portfolioStateSummary(state);
   if (!Number.isFinite(summary.total) || summary.total < 0 || !Number.isFinite(summary.gainPct)) {
     return null;
   }
