@@ -10,6 +10,7 @@ import {
   netExternalContributions,
   portfolioXirr
 } from "@/lib/performance";
+import {securitiesOnlyFlowTwd} from "@/lib/settlement-links";
 import { money, percent } from "@/lib/utils";
 import { snapshotCoverage } from "@/lib/snapshot-history";
 import { BenchmarkComparison } from "./benchmark-comparison";
@@ -21,6 +22,8 @@ export function Performance({ state }: { state: AppState }) {
   const valuationDate = localDateKey();
   const summary = portfolioStateSummary(state);
   const contributions = netExternalContributions(state.activities, valuationDate);
+  const scopeTrades=state.activities.filter(a=>a.date<=valuationDate&&a.settlement?.status==="untracked");
+  const scopeNet=scopeTrades.reduce((sum,a)=>sum+securitiesOnlyFlowTwd(a),0);
   const economics = ledgerEconomicsSummary(state.activities, valuationDate);
   const xirr = portfolioXirr(state, valuationDate);
   const exactTwr = exactTimeWeightedReturn(state, valuationDate);
@@ -39,9 +42,9 @@ export function Performance({ state }: { state: AppState }) {
   return (
     <div className="space-y-4">
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Card><CardContent><Metric label="目前淨值" value={money(summary.total)} helper="目前持股＋現金估值" /></CardContent></Card>
-        <Card><CardContent><Metric label="累計淨投入" value={money(contributions)} helper={`${externalCount} 筆入出金`} /></CardContent></Card>
-        <Card><CardContent><Metric label="XIRR" value={xirr === null ? "資料不足" : percent(xirr * 100, 2)} helper="年化資金加權報酬" /></CardContent></Card>
+        <Card><CardContent><Metric label="目前淨值" value={money(summary.total)} helper="持股＋已追蹤現金－淨交割應付" /></CardContent></Card>
+        <Card><CardContent><Metric label={scopeTrades.length?"已登記入出金淨額":"累計淨投入"} value={money(contributions)} helper={`${externalCount} 筆入出金`} /></CardContent></Card>
+        <Card><CardContent><Metric label="XIRR" value={xirr === null ? "資料不足" : percent(xirr * 100, 2)} helper={scopeTrades.length?"由首筆可用快照起算 · 年化":"年化資金加權報酬"} /></CardContent></Card>
         <Card>
           <CardContent>
             <div className="flex items-start justify-between gap-2">
@@ -57,6 +60,7 @@ export function Performance({ state }: { state: AppState }) {
         <Card><CardContent><Metric label="TWR Proxy" value={dietz === null ? "資料不足" : percent(dietz * 100, 2)} helper="每日快照 Modified Dietz · 近似" /></CardContent></Card>
       </section>
 
+      {scopeTrades.length>0&&<p className="text-xs pp-readable-muted" data-testid="securities-only-performance">僅股票記帳 {scopeTrades.length} 筆，成交淨投入 {money(scopeNet)}；不是銀行入出金。XIRR 以首筆可用快照起算，TWR Proxy 使用成交款估算，缺少成交前精確估值時不提供 Exact TWR。未追蹤的銀行餘額不納入。</p>}
       {futureActivityCount || futureSnapshotCount ? (
         <div className="rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] px-4 py-3 text-sm text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
           {futureActivityCount ? <p>有 {futureActivityCount} 筆未來日期的交易／現金流紀錄；今天的淨投入、股息／費用與績效計算已自動排除。</p> : null}
