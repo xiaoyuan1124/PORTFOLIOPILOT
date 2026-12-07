@@ -88,7 +88,8 @@ function signedDelta(type: CashLinkedActivityInput["type"], amount: number) {
 }
 
 export function activityTouchesCashHolding(activity: PortfolioActivity, cashHoldingId: string) {
-  return activity.cashImpact?.cashHoldingId === cashHoldingId ||
+  return activity.settlementBatch?.cash?.cashHoldingId === cashHoldingId ||
+    activity.cashImpact?.cashHoldingId === cashHoldingId ||
     activity.cashTransferImpact?.fromCashHoldingId === cashHoldingId ||
     activity.cashTransferImpact?.toCashHoldingId === cashHoldingId ||
     activity.cashFxImpact?.fromCashHoldingId === cashHoldingId ||
