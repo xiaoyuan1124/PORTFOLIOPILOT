@@ -13,7 +13,7 @@ import {
   dailySnapshotDelta,
   localDateKey,
   officialPriceCoverage,
-  portfolioSummary,
+  portfolioStateSummary,
   snapshotPeriodDelta,
   snapshotsForRange,
   snapshotsThroughDate,
@@ -51,7 +51,8 @@ export function Overview({
   onNavigate?: (section: "portfolio" | "research" | "lab", researchKey?: string, researchType?: "stock" | "etf") => void;
 }) {
   const [range, setRange] = useState<SnapshotRange>("3M");
-  const summary = portfolioSummary(state.holdings, state.usdTwd);
+  const summary = portfolioStateSummary(state);
+  const securitiesOnly=state.activities.some(a=>a.settlement?.status==="untracked");
   const shared=useSharedExposure();
   const risk = calculatePortfolioRisk(state.holdings, shared?.compositions??state.etfCompositions, state.usdTwd);
   const today = localDateKey();
@@ -103,7 +104,8 @@ export function Overview({
         <Card className="min-w-0">
           <CardContent className="p-4 md:p-6">
             <div className="space-y-1">
-              <Metric label="總資產淨值" value={money(summary.total)} helper={daily ? snapshotComparisonLabel(currentSnapshots) : "依目前輸入價格估算"} />
+              {securitiesOnly&&<p className="text-xs pp-readable-muted">未追蹤的銀行餘額不納入；淨值差額含成交投入，非投資報酬。</p>}
+              <Metric label={securitiesOnly?"投資資產淨值":"總資產淨值"} value={money(summary.total)} helper={daily ? snapshotComparisonLabel(currentSnapshots) : "依目前輸入價格估算"} />
                {priceCoverage.total>0&&<p className="mt-1 text-xs pp-readable-muted">台股估值：{priceCoverage.newestDate?(priceCoverage.aligned?priceCoverage.newestDate:priceCoverage.oldestDate+" 至 "+priceCoverage.newestDate)+" 收盤":"尚無官方收盤價"}{priceCoverage.manualOrUnknown>0?" · "+priceCoverage.manualOrUnknown+" 檔手動／未匹配":""}{currentSnapshots.at(-1)?.provisional?" · 今日暫估":""}</p>}
             </div>
 

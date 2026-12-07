@@ -1,4 +1,5 @@
 import type { AppState, Holding, NetWorthSnapshot } from "./types";
+import {unsettledTaiwanTrades} from "./settlement-links";
 
 export type SnapshotRange = "1M" | "3M" | "YTD" | "1Y" | "ALL";
 
@@ -22,6 +23,18 @@ export function portfolioSummary(holdings: Holding[], usdTwd: number) {
   const gainPct = cost > 0 ? (gain / cost) * 100 : 0;
 
   return { total, cost, gain, gainPct };
+}
+
+/** State-level net asset valuation, including pending Taiwan settlement exactly once.
+ * Keep the holdings-only helper for gross exposure and allocation analysis.
+ */
+export function portfolioStateSummary(state: AppState) {
+  const raw=portfolioSummary(state.holdings,state.usdTwd);
+  let settlementNet=0;
+  for(const activity of unsettledTaiwanTrades(state.activities))settlementNet+=activity.settlement!.deltaTwd;
+  const total=raw.total+settlementNet,cost=raw.cost+settlementNet;
+  if(![total,cost,settlementNet].every(Number.isFinite))throw Error("待交割淨值超出安全範圍");
+  return {...raw,total,cost,gainPct:cost>0?raw.gain/cost*100:0,settlementNet};
 }
 
 export function allocationBySector(holdings: Holding[], usdTwd: number) {
@@ -167,10 +180,11 @@ export function localTimeKey(date = new Date()) {
 }
 
 export function makeSnapshot(state: AppState, date = new Date()): NetWorthSnapshot {
-  const summary = portfolioSummary(state.holdings, state.usdTwd);
+  const summary = portfolioStateSummary(state);
   return {
     date: localDateKey(date),
     total: summary.total,
+    ...(summary.settlementNet!==0?{pendingSettlementTwd:summary.settlementNet}:{}),
     cost: summary.cost,
     gain: summary.gain,
     usdTwd: state.usdTwd
@@ -181,7 +195,7 @@ export function withTodaySnapshot(state: AppState, date = new Date()): AppState 
   // A brand-new empty portfolio does not need a meaningless zero snapshot.
   // Once history exists, however, transitioning to zero holdings must write
   // today's zero-value snapshot so the timeline does not retain a stale value.
-  if (!state.holdings.length && !state.snapshots.length) return state;
+  if (!state.holdings.length && !state.snapshots.length && !state.activities.some(a=>a.settlement)) return state;
 
   const next = makeSnapshot(state, date);
   const snapshots = state.snapshots.filter((item) => item.date !== next.date);

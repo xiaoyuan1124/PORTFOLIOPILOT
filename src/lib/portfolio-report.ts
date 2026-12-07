@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import { portfolioCashSummary, portfolioSummary, topHoldings } from "./calc";
+import { portfolioCashSummary, portfolioStateSummary, topHoldings } from "./calc";
 import { buildDailyHoldingDrivers, summarizeDailyHoldingDrivers } from "./daily-drivers";
 import type { TwQuoteCache } from "./market-data";
 import {
@@ -106,7 +106,7 @@ export function buildPortfolioReport(
   // Today/current stored values are NOT a historical month-end snapshot.
   // Individual account NAV boundaries are not stored, so TWR/XIRR must
   // remain unavailable rather than reuse all-portfolio performance.
-  const summary = portfolioSummary(scopedHoldings, state.usdTwd);
+  const summary = portfolioStateSummary({...state,holdings:scopedHoldings,activities:scopedActivities});
   const cash = portfolioCashSummary(scopedHoldings, state.usdTwd);
   const exactTwr = account === null ? exactTimeWeightedReturn(state, asOf) : null;
   const twrProxy = account === null ? modifiedDietzReturn(state, asOf) : null;

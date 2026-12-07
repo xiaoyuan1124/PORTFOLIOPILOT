@@ -262,7 +262,7 @@ export const activitySchema = z.object({
   id: z.string().min(1),
   date: dateKeySchema,
   time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).optional(),
-  type: z.enum(["deposit", "withdrawal", "buy", "sell", "dividend", "fee", "transfer", "fx_conversion", "position_transfer", "corporate_action"]),
+  type: z.enum(["deposit", "withdrawal", "buy", "sell", "dividend", "fee", "transfer", "fx_conversion", "position_transfer", "corporate_action", "settlement"]),
   symbol: z.string(),
   amount: z.number().finite().nonnegative(),
   currency: z.enum(["TWD", "USD"]),
@@ -275,6 +275,8 @@ export const activitySchema = z.object({
   preFlowValueSource: z.enum(["system_current_state", "manual"]).optional(),
   inventoryImpact: inventoryImpactSchema.optional(),
   cashImpact: cashImpactSchema.optional(),
+  settlement: z.object({status:z.enum(["pending","untracked"]),market:z.literal("TW"),deltaTwd:z.number().finite()}).strict().optional(),
+  settlementBatch:z.object({tradeIds:z.array(z.string().min(1)).min(1),netTwd:z.number().finite(),cash:z.object({cashHoldingId:z.string().min(1),before:holdingSchema,after:holdingSchema}).strict().optional()}).strict().optional(),
   cashTransferImpact: cashTransferImpactSchema.optional(),
   cashFxImpact: cashFxImpactSchema.optional(),
   positionTransferImpact: positionTransferImpactSchema.optional(),
@@ -284,7 +286,7 @@ export const activitySchema = z.object({
     activity.type === "corporate_action" ||
     isPositionTransferActivityType(activity.type);
 
-  if (!zeroAmountInternal && activity.amount <= 0) {
+  if (!zeroAmountInternal && activity.type!=="settlement" && activity.amount <= 0) {
     ctx.addIssue({
       code: "custom",
       path: ["amount"],
@@ -498,6 +500,25 @@ export const activitySchema = z.object({
           message: "首次建倉只能由買進建立新的 after 持股。"
         });
       }
+    }
+  }
+
+  if(activity.type==="settlement"||activity.settlementBatch){
+    const b=activity.settlementBatch;
+    const cash=b?.cash;
+    const account=(activity.account?.trim()||"預設帳戶").toLowerCase();
+    const cashOk=cash&&[cash.before,cash.after].every(h=>h.id===cash.cashHoldingId&&h.type==="cash"&&h.currency==="TWD"&&h.market==="TW"&&(h.account?.trim()||"預設帳戶").toLowerCase()===account&&h.quantity===1&&Math.abs(h.averageCost-h.price)<1e-8)&&Math.abs(cash.after.price-cash.before.price-(b?.netTwd??0))<1e-8;
+    if(activity.type!=="settlement"||!b||new Set(b.tradeIds).size!==b.tradeIds.length||activity.currency!=="TWD"||activity.fxRate!==1||activity.amount!==Math.abs(b.netTwd)||activity.symbol!==""||activity.quantity!==0||activity.price!==0||activity.inventoryImpact||activity.cashImpact||activity.cashTransferImpact||activity.cashFxImpact||activity.positionTransferImpact||activity.historicalTrade||activity.settlement||(b.netTwd===0?!!cash:!cashOk)){
+      ctx.addIssue({code:"custom",path:["settlementBatch"],message:"交割核銷必須保留一致的同券商款項與現金快照。"});
+    }
+  }
+
+  if(activity.settlement){
+    const impact=activity.inventoryImpact;
+    const anchor=impact?.before??impact?.after;
+    const expected=activity.type==="buy"?-activity.amount:activity.amount;
+    if(!isTradeActivityType(activity.type)||impact?.kind!=="trade"||anchor?.market!=="TW"||anchor.currency!=="TWD"||activity.currency!=="TWD"||activity.fxRate!==1||activity.cashImpact||activity.cashTransferImpact||activity.cashFxImpact||activity.positionTransferImpact||activity.historicalTrade||activity.settlement.deltaTwd!==expected||!Number.isFinite(expected)||activity.amount<=0){
+      ctx.addIssue({code:"custom",path:["settlement"],message:"待交割僅適用於台幣台股成交，必須與成交金額一致且不可同時連動現金。"});
     }
   }
 
@@ -1119,10 +1140,19 @@ export const snapshotSchema = z.object({
   inventoryKey: z.string().max(8192).optional(),
   provisional: z.literal(true).optional(),
   observed: z.object({total:z.number().finite().nonnegative(),cost:z.number().finite().nonnegative(),gain:z.number().finite(),usdTwd:z.number().finite().positive()}).optional(),
-  total: z.number().finite().nonnegative(),
-  cost: z.number().finite().nonnegative(),
+  pendingSettlementTwd: z.number().finite().optional(),
+  total: z.number().finite(),
+  cost: z.number().finite(),
   gain: z.number().finite(),
   usdTwd: z.number().finite().positive()
+}).superRefine((snapshot,ctx)=>{
+  const offset=snapshot.pendingSettlementTwd??0;
+  if(snapshot.total-offset< -1e-8||snapshot.cost-offset< -1e-8){
+    ctx.addIssue({code:"custom",path:["total"],message:"資產快照不得出現無待交割依據的負估值。"});
+  }
+  if(snapshot.pendingSettlementTwd!==undefined&&Math.abs(snapshot.total-snapshot.cost-snapshot.gain)>1e-6){
+    ctx.addIssue({code:"custom",path:["gain"],message:"含待交割快照的資產、成本與損益必須一致。"});
+  }
 });
 
 export const allocationTargetSchema = z.object({
@@ -1212,6 +1242,20 @@ export const appStateSchema = z.object({
       path: ["journal", index, "id"],
       message: "同一類型資料不可使用重複 ID。"
     });
+  }
+
+  const confirmedTrades=new Set<string>();
+  const activityById=new Map(state.activities.map((a,i)=>[a.id,{a,i}]));
+  for(const [index,event] of state.activities.entries()){
+    const batch=event.settlementBatch;
+    if(!batch)continue;
+    const rows=batch.tradeIds.map(id=>activityById.get(id));
+    const account=(event.account?.trim()||"預設帳戶").toLowerCase();
+    const valid=rows.every(row=>row&&row.i<index&&row.a.settlement?.status==="pending"&&row.a.date<event.date&&(row.a.account?.trim()||"預設帳戶").toLowerCase()===account&&!confirmedTrades.has(row.a.id));
+    if(!valid||new Set(rows.map(row=>row?.a.date)).size!==1||Math.abs(rows.reduce((sum,row)=>sum+(row?.a.settlement?.deltaTwd??0),0)-batch.netTwd)>1e-8){
+      ctx.addIssue({code:"custom",path:["activities",index,"settlementBatch"],message:"交割核銷引用無效、重複或金額不一致。"});
+    }
+    for(const id of batch.tradeIds)confirmedTrades.add(id);
   }
 
   for (const index of duplicateIndexes(state.activities, (item) => item.id)) {

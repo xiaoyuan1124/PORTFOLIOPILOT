@@ -2,6 +2,7 @@ import type {AppState,Holding,NetWorthSnapshot} from "./types";
 import {localDateKey,withTodaySnapshot} from "./calc";
 import {validDate} from "./stock-decision";
 import {reverseInventoryAtClose} from "./historical-nav-preview";
+import {unsettledTaiwanTrades} from "./settlement-links";
 import {applyTwQuotes,shouldRejectStaleClosingCache,type TwQuoteCache} from "./market-data";
 import type {TwPriceHistoryIndex,TwPriceHistorySeries} from "./price-history-data";
 
@@ -38,7 +39,7 @@ export function missingNavDates(state:AppState,today:string){
  for(let t=first;t<ms(today);t+=DAY){const d=keyDate(t);if(!existing.has(d)||provisional.has(d))result.push(d);}
  return result;
 }
-type Job={date:string;holdings:Holding[];usdTwd:number};
+type Job={date:string;holdings:Holding[];usdTwd:number;pendingSettlementTwd?:number};
 export type NavReviewJob=Job&{reason:string};
 export type NavValuationLine={symbol:string;name:string;market:string;quantity:number;close:number;value:number};
 export type NavReview={row:NetWorthSnapshot;lines:NavValuationLine[];reason:string};
@@ -48,12 +49,14 @@ export function planNavBackfill(state:AppState,today:string,confirmLegacy=false)
  const memo=new Map<string,ReturnType<typeof reverseInventoryAtClose>>();
  const inventoryAt=(date:string)=>{const old=memo.get(date);if(old)return old;const r=reverseInventoryAtClose(state,date,today);memo.set(date,r);return r;};
  for(const date of missingNavDates(state,today)){
+
   const prior=snapshots.filter(s=>s.date<date);
   const anchor=snapshots.filter(s=>s.date<=date&&s.inventoryKey&&s.inventoryBasis!=="confirmed_inventory").at(-1);
   try{
    const {holdings}=inventoryAt(date);
    if(holdings.some(h=>h.market!=="TW"||h.currency!=="TWD"))throw Error("含外幣或海外資產，尚不能完整回推");
-   const job={date,holdings,usdTwd:prior.at(-1)?.usdTwd??state.usdTwd};
+   const pendingSettlementTwd=unsettledTaiwanTrades(state.activities,date).reduce((sum,a)=>sum+a.settlement!.deltaTwd,0);
+   const job={date,holdings,usdTwd:prior.at(-1)?.usdTwd??state.usdTwd,pendingSettlementTwd};
    if(!anchor&&!confirmLegacy){legacy.push(date);reviewJobs.push({...job,reason:"舊快照缺少庫存核對紀錄"});continue;}
    if(anchor){let matched=false;try{matched=inventoryKey(inventoryAt(anchor.date).holdings)===normalizedCheckpoint(anchor.inventoryKey!);}catch{/* earlier evidence may be incomplete; the requested day was independently reversed above */}
     if(!matched){const reason="庫存與先前紀錄不符，可能存在未記帳異動";blocked.push({date,reason});reviewJobs.push({...job,reason});continue;}}
@@ -98,7 +101,11 @@ export function reconstructDailyNavDetail(job:Job,data:NavPriceData):{row:NetWor
    lines.push({symbol:h.symbol,name:h.name,market:id?.market??"TWD 現金",quantity:h.quantity,close,value:v});
   }
   if(!Number.isFinite(total)||!Number.isFinite(cost)||total<0||cost<0)throw Error("資產估值無效");
-  return {row:{date:job.date,total,cost,gain:total-cost,usdTwd:job.usdTwd,origin:"reconstructed" as const,priceDate},lines};
+  const offset=job.pendingSettlementTwd??0;
+  if(!Number.isFinite(offset)||!Number.isFinite(total+offset)||!Number.isFinite(cost+offset))throw Error("歷史交割估值無效");
+  total+=offset;cost+=offset;
+  if(offset!==0)lines.push({symbol:"SETTLEMENT",name:"待交割淨額",market:"TWD 待交割",quantity:1,close:offset,value:offset});
+  return {row:{date:job.date,total,cost,gain:total-cost,usdTwd:job.usdTwd,origin:"reconstructed" as const,priceDate,...(offset!==0?{pendingSettlementTwd:offset}:{})},lines};
  };
  try{return value(job.date);}catch(e){
   if(!(e instanceof MissingOfficialClose)||(day!==0&&day!==6))throw e;

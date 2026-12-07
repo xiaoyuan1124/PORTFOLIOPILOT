@@ -997,18 +997,18 @@ async function checkAssetFirstTrade(){
   await form.getByRole("button",{name:"確認記錄賣出"}).click();
   await page.getByTestId("asset-realized-pnl").getByText("+TWD 80.00",{exact:true}).waitFor();
   let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
-  assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,6);assert.equal(saved.holdings.find(h=>h.type==="cash").price,480);assert.equal(saved.activities.length,1);
+  assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,6);assert.equal(saved.holdings.filter(h=>h.type==="cash").length,0);assert.equal(saved.activities[0].settlement.deltaTwd,480);assert.equal(saved.activities[0].settlement.status,"untracked");assert.equal(saved.activities.length,1);
   await actions.getByRole("button",{name:"買進",exact:true}).click();form=page.getByTestId("quick-trade-form");
   await form.getByLabel("成交股數").fill("10");await form.getByLabel("成交價格").fill("100");
-  assert.ok(await form.getByRole("button",{name:"確認記錄買進"}).isDisabled(),"no invented funding");
-  await form.getByLabel("今日實際入金").fill("520");
-  await form.getByLabel("確認這筆入金已實際發生，尚未記帳").check();
+  assert.ok(await form.getByRole("button",{name:"確認記錄買進"}).isEnabled(),"Taiwan execution requires no funding");
+  assert.equal(await form.getByLabel("今日實際入金").count(),0);
+  await form.getByTestId("quick-trade-settlement").waitFor();
   await form.getByRole("button",{name:"確認記錄買進"}).click();
-  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length===3);
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length===2);
   saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
-  assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,16);assert.equal(saved.holdings.find(h=>h.type==="cash").price,0);assert.deepEqual(saved.activities.map(a=>a.type),["sell","deposit","buy"]);
+  assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,16);assert.equal(saved.holdings.filter(h=>h.type==="cash").length,0);assert.deepEqual(saved.activities.map(a=>a.type),["sell","buy"]);assert.equal(saved.activities.at(-1).settlement.deltaTwd,-1000);assert.equal(saved.activities.at(-1).settlement.status,"untracked");assert.equal(saved.snapshots.at(-1).total,saved.holdings.reduce((sum,h)=>sum+h.price*h.quantity,0));
   await checkLayout(page,"iphone-390","asset-first-trade");
-  console.log("Asset-first buy/sell, realized PnL and explicit funding PASS");
+  console.log("Asset-first buy/sell, realized PnL and no forced funding PASS");
   // Latest managed buy correction is an atomic replacement, not a second trade.
   await page.locator(".app-mobile-nav").getByRole("button",{name:"紀錄",exact:true}).click();
   const edit=page.getByRole("button",{name:"更正交易",exact:true});
@@ -1020,13 +1020,13 @@ async function checkAssetFirstTrade(){
   await correction.getByText("更正後股數：15",{exact:true}).waitFor();
   page.once("dialog",d=>d.accept());
   await correction.getByRole("button",{name:"確認更正交易"}).click();
-  await correction.getByText("交易已更正，持股、現金與損益已同步更新。",{exact:true}).waitFor();
+  await correction.getByText("交易已更正，持股、交割或現金紀錄與損益已同步更新。",{exact:true}).waitFor();
   await correction.getByRole("button",{name:"關閉"}).click();
   saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
-  assert.equal(saved.activities.length,3);
+  assert.equal(saved.activities.length,2);
   assert.equal(saved.activities.at(-1).quantity,9);
   assert.equal(saved.holdings.find(h=>h.id==="q-h").quantity,15);
-  assert.equal(saved.holdings.find(h=>h.type==="cash").price,100);
+  assert.equal(saved.holdings.filter(h=>h.type==="cash").length,0);assert.equal(saved.activities.at(-1).settlement.deltaTwd,-900);assert.equal(saved.activities.at(-1).settlement.status,"untracked");
   console.log("Atomic latest trade correction PASS");
   const review=page.getByTestId("decision-review");
   await review.waitFor();
@@ -1037,7 +1037,7 @@ async function checkAssetFirstTrade(){
   assert.match(await review.innerText(),/100\.00%/);
   await review.getByLabel("決策回顧期間").selectOption("year");
   assert.match(await review.innerText(),/納入 1 筆/);
-  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length),3);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length),2);
   await checkLayout(page,"iphone-390","decision-review");
   console.log("Verified decision review, period filter and read-only ledger PASS");
 
@@ -1045,6 +1045,54 @@ async function checkAssetFirstTrade(){
  }finally{await ctx.close();}
 }
 await checkAssetFirstTrade();
+async function checkTrackedTaiwanSettlement(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ try{
+  const page=await ctx.newPage();
+  await page.addInitScript(()=>{
+   if(localStorage.getItem("portfoliopilot:v1"))return;
+   const h={id:"settle-h",symbol:"2330",name:"台積電",market:"TW",type:"stock",currency:"TWD",sector:"半導體",account:"券商A",quantity:10,price:110,averageCost:100,priceSource:"manual"};
+   const cash={id:"settle-c",symbol:"CASH-TWD",name:"台幣現金",market:"TW",type:"cash",currency:"TWD",sector:"現金",account:"券商A",quantity:1,price:3000,averageCost:3000};
+   localStorage.setItem("portfoliopilot:layout","workbench");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[h,cash],journal:[],activities:[],snapshots:[]}));
+  });
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"資產",exact:true}).click();
+  await page.getByTestId("asset-trade-actions").getByRole("button",{name:"買進",exact:true}).click();
+  const form=page.getByTestId("quick-trade-form");
+  await form.getByLabel("成交股數").fill("5");await form.getByLabel("成交價格").fill("100");
+  assert.equal(await form.getByLabel("今日實際入金").count(),0);
+  await form.getByRole("button",{name:"確認記錄買進"}).click();
+  await page.getByTestId("asset-pending-adjustment").waitFor();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length===1);
+  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(before.activities[0].settlement.status,"pending");
+  assert.equal(before.holdings.find(h=>h.id==="settle-c").price,3000);
+  const expected=before.holdings.reduce((s,h)=>s+h.price*h.quantity,0)-500;
+  assert.equal(before.snapshots.at(-1).total,expected);
+  const assetValue=await page.getByTestId("holdings-networth").innerText();
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"今日",exact:true}).click();
+  await page.getByTestId("workbench-networth").waitFor();
+  assert.equal(await page.getByTestId("workbench-networth").innerText(),assetValue,"asset and home NAV agree");
+  // Simulate a previous-day execution in this isolated test fixture only.
+  await page.evaluate(()=>{const key="portfoliopilot:v1",s=JSON.parse(localStorage.getItem(key)),d=new Date();d.setDate(d.getDate()-3);s.activities[0].date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");localStorage.setItem(key,JSON.stringify(s));});
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"紀錄",exact:true}).click();
+  const reconciliation=page.getByTestId("settlement-reconciliation");await reconciliation.waitFor();
+  await reconciliation.locator("summary").click();
+  page.once("dialog",d=>d.accept());
+  await reconciliation.getByRole("button",{name:"確認已交割",exact:true}).click();
+  await reconciliation.waitFor({state:"hidden"});
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length===2);
+  const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.deepEqual(after.activities.map(a=>a.type),["buy","settlement"]);
+  assert.equal(after.holdings.find(h=>h.id==="settle-c").price,2500);
+  assert.equal(after.snapshots.at(-1).total,expected);
+  console.log("Tracked Taiwan settlement, NAV agreement and no duplicate debit PASS");
+ }finally{await ctx.close();}
+}
+await checkTrackedTaiwanSettlement();
+
 async function checkManualHistoryCorrection(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
  try{
@@ -1317,11 +1365,10 @@ async function checkHoldingEconomics(viewport) {
         await trade.getByTestId("trade-prefilled-security").waitFor();
         assert.match(await trade.getByTestId("trade-prefilled-security").innerText(),/2330.*台積電/);
         assert.equal(await trade.getByLabel("交易類型").inputValue(),"buy");
-        assert.equal(await trade.getByLabel("交易現金帳戶").inputValue(),"","other account must not be chosen automatically");
+        assert.equal(await trade.getByLabel("交易現金帳戶").count(),0,"Taiwan advanced trade needs no cash account");
         assert.equal(await trade.getByLabel("實際成交價").inputValue(),"");
         assert.equal(await trade.getByLabel("成交股數").inputValue(),"");
         assert.ok(await trade.getByRole("button",{name:"確認記錄買進"}).isDisabled());
-        await trade.getByLabel("交易現金帳戶").selectOption("fixture-cash");
         await trade.getByLabel("成交股數").fill("1");
         await trade.getByLabel("實際成交價").fill("900");
         await trade.getByText("定期定額模板",{exact:true}).click();
@@ -1344,7 +1391,7 @@ async function checkHoldingEconomics(viewport) {
         await trade.getByRole("button",{name:"套用模板",exact:true}).click();
         await trade.getByText("模板已變更或移除，請核對最新設定後重新套用。",{exact:true}).waitFor();
         await trade.getByRole("button",{name:"套用模板",exact:true}).click();
-        assert.equal(await trade.getByLabel("交易現金帳戶").inputValue(),"fixture-cash");
+        assert.equal(await trade.getByLabel("交易現金帳戶").count(),0);
         assert.equal(await trade.getByLabel(/每月計畫金額/).inputValue(),"3000");
         assert.equal(await trade.getByLabel("實際成交價").inputValue(),"","template never copies price");
         assert.equal(await trade.getByLabel("成交股數").inputValue(),"","template never copies quantity");
@@ -1354,12 +1401,12 @@ async function checkHoldingEconomics(viewport) {
         assert.equal(await trade.getByLabel("成交股數").inputValue(),"1");
         await trade.getByLabel("成交股數").fill("100");
         await trade.getByLabel("實際成交價").fill("900");
-        assert.ok(await trade.getByRole("button",{name:"確認記錄買進"}).isDisabled(),"insufficient cash");
+        assert.ok(await trade.getByRole("button",{name:"確認記錄買進"}).isEnabled(),"Taiwan executed buy is not blocked by tracked cash");
         await trade.getByLabel("成交股數").fill("1");
         await trade.getByRole("button",{name:"確認記錄買進"}).click();
         await trade.waitFor({state:"hidden"});
         assert.equal(await page.evaluate(()=>sessionStorage.getItem("portfoliopilot:session-trade-draft:v1")),null,"confirmed draft cleared");
-        await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}");return d.holdings?.find(h=>h.id==="fixture-tw")?.quantity===3&&d.holdings?.find(h=>h.id==="fixture-cash")?.price===9100&&d.activities?.length===1;});
+        await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}");return d.holdings?.find(h=>h.id==="fixture-tw")?.quantity===3&&d.holdings?.find(h=>h.id==="fixture-cash")?.price===10000&&d.activities?.length===1&&d.activities[0]?.settlement?.deltaTwd===-900;});
         await page.getByRole("button",{name:"更多操作：台積電",exact:true}).click();
         await page.getByRole("dialog").getByRole("button",{name:"記錄賣出",exact:true}).click();
         await trade.getByTestId("trade-prefilled-security").waitFor();
@@ -1369,14 +1416,13 @@ async function checkHoldingEconomics(viewport) {
         assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").activities.length),1,"cancel never writes");
         await page.getByRole("button",{name:"更多操作：台積電",exact:true}).click();
         await page.getByRole("dialog").getByRole("button",{name:"記錄賣出",exact:true}).click();
-        await trade.getByLabel("交易現金帳戶").selectOption("fixture-cash");
         await trade.getByLabel("成交股數").fill("4");
         await trade.getByLabel("實際成交價").fill("1000");
         assert.ok(await trade.getByRole("button",{name:"確認記錄賣出"}).isDisabled(),"cannot sell more than held");
         await trade.getByLabel("成交股數").fill("1");
         await trade.getByRole("button",{name:"確認記錄賣出"}).click();
         await trade.waitFor({state:"hidden"});
-        await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}");return d.holdings?.find(h=>h.id==="fixture-tw")?.quantity===2&&d.holdings?.find(h=>h.id==="fixture-cash")?.price===10100&&d.activities?.length===2;});
+        await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}");return d.holdings?.find(h=>h.id==="fixture-tw")?.quantity===2&&d.holdings?.find(h=>h.id==="fixture-cash")?.price===10000&&d.activities?.length===2&&d.activities[1]?.settlement?.deltaTwd===1000;});
 
       }
       if(layout==="workbench"){

@@ -6,7 +6,7 @@ import { ArrowDownCircle, ArrowRightLeft, ArrowUpCircle, Banknote, Layers3, Penc
 import { toast } from "sonner";
 import type { ActivityType, AppState, Currency, Market, PortfolioActivity } from "@/lib/types";
 import { isCashFxActivityType, isCashTransferActivityType, isExternalActivityType, isPositionTransferActivityType, isTradeActivityType } from "@/lib/activity-data";
-import { localDateKey, localTimeKey, portfolioSummary } from "@/lib/calc";
+import { localDateKey, localTimeKey, portfolioStateSummary } from "@/lib/calc";
 import {
   buildHoldingLookupCatalog,
   searchHoldingLookupCatalog,
@@ -50,6 +50,9 @@ import {
 import { activityAmountTwd } from "@/lib/performance";
 import { canOfferTradeCorrection } from "@/lib/trade-correction";
 import { TradeCorrectionForm } from "./trade-correction-form";
+import { SettlementReconciliation } from "./settlement-reconciliation";
+import {isTaiwanSecuritiesOnly,settledTaiwanTradeIds} from "@/lib/settlement-links";
+import {revertTaiwanSettlement} from "@/lib/tw-trade-settlement";
 import { HistoricalTradeReconciliation } from "./historical-trade-reconciliation";
 import { DecisionReview } from "./decision-review";
 import { HistoricalTradeCorrectionForm } from "./historical-trade-correction-form";
@@ -75,7 +78,8 @@ const labels: Record<ActivityType, string> = {
   transfer: "內部轉帳",
   fx_conversion: "內部換匯",
   position_transfer: "持股移轉",
-  corporate_action: "股數調整"
+  corporate_action: "股數調整",
+  settlement:"交割核銷"
 };
 
 const icons: Record<ActivityType, typeof Banknote> = {
@@ -88,7 +92,8 @@ const icons: Record<ActivityType, typeof Banknote> = {
   transfer: ArrowRightLeft,
   fx_conversion: ArrowRightLeft,
   position_transfer: ArrowRightLeft,
-  corporate_action: Layers3
+  corporate_action: Layers3,
+  settlement:ReceiptText
 };
 
 function nextActivityId(activities: PortfolioActivity[], date: string) {
@@ -114,6 +119,9 @@ function OpeningBuyForm({
     [currency, state.holdings]
   );
   const [cashHoldingId, setCashHoldingId] = useState("");
+  const brokerAccounts=[...new Set(["預設帳戶",...state.holdings.map(h=>accountName(h.account))])];
+  const [brokerAccount,setBrokerAccount]=useState(brokerAccounts.length===2?brokerAccounts[1]!:"預設帳戶");
+  const deferred=market==="TW";
   const selectedCash = compatibleCash.find((holding) => holding.id === cashHoldingId) ?? compatibleCash[0] ?? null;
   const [catalog, setCatalog] = useState<HoldingLookupCandidate[]>([]);
   const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -162,8 +170,8 @@ function OpeningBuyForm({
   const name = market === "TW" ? (candidate?.name ?? "") : usName.trim();
   const sector = market === "TW" ? (candidate?.industry ?? "") : usSector.trim();
   const assetType = market === "TW" ? (candidate?.type ?? "stock") : usType;
-  const sufficientCash = selectedCash !== null && totalOutflow <= selectedCash.price + 1e-9;
-  const valid = Boolean(selectedCash) &&
+  const sufficientCash = deferred || (selectedCash !== null && totalOutflow <= selectedCash.price + 1e-9);
+  const valid = (deferred || Boolean(selectedCash)) &&
     quantity > 0 &&
     executionPrice > 0 &&
     currentPrice > 0 &&
@@ -188,13 +196,15 @@ function OpeningBuyForm({
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!valid || !selectedCash) return;
+    if (!valid || (!deferred&&!selectedCash)) return;
 
     const activityId = nextActivityId(state.activities, today);
     const saved = onSave({
       id: activityId,
       date: today,
-      cashHoldingId: selectedCash.id,
+      cashHoldingId: deferred?"":selectedCash!.id,
+      deferTaiwanSettlement:deferred,
+      securitiesOnly:deferred&&isTaiwanSecuritiesOnly(state,{market,currency,account:brokerAccount}),
       position: {
         id: `holding-${activityId}`,
         symbol,
@@ -204,7 +214,7 @@ function OpeningBuyForm({
         price: currentPrice,
         currency,
         sector,
-        account: accountName(selectedCash.account),
+        account: deferred?accountName(brokerAccount):accountName(selectedCash!.account),
         ...(market === "TW" && candidate
           ? { priceSource: candidate.venue, priceAsOf: candidate.date }
           : { priceSource: "manual" as const })
@@ -294,7 +304,7 @@ function OpeningBuyForm({
         </div>
       )}
 
-      <select className="field" value={selectedCash?.id ?? ""} onChange={(event) => setCashHoldingId(event.target.value)}>
+      {deferred?<label className="block text-xs">券商／帳戶<select aria-label="首次買進券商" className="field mt-1" value={brokerAccount} onChange={e=>setBrokerAccount(e.target.value)}>{brokerAccounts.map(a=><option key={a}>{a}</option>)}</select></label>:<>      <select className="field" value={selectedCash?.id ?? ""} onChange={(event) => setCashHoldingId(event.target.value)}>
         <option value="">選擇 {currency} 現金帳戶</option>
         {compatibleCash.map((holding) => (
           <option key={holding.id} value={holding.id}>
@@ -302,7 +312,7 @@ function OpeningBuyForm({
           </option>
         ))}
       </select>
-      {!compatibleCash.length ? <p className="px-1 text-xs text-[#8b6538] dark:text-[#e0bd8c]">沒有 {currency} 現金帳戶，請先到「持股」新增對應幣別現金。</p> : null}
+      {!compatibleCash.length ? <p className="px-1 text-xs text-[#8b6538] dark:text-[#e0bd8c]">沒有 {currency} 現金帳戶，請先到「持股」新增對應幣別現金。</p> : null}</>}
 
       <div className="grid grid-cols-2 gap-3">
         <input className="field" type="number" min="0.000001" step="any" placeholder="買進數量" value={quantity || ""} onChange={(event) => setQuantity(Number(event.target.value))} />
@@ -319,13 +329,13 @@ function OpeningBuyForm({
 
       <div className="rounded-2xl border border-black/6 bg-black/[.018] p-3 text-xs leading-5 text-black/48 dark:border-white/8 dark:bg-white/[.025] dark:text-white/48">
         <div className="flex justify-between gap-3"><span>含費稅總支出</span><strong>{currency} {Number.isFinite(totalOutflow) ? totalOutflow.toLocaleString() : "—"}</strong></div>
-        {selectedCash ? <div className="mt-1 flex justify-between gap-3"><span>現金餘額</span><strong>{selectedCash.price.toLocaleString()} → {(selectedCash.price - totalOutflow).toLocaleString()}</strong></div> : null}
-        {selectedCash && !sufficientCash ? <p className="mt-2 text-[#8b6538] dark:text-[#e0bd8c]">現金不足，首次買進不會寫入任何資料。</p> : null}
+        {!deferred&&selectedCash ? <div className="mt-1 flex justify-between gap-3"><span>現金餘額</span><strong>{selectedCash.price.toLocaleString()} → {(selectedCash.price - totalOutflow).toLocaleString()}</strong></div> : null}
+        {!deferred&&selectedCash && !sufficientCash ? <p className="mt-2 text-[#8b6538] dark:text-[#e0bd8c]">現金不足，首次買進不會寫入任何資料。</p> : null}
       </div>
 
       <textarea className="field resize-none" rows={3} placeholder="備註（選填）" value={note} onChange={(event) => setNote(event.target.value)} />
       <p className="text-xs leading-5 pp-readable-muted">
-        首次買進會同時建立新持股、扣現金並寫入交易。之後加碼請使用一般「買進」，避免重複建立相同部位。
+        {deferred?"首次買進建立持股與待交割款項，不變更銀行現金。":"首次買進會同時建立新持股、扣現金並寫入交易。"}之後加碼請使用一般「買進」，避免重複建立相同部位。
       </p>
       <Button type="submit" disabled={!valid} className="w-full"><Plus size={16} />建立部位並買進</Button>
       <Dialog.Close asChild>
@@ -915,6 +925,7 @@ function ActivityForm({
   const trade = isTradeActivityType(type);
   const corporate = type === "corporate_action";
   const selectedHolding = tradeHoldings.find((holding) => holding.id === tradeHoldingId) ?? null;
+  const deferredTrade=trade&&selectedHolding?.market==="TW"&&selectedHolding.currency==="TWD";
   const selectedTradeCash = cashHoldings.find((holding) => holding.id === tradeCashHoldingId) ?? null;
   const selectedCash = cashHoldings.find((holding) => holding.id === cashHoldingId) ?? null;
   const transferSources = cashHoldings.filter((source) =>
@@ -942,10 +953,10 @@ function ActivityForm({
   const tradeNet = type === "sell" ? tradeGross - fee - tax : tradeGross + fee + tax;
   const cashOnlyDebit = type === "withdrawal" || type === "fee";
   const historicalCash = !trade && !transfer && !corporate && date < today;
-  const tradeCashSufficient = type !== "buy" || (selectedTradeCash !== null && tradeNet <= selectedTradeCash.price + 1e-9);
+  const tradeCashSufficient = deferredTrade || type !== "buy" || (selectedTradeCash !== null && tradeNet <= selectedTradeCash.price + 1e-9);
   const cashOnlySufficient = historicalCash || !cashOnlyDebit || (selectedCash !== null && amount <= selectedCash.price + 1e-9);
   const transferSufficient = selectedTransferFrom !== null && amount <= selectedTransferFrom.price + 1e-9;
-  const currentPortfolioValueTwd = portfolioSummary(state.holdings, state.usdTwd).total;
+  const currentPortfolioValueTwd = portfolioStateSummary(state).total;
   const effectiveFxRate = external && boundaryMode === "auto" && currency === "USD" ? state.usdTwd : fxRate;
   const boundaryValid = !external ||
     (boundaryMode === "auto"
@@ -957,8 +968,7 @@ function ActivityForm({
     boundaryValid &&
     (trade
       ? Boolean(selectedHolding) &&
-        Boolean(selectedTradeCash) &&
-        selectedTradeCash?.currency === selectedHolding?.currency &&
+        (deferredTrade||(Boolean(selectedTradeCash) && selectedTradeCash?.currency === selectedHolding?.currency)) &&
         date === today &&
         quantity > 0 &&
         price > 0 &&
@@ -986,8 +996,8 @@ function ActivityForm({
   const usableTemplate=tradeContext?matchingRecurringBuy(templates,state.holdings,tradeContext.holdingId):null;
   const budget=Number(budgetText);
   function saveTemplate(){
-    if(!tradeContext||type!=="buy"||!selectedHolding||!selectedTradeCash||selectedTradeCash.currency!==selectedHolding.currency||!Number.isFinite(budget)||budget<=0||budget>1e12)return;
-    const next:RecurringBuyTemplate={holdingId:selectedHolding.id,securityKey:templateIdentity(selectedHolding),cashId:selectedTradeCash.id,cashKey:templateIdentity(selectedTradeCash),budget};
+    if(!tradeContext||type!=="buy"||!selectedHolding||(!deferredTrade&&(!selectedTradeCash||selectedTradeCash.currency!==selectedHolding.currency))||!Number.isFinite(budget)||budget<=0||budget>1e12)return;
+    const next:RecurringBuyTemplate={holdingId:selectedHolding.id,securityKey:templateIdentity(selectedHolding),cashId:deferredTrade?"":selectedTradeCash!.id,cashKey:deferredTrade?"":templateIdentity(selectedTradeCash!),budget};
     try{const result=editRecurringBuy(localStorage,next.holdingId,next);if(!result.ok){setTemplateMessage(result.reason==="capacity"?"模板已達 50 份，請先移除不需要的模板。":"無法保存模板，原有設定未變更。");return;}setTemplates(result.rows);setTemplateMessage("已儲存計畫，不會建立交易。");}catch{setTemplateMessage("無法保存模板。");}
   }
   function applyTemplate(){
@@ -998,7 +1008,7 @@ function ActivityForm({
       const latest=matchingRecurringBuy(rows,state.holdings,tradeContext.holdingId);
       setTemplates(rows);
       if(!latest||!sameRecurringBuy(latest,usableTemplate)){setTemplateMessage("模板已變更或移除，請核對最新設定後重新套用。");return;}
-      setTradeCashHoldingId(latest.cashId);setBudgetText(String(latest.budget));setTemplateMessage("已帶入計畫金額及帳戶，請輸入本次實際成交資料。");
+      setTradeCashHoldingId(latest.cashId);setBudgetText(String(latest.budget));setTemplateMessage("已帶入計畫金額，請輸入本次實際成交資料。");
     }catch{setTemplateMessage("無法確認最新模板，未帶入資料。");}
   }
   function removeTemplate(){if(!tradeContext)return;try{const result=editRecurringBuy(localStorage,tradeContext.holdingId,null);if(!result.ok){setTemplateMessage("無法移除模板，原有設定未變更。");return;}setTemplates(result.rows);setBudgetText("");setTemplateMessage("已移除模板。");}catch{setTemplateMessage("無法移除模板。");}}
@@ -1007,7 +1017,7 @@ function ActivityForm({
   function saveDraft(){
     if(!tradeContext||!selectedHolding||(type!=="buy"&&type!=="sell"))return;
     if(localDateKey()!==openedDate){setDraftMessage("日期已變更，請重新開啟表單後確認；尚未儲存。");return;}
-    const next:TradeDraft={date:today,type,holdingId:selectedHolding.id,securityStamp:holdingDraftStamp(selectedHolding),cashId:selectedTradeCash?.id??"",cashStamp:selectedTradeCash?holdingDraftStamp(selectedTradeCash):"",quantity,price,fee,tax,fxRate,note};
+    const next:TradeDraft={date:today,type,holdingId:selectedHolding.id,securityStamp:holdingDraftStamp(selectedHolding),cashId:deferredTrade?"":selectedTradeCash?.id??"",cashStamp:!deferredTrade&&selectedTradeCash?holdingDraftStamp(selectedTradeCash):"",quantity,price,fee,tax,fxRate,note};
     if(!writeTradeDraft(next)){setDraftMessage("無法保存草稿，請確認數字非負且有限、備註長度符合限制，或檢查本機儲存。");return;}
     setDraft(next);setDraftMessage("已暫存於此分頁，未寫入交易紀錄。");
   }
@@ -1111,7 +1121,9 @@ function ActivityForm({
         date,
         type,
         holdingId: selectedHolding.id,
-        cashHoldingId: selectedTradeCash!.id,
+        cashHoldingId: deferredTrade?"":selectedTradeCash!.id,
+        deferTaiwanSettlement:deferredTrade,
+        securitiesOnly:isTaiwanSecuritiesOnly(state,selectedHolding),
         quantity,
         price,
         fee,
@@ -1206,7 +1218,7 @@ function ActivityForm({
     <form onSubmit={submit} className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <select aria-label="交易類型" className="field" value={type} onChange={(event) => changeType(event.target.value as ActivityType)}>
-          {Object.entries(labels).filter(([value]) => tradeContext?(value==="buy"||value==="sell"):(value !== "fx_conversion" && value !== "position_transfer")).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(labels).filter(([value]) => tradeContext?(value==="buy"||value==="sell"):(value !== "fx_conversion" && value !== "position_transfer" && value !== "settlement")).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <input
           className="field"
@@ -1229,7 +1241,7 @@ function ActivityForm({
 
       {date > today ? <p className="px-1 text-xs text-[#8b6538] dark:text-[#e0bd8c]">不能新增未來日期的交易／現金流；請改成實際發生日。</p> : null}
       {trade || corporate ? (
-        <div className="rounded-xl border border-current/10 px-3 py-2 text-xs leading-5 opacity-90">{tradeContext?"僅記錄今日已成交的買賣，儲存後同步更新本機持股與現金；不會向券商下單。":"買進、賣出及股數調整僅限今日；歷史交易請使用補登功能。"}</div>
+        <div className="rounded-xl border border-current/10 px-3 py-2 text-xs leading-5 opacity-90">{tradeContext?"僅記錄今日已成交的買賣，台股更新持股及待交割款項；不會向券商下單。":"買進、賣出及股數調整僅限今日；歷史交易請使用補登功能。"}</div>
       ) : null}
       {historicalCash ? (
         <div className="rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] px-4 py-3 text-xs leading-5 text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
@@ -1269,7 +1281,7 @@ function ActivityForm({
           {!tradeHoldings.length ? (
             <p className="mt-2 px-1 text-xs text-[#8b6538] dark:text-[#e0bd8c]">目前沒有可連動的投資部位。請先到「持股」建立部位，再記錄新式連動交易。</p>
           ) : null}
-          <select
+          {deferredTrade?<p className="mt-2 text-xs pp-readable-muted" data-testid="managed-trade-settlement">券商：{accountName(selectedHolding?.account)} · 台股 T+2 交割，不需入金或指定現金帳戶。</p>:<>          <select
             aria-label="交易現金帳戶"
             className="field mt-3"
             value={tradeCashHoldingId}
@@ -1289,7 +1301,7 @@ function ActivityForm({
           ) : null}
           <p className="mt-2 px-1 text-[11px] leading-5 pp-readable-muted">
             {tradeContext&&!selectedTradeCash?"請確認本次交易使用的現金帳戶，不會自動選擇其他券商帳戶。":"現金不足時不會儲存買進紀錄。"}
-          </p>
+          </p></>}
         </div>
       ) : transfer ? (
         <div className="space-y-3">
@@ -1536,7 +1548,7 @@ function ActivityForm({
           <div className="rounded-2xl border border-black/6 bg-black/[.018] p-3 text-xs leading-5 text-black/48 dark:border-white/8 dark:bg-white/[.025] dark:text-white/48">
             <div className="flex justify-between gap-3"><span>成交總額</span><strong>{selectedHolding?.currency ?? currency} {Number.isFinite(tradeGross) ? tradeGross.toLocaleString() : "—"}</strong></div>
             <div className="mt-1 flex justify-between gap-3"><span>{type === "sell" ? "扣除費稅後淨收入" : "含費稅總支出"}</span><strong>{selectedHolding?.currency ?? currency} {Number.isFinite(tradeNet) ? tradeNet.toLocaleString() : "—"}</strong></div>
-            {selectedTradeCash ? (
+            {!deferredTrade&&selectedTradeCash ? (
               <div className="mt-1 flex justify-between gap-3">
                 <span>現金餘額</span>
                 <strong>
@@ -1544,7 +1556,7 @@ function ActivityForm({
                 </strong>
               </div>
             ) : null}
-            {type === "buy" && selectedTradeCash && tradeNet > selectedTradeCash.price + 1e-9 ? (
+            {!deferredTrade&&type === "buy" && selectedTradeCash && tradeNet > selectedTradeCash.price + 1e-9 ? (
               <p className="mt-2 text-[#8b6538] dark:text-[#e0bd8c]">現金不足，這筆買進不會寫入任何資料。</p>
             ) : null}
             {type === "sell" && selectedHolding && quantity > selectedHolding.quantity ? (
@@ -1603,7 +1615,7 @@ function ActivityForm({
 
       {!tradeContext&&<p className="text-xs leading-5 opacity-90">歷史買賣請用補登功能，不會修改目前持股或現金。</p>}
 
-      {tradeContext&&type==="buy"&&<details className="rounded-xl border border-current/15 p-2"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">定期定額模板{savedTemplate?" · 已設定":""}</summary><p className="text-xs opacity-90">只記住每月計畫金額及指定現金帳戶。成交價、股數、費稅與匯率仍須核對；不會自動下單或記帳。</p>{savedTemplate&&!usableTemplate&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">部位或帳戶已變更，請重新設定。</p>}{usableTemplate&&<div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-xs">{selectedHolding?.currency} {usableTemplate.budget.toLocaleString()} / 月</span><GhostButton type="button" onClick={applyTemplate}>套用模板</GhostButton></div>}<label className="mt-2 block text-xs font-medium" htmlFor="recurring-buy-budget">每月計畫金額（{selectedHolding?.currency??currency}）</label><input id="recurring-buy-budget" type="number" min="0" max="1000000000000" step="any" inputMode="decimal" className="field mt-1" value={budgetText} onChange={e=>setBudgetText(e.target.value)} placeholder="例如 3000"/>{budget>0&&Number.isFinite(budget)&&quantity>0&&price>0&&<p className="mt-2 text-xs opacity-90">本次含費稅支出 {tradeNet.toLocaleString()} · 與計畫差額 {(budget-tradeNet).toLocaleString()}（正數為剩餘）</p>}<div className="mt-2 flex flex-wrap gap-2"><GhostButton type="button" disabled={!selectedHolding||!selectedTradeCash||selectedTradeCash.currency!==selectedHolding.currency||!Number.isFinite(budget)||budget<=0||budget>1e12} onClick={saveTemplate}>儲存模板</GhostButton>{savedTemplate&&<GhostButton type="button" onClick={removeTemplate}>移除模板</GhostButton>}</div>{templateMessage&&<p role="status" className="mt-2 text-xs">{templateMessage}</p>}</details>}
+      {tradeContext&&type==="buy"&&<details className="rounded-xl border border-current/15 p-2"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">定期定額模板{savedTemplate?" · 已設定":""}</summary><p className="text-xs opacity-90">只記住每月計畫金額；美股另保留指定現金帳戶。成交價、股數、費稅與匯率仍須核對；不會自動下單或記帳。</p>{savedTemplate&&!usableTemplate&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">部位或帳戶已變更，請重新設定。</p>}{usableTemplate&&<div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-xs">{selectedHolding?.currency} {usableTemplate.budget.toLocaleString()} / 月</span><GhostButton type="button" onClick={applyTemplate}>套用模板</GhostButton></div>}<label className="mt-2 block text-xs font-medium" htmlFor="recurring-buy-budget">每月計畫金額（{selectedHolding?.currency??currency}）</label><input id="recurring-buy-budget" type="number" min="0" max="1000000000000" step="any" inputMode="decimal" className="field mt-1" value={budgetText} onChange={e=>setBudgetText(e.target.value)} placeholder="例如 3000"/>{budget>0&&Number.isFinite(budget)&&quantity>0&&price>0&&<p className="mt-2 text-xs opacity-90">本次含費稅支出 {tradeNet.toLocaleString()} · 與計畫差額 {(budget-tradeNet).toLocaleString()}（正數為剩餘）</p>}<div className="mt-2 flex flex-wrap gap-2"><GhostButton type="button" disabled={!selectedHolding||(!deferredTrade&&(!selectedTradeCash||selectedTradeCash.currency!==selectedHolding.currency))||!Number.isFinite(budget)||budget<=0||budget>1e12} onClick={saveTemplate}>儲存模板</GhostButton>{savedTemplate&&<GhostButton type="button" onClick={removeTemplate}>移除模板</GhostButton>}</div>{templateMessage&&<p role="status" className="mt-2 text-xs">{templateMessage}</p>}</details>}
       {tradeContext&&<details className="rounded-xl border border-current/15 p-2" open={draftMatches?true:undefined}><summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">交易草稿{draftMatches?" · 有暫存":""}</summary><p className="text-xs opacity-90">僅此分頁、同一天、同一部位及買賣方向。儲存會覆蓋上一份草稿；不會自動寫入交易。</p>{draftMatches&&!resumable&&<p className="mt-2 text-xs text-amber-700 dark:text-amber-300">日期、買賣方向或部位／現金已變更，不能恢復這份草稿。</p>}<div className="mt-2 flex flex-wrap gap-2"><GhostButton type="button" disabled={!selectedHolding} onClick={saveDraft}>暫存草稿</GhostButton>{draftMatches&&<><GhostButton type="button" disabled={!resumable} onClick={resumeDraft}>恢復草稿</GhostButton><GhostButton type="button" onClick={discardDraft}>清除草稿</GhostButton></>}</div>{draftMessage&&<p role="status" className="mt-2 text-xs">{draftMessage}</p>}</details>}
       <Button type="submit" disabled={!valid} className="w-full"><Plus size={16} />{tradeContext?"確認記錄"+(type==="sell"?"賣出":"買進"):"新增紀錄"}</Button>
       <Dialog.Close asChild>
@@ -1892,6 +1904,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
         </div>
       </div>
 
+      <SettlementReconciliation state={state} onChange={onChange}/>
       <HistoricalTradeReconciliation state={state}/>
       <DecisionReview state={state}/>
 
@@ -1936,6 +1949,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
                       {external ? <Badge tone="good">外部現金流</Badge> : (transfer || fxConversion || positionTransfer) ? <Badge>內部資產搬移</Badge> : <Badge>內部紀錄</Badge>}
                       {activity.inventoryImpact ? <Badge tone="good">已套用持股</Badge> : null}
                       {activity.cashImpact ? <Badge tone="good">已連動現金</Badge> : null}
+                      {activity.settlement ? <Badge>{activity.settlement.status==="untracked"?"僅股票記帳":settledTaiwanTradeIds(state.activities).has(activity.id)?"已交割":"待交割"}</Badge> : null}
                       {historicalTrade ? <Badge tone="warn">歷史買賣・Ledger-only</Badge> : null}
                       {activity.historicalTrade?.importSource === "csv" ? <Badge>CSV 匯入</Badge> : null}
                       {ledgerOnlyCash ? <Badge tone="warn">Ledger-only・未改目前現金</Badge> : null}
@@ -1991,6 +2005,8 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
                         股數倍率 ×{activity.inventoryImpact.ratio.toLocaleString()} · 股數 {activity.inventoryImpact.before.quantity.toLocaleString()} → {activity.inventoryImpact.after.quantity.toLocaleString()} · 平均成本 {activity.inventoryImpact.before.averageCost.toLocaleString()} → {activity.inventoryImpact.after.averageCost.toLocaleString()}
                       </p>
                     ) : null}
+                    {activity.settlement&&<p className="text-xs pp-readable-muted">{activity.settlement.status==="untracked"?"成交款（未追蹤銀行）":settledTaiwanTradeIds(state.activities).has(activity.id)?"成交交割款":"待交割"}{activity.settlement.deltaTwd<0?"應付":"應收"} TWD {Math.abs(activity.settlement.deltaTwd).toLocaleString("zh-TW")} · 成交紀錄與銀行款項分開</p>}
+                    {activity.settlementBatch&&<p className="text-xs pp-readable-muted">已核銷 {activity.settlementBatch.tradeIds.length} 筆成交 · 淨額 TWD {activity.settlementBatch.netTwd.toLocaleString("zh-TW")} · 非外部入出金</p>}
                     {activity.cashImpact ? (
                       <p className="mt-1 text-xs pp-readable-muted">
                         {accountName(activity.cashImpact.before.account)} · 現金 {activity.cashImpact.delta > 0 ? "+" : ""}{activity.cashImpact.delta.toLocaleString()} · {activity.cashImpact.before.price.toLocaleString()} → {(activity.cashImpact.after?.price ?? 0).toLocaleString()}
@@ -2067,6 +2083,12 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
                           } catch (error) {
                             toast.error(error instanceof Error ? error.message : "無法安全回滾股數調整");
                           }
+                          return;
+                        }
+
+                        if(activity.type==="settlement"){
+                          if(!window.confirm("撤銷這筆交割核銷？成交紀錄將重新列為待交割。"))return;
+                          try{if(onChange(revertTaiwanSettlement(state,activity.id)))toast.success("交割核銷已撤銷");}catch(error){toast.error(error instanceof Error?error.message:"無法安全撤銷交割");}
                           return;
                         }
 

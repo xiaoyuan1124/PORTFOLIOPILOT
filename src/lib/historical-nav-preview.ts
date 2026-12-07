@@ -1,5 +1,6 @@
 import type {AppState,Holding,PortfolioActivity} from "./types";
 import {validDate} from "./stock-decision";
+import {unsettledTaiwanTrades} from "./settlement-links";
 import type {TwPriceHistoryIndex,TwPriceHistorySeries} from "./price-history-data";
 type Patch={id:string;before:Holding|null;after:Holding|null};
 type Identity={market:"TWSE"|"TPEx";code:string};
@@ -8,10 +9,11 @@ function match(a:Holding|null,b:Holding|null){
  return a.id===b.id&&a.market===b.market&&a.symbol===b.symbol&&a.type===b.type&&a.currency===b.currency&&(a.account??"")===(b.account??"")&&a.quantity===b.quantity&&(a.type==="cash"?a.price===b.price:a.averageCost===b.averageCost);
 }
 function patches(a:PortfolioActivity):Patch[]{
+ if(a.type==="settlement"){const cash=a.settlementBatch?.cash;if(!a.settlementBatch)throw Error("交割核銷缺紀錄："+a.date);return cash?[{id:cash.cashHoldingId,before:cash.before,after:cash.after}]:[];}
  if(a.historicalTrade)throw Error("存在僅記帳的歷史交易："+a.date);
  if(a.type==="buy"||a.type==="sell"){
-  if(a.inventoryImpact?.kind!=="trade"||!a.cashImpact)throw Error("交易缺庫存或現金異動紀錄："+a.date);
-  return [{id:a.inventoryImpact.holdingId,before:a.inventoryImpact.before,after:a.inventoryImpact.after},{id:a.cashImpact.cashHoldingId,before:a.cashImpact.before,after:a.cashImpact.after}];
+  if(a.inventoryImpact?.kind!=="trade"||(!a.cashImpact&&!a.settlement))throw Error("交易缺庫存或現金／交割異動紀錄："+a.date);
+  return [{id:a.inventoryImpact.holdingId,before:a.inventoryImpact.before,after:a.inventoryImpact.after},...(a.cashImpact?[{id:a.cashImpact.cashHoldingId,before:a.cashImpact.before,after:a.cashImpact.after}]:[])];
  }
  if(a.type==="corporate_action"){
   const i=a.inventoryImpact;
@@ -50,7 +52,7 @@ export function reverseInventoryAtClose(state:AppState,date:string,today:string)
   }
   for(const p of changes){if(p.before)inventory.set(p.id,p.before);else inventory.delete(p.id);}
  }
- return {holdings:[...inventory.values()],reversed:later.length};
+ return {holdings:[...inventory.values()],reversed:later.length,pendingSettlementTwd:unsettledTaiwanTrades(state.activities,date).reduce((sum,a)=>sum+a.settlement!.deltaTwd,0)};
 }
 export function historicalIdentities(holdings:readonly Holding[]):Identity[]{
  const ids=new Map<string,Identity>();
@@ -63,7 +65,7 @@ export function historicalIdentities(holdings:readonly Holding[]):Identity[]{
  }
  return [...ids.values()];
 }
-export function valueHistoricalInventory(holdings:readonly Holding[],date:string,index:Pick<TwPriceHistoryIndex,"generatedAt"|"failed">,series:ReadonlyMap<string,TwPriceHistorySeries>){
+export function valueHistoricalInventory(holdings:readonly Holding[],date:string,index:Pick<TwPriceHistoryIndex,"generatedAt"|"failed">,series:ReadonlyMap<string,TwPriceHistorySeries>,pendingSettlementTwd=0){
  historicalIdentities(holdings);
  let total=0,cost=0;
  const lines:{symbol:string;quantity:number;close:number;value:number}[]=[];
@@ -81,5 +83,8 @@ export function valueHistoricalInventory(holdings:readonly Holding[],date:string
   lines.push({symbol:h.symbol,quantity:h.quantity,close,value});
  }
  if(!Number.isFinite(total)||!Number.isFinite(cost)||total<0||cost<0)throw Error("估值無效。");
+ if(!Number.isFinite(pendingSettlementTwd)||!Number.isFinite(total+pendingSettlementTwd)||!Number.isFinite(cost+pendingSettlementTwd))throw Error("歷史交割估值無效。");
+ total+=pendingSettlementTwd;cost+=pendingSettlementTwd;
+ if(pendingSettlementTwd!==0)lines.push({symbol:"待交割淨額",quantity:1,close:pendingSettlementTwd,value:pendingSettlementTwd});
  return {date,total,cost,gain:total-cost,lines,generation:index.generatedAt};
 }

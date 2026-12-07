@@ -1,4 +1,5 @@
 "use client";
+import {isTaiwanSecuritiesOnly} from "@/lib/settlement-links";
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {AppState,Holding} from "@/lib/types";
 import {accountName} from "@/lib/local-data";
@@ -42,25 +43,27 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
  const held=mode==="us"?us?.holding:mode==="existing"?holdings.find(h=>h.id===id):matchedAccount?.holding;
  const newSecurity:Omit<Holding,"id"|"quantity"|"averageCost">|undefined=mode==="us"?us?.position:mode==="new"&&candidate&&!held&&!matchedAccount?.conflict?{symbol:candidate.code,name:candidate.name,market:"TW",type:candidate.type,currency:"TWD",sector:candidate.industry||"未分類",account,price:candidate.close,priceSource:candidate.venue,priceAsOf:candidate.date}:undefined;
  const security=held??newSecurity,currency=mode==="us"?"USD":security?.currency??"TWD";
+ const deferred=security?.market==="TW"&&security.currency==="TWD";
+ const securitiesOnly=!!security&&isTaiwanSecuritiesOnly(state,security);
  let cash:Holding|undefined,cashError="";
- try{if(security)cash=sameAccountCash(state,security);}catch(e){cashError=e instanceof Error?e.message:"現金帳戶無法確認";}
+ try{if(security&&!deferred)cash=sameAccountCash(state,security);}catch(e){cashError=e instanceof Error?e.message:"現金帳戶無法確認";}
  const q=Number(quantity),p=Number(price),f=Number(fee),t=Number(tax),fund=Number(funding),rate=currency==="USD"?Number(fx):1;
  const amounts=quickTradeAmounts(type,q,p,f,t,held?.averageCost),balance=cash?.price??0;
- const shortfall=Math.max(0,amounts.net-balance),needsFunding=type==="buy"&&shortfall>1e-9;
- const valid=!!security&&(mode!=="us"||usConfirmed)&&!cashError&&[q,p,f,t,fund,rate,amounts.net].every(Number.isFinite)&&q>0&&p>0&&f>=0&&t>=0&&fund>=0&&rate>0&&amounts.net>0&&(security.market!=="TW"||Number.isInteger(q))&&(type==="sell"?!!held&&q<=held.quantity+1e-9:(!needsFunding||fund>=shortfall-1e-9)&&(fund===0||confirmed));
+ const shortfall=Math.max(0,amounts.net-balance),needsFunding=!deferred&&type==="buy"&&shortfall>1e-9;
+ const valid=!!security&&(mode!=="us"||usConfirmed)&&!cashError&&[q,p,f,t,fund,rate,amounts.net].every(Number.isFinite)&&q>0&&p>0&&f>=0&&t>=0&&fund>=0&&rate>0&&amounts.net>0&&(security.market!=="TW"||Number.isInteger(q))&&(type==="sell"?!!held&&q<=held.quantity+1e-9:(deferred||((!needsFunding||fund>=shortfall-1e-9)&&(fund===0||confirmed))));
  function resetSelection(){setQuantity("");setPrice("");setFunding("");setConfirmed(false);setError("");}
  function submit(e:React.FormEvent){
   e.preventDefault();if(!valid||!security||submitted.current)return;
   submitted.current=true;
   try{
    const txId="quick-"+crypto.randomUUID(),date=localDateKey();
-   const next=applyQuickTrade(state,{id:txId,date,type,...(held?{holdingId:held.id}:{position:{...newSecurity!,id:txId+"-security"}}),quantity:q,price:p,fee:f,tax:t,fxRate:rate,funding:type==="buy"?fund:0,fundingConfirmed:confirmed,note});
+   const next=applyQuickTrade(state,{id:txId,date,type,...(held?{holdingId:held.id}:{position:{...newSecurity!,id:txId+"-security"}}),quantity:q,price:p,fee:f,tax:t,fxRate:rate,funding:type==="buy"&&!deferred?fund:0,fundingConfirmed:!deferred&&confirmed,deferTaiwanSettlement:deferred,securitiesOnly,note});
    if(!onChange(next)){submitted.current=false;setError("未能安全儲存，請檢查資料狀態。請先確認目前庫存再重試。");return;}
-   toast.success(type==="buy"?"買進已記錄，庫存與現金已更新":"賣出已記錄，損益與現金已更新",{description:security.symbol+" · "+accountName(security.account),icon:<CheckCircle2 className="pp-success-icon" size={20}/>,duration:3500});onDone();
+   toast.success(securitiesOnly?(type==="buy"?"買進已記錄，持股已更新":"賣出已記錄，持股及損益已更新"):deferred?(type==="buy"?"買進已記錄，持股及待交割已更新":"賣出已記錄，損益及待交割已更新"):(type==="buy"?"買進已記錄，庫存與現金已更新":"賣出已記錄，損益與現金已更新"),{description:security.symbol+" · "+accountName(security.account),icon:<CheckCircle2 className="pp-success-icon" size={20}/>,duration:3500});onDone();
   }catch(e){submitted.current=false;setError(e instanceof Error?e.message:"交易未儲存");}
  }
  return <form onSubmit={submit} className="space-y-3" data-testid="quick-trade-form">
-  <p className="text-xs pp-readable-muted">記錄今日已成交的交易，不會向券商下單。現金採成交日記帳，並非券商實際交割後的可動用餘額。</p>
+  <p className="text-xs pp-readable-muted">記錄今日已成交的交易，不會向券商下單。台股成交與 T+2 交割分開記錄，無須先入金。</p>
   {type==="buy"&&!initialCandidate&&!lockHolding&&<div role="group" aria-label="買進市場" className="grid grid-cols-2 gap-1"><GhostButton type="button" aria-pressed={mode!=="us"} onClick={()=>{setMode("existing");setId("");setCandidate(null);setQuery("");resetSelection();}}>台股／既有持股</GhostButton><GhostButton type="button" aria-pressed={mode==="us"} onClick={()=>{setMode("us");setId("");setCandidate(null);setQuery("");setUsConfirmed(false);resetSelection();}}>新增美股（手動）</GhostButton></div>}
   {type==="sell"?<label className="block text-sm font-medium">股票名稱／代號<select aria-label="買賣標的" className="field mt-1 min-w-0 max-w-full" value={id} onChange={e=>{setId(e.target.value);resetSelection();}}><option value="">選擇持股</option>{holdings.map(h=><option key={h.id} value={h.id}>{h.symbol} · {h.name} · {accountName(h.account)} · {h.quantity} 股</option>)}</select></label>:mode==="us"?<div className="space-y-2" data-testid="manual-us-trade"><p className="text-xs pp-readable-muted">尚無已驗證的免費美股行情來源。請依成交單輸入；新部位估值暫以實際成交價標記為手動，並非最新收盤價。</p><div className="grid grid-cols-2 gap-2"><label className="text-xs">美股代號<input className="field mt-1" value={usSymbol} onChange={e=>{setUsSymbol(e.target.value);setUsConfirmed(false);}} placeholder="VOO"/></label><label className="text-xs">類型<select aria-label="美股類型" className="field mt-1" value={usType} onChange={e=>{setUsType(e.target.value as "stock"|"etf");setUsConfirmed(false);}}><option value="stock">股票</option><option value="etf">ETF</option></select></label></div><label className="block text-xs">美股名稱<input className="field mt-1" value={usName} onChange={e=>{setUsName(e.target.value);setUsConfirmed(false);}}/></label><label className="block text-xs">券商／帳戶<select className="field mt-1" value={account} onChange={e=>{setAccount(e.target.value);setUsConfirmed(false);setFunding("");setConfirmed(false);}}>{accounts.map(a=><option key={a}>{a}</option>)}</select></label><label className="flex min-h-11 items-center gap-2 text-xs"><input type="checkbox" checked={usConfirmed} onChange={e=>setUsConfirmed(e.target.checked)}/>我已核對代號、類型及美元成交資料</label>{us?.error&&price&&<p role="status" className="text-xs text-amber-700 dark:text-amber-300">{us.error}</p>}</div>:<>
    {initialCandidate||lockHolding?<p className="text-sm font-medium">{initialCandidate?.code??initialHeld?.symbol} · {initialCandidate?.name??initialHeld?.name}</p>:<label className="block text-sm font-medium">股票名稱／代號<input className="field mt-1" aria-label="搜尋買進標的" value={query} onChange={e=>{setQuery(e.target.value);setId("");setCandidate(null);setMode("existing");resetSelection();}} placeholder="搜尋持股或新台股標的"/></label>}
@@ -86,10 +89,10 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
    <div className="flex justify-between gap-2"><span>{type==="buy"?"成交總支出":"成交淨收入"}</span><strong className="tabular-nums" data-testid="quick-trade-net">{currency} {Number.isFinite(amounts.net)?amounts.net.toLocaleString("zh-TW",{maximumFractionDigits:2}):"—"}</strong></div>
    {amounts.realized!==null&&q>0&&p>0&&<div className="mt-2 flex justify-between gap-2"><span>本筆已實現損益</span><strong className={taiwanPnlClass(amounts.realized)} data-testid="quick-trade-realized">{signedAmount(amounts.realized,currency)}</strong></div>}
    {held&&q>0&&<p className="mt-2 text-xs pp-readable-muted">成交後股數：{type==="buy"?held.quantity+q:Math.max(0,held.quantity-q)} 股</p>}
-   <p className="mt-2 text-xs pp-readable-muted">同帳戶現金 {currency} {balance.toLocaleString()}{!cash?" · 尚無現金帳戶，本次記帳會建立零餘額帳戶。":""}</p>
+   {deferred?<p className="mt-2 text-xs pp-readable-muted" data-testid="quick-trade-settlement">台股 T+2 交割 · {securitiesOnly?(type==="buy"?"買進支出":"賣出收入"):(type==="buy"?"待交割應付":"待交割應收")} TWD {Number.isFinite(amounts.net)&&amounts.net>0?amounts.net.toLocaleString("zh-TW",{maximumFractionDigits:2}):"—"}。{securitiesOnly?"只記錄股票，銀行交割不追蹤。":"本次不變更銀行現金、不新增入金。"}</p>:<p className="mt-2 text-xs pp-readable-muted">同帳戶現金 {currency} {balance.toLocaleString()}{!cash?" · 尚無現金帳戶，本次記帳會建立零餘額帳戶。":""}</p>}
    {cashError&&<p role="alert" className="text-xs">{cashError}</p>}
    {type==="sell"&&held&&q>held.quantity&&<p role="alert" className="text-xs text-amber-700 dark:text-amber-300">賣出股數不可超過持有股數。</p>}
-   {type==="buy"&&(needsFunding||fund>0)&&<div className="mt-3 space-y-2"><p className="text-xs text-amber-700 dark:text-amber-300">現金不足 {currency} {shortfall.toLocaleString("zh-TW",{maximumFractionDigits:2})}。若今天確有入金，可一併記錄；不會自動創造資金。</p><label className="block text-xs font-medium">今日實際入金<input aria-label="今日實際入金" type="number" min="0" step="any" className="field mt-1" value={funding} onChange={e=>{setFunding(e.target.value);setConfirmed(false);}} placeholder="實際入金金額"/></label><label className="flex min-h-11 items-start gap-2 text-xs"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>確認這筆入金已實際發生，尚未記帳</label></div>}
+   {!deferred&&type==="buy"&&(needsFunding||fund>0)&&<div className="mt-3 space-y-2"><p className="text-xs text-amber-700 dark:text-amber-300">現金不足 {currency} {shortfall.toLocaleString("zh-TW",{maximumFractionDigits:2})}。若今天確有入金，可一併記錄；不會自動創造資金。</p><label className="block text-xs font-medium">今日實際入金<input aria-label="今日實際入金" type="number" min="0" step="any" className="field mt-1" value={funding} onChange={e=>{setFunding(e.target.value);setConfirmed(false);}} placeholder="實際入金金額"/></label><label className="flex min-h-11 items-start gap-2 text-xs"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>確認這筆入金已實際發生，尚未記帳</label></div>}
   </div>}
   {error&&<div role="alert" className="pp-status-panel flex items-start gap-2 p-3 text-sm"><AlertCircle size={18} className="mt-0.5 shrink-0"/><p>{error}</p></div>}
   <Button type="submit" className="w-full" disabled={!valid}>確認記錄{type==="buy"?"買進":"賣出"}</Button>

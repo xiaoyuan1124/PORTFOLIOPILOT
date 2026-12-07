@@ -1,5 +1,5 @@
 import type { AppState, Holding, PortfolioActivity } from "./types";
-import { localDateKey, portfolioSummary } from "./calc";
+import { localDateKey, portfolioStateSummary } from "./calc";
 import { accountName } from "./local-data";
 import { hasLaterRecordedActivity } from "./activity-order";
 
@@ -88,7 +88,8 @@ function signedDelta(type: CashLinkedActivityInput["type"], amount: number) {
 }
 
 export function activityTouchesCashHolding(activity: PortfolioActivity, cashHoldingId: string) {
-  return activity.cashImpact?.cashHoldingId === cashHoldingId ||
+  return activity.settlementBatch?.cash?.cashHoldingId === cashHoldingId ||
+    activity.cashImpact?.cashHoldingId === cashHoldingId ||
     activity.cashTransferImpact?.fromCashHoldingId === cashHoldingId ||
     activity.cashTransferImpact?.toCashHoldingId === cashHoldingId ||
     activity.cashFxImpact?.fromCashHoldingId === cashHoldingId ||
@@ -218,7 +219,7 @@ export function applyCashLinkedActivity(state: AppState, input: CashLinkedActivi
   const after = nextCashSnapshot(cash, delta);
 
   const capturedPreFlowValueTwd = input.capturePreFlowFromCurrentState
-    ? portfolioSummary(state.holdings, state.usdTwd).total
+    ? portfolioStateSummary(state).total
     : input.preFlowValueTwd;
   const preFlowValueSource = input.capturePreFlowFromCurrentState
     ? "system_current_state" as const

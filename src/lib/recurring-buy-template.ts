@@ -5,13 +5,14 @@ export function templateIdentity(h:Holding){return JSON.stringify([h.id,h.market
 export function parseRecurringBuys(raw:unknown):RecurringBuyTemplate[]{
  if(!Array.isArray(raw))return [];
  const result:RecurringBuyTemplate[]=[];
- for(const item of raw){if(!item||typeof item!=="object"||typeof item.holdingId!=="string"||!item.holdingId||typeof item.securityKey!=="string"||typeof item.cashId!=="string"||!item.cashId||typeof item.cashKey!=="string"||typeof item.budget!=="number"||!Number.isFinite(item.budget)||item.budget<=0||item.budget>1e12||result.some(x=>x.holdingId===item.holdingId))continue;
+ for(const item of raw){if(!item||typeof item!=="object"||typeof item.holdingId!=="string"||!item.holdingId||typeof item.securityKey!=="string"||typeof item.cashId!=="string"||typeof item.cashKey!=="string"||(!item.cashId!==!item.cashKey)||typeof item.budget!=="number"||!Number.isFinite(item.budget)||item.budget<=0||item.budget>1e12||result.some(x=>x.holdingId===item.holdingId))continue;
  result.push({holdingId:item.holdingId,securityKey:item.securityKey,cashId:item.cashId,cashKey:item.cashKey,budget:item.budget});if(result.length===50)break;
  }return result;
 }
 export function matchingRecurringBuy(rows:RecurringBuyTemplate[],holdings:readonly Holding[],id:string){
  const t=rows.find(x=>x.holdingId===id),matches=holdings.filter(h=>h.id===id),h=matches.length===1&&matches[0]!.type!=="cash"?matches[0]:undefined;
  if(!t||!h||templateIdentity(h)!==t.securityKey)return null;
+ if(!t.cashId)return h.market==="TW"&&h.currency==="TWD"&&!t.cashKey?t:null;
  const matchesCash=holdings.filter(c=>c.id===t.cashId);const cash=matchesCash.length===1&&matchesCash[0]!.type==="cash"&&matchesCash[0]!.currency===h.currency?matchesCash[0]:undefined;
  return cash&&templateIdentity(cash)===t.cashKey?t:null;
 }
