@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {validateIntradaySeries,intradayPlot,intradayTimeAtPosition} from "./intraday-market";
+import {validateIntradaySeries,intradayPlot,intradayTimeAtPosition,intradayGesture} from "./intraday-market";
 const base={instrument:"TX",date:"2026-12-04",contract:"202612",session:"regular",points:[{time:"08:45:00",value:42000},{time:"08:45:05",value:42001},{time:"08:46:00",value:42002}]};
 const validate=(raw:unknown)=>validateIntradaySeries(raw,"2026-12-06");
 describe("intraday observed values only",()=>{
@@ -31,4 +31,28 @@ describe("intraday observed values only",()=>{
  it("accepts a single observed point without creating a synthetic second point",()=>{const series=validate({...base,points:[base.points[0]]})!;expect(intradayPlot(series,10)).toEqual([{time:31500,value:42000,observedTime:"08:45:00"}]);});
  it("does not invent a close or bridge the session limits",()=>{const series=validate({...base,points:[{time:"13:44:58",value:42000},{time:"13:45:00",value:42001}]})!;expect(intradayPlot(series,10).length).toBe(2);expect(validate({...base,points:[{time:"13:45:01",value:42000}]})).toBeNull();});
  it("leaves a break in long gaps and preserves exact tooltip time",()=>{const s=validate(base)!;const plot=intradayPlot(s,10);expect(plot.map(p=>p.value)).toEqual([42000,42001,null,42002]);expect(plot.filter(p=>p.value!==null).map(p=>p.observedTime)).toEqual(base.points.map(p=>p.time));expect(()=>intradayPlot(s,0)).toThrow();});
+});
+
+describe("intraday touch gesture",()=>{
+ it("preserves tap dead zone and recognizes horizontal motion in either direction",()=>{expect(intradayGesture(6,4)).toBe("pending");expect(intradayGesture(25,3)).toBe("scrub");expect(intradayGesture(-25,3)).toBe("scrub");});
+ it("does not capture vertical or ambiguous diagonal scrolling",()=>{expect(intradayGesture(4,25)).toBe("scroll");expect(intradayGesture(20,20)).toBe("scroll");expect(intradayGesture(NaN,0)).toBe("scroll");});
+});
+
+describe("minute-sampled source gaps",()=>{
+ const points=[{time:"08:45:59",value:41000},{time:"08:47:00",value:41010},{time:"08:48:00",value:41020}];
+ const series=validate({...base,points})!;
+ const first={x:0,time:31500},last={x:180,time:31680};
+ it("breaks a missing minute even when timestamps are only 61 seconds apart",()=>{
+  expect(intradayPlot(series,120,60).map(p=>p.value)).toEqual([41000,null,41010,41020]);
+  expect(intradayPlot(series,120).map(p=>p.value)).toEqual([41000,41010,41020]);
+ });
+ it("does not present the previous or next price as a missing minute observation",()=>{
+  for(const x of [60,61,90,119])expect(intradayTimeAtPosition(x,first,last,points,120,60)).toBeNull();
+  expect(intradayTimeAtPosition(59,first,last,points,120,60)).toBe("08:45:59");
+  expect(intradayTimeAtPosition(120,first,last,points,120,60)).toBe("08:47:00");
+ });
+ it("rejects invalid bucket cadence",()=>{
+  expect(()=>intradayPlot(series,120,0)).toThrow();
+  expect(intradayTimeAtPosition(59,first,last,points,120,0)).toBeNull();
+ });
 });
