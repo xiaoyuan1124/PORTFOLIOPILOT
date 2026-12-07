@@ -59,7 +59,7 @@ export function QuickTradeForm({state,type,onChange,onDone,initialHoldingId,init
    const txId="quick-"+crypto.randomUUID(),date=localDateKey();
    const next=applyQuickTrade(state,{id:txId,date,type,...(held?{holdingId:held.id}:{position:{...newSecurity!,id:txId+"-security"}}),quantity:q,price:p,fee:f,tax:t,fxRate:rate,funding:type==="buy"&&!deferred?fund:0,fundingConfirmed:!deferred&&confirmed,deferTaiwanSettlement:deferred,securitiesOnly,note});
    if(!onChange(next)){submitted.current=false;setError("未能安全儲存，請檢查資料狀態。請先確認目前庫存再重試。");return;}
-   toast.success(deferred?(type==="buy"?"買進已記錄，持股及待交割已更新":"賣出已記錄，損益及待交割已更新"):(type==="buy"?"買進已記錄，庫存與現金已更新":"賣出已記錄，損益與現金已更新"),{description:security.symbol+" · "+accountName(security.account),icon:<CheckCircle2 className="pp-success-icon" size={20}/>,duration:3500});onDone();
+   toast.success(securitiesOnly?(type==="buy"?"買進已記錄，持股已更新":"賣出已記錄，持股及損益已更新"):deferred?(type==="buy"?"買進已記錄，持股及待交割已更新":"賣出已記錄，損益及待交割已更新"):(type==="buy"?"買進已記錄，庫存與現金已更新":"賣出已記錄，損益與現金已更新"),{description:security.symbol+" · "+accountName(security.account),icon:<CheckCircle2 className="pp-success-icon" size={20}/>,duration:3500});onDone();
   }catch(e){submitted.current=false;setError(e instanceof Error?e.message:"交易未儲存");}
  }
  return <form onSubmit={submit} className="space-y-3" data-testid="quick-trade-form">
