@@ -48,6 +48,8 @@ export function planNavBackfill(state:AppState,today:string,confirmLegacy=false)
  const memo=new Map<string,ReturnType<typeof reverseInventoryAtClose>>();
  const inventoryAt=(date:string)=>{const old=memo.get(date);if(old)return old;const r=reverseInventoryAtClose(state,date,today);memo.set(date,r);return r;};
  for(const date of missingNavDates(state,today)){
+  // Until settlement history replay is implemented, do not replace verified or provisional NAV with gross holdings.
+  if(state.activities.some(a=>a.settlement&&a.date<=date)){blocked.push({date,reason:"含待交割紀錄，歷史交割金額尚待核對，不自動補值。"});continue;}
   const prior=snapshots.filter(s=>s.date<date);
   const anchor=snapshots.filter(s=>s.date<=date&&s.inventoryKey&&s.inventoryBasis!=="confirmed_inventory").at(-1);
   try{
