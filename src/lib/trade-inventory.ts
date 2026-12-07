@@ -15,6 +15,8 @@ export type ManagedTradeInput = {
   type: "buy" | "sell";
   holdingId: string;
   cashHoldingId: string;
+  /** Opt-in until all NAV and UI consumers support pending settlement. */
+  deferTaiwanSettlement?: boolean;
   quantity: number;
   price: number;
   fee: number;
@@ -29,6 +31,8 @@ export type NewPositionBuyInput = {
   id: string;
   date: string;
   cashHoldingId: string;
+  /** Opt-in until all NAV and UI consumers support pending settlement. */
+  deferTaiwanSettlement?: boolean;
   position: NewPositionDraft;
   quantity: number;
   price: number;
@@ -53,14 +57,16 @@ export function applyOpeningBuy(state: AppState, input: NewPositionBuyInput): Ap
 
   if(!input.id.trim()||state.activities.some(a=>a.id===input.id))throw Error("交易識別重複或無效。");
   if(!input.position.id.trim()||state.holdings.some(h=>h.id===input.position.id))throw Error("新部位識別重複或無效。");
-  const cash = state.holdings.find((item) => item.id === input.cashHoldingId);
-  if (!cash || cash.type !== "cash") {
+  const deferred=input.deferTaiwanSettlement===true;
+  if(deferred&&(input.position.market!=="TW"||input.position.currency!=="TWD"))throw Error("待交割目前只支援台幣台股。");
+  const cash = deferred?undefined:state.holdings.find((item) => item.id === input.cashHoldingId);
+  if (!deferred && (!cash || cash.type !== "cash")) {
     throw new Error("找不到可連動的現金帳戶，請先建立現金部位。");
   }
   if (input.position.type === "cash") {
     throw new Error("首次買進只能建立股票或 ETF 部位。");
   }
-  if (cash.currency !== input.position.currency) {
+  if (cash && cash.currency !== input.position.currency) {
     throw new Error(`新部位幣別為 ${input.position.currency}，不可連動 ${cash.currency} 現金帳戶。`);
   }
 
@@ -94,7 +100,7 @@ export function applyOpeningBuy(state: AppState, input: NewPositionBuyInput): Ap
   const gross = input.quantity * input.price;
   const amount = gross + input.fee + input.tax;
   if(!Number.isFinite(amount)||amount<=0)throw Error("成交淨額無效。");
-  const cashAfter = nextCashSnapshot(cash, -amount);
+  const cashAfter = cash?nextCashSnapshot(cash, -amount):null;
   const after: Holding = {
     ...normalizedPosition,
     quantity: input.quantity,
@@ -123,17 +129,11 @@ export function applyOpeningBuy(state: AppState, input: NewPositionBuyInput): Ap
       realizedPnl: 0,
       method: "average_cost"
     },
-    cashImpact: {
-      cashHoldingId: cash.id,
-      before: { ...cash },
-      after: cashAfter,
-      delta: -amount,
-      reason: "trade"
-    }
+    ...(cash&&cashAfter?{cashImpact:{cashHoldingId:cash.id,before:{...cash},after:cashAfter,delta:-amount,reason:"trade" as const}}:{settlement:{status:"pending" as const,market:"TW" as const,deltaTwd:-amount}})
   };
 
   const withPosition = replaceHoldingSnapshot(state.holdings, after.id, after);
-  const holdings = replaceHoldingSnapshot(withPosition, cash.id, cashAfter);
+  const holdings = cash&&cashAfter?replaceHoldingSnapshot(withPosition,cash.id,cashAfter):withPosition;
 
   return {
     ...state,
@@ -153,11 +153,13 @@ export function applyManagedTrade(state: AppState, input: ManagedTradeInput): Ap
     throw new Error("找不到可套用交易的投資部位，請先建立持股。");
   }
 
-  const cash = state.holdings.find((item) => item.id === input.cashHoldingId);
-  if (!cash || cash.type !== "cash") {
+  const deferred=input.deferTaiwanSettlement===true;
+  if(deferred&&(holding.market!=="TW"||holding.currency!=="TWD"))throw Error("待交割目前只支援台幣台股。");
+  const cash = deferred?undefined:state.holdings.find((item) => item.id === input.cashHoldingId);
+  if (!deferred && (!cash || cash.type !== "cash")) {
     throw new Error("找不到可連動的現金帳戶，請先建立現金部位。");
   }
-  if (cash.currency !== holding.currency) {
+  if (cash && cash.currency !== holding.currency) {
     throw new Error(`交易幣別為 ${holding.currency}，不可連動 ${cash.currency} 現金帳戶。`);
   }
 
@@ -208,7 +210,7 @@ export function applyManagedTrade(state: AppState, input: ManagedTradeInput): Ap
 
   if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(realizedPnl)||(after&&(!Number.isFinite(after.quantity)||!Number.isFinite(after.averageCost)||(holding.market==="TW"&&Number.isSafeInteger(holding.quantity)&&!Number.isSafeInteger(after.quantity)))))throw Error("成交後股數、成本或損益超出可安全計算範圍。");
   const cashDelta = input.type === "buy" ? -amount : amount;
-  const cashAfter = nextCashSnapshot(cash, cashDelta);
+  const cashAfter = cash?nextCashSnapshot(cash, cashDelta):null;
 
   const activity: PortfolioActivity = {
     id: input.id,
@@ -232,17 +234,11 @@ export function applyManagedTrade(state: AppState, input: ManagedTradeInput): Ap
       realizedPnl,
       method: "average_cost"
     },
-    cashImpact: {
-      cashHoldingId: cash.id,
-      before: { ...cash },
-      after: cashAfter,
-      delta: cashDelta,
-      reason: "trade"
-    }
+    ...(cash&&cashAfter?{cashImpact:{cashHoldingId:cash.id,before:{...cash},after:cashAfter,delta:cashDelta,reason:"trade" as const}}:{settlement:{status:"pending" as const,market:"TW" as const,deltaTwd:cashDelta}})
   };
 
   const withSecurity = replaceHoldingSnapshot(state.holdings, holding.id, after);
-  const holdings = replaceHoldingSnapshot(withSecurity, cash.id, cashAfter);
+  const holdings = cash&&cashAfter?replaceHoldingSnapshot(withSecurity,cash.id,cashAfter):withSecurity;
 
   return {
     ...state,
