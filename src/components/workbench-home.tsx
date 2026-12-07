@@ -12,7 +12,7 @@ import type {PriorityTask} from "@/lib/daily-priority";
 import {Area,AreaChart, ReferenceLine, ResponsiveContainer,Tooltip,XAxis,YAxis,CartesianGrid} from "recharts";
 import {Eye,EyeOff} from "lucide-react";
 import type {AppState} from "@/lib/types";
-import {dailySnapshotDelta,localDateKey,officialPriceCoverage,portfolioSummary,snapshotsForRange,snapshotsThroughDate,type SnapshotRange} from "@/lib/calc";
+import {dailySnapshotDelta,localDateKey,officialPriceCoverage,portfolioStateSummary,snapshotsForRange,snapshotsThroughDate,type SnapshotRange} from "@/lib/calc";
 import {calculatePortfolioRisk} from "@/lib/portfolio-risk";
 import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import {chartScale,formatAxis,exactMoney} from "@/lib/chart-scale";
@@ -28,7 +28,7 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
   const [range,setRange]=useState<SnapshotRange>("3M");
   const [hidden,setHidden]=useState(false);
   const today=localDateKey();
-  const summary=portfolioSummary(state.holdings,state.usdTwd);
+  const summary=portfolioStateSummary(state);
   const shared=useSharedExposure();
   const risk=calculatePortfolioRisk(state.holdings,shared?.compositions??state.etfCompositions,state.usdTwd);
   const coverage=officialPriceCoverage(state.holdings);
