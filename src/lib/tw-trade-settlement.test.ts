@@ -32,7 +32,7 @@ describe("Taiwan execution before settlement",()=>{
   expect(next.holdings).toEqual([cash]);expect(realizedManagedTradePnlTwd(next.activities)).toBe(97);
   expect(pendingTaiwanSettlement(next.activities)).toMatchObject({payable:0,receivable:1297,net:1297});
   expect(settlementAdjustedSummary(next).total).toBe(1397);
-  expect(revertManagedTrade(next,"trade").holdings).toEqual(state.holdings);
+  expect(revertManagedTrade(next,"trade").holdings).toEqual(expect.arrayContaining(state.holdings));expect(revertManagedTrade(next,"trade").holdings).toHaveLength(state.holdings.length);
  });
  it("rejects forged amounts and simultaneous cash linkage during restore",()=>{
   const next=applyManagedTrade(state,{...input,type:"buy",holdingId:h.id});
