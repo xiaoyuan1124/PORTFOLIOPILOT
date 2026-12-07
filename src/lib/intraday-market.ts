@@ -28,12 +28,16 @@ export function secondsSinceMidnight(time:string){const [h,m,s]=time.split(":").
 /** Return observed points plus null gap markers for plotting with connectNulls=false.
  * The caller must choose a maximum gap based on the verified source cadence.
  */
-export function intradayPlot(series:IntradaySeries,maxGapSeconds:number):{time:number;value:number|null;observedTime:string|null}[]{
+export function intradayPlot(series:IntradaySeries,maxGapSeconds:number,bucketSeconds?:number):{time:number;value:number|null;observedTime:string|null}[]{
  if(!Number.isFinite(maxGapSeconds)||maxGapSeconds<=0)throw Error("Invalid source gap threshold");
+ if(bucketSeconds!==undefined&&(!Number.isSafeInteger(bucketSeconds)||bucketSeconds<=0))throw Error("Invalid source observation bucket");
  const plot:{time:number;value:number|null;observedTime:string|null}[]=[];
  for(const p of series.points){
   const time=secondsSinceMidnight(p.time),prev=plot.at(-1);
-  if(prev&&time-prev.time>maxGapSeconds)plot.push({time:prev.time+(time-prev.time)/2,value:null,observedTime:null});
+  if(prev){
+   const missingBucket=bucketSeconds!==undefined&&Math.floor(time/bucketSeconds)-Math.floor(prev.time/bucketSeconds)>1;
+   if(missingBucket||time-prev.time>maxGapSeconds)plot.push({time:missingBucket?(Math.floor(prev.time/bucketSeconds!)+1)*bucketSeconds!:prev.time+(time-prev.time)/2,value:null,observedTime:null});
+  }
   plot.push({time,value:p.value,observedTime:p.time});
  }
  return plot;
