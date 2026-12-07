@@ -11,7 +11,7 @@ import {HoldingInspector} from "./holding-inspector";
 import type {HoldingView} from "@/lib/task-navigation";
 import type {Density} from "@/lib/app-density";
 import {holdingPresentation} from "@/lib/holding-presentation";
-import { holdingCostTwd, holdingValueTwd, portfolioSummary } from "@/lib/calc";
+import { holdingCostTwd, holdingValueTwd, portfolioSummary, portfolioStateSummary } from "@/lib/calc";
 import { applyHoldingCorrections, accountName, holdingIdentityKey, type HoldingCorrection } from "@/lib/local-data";
 import {positionProfit,taiwanPnlClass,signedAmount,exactUnit} from "@/lib/position-profit";
 import { money, percent } from "@/lib/utils";
@@ -809,7 +809,9 @@ export function HoldingsPanel({
   useEffect(() => {
     latestState.current = state;
   }, [state]);
-  const summary = portfolioSummary(state.holdings, state.usdTwd);
+  const gross = portfolioSummary(state.holdings, state.usdTwd);
+  const summary = portfolioStateSummary(state);
+  const securitiesOnly=state.activities.some(a=>a.settlement?.status==="untracked");
   const realized=realizedManagedTradePnlTwd(state.activities);
   const linkedSells=state.activities.filter(a=>a.type==="sell"&&a.inventoryImpact?.kind==="trade").length;
 
@@ -1049,8 +1051,9 @@ export function HoldingsPanel({
     <div className="space-y-3 pp-holdings-panel" data-holdings-density={density}>
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-sm pp-readable-muted">目前總淨值</p>
+          <p className="text-sm pp-readable-muted">{securitiesOnly?"目前投資資產淨值":"目前總淨值"}</p>
           <p className="pp-financial-value mt-1 text-3xl font-semibold tracking-tight" data-testid="holdings-networth">{money(summary.total)}</p>
+          {summary.settlementNet!==0&&<p className="mt-1 text-xs pp-readable-muted" data-testid="asset-pending-adjustment">含待交割淨額 {money(summary.settlementNet)}；未重複扣除銀行現金。</p>}
           {accounts.length ? <p className="mt-1 text-xs pp-readable-muted">{accounts.length} 個帳戶 · 可分帳戶檢視</p> : null}
           <div className="mt-3 grid grid-cols-2 gap-3 text-xs" data-testid="asset-pnl-summary"><div><p className="pp-readable-muted">未實現損益</p><strong className={"block text-sm tabular-nums "+taiwanPnlClass(summary.gain)}>{signedAmount(summary.gain,"TWD")}</strong></div><div><p className="pp-readable-muted">已實現損益（連動賣出）</p><strong className={"block text-sm tabular-nums "+taiwanPnlClass(realized)} data-testid="asset-realized-pnl">{linkedSells?signedAmount(realized,"TWD"):"尚無紀錄"}</strong></div></div>
         </div>
@@ -1154,7 +1157,7 @@ export function HoldingsPanel({
           const profit=positionProfit(holding,state.usdTwd);
           const gain=profit?.twd??null;
           const gainPct=profit?.pct??null;
-          const pct = summary.total ? (value / summary.total) * 100 : 0;
+          const pct = gross.total > 0 ? (value / gross.total) * 100 : 0;
           const isCash = holding.type === "cash";
           const nativeCashBalance = isCash ? holding.quantity * holding.price : 0;
           const researchTarget=holdingResearchTarget(holding);
@@ -1178,7 +1181,7 @@ export function HoldingsPanel({
               <div className="mini-metric"><span>{isCash?"原幣餘額":"數量"}</span><strong>{isCash?holding.currency+" "+nativeCashBalance.toLocaleString("zh-TW",{maximumFractionDigits:2}):holding.quantity.toLocaleString()}</strong></div>
               <div className="mini-metric"><span>{isCash?"台幣換算":"成本（TWD）"}</span><strong>{money(isCash?value:cost)}</strong></div>
               <div className="mini-metric"><span>未實現損益</span><strong className={taiwanPnlClass(gain??0)}>{isCash?"不計算":gain===null?"—":signedAmount(gain,"TWD")}</strong></div>
-              <div className="mini-metric"><span>總資產占比</span><strong>{pct.toFixed(1)}%</strong></div>
+              <div className="mini-metric"><span>持股與現金占比</span><strong>{pct.toFixed(1)}%</strong></div>
               {!isCash&&!columns.includes("prices")&&<><div className="mini-metric"><span>持有均價</span><strong>{holding.averageCost>0?exactUnit(holding.averageCost,holding.currency):"—"}</strong></div><div className="mini-metric"><span>現價</span><strong>{holding.price>0?exactUnit(holding.price,holding.currency):"—"}</strong></div></>}
             </div><p className="mt-2 text-xs opacity-70">{holding.sector} · {holding.market} · {holding.currency}{!isCash&&holding.priceSource&&holding.priceAsOf?" · "+holding.priceSource+" · "+closingPriceStatusLabel(holding.priceAsOf):""}</p></details>
           </div>;
@@ -1209,7 +1212,7 @@ export function HoldingsPanel({
                     <div className="mini-metric"><span>餘額</span><strong>{holding.currency} {nativeCashBalance.toLocaleString("zh-TW", { maximumFractionDigits: 2 })}</strong></div>
                     <div className="mini-metric"><span>台幣換算</span><strong>{money(value)}</strong></div>
                     <div className="mini-metric"><span>未實現損益</span><strong>不計算</strong></div>
-                    <div className="mini-metric"><span>總資產占比</span><strong>{pct.toFixed(1)}%</strong></div>
+                    <div className="mini-metric"><span>持股與現金占比</span><strong>{pct.toFixed(1)}%</strong></div>
                   </div>
                 ) : (
                   <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
