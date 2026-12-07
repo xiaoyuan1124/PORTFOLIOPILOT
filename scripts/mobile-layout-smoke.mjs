@@ -138,6 +138,28 @@ if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxMatches){
    },candidate.series.points[Math.floor(candidate.series.points.length/2)].time);
    assert.ok(target,"plot coordinate available");await page.touchscreen.tap(target.x,target.y);
    assert.match(await selected.innerText(),new RegExp(candidate.series.points[Math.floor(candidate.series.points.length/2)].time));
+   const scrubTime=candidate.series.points[Math.floor(candidate.series.points.length*0.75)].time;
+   const scrubEnd=await plot.evaluate((el,time)=>{
+    const ticks=el.querySelectorAll("[data-intraday-time]"),a=ticks[0],b=ticks[ticks.length-1];
+    const x=a.getBoundingClientRect(),z=b.getBoundingClientRect(),[h,m,s]=time.split(":").map(Number),t=h*3600+m*60+s;
+    return x.x+x.width/2+(t-Number(a.dataset.intradayTime))/(Number(b.dataset.intradayTime)-Number(a.dataset.intradayTime))*(z.x+z.width/2-x.x-x.width/2);
+   },scrubTime);
+   const session=await ctx.newCDPSession(page);
+   try{
+    const touch=(type,x,y)=>session.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y,id:1}]});
+    await touch("touchStart",target.x,target.y);
+    for(let i=1;i<=6;i++)await touch("touchMove",target.x+(scrubEnd-target.x)*i/6,target.y);
+    await touch("touchEnd",scrubEnd,target.y);
+    assert.match(await selected.innerText(),new RegExp(scrubTime),"horizontal touch scrub selects a real endpoint");
+    const before=await selected.innerText();
+    await touch("touchStart",scrubEnd,target.y);
+    await touch("touchMove",scrubEnd,target.y-35);
+    await touch("touchMove",scrubEnd,target.y-85);
+    await touch("touchEnd",scrubEnd,target.y-85);
+    assert.equal(await selected.innerText(),before,"vertical page gesture must not select another observation");
+    console.log("TX touch scrub PASS",name);
+   }finally{await session.detach();}
+   await plot.scrollIntoViewIfNeeded();
    // When the source has an unobserved session tail, a tap there must explain
    // the missing data rather than silently presenting the previous price as new.
    const tail=await plot.evaluate((el,lastTime)=>{
@@ -149,7 +171,7 @@ if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxMatches){
     if(end-last<Math.max(120,span/width*2))return null;
     return {x:z.x+z.width/2-1,y:y.top+y.height/2};
    },candidate.series.points.at(-1).time);
-   if(tail){await page.touchscreen.tap(tail.x,tail.y);await tx.getByTestId("intraday-selection-status").filter({hasText:/此位置沒有可驗證/}).waitFor();assert.match(await selected.innerText(),/上次觀測/);await slider.focus();await slider.press("End");await tx.getByTestId("intraday-selection-status").filter({hasText:/點選曲線/}).waitFor();}
+   if(tail){await page.touchscreen.tap(tail.x,tail.y);await tx.getByTestId("intraday-selection-status").filter({hasText:/此位置沒有可驗證/}).waitFor();assert.match(await selected.innerText(),/上次觀測/);await slider.focus();await slider.press("End");await tx.getByTestId("intraday-selection-status").filter({hasText:/點選或左右拖曳曲線/}).waitFor();}
 
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));
    await page.screenshot({path:"mobile-artifacts/"+name+"-tx-intraday.png",animations:"disabled"});
