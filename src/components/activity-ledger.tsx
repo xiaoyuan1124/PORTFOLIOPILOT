@@ -114,6 +114,9 @@ function OpeningBuyForm({
     [currency, state.holdings]
   );
   const [cashHoldingId, setCashHoldingId] = useState("");
+  const brokerAccounts=[...new Set(["預設帳戶",...state.holdings.map(h=>accountName(h.account))])];
+  const [brokerAccount,setBrokerAccount]=useState(brokerAccounts.length===2?brokerAccounts[1]!:"預設帳戶");
+  const deferred=market==="TW";
   const selectedCash = compatibleCash.find((holding) => holding.id === cashHoldingId) ?? compatibleCash[0] ?? null;
   const [catalog, setCatalog] = useState<HoldingLookupCandidate[]>([]);
   const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -162,8 +165,8 @@ function OpeningBuyForm({
   const name = market === "TW" ? (candidate?.name ?? "") : usName.trim();
   const sector = market === "TW" ? (candidate?.industry ?? "") : usSector.trim();
   const assetType = market === "TW" ? (candidate?.type ?? "stock") : usType;
-  const sufficientCash = selectedCash !== null && totalOutflow <= selectedCash.price + 1e-9;
-  const valid = Boolean(selectedCash) &&
+  const sufficientCash = deferred || (selectedCash !== null && totalOutflow <= selectedCash.price + 1e-9);
+  const valid = (deferred || Boolean(selectedCash)) &&
     quantity > 0 &&
     executionPrice > 0 &&
     currentPrice > 0 &&
@@ -188,13 +191,14 @@ function OpeningBuyForm({
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!valid || !selectedCash) return;
+    if (!valid || (!deferred&&!selectedCash)) return;
 
     const activityId = nextActivityId(state.activities, today);
     const saved = onSave({
       id: activityId,
       date: today,
-      cashHoldingId: selectedCash.id,
+      cashHoldingId: deferred?"":selectedCash!.id,
+      deferTaiwanSettlement:deferred,
       position: {
         id: `holding-${activityId}`,
         symbol,
@@ -204,7 +208,7 @@ function OpeningBuyForm({
         price: currentPrice,
         currency,
         sector,
-        account: accountName(selectedCash.account),
+        account: deferred?accountName(brokerAccount):accountName(selectedCash!.account),
         ...(market === "TW" && candidate
           ? { priceSource: candidate.venue, priceAsOf: candidate.date }
           : { priceSource: "manual" as const })
@@ -294,7 +298,7 @@ function OpeningBuyForm({
         </div>
       )}
 
-      <select className="field" value={selectedCash?.id ?? ""} onChange={(event) => setCashHoldingId(event.target.value)}>
+      {deferred?<label className="block text-xs">券商／帳戶<select aria-label="首次買進券商" className="field mt-1" value={brokerAccount} onChange={e=>setBrokerAccount(e.target.value)}>{brokerAccounts.map(a=><option key={a}>{a}</option>)}</select></label>:<>      <select className="field" value={selectedCash?.id ?? ""} onChange={(event) => setCashHoldingId(event.target.value)}>
         <option value="">選擇 {currency} 現金帳戶</option>
         {compatibleCash.map((holding) => (
           <option key={holding.id} value={holding.id}>
@@ -302,7 +306,7 @@ function OpeningBuyForm({
           </option>
         ))}
       </select>
-      {!compatibleCash.length ? <p className="px-1 text-xs text-[#8b6538] dark:text-[#e0bd8c]">沒有 {currency} 現金帳戶，請先到「持股」新增對應幣別現金。</p> : null}
+      {!compatibleCash.length ? <p className="px-1 text-xs text-[#8b6538] dark:text-[#e0bd8c]">沒有 {currency} 現金帳戶，請先到「持股」新增對應幣別現金。</p> : null}</>}
 
       <div className="grid grid-cols-2 gap-3">
         <input className="field" type="number" min="0.000001" step="any" placeholder="買進數量" value={quantity || ""} onChange={(event) => setQuantity(Number(event.target.value))} />
@@ -319,13 +323,13 @@ function OpeningBuyForm({
 
       <div className="rounded-2xl border border-black/6 bg-black/[.018] p-3 text-xs leading-5 text-black/48 dark:border-white/8 dark:bg-white/[.025] dark:text-white/48">
         <div className="flex justify-between gap-3"><span>含費稅總支出</span><strong>{currency} {Number.isFinite(totalOutflow) ? totalOutflow.toLocaleString() : "—"}</strong></div>
-        {selectedCash ? <div className="mt-1 flex justify-between gap-3"><span>現金餘額</span><strong>{selectedCash.price.toLocaleString()} → {(selectedCash.price - totalOutflow).toLocaleString()}</strong></div> : null}
-        {selectedCash && !sufficientCash ? <p className="mt-2 text-[#8b6538] dark:text-[#e0bd8c]">現金不足，首次買進不會寫入任何資料。</p> : null}
+        {!deferred&&selectedCash ? <div className="mt-1 flex justify-between gap-3"><span>現金餘額</span><strong>{selectedCash.price.toLocaleString()} → {(selectedCash.price - totalOutflow).toLocaleString()}</strong></div> : null}
+        {!deferred&&selectedCash && !sufficientCash ? <p className="mt-2 text-[#8b6538] dark:text-[#e0bd8c]">現金不足，首次買進不會寫入任何資料。</p> : null}
       </div>
 
       <textarea className="field resize-none" rows={3} placeholder="備註（選填）" value={note} onChange={(event) => setNote(event.target.value)} />
       <p className="text-xs leading-5 pp-readable-muted">
-        首次買進會同時建立新持股、扣現金並寫入交易。之後加碼請使用一般「買進」，避免重複建立相同部位。
+        {deferred?"首次買進建立持股與待交割款項，不變更銀行現金。":"首次買進會同時建立新持股、扣現金並寫入交易。"}之後加碼請使用一般「買進」，避免重複建立相同部位。
       </p>
       <Button type="submit" disabled={!valid} className="w-full"><Plus size={16} />建立部位並買進</Button>
       <Dialog.Close asChild>
@@ -915,6 +919,7 @@ function ActivityForm({
   const trade = isTradeActivityType(type);
   const corporate = type === "corporate_action";
   const selectedHolding = tradeHoldings.find((holding) => holding.id === tradeHoldingId) ?? null;
+  const deferredTrade=trade&&selectedHolding?.market==="TW"&&selectedHolding.currency==="TWD";
   const selectedTradeCash = cashHoldings.find((holding) => holding.id === tradeCashHoldingId) ?? null;
   const selectedCash = cashHoldings.find((holding) => holding.id === cashHoldingId) ?? null;
   const transferSources = cashHoldings.filter((source) =>
@@ -942,7 +947,7 @@ function ActivityForm({
   const tradeNet = type === "sell" ? tradeGross - fee - tax : tradeGross + fee + tax;
   const cashOnlyDebit = type === "withdrawal" || type === "fee";
   const historicalCash = !trade && !transfer && !corporate && date < today;
-  const tradeCashSufficient = type !== "buy" || (selectedTradeCash !== null && tradeNet <= selectedTradeCash.price + 1e-9);
+  const tradeCashSufficient = deferredTrade || type !== "buy" || (selectedTradeCash !== null && tradeNet <= selectedTradeCash.price + 1e-9);
   const cashOnlySufficient = historicalCash || !cashOnlyDebit || (selectedCash !== null && amount <= selectedCash.price + 1e-9);
   const transferSufficient = selectedTransferFrom !== null && amount <= selectedTransferFrom.price + 1e-9;
   const currentPortfolioValueTwd = portfolioStateSummary(state).total;
@@ -957,8 +962,7 @@ function ActivityForm({
     boundaryValid &&
     (trade
       ? Boolean(selectedHolding) &&
-        Boolean(selectedTradeCash) &&
-        selectedTradeCash?.currency === selectedHolding?.currency &&
+        (deferredTrade||(Boolean(selectedTradeCash) && selectedTradeCash?.currency === selectedHolding?.currency)) &&
         date === today &&
         quantity > 0 &&
         price > 0 &&
@@ -1111,7 +1115,8 @@ function ActivityForm({
         date,
         type,
         holdingId: selectedHolding.id,
-        cashHoldingId: selectedTradeCash!.id,
+        cashHoldingId: deferredTrade?"":selectedTradeCash!.id,
+        deferTaiwanSettlement:deferredTrade,
         quantity,
         price,
         fee,
@@ -1229,7 +1234,7 @@ function ActivityForm({
 
       {date > today ? <p className="px-1 text-xs text-[#8b6538] dark:text-[#e0bd8c]">不能新增未來日期的交易／現金流；請改成實際發生日。</p> : null}
       {trade || corporate ? (
-        <div className="rounded-xl border border-current/10 px-3 py-2 text-xs leading-5 opacity-90">{tradeContext?"僅記錄今日已成交的買賣，儲存後同步更新本機持股與現金；不會向券商下單。":"買進、賣出及股數調整僅限今日；歷史交易請使用補登功能。"}</div>
+        <div className="rounded-xl border border-current/10 px-3 py-2 text-xs leading-5 opacity-90">{tradeContext?"僅記錄今日已成交的買賣，台股更新持股及待交割款項；不會向券商下單。":"買進、賣出及股數調整僅限今日；歷史交易請使用補登功能。"}</div>
       ) : null}
       {historicalCash ? (
         <div className="rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] px-4 py-3 text-xs leading-5 text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
@@ -1269,7 +1274,7 @@ function ActivityForm({
           {!tradeHoldings.length ? (
             <p className="mt-2 px-1 text-xs text-[#8b6538] dark:text-[#e0bd8c]">目前沒有可連動的投資部位。請先到「持股」建立部位，再記錄新式連動交易。</p>
           ) : null}
-          <select
+          {deferredTrade?<p className="mt-2 text-xs pp-readable-muted" data-testid="managed-trade-settlement">券商：{accountName(selectedHolding?.account)} · 台股 T+2 交割，不需入金或指定現金帳戶。</p>:<>          <select
             aria-label="交易現金帳戶"
             className="field mt-3"
             value={tradeCashHoldingId}
@@ -1289,7 +1294,7 @@ function ActivityForm({
           ) : null}
           <p className="mt-2 px-1 text-[11px] leading-5 pp-readable-muted">
             {tradeContext&&!selectedTradeCash?"請確認本次交易使用的現金帳戶，不會自動選擇其他券商帳戶。":"現金不足時不會儲存買進紀錄。"}
-          </p>
+          </p></>}
         </div>
       ) : transfer ? (
         <div className="space-y-3">
@@ -1536,7 +1541,7 @@ function ActivityForm({
           <div className="rounded-2xl border border-black/6 bg-black/[.018] p-3 text-xs leading-5 text-black/48 dark:border-white/8 dark:bg-white/[.025] dark:text-white/48">
             <div className="flex justify-between gap-3"><span>成交總額</span><strong>{selectedHolding?.currency ?? currency} {Number.isFinite(tradeGross) ? tradeGross.toLocaleString() : "—"}</strong></div>
             <div className="mt-1 flex justify-between gap-3"><span>{type === "sell" ? "扣除費稅後淨收入" : "含費稅總支出"}</span><strong>{selectedHolding?.currency ?? currency} {Number.isFinite(tradeNet) ? tradeNet.toLocaleString() : "—"}</strong></div>
-            {selectedTradeCash ? (
+            {!deferredTrade&&selectedTradeCash ? (
               <div className="mt-1 flex justify-between gap-3">
                 <span>現金餘額</span>
                 <strong>
@@ -1544,7 +1549,7 @@ function ActivityForm({
                 </strong>
               </div>
             ) : null}
-            {type === "buy" && selectedTradeCash && tradeNet > selectedTradeCash.price + 1e-9 ? (
+            {!deferredTrade&&type === "buy" && selectedTradeCash && tradeNet > selectedTradeCash.price + 1e-9 ? (
               <p className="mt-2 text-[#8b6538] dark:text-[#e0bd8c]">現金不足，這筆買進不會寫入任何資料。</p>
             ) : null}
             {type === "sell" && selectedHolding && quantity > selectedHolding.quantity ? (
