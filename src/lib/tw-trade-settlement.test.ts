@@ -3,9 +3,10 @@ import {emptyState} from "./demo-data";
 import {localDateKey,makeSnapshot,portfolioStateSummary,withTodaySnapshot} from "./calc";
 import {appStateSchema,snapshotSchema} from "./schema";
 import {correctLatestTrade} from "./trade-correction";
+import {reverseInventoryAtClose} from "./historical-nav-preview";
 import {applyQuickTrade} from "./quick-trade";
 import {applyOpeningBuy,applyManagedTrade,revertManagedTrade,realizedManagedTradePnlTwd} from "./trade-inventory";
-import {pendingTaiwanSettlement,settlementAdjustedSummary} from "./tw-trade-settlement";
+import {pendingTaiwanSettlement,settlementAdjustedSummary,confirmTaiwanSettlement,revertTaiwanSettlement} from "./tw-trade-settlement";
 import type {AppState,Holding} from "./types";
 const h:Holding={id:"s",symbol:"009816",name:"ETF",market:"TW",type:"etf",currency:"TWD",sector:"ETF",account:"A",quantity:100,price:14,averageCost:12};
 const cash:Holding={id:"c",symbol:"CASH-TWD",name:"現金",market:"TW",type:"cash",currency:"TWD",sector:"現金",account:"A",quantity:1,price:100,averageCost:100};
@@ -78,5 +79,46 @@ describe("Taiwan execution before settlement",()=>{
  it("does not assume settlement has occurred after the trade date",()=>{
   const next=applyManagedTrade(state,{...input,type:"buy",holdingId:h.id});
   expect(pendingTaiwanSettlement(next.activities,"2099-01-01").net).toBe(-1300);
+ });
+});
+
+describe("confirmed Taiwan settlement batches",()=>{
+ const now=localDateKey(),prior="2025-01-02";
+ const funded={...state,holdings:[h,{...cash,price:3000,averageCost:3000}]};
+ function executed(){const s=applyManagedTrade(funded,{...input,type:"buy",holdingId:h.id});return {...s,activities:s.activities.map(a=>({...a,date:prior}))};}
+ const confirmation={id:"settled",date:now,tradeIds:["trade"],cashHoldingId:"c"};
+ it("clears payable without changing NAV or creating external cash flow",()=>{
+  const s=executed(),next=confirmTaiwanSettlement(s,confirmation);
+  expect(next.holdings.find(h=>h.id==="c")?.price).toBe(1700);
+  expect(next.activities.map(a=>a.type)).toEqual(["buy","settlement"]);
+  expect(pendingTaiwanSettlement(next.activities).net).toBe(0);
+  expect(pendingTaiwanSettlement(next.activities,prior).net).toBe(-1300);
+  expect(portfolioStateSummary(next).total).toBe(portfolioStateSummary(s).total);
+  expect(appStateSchema.safeParse(next).success).toBe(true);
+  expect(()=>confirmTaiwanSettlement(next,{...confirmation,id:"again"})).toThrow();
+  expect(()=>revertManagedTrade(next,"trade")).toThrow(/已核銷/);
+  expect(revertTaiwanSettlement(next,"settled")).toEqual(s);
+  expect(reverseInventoryAtClose(next,prior,now).holdings).toEqual(expect.arrayContaining(s.holdings));
+ });
+ it("rejects wrong account, missing cash and same-day execution",()=>{
+  const s=executed();
+  expect(()=>confirmTaiwanSettlement(s,{...confirmation,cashHoldingId:undefined})).toThrow();
+  expect(()=>confirmTaiwanSettlement({...s,holdings:s.holdings.map(h=>h.id==="c"?{...h,account:"B"}:h)},confirmation)).toThrow();
+  expect(()=>confirmTaiwanSettlement({...s,activities:s.activities.map(a=>({...a,date:now}))},confirmation)).toThrow();
+ });
+ it("permits net-zero settlement without creating a cash position",()=>{
+  const s=applyManagedTrade({...state,holdings:[h]},{...input,type:"buy",holdingId:"s"});
+  const sold=applyManagedTrade(s,{...input,id:"sale",type:"sell",holdingId:"s"});
+  const previous={...sold,activities:sold.activities.map(a=>({...a,date:prior}))};
+  const next=confirmTaiwanSettlement(previous,{id:"net",date:now,tradeIds:["trade","sale"]});
+  expect(next.holdings).toEqual(previous.holdings);
+  expect(next.activities.at(-1)?.settlementBatch).toEqual({tradeIds:["trade","sale"],netTwd:0});
+  expect(appStateSchema.safeParse(next).success).toBe(true);
+ });
+ it("rejects forged or duplicate settlement links during backup restore",()=>{
+  const next=confirmTaiwanSettlement(executed(),confirmation);
+  const event=next.activities.at(-1)!;
+  expect(appStateSchema.safeParse({...next,activities:[...next.activities,{...event,id:"dup"}]}).success).toBe(false);
+  expect(appStateSchema.safeParse({...next,activities:[next.activities[0],{...event,settlementBatch:{...event.settlementBatch,tradeIds:["unknown"]}}]}).success).toBe(false);
  });
 });
