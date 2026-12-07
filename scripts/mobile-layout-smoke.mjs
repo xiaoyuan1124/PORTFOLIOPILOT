@@ -144,12 +144,19 @@ if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxMatches){
     const x=a.getBoundingClientRect(),z=b.getBoundingClientRect(),[h,m,s]=time.split(":").map(Number),t=h*3600+m*60+s;
     return x.x+x.width/2+(t-Number(a.dataset.intradayTime))/(Number(b.dataset.intradayTime)-Number(a.dataset.intradayTime))*(z.x+z.width/2-x.x-x.width/2);
    },scrubTime);
+   const surface=plot.getByTestId("intraday-hit-surface");await surface.waitFor();
+   assert.match(await surface.evaluate(el=>getComputedStyle(el).touchAction),/pan-y/);
+   await surface.evaluate(el=>{window.__txTouchTrace=[];for(const name of ["pointerdown","pointermove","pointerup","pointercancel","gotpointercapture","lostpointercapture"])el.addEventListener(name,e=>window.__txTouchTrace.push({name,x:e.clientX,y:e.clientY,id:e.pointerId}));});
    const session=await ctx.newCDPSession(page);
    try{
     const touch=(type,x,y)=>session.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y,id:1}]});
     await touch("touchStart",target.x,target.y);
     for(let i=1;i<=6;i++)await touch("touchMove",target.x+(scrubEnd-target.x)*i/6,target.y);
     await touch("touchEnd",scrubEnd,target.y);
+    try{await selected.filter({hasText:new RegExp(scrubTime)}).waitFor({timeout:3000});}catch(error){console.log("TX scrub pointer trace",name,JSON.stringify(await page.evaluate(()=>window.__txTouchTrace)));throw error;}
+    const trace=await page.evaluate(()=>window.__txTouchTrace);
+    assert.ok(trace.filter(e=>e.name==="pointermove").length>=3,"multiple touch moves must reach stable hit surface");
+    assert.ok(trace.some(e=>e.name==="pointerup")&&!trace.some(e=>e.name==="pointercancel"),"horizontal gesture reaches pointer release without cancellation");
     assert.match(await selected.innerText(),new RegExp(scrubTime),"horizontal touch scrub selects a real endpoint");
     const before=await selected.innerText();
     await touch("touchStart",scrubEnd,target.y);
