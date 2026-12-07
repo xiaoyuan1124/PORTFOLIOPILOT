@@ -275,7 +275,7 @@ export const activitySchema = z.object({
   preFlowValueSource: z.enum(["system_current_state", "manual"]).optional(),
   inventoryImpact: inventoryImpactSchema.optional(),
   cashImpact: cashImpactSchema.optional(),
-  settlement: z.object({status:z.literal("pending"),market:z.literal("TW"),deltaTwd:z.number().finite()}).strict().optional(),
+  settlement: z.object({status:z.enum(["pending","untracked"]),market:z.literal("TW"),deltaTwd:z.number().finite()}).strict().optional(),
   settlementBatch:z.object({tradeIds:z.array(z.string().min(1)).min(1),netTwd:z.number().finite(),cash:z.object({cashHoldingId:z.string().min(1),before:holdingSchema,after:holdingSchema}).strict().optional()}).strict().optional(),
   cashTransferImpact: cashTransferImpactSchema.optional(),
   cashFxImpact: cashFxImpactSchema.optional(),
