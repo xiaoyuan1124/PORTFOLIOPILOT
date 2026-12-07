@@ -3,6 +3,7 @@ import {emptyState} from "./demo-data";
 import {localDateKey,makeSnapshot,portfolioStateSummary,withTodaySnapshot} from "./calc";
 import {appStateSchema,snapshotSchema} from "./schema";
 import {correctLatestTrade} from "./trade-correction";
+import {netExternalContributions,portfolioXirr,modifiedDietzReturn,exactTimeWeightedReturn} from "./performance";
 import {reverseInventoryAtClose} from "./historical-nav-preview";
 import {applyQuickTrade} from "./quick-trade";
 import {applyOpeningBuy,applyManagedTrade,revertManagedTrade,realizedManagedTradePnlTwd} from "./trade-inventory";
@@ -143,4 +144,15 @@ describe("securities-only accounting",()=>{
   expect(withTodaySnapshot(next).snapshots.at(-1)?.total).toBe(0);
   expect(pendingTaiwanSettlement(next.activities).receivable).toBe(0);
  });
+});
+
+it("treats stock-only execution as a portfolio boundary, never as bank deposit",()=>{
+ const next=applyManagedTrade({...emptyState,holdings:[h]},{...input,type:"buy",holdingId:h.id,securitiesOnly:true,price:14});
+ const prior="2025-01-01",today="2025-01-02";
+ const s={...next,activities:next.activities.map(a=>({...a,date:today})),snapshots:[{date:prior,total:1400,cost:1200,gain:200,usdTwd:32},{date:today,total:2800,cost:2600,gain:200,usdTwd:32}]};
+ expect(netExternalContributions(s.activities)).toBe(0);
+ expect(modifiedDietzReturn(s,today)).toBeCloseTo(0);
+ expect(portfolioXirr(s,today)).toBeCloseTo(0,5);
+ expect(exactTimeWeightedReturn(s,today).status).toBe("insufficient");
+ expect(portfolioXirr({...s,snapshots:[]},today)).toBeNull();
 });
