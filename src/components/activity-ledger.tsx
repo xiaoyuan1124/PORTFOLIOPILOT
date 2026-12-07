@@ -50,6 +50,9 @@ import {
 import { activityAmountTwd } from "@/lib/performance";
 import { canOfferTradeCorrection } from "@/lib/trade-correction";
 import { TradeCorrectionForm } from "./trade-correction-form";
+import { SettlementReconciliation } from "./settlement-reconciliation";
+import {settledTaiwanTradeIds} from "@/lib/settlement-links";
+import {revertTaiwanSettlement} from "@/lib/tw-trade-settlement";
 import { HistoricalTradeReconciliation } from "./historical-trade-reconciliation";
 import { DecisionReview } from "./decision-review";
 import { HistoricalTradeCorrectionForm } from "./historical-trade-correction-form";
@@ -75,7 +78,8 @@ const labels: Record<ActivityType, string> = {
   transfer: "內部轉帳",
   fx_conversion: "內部換匯",
   position_transfer: "持股移轉",
-  corporate_action: "股數調整"
+  corporate_action: "股數調整",
+  settlement:"交割核銷"
 };
 
 const icons: Record<ActivityType, typeof Banknote> = {
@@ -88,7 +92,8 @@ const icons: Record<ActivityType, typeof Banknote> = {
   transfer: ArrowRightLeft,
   fx_conversion: ArrowRightLeft,
   position_transfer: ArrowRightLeft,
-  corporate_action: Layers3
+  corporate_action: Layers3,
+  settlement:ReceiptText
 };
 
 function nextActivityId(activities: PortfolioActivity[], date: string) {
@@ -1211,7 +1216,7 @@ function ActivityForm({
     <form onSubmit={submit} className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <select aria-label="交易類型" className="field" value={type} onChange={(event) => changeType(event.target.value as ActivityType)}>
-          {Object.entries(labels).filter(([value]) => tradeContext?(value==="buy"||value==="sell"):(value !== "fx_conversion" && value !== "position_transfer")).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(labels).filter(([value]) => tradeContext?(value==="buy"||value==="sell"):(value !== "fx_conversion" && value !== "position_transfer" && value !== "settlement")).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <input
           className="field"
@@ -1897,6 +1902,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
         </div>
       </div>
 
+      <SettlementReconciliation state={state} onChange={onChange}/>
       <HistoricalTradeReconciliation state={state}/>
       <DecisionReview state={state}/>
 
@@ -1941,7 +1947,7 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
                       {external ? <Badge tone="good">外部現金流</Badge> : (transfer || fxConversion || positionTransfer) ? <Badge>內部資產搬移</Badge> : <Badge>內部紀錄</Badge>}
                       {activity.inventoryImpact ? <Badge tone="good">已套用持股</Badge> : null}
                       {activity.cashImpact ? <Badge tone="good">已連動現金</Badge> : null}
-                      {activity.settlement ? <Badge>待交割</Badge> : null}
+                      {activity.settlement ? <Badge>{settledTaiwanTradeIds(state.activities).has(activity.id)?"已交割":"待交割"}</Badge> : null}
                       {historicalTrade ? <Badge tone="warn">歷史買賣・Ledger-only</Badge> : null}
                       {activity.historicalTrade?.importSource === "csv" ? <Badge>CSV 匯入</Badge> : null}
                       {ledgerOnlyCash ? <Badge tone="warn">Ledger-only・未改目前現金</Badge> : null}
@@ -1997,7 +2003,8 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
                         股數倍率 ×{activity.inventoryImpact.ratio.toLocaleString()} · 股數 {activity.inventoryImpact.before.quantity.toLocaleString()} → {activity.inventoryImpact.after.quantity.toLocaleString()} · 平均成本 {activity.inventoryImpact.before.averageCost.toLocaleString()} → {activity.inventoryImpact.after.averageCost.toLocaleString()}
                       </p>
                     ) : null}
-                    {activity.settlement&&<p className="text-xs pp-readable-muted">待交割{activity.settlement.deltaTwd<0?"應付":"應收"} TWD {Math.abs(activity.settlement.deltaTwd).toLocaleString("zh-TW")} · 非銀行實際扣／入款</p>}
+                    {activity.settlement&&<p className="text-xs pp-readable-muted">{settledTaiwanTradeIds(state.activities).has(activity.id)?"成交交割款":"待交割"}{activity.settlement.deltaTwd<0?"應付":"應收"} TWD {Math.abs(activity.settlement.deltaTwd).toLocaleString("zh-TW")} · 成交紀錄與銀行款項分開</p>}
+                    {activity.settlementBatch&&<p className="text-xs pp-readable-muted">已核銷 {activity.settlementBatch.tradeIds.length} 筆成交 · 淨額 TWD {activity.settlementBatch.netTwd.toLocaleString("zh-TW")} · 非外部入出金</p>}
                     {activity.cashImpact ? (
                       <p className="mt-1 text-xs pp-readable-muted">
                         {accountName(activity.cashImpact.before.account)} · 現金 {activity.cashImpact.delta > 0 ? "+" : ""}{activity.cashImpact.delta.toLocaleString()} · {activity.cashImpact.before.price.toLocaleString()} → {(activity.cashImpact.after?.price ?? 0).toLocaleString()}
@@ -2074,6 +2081,12 @@ export function ActivityLedger({ state, onChange,openNewRecord=false,onNewRecord
                           } catch (error) {
                             toast.error(error instanceof Error ? error.message : "無法安全回滾股數調整");
                           }
+                          return;
+                        }
+
+                        if(activity.type==="settlement"){
+                          if(!window.confirm("撤銷這筆交割核銷？成交紀錄將重新列為待交割。"))return;
+                          try{if(onChange(revertTaiwanSettlement(state,activity.id)))toast.success("交割核銷已撤銷");}catch(error){toast.error(error instanceof Error?error.message:"無法安全撤銷交割");}
                           return;
                         }
 
