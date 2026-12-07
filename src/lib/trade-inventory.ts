@@ -17,6 +17,7 @@ export type ManagedTradeInput = {
   cashHoldingId: string;
   /** Opt-in until all NAV and UI consumers support pending settlement. */
   deferTaiwanSettlement?: boolean;
+  securitiesOnly?: boolean;
   quantity: number;
   price: number;
   fee: number;
@@ -33,6 +34,7 @@ export type NewPositionBuyInput = {
   cashHoldingId: string;
   /** Opt-in until all NAV and UI consumers support pending settlement. */
   deferTaiwanSettlement?: boolean;
+  securitiesOnly?: boolean;
   position: NewPositionDraft;
   quantity: number;
   price: number;
@@ -129,7 +131,7 @@ export function applyOpeningBuy(state: AppState, input: NewPositionBuyInput): Ap
       realizedPnl: 0,
       method: "average_cost"
     },
-    ...(cash&&cashAfter?{cashImpact:{cashHoldingId:cash.id,before:{...cash},after:cashAfter,delta:-amount,reason:"trade" as const}}:{settlement:{status:"pending" as const,market:"TW" as const,deltaTwd:-amount}})
+    ...(cash&&cashAfter?{cashImpact:{cashHoldingId:cash.id,before:{...cash},after:cashAfter,delta:-amount,reason:"trade" as const}}:{settlement:{status:input.securitiesOnly?"untracked" as const:"pending" as const,market:"TW" as const,deltaTwd:-amount}})
   };
 
   const withPosition = replaceHoldingSnapshot(state.holdings, after.id, after);
@@ -234,7 +236,7 @@ export function applyManagedTrade(state: AppState, input: ManagedTradeInput): Ap
       realizedPnl,
       method: "average_cost"
     },
-    ...(cash&&cashAfter?{cashImpact:{cashHoldingId:cash.id,before:{...cash},after:cashAfter,delta:cashDelta,reason:"trade" as const}}:{settlement:{status:"pending" as const,market:"TW" as const,deltaTwd:cashDelta}})
+    ...(cash&&cashAfter?{cashImpact:{cashHoldingId:cash.id,before:{...cash},after:cashAfter,delta:cashDelta,reason:"trade" as const}}:{settlement:{status:input.securitiesOnly?"untracked" as const:"pending" as const,market:"TW" as const,deltaTwd:cashDelta}})
   };
 
   const withSecurity = replaceHoldingSnapshot(state.holdings, holding.id, after);
