@@ -3,7 +3,7 @@ import type { StrategyLabState } from "./strategy-lab";
 export type Market = "TW" | "US";
 export type AssetType = "stock" | "etf" | "cash";
 export type Currency = "TWD" | "USD";
-export type ActivityType = "deposit" | "withdrawal" | "buy" | "sell" | "dividend" | "fee" | "transfer" | "fx_conversion" | "position_transfer" | "corporate_action";
+export type ActivityType = "deposit" | "withdrawal" | "buy" | "sell" | "dividend" | "fee" | "transfer" | "fx_conversion" | "position_transfer" | "corporate_action" | "settlement";
 export type PriceSource = "manual" | "TWSE" | "TPEx";
 export type EtfCompositionSourceType = "user_import" | "official_issuer" | "official_exchange";
 export type DataMode = "personal" | "demo";
@@ -168,6 +168,8 @@ export interface PortfolioActivity {
   cashImpact?: CashImpact;
   /** Execution recorded; bank settlement is not inferred from the date. */
   settlement?: { status: "pending"; market: "TW"; deltaTwd: number };
+  /** Confirmed internal bank settlement; execution records stay immutable. */
+  settlementBatch?: { tradeIds: string[]; netTwd: number; cash?: {cashHoldingId:string;before:Holding;after:Holding} };
   cashTransferImpact?: CashTransferImpact;
   cashFxImpact?: CashFxImpact;
   positionTransferImpact?: PositionTransferImpact;
