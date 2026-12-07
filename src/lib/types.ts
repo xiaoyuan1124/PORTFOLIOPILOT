@@ -166,6 +166,8 @@ export interface PortfolioActivity {
   preFlowValueSource?: "system_current_state" | "manual";
   inventoryImpact?: InventoryImpact;
   cashImpact?: CashImpact;
+  /** Execution recorded; bank settlement is not inferred from the date. */
+  settlement?: { status: "pending"; market: "TW"; deltaTwd: number };
   cashTransferImpact?: CashTransferImpact;
   cashFxImpact?: CashFxImpact;
   positionTransferImpact?: PositionTransferImpact;
