@@ -1,7 +1,8 @@
 import {describe,it,expect} from "vitest";
 import {emptyState} from "./demo-data";
-import {localDateKey} from "./calc";
-import {appStateSchema} from "./schema";
+import {localDateKey,makeSnapshot,portfolioStateSummary,withTodaySnapshot} from "./calc";
+import {appStateSchema,snapshotSchema} from "./schema";
+import {correctLatestTrade} from "./trade-correction";
 import {applyQuickTrade} from "./quick-trade";
 import {applyOpeningBuy,applyManagedTrade,revertManagedTrade,realizedManagedTradePnlTwd} from "./trade-inventory";
 import {pendingTaiwanSettlement,settlementAdjustedSummary} from "./tw-trade-settlement";
@@ -56,6 +57,23 @@ describe("Taiwan execution before settlement",()=>{
   const pending=pendingTaiwanSettlement(sell.activities);
   expect(pending).toMatchObject({payable:1300,receivable:1300,net:0,accounts:[{account:"A",payable:1300,receivable:0,net:-1300},{account:"B",payable:0,receivable:1300,net:1300}]});
   expect(sell.holdings.find(x=>x.id==="c")).toEqual(cash);
+ });
+ it("keeps signed NAV snapshots valid without fabricated deposits or cash",()=>{
+  const next=applyOpeningBuy({...emptyState,holdings:[]},{...input,price:15,position:h});
+  const snapshot=makeSnapshot(next);
+  expect(snapshot).toMatchObject({total:-100,cost:0,gain:-100,pendingSettlementTwd:-1500});
+  expect(snapshotSchema.safeParse(snapshot).success).toBe(true);
+  const {pendingSettlementTwd:_,...withoutEvidence}=snapshot;void _;
+  expect(snapshotSchema.safeParse(withoutEvidence).success).toBe(false);
+  expect(appStateSchema.safeParse(withTodaySnapshot(next)).success).toBe(true);
+ });
+ it("corrects pending quantity and amount without changing real cash",()=>{
+  const next=applyManagedTrade(state,{...input,type:"buy",holdingId:h.id});
+  const corrected=correctLatestTrade(next,next.activities[0]!,{quantity:50,price:13,fee:0,tax:0,fxRate:1,note:""});
+  expect(corrected.activities).toHaveLength(1);
+  expect(corrected.activities[0]?.settlement?.deltaTwd).toBe(-650);
+  expect(corrected.holdings.find(x=>x.id==="c")).toEqual(cash);
+  expect(portfolioStateSummary(corrected)).toMatchObject({total:1550,cost:1300,gain:250});
  });
  it("does not assume settlement has occurred after the trade date",()=>{
   const next=applyManagedTrade(state,{...input,type:"buy",holdingId:h.id});
