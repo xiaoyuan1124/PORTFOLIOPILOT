@@ -1071,7 +1071,7 @@ async function checkTrackedTaiwanSettlement(){
   const expected=before.holdings.reduce((s,h)=>s+h.price*h.quantity,0)-500;
   assert.equal(before.snapshots.at(-1).total,expected);
   const assetValue=await page.getByTestId("holdings-networth").innerText();
-  await page.locator(".app-mobile-nav").getByRole("button",{name:"首頁",exact:true}).click();
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"今日",exact:true}).click();
   await page.getByTestId("workbench-networth").waitFor();
   assert.equal(await page.getByTestId("workbench-networth").innerText(),assetValue,"asset and home NAV agree");
   // Simulate a previous-day execution in this isolated test fixture only.
