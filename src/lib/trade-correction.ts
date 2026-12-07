@@ -3,7 +3,7 @@ import {localDateKey} from "./calc";
 import {applyManagedTrade,applyOpeningBuy,revertManagedTrade} from "./trade-inventory";
 export type TradeCorrection={quantity:number;price:number;fee:number;tax:number;fxRate:number;note:string};
 export function canOfferTradeCorrection(state:AppState,a:PortfolioActivity){
- return a.date===localDateKey()&&(a.type==="buy"||a.type==="sell")&&a.inventoryImpact?.kind==="trade"&&Boolean(a.cashImpact||a.settlement?.status==="pending")&&!a.historicalTrade&&state.activities.at(-1)?.id===a.id&&!state.activities.some(x=>x.date>a.date);
+ return a.date===localDateKey()&&(a.type==="buy"||a.type==="sell")&&a.inventoryImpact?.kind==="trade"&&Boolean(a.cashImpact||a.settlement?.status==="pending")&&!a.historicalTrade&&!state.activities.some(x=>x.settlementBatch?.tradeIds.includes(a.id))&&state.activities.at(-1)?.id===a.id&&!state.activities.some(x=>x.date>a.date);
 }
 // Only the last recorded, same-day trade can be corrected. This deliberately
 // disallows replay across later cash flows (including TWR boundary snapshots).
