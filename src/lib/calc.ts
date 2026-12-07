@@ -33,7 +33,7 @@ export function portfolioStateSummary(state: AppState) {
   for(const activity of state.activities)if(activity.settlement?.status==="pending")settlementNet+=activity.settlement.deltaTwd;
   const total=raw.total+settlementNet,cost=raw.cost+settlementNet;
   if(![total,cost,settlementNet].every(Number.isFinite))throw Error("待交割淨值超出安全範圍");
-  return {...raw,total,cost,gainPct:cost>0?raw.gain/cost*100:0};
+  return {...raw,total,cost,gainPct:cost>0?raw.gain/cost*100:0,settlementNet};
 }
 
 export function allocationBySector(holdings: Holding[], usdTwd: number) {
@@ -183,6 +183,7 @@ export function makeSnapshot(state: AppState, date = new Date()): NetWorthSnapsh
   return {
     date: localDateKey(date),
     total: summary.total,
+    ...(summary.settlementNet!==0?{pendingSettlementTwd:summary.settlementNet}:{}),
     cost: summary.cost,
     gain: summary.gain,
     usdTwd: state.usdTwd
@@ -193,7 +194,7 @@ export function withTodaySnapshot(state: AppState, date = new Date()): AppState 
   // A brand-new empty portfolio does not need a meaningless zero snapshot.
   // Once history exists, however, transitioning to zero holdings must write
   // today's zero-value snapshot so the timeline does not retain a stale value.
-  if (!state.holdings.length && !state.snapshots.length) return state;
+  if (!state.holdings.length && !state.snapshots.length && !state.activities.some(a=>a.settlement?.status==="pending")) return state;
 
   const next = makeSnapshot(state, date);
   const snapshots = state.snapshots.filter((item) => item.date !== next.date);
