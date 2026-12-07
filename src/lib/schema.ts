@@ -275,6 +275,7 @@ export const activitySchema = z.object({
   preFlowValueSource: z.enum(["system_current_state", "manual"]).optional(),
   inventoryImpact: inventoryImpactSchema.optional(),
   cashImpact: cashImpactSchema.optional(),
+  settlement: z.object({status:z.literal("pending"),market:z.literal("TW"),deltaTwd:z.number().finite()}).strict().optional(),
   cashTransferImpact: cashTransferImpactSchema.optional(),
   cashFxImpact: cashFxImpactSchema.optional(),
   positionTransferImpact: positionTransferImpactSchema.optional(),
@@ -498,6 +499,15 @@ export const activitySchema = z.object({
           message: "首次建倉只能由買進建立新的 after 持股。"
         });
       }
+    }
+  }
+
+  if(activity.settlement){
+    const impact=activity.inventoryImpact;
+    const anchor=impact?.before??impact?.after;
+    const expected=activity.type==="buy"?-activity.amount:activity.amount;
+    if(!isTradeActivityType(activity.type)||impact?.kind!=="trade"||anchor?.market!=="TW"||anchor.currency!=="TWD"||activity.currency!=="TWD"||activity.fxRate!==1||activity.cashImpact||activity.cashTransferImpact||activity.cashFxImpact||activity.positionTransferImpact||activity.historicalTrade||activity.settlement.deltaTwd!==expected||!Number.isFinite(expected)||activity.amount<=0){
+      ctx.addIssue({code:"custom",path:["settlement"],message:"待交割僅適用於台幣台股成交，必須與成交金額一致且不可同時連動現金。"});
     }
   }
 
