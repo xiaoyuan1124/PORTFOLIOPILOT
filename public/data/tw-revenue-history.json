@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T09:18:37.878Z",
+  "generatedAt": "2026-12-08T02:33:30.382Z",
   "periods": [
     "2026-10",
     "2026-09",
@@ -22263,13 +22263,13 @@
       "industry": "建材營造",
       "period": "2026-10",
       "revenue": 55720,
-      "previousMonthRevenue": 29228,
+      "previousMonthRevenue": 18945,
       "lastYearRevenue": 3216,
-      "momPct": 90.63,
+      "momPct": 194.11,
       "yoyPct": 1632.58,
-      "cumulativeRevenue": 142618,
+      "cumulativeRevenue": 132335,
       "lastYearCumulativeRevenue": 50633,
-      "cumulativeYoyPct": 181.67,
+      "cumulativeYoyPct": 161.36,
       "note": "收入較去年同月增加，主係本年度富裔巨蛋完工銷售認列收入。"
     },
     {
@@ -54134,14 +54134,14 @@
       "market": "TPEx",
       "industry": "建材營造",
       "period": "2026-09",
-      "revenue": 29228,
+      "revenue": 18945,
       "previousMonthRevenue": 2434,
       "lastYearRevenue": 5288,
-      "momPct": 1100.82,
-      "yoyPct": 452.72,
-      "cumulativeRevenue": 86898,
+      "momPct": 678.34,
+      "yoyPct": 258.26,
+      "cumulativeRevenue": 76615,
       "lastYearCumulativeRevenue": 47417,
-      "cumulativeYoyPct": 83.26,
+      "cumulativeYoyPct": 61.57,
       "note": "收入較去年同月增加，主係本年度富裔巨蛋完工銷售認列收入。"
     },
     {
