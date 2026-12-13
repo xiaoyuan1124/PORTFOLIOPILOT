@@ -28,12 +28,16 @@ export function secondsSinceMidnight(time:string){const [h,m,s]=time.split(":").
 /** Return observed points plus null gap markers for plotting with connectNulls=false.
  * The caller must choose a maximum gap based on the verified source cadence.
  */
-export function intradayPlot(series:IntradaySeries,maxGapSeconds:number):{time:number;value:number|null;observedTime:string|null}[]{
+export function intradayPlot(series:IntradaySeries,maxGapSeconds:number,bucketSeconds?:number):{time:number;value:number|null;observedTime:string|null}[]{
  if(!Number.isFinite(maxGapSeconds)||maxGapSeconds<=0)throw Error("Invalid source gap threshold");
+ if(bucketSeconds!==undefined&&(!Number.isSafeInteger(bucketSeconds)||bucketSeconds<=0))throw Error("Invalid source observation bucket");
  const plot:{time:number;value:number|null;observedTime:string|null}[]=[];
  for(const p of series.points){
   const time=secondsSinceMidnight(p.time),prev=plot.at(-1);
-  if(prev&&time-prev.time>maxGapSeconds)plot.push({time:prev.time+(time-prev.time)/2,value:null,observedTime:null});
+  if(prev){
+   const missingBucket=bucketSeconds!==undefined&&Math.floor(time/bucketSeconds)-Math.floor(prev.time/bucketSeconds)>1;
+   if(missingBucket||time-prev.time>maxGapSeconds)plot.push({time:missingBucket?(Math.floor(prev.time/bucketSeconds!)+1)*bucketSeconds!:prev.time+(time-prev.time)/2,value:null,observedTime:null});
+  }
   plot.push({time,value:p.value,observedTime:p.time});
  }
  return plot;
@@ -55,4 +59,11 @@ export function intradayTimeAtPosition(x:number,first:{x:number;time:number},las
  const after=points[lo]!,before=points[Math.max(0,lo-1)]!;
  const nearest=Math.abs(secondsSinceMidnight(before.time)-time)<=Math.abs(secondsSinceMidnight(after.time)-time)?before:after;
  return Math.abs(secondsSinceMidnight(nearest.time)-time)<=maxGapSeconds/2?nearest.time:null;
+}
+
+/** Lock to the dominant gesture after a small dead zone. Vertical swipes belong to the page. */
+export function intradayGesture(dx:number,dy:number):"pending"|"scrub"|"scroll"{
+ if(!Number.isFinite(dx)||!Number.isFinite(dy))return "scroll";
+ if(Math.hypot(dx,dy)<=10)return "pending";
+ return Math.abs(dx)>Math.abs(dy)*1.25?"scrub":"scroll";
 }
