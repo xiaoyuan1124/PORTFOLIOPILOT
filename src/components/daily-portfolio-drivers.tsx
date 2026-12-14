@@ -11,7 +11,7 @@ import { money, percent } from "@/lib/utils";
 import { buildDailyHoldingDrivers, externalCashFlowForDate, summarizeDailyHoldingDrivers } from "@/lib/daily-drivers";
 import { researchQuotes,researchRevenue,researchMaterialEventSummary } from "@/lib/research-data";
 import {heldEventDigest} from "@/lib/held-event-digest";
-import { type TwQuoteCache } from "@/lib/market-data";
+import { closingPriceStatusLabel, type TwQuoteCache } from "@/lib/market-data";
 import { type MaterialEventSummaryCache } from "@/lib/material-events-data";
 import { type RevenueCache } from "@/lib/revenue-data";
 import { buildMarketSectorPulse, heldMarketIndustries } from "@/lib/market-sector-pulse";
@@ -121,7 +121,8 @@ export function DailyPortfolioDrivers({
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="mt-1 text-lg font-semibold">今日資產變動</h2>
+            <h2 className="mt-1 text-lg font-semibold">最近交易日資產變動</h2>
+            <p className="mt-1 text-xs pp-readable-muted">{drivers?.latestDate ? closingPriceStatusLabel(drivers.latestDate) : "尚無可驗證的收盤日期"}{quotes?.offlineFallback ? " · 離線舊快取" : ""} · 非即時行情</p>
           </div>
           <GhostButton disabled={loading} onClick={() => void reload()}>
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
@@ -140,7 +141,7 @@ export function DailyPortfolioDrivers({
 
         <div className="grid gap-1" data-ux-role="daily-key-metrics">
           <div className="rounded-lg border border-black/8 px-2 py-2 text-xs dark:border-white/10">
-            <span className="pp-readable-muted">當日持倉影響估算</span>
+            <span className="pp-readable-muted">最近交易日持倉影響估算</span>
             <strong className={"mt-1 block text-base tabular-nums "+((drivers?.totalImpactTwd??0)>0?"wb-price-up":(drivers?.totalImpactTwd??0)<0?"wb-price-down":"")}>{drivers?.latestDate ? money(drivers.totalImpactTwd) : "—"}</strong>
             <span className="mt-1 block text-[11px] pp-readable-muted">{drivers?.latestDate ?? "等待官方收盤資料"} · 非實際損益</span>
           </div>
@@ -197,7 +198,7 @@ export function DailyPortfolioDrivers({
           <div className="rounded-2xl border border-black/6 p-4 dark:border-white/8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold">今日持倉貢獻</p>
+                <p className="text-sm font-semibold">最近交易日持倉貢獻</p>
                 <p className="mt-1 text-xs pp-readable-muted">
                   {drivers.latestDate} · 依當日官方收盤漲跌 × 目前持有數量估算
                 </p>
