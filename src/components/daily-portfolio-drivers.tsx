@@ -50,7 +50,7 @@ export function DailyPortfolioDrivers({
 
     if (quoteResult.status === "fulfilled") setQuotes(quoteResult.value);
     else {
-      setQuotes(null);
+      // Keep the last successfully loaded snapshot visible with an explicit error.
       setQuoteError(quoteResult.reason instanceof Error ? quoteResult.reason.message : "無法載入官方台股收盤資料。");
     }
 
@@ -123,6 +123,7 @@ export function DailyPortfolioDrivers({
           <div>
             <h2 className="mt-1 text-lg font-semibold">最近交易日資產變動</h2>
             <p className="mt-1 text-xs pp-readable-muted">{drivers?.latestDate ? closingPriceStatusLabel(drivers.latestDate) : "尚無可驗證的收盤日期"}{quotes?.offlineFallback ? " · 離線舊快取" : ""} · 非即時行情</p>
+            {quotes&&Number.isFinite(Date.parse(quotes.generatedAt))&&<p className="text-xs pp-readable-muted">行情資料包產生時間：{new Date(quotes.generatedAt).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",hour12:false})}（台灣時間）</p>}
           </div>
           <GhostButton disabled={loading} onClick={() => void reload()}>
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
@@ -135,7 +136,7 @@ export function DailyPortfolioDrivers({
         {quoteError ? (
           <div className="flex gap-2 rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] p-4 text-sm text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
             <AlertTriangle size={17} className="mt-0.5 shrink-0" />
-            <span>{quoteError}</span>
+            <span>同步失敗：{quoteError}{quotes ? "；保留先前已取得的收盤資料，日期不變。" : ""}</span>
           </div>
         ) : null}
 
