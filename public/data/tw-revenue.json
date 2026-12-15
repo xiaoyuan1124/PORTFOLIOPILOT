@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-12T06:08:49.596Z",
+  "generatedAt": "2026-12-15T07:54:26.310Z",
   "sources": [
     {
       "name": "TWSE",
       "url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L",
-      "fetchedAt": "2026-12-12T06:08:49.596Z"
+      "fetchedAt": "2026-12-15T07:54:26.310Z"
     },
     {
       "name": "TPEx",
       "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O",
-      "fetchedAt": "2026-12-12T06:08:49.596Z"
+      "fetchedAt": "2026-12-15T07:54:26.310Z"
     }
   ],
   "rows": [
@@ -7008,6 +7008,19 @@
       "cumulativeYoyPct": 22.14698192367305
     },
     {
+      "code": "2886",
+      "name": "兆豐金",
+      "market": "TWSE",
+      "industry": "金融保險業",
+      "period": "2026-11",
+      "revenue": 4957223,
+      "lastYearRevenue": 5755567,
+      "momPct": -19.35834776803318,
+      "yoyPct": -13.870814117879263,
+      "cumulativeRevenue": 82180980,
+      "cumulativeYoyPct": 11.76357734815665
+    },
+    {
       "code": "2889",
       "name": "國票金",
       "market": "TWSE",
@@ -7032,6 +7045,19 @@
       "yoyPct": -7.031497849085731,
       "cumulativeRevenue": 96965178,
       "cumulativeYoyPct": 40.96152753896773
+    },
+    {
+      "code": "2891",
+      "name": "中信金",
+      "market": "TWSE",
+      "industry": "金融保險業",
+      "period": "2026-11",
+      "revenue": 16380867,
+      "lastYearRevenue": 26358761,
+      "momPct": -7.0991439565492005,
+      "yoyPct": -37.85418442088382,
+      "cumulativeRevenue": 216390720,
+      "cumulativeYoyPct": 13.560751183895363
     },
     {
       "code": "2897",

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T06:14:00.833Z",
+  "generatedAt": "2026-12-15T07:55:51.969Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,7 +12,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-12T06:14:00.833Z",
+      "fetchedAt": "2026-12-15T07:55:51.969Z",
       "generalRows": 1051,
       "notApplicableRows": 35
     },
@@ -22,7 +22,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-12T06:14:00.833Z",
+      "fetchedAt": "2026-12-15T07:55:51.969Z",
       "generalRows": 892,
       "notApplicableRows": 7
     },
@@ -32,7 +32,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-12T06:14:00.833Z",
+      "fetchedAt": "2026-12-15T07:55:51.969Z",
       "generalRows": 1053,
       "notApplicableRows": 35
     },
@@ -42,7 +42,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-12T06:14:00.833Z",
+      "fetchedAt": "2026-12-15T07:55:51.969Z",
       "generalRows": 892,
       "notApplicableRows": 7
     },
@@ -52,7 +52,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-12T06:14:00.833Z",
+      "fetchedAt": "2026-12-15T07:55:51.969Z",
       "generalRows": 1053,
       "notApplicableRows": 35
     },
@@ -62,7 +62,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-12T06:14:00.833Z",
+      "fetchedAt": "2026-12-15T07:55:51.969Z",
       "generalRows": 893,
       "notApplicableRows": 7
     }
@@ -66231,9 +66231,9 @@
     {
       "operatingIncome": -50434,
       "operatingMarginPct": -21.17,
-      "netIncome": -85202,
-      "netMarginPct": -35.76,
-      "cumulativeEps": -4.22,
+      "netIncome": -129069,
+      "netMarginPct": -54.17,
+      "cumulativeEps": -5.35,
       "code": "2067",
       "name": "嘉鋼",
       "market": "TPEx",
