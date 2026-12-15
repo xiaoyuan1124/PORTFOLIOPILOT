@@ -88,7 +88,7 @@ export function PortfolioRisk({ state }: { state: AppState }) {
   const shared=useSharedExposure();
   const risk = calculatePortfolioRisk(state.holdings, shared?.compositions??state.etfCompositions, state.usdTwd);
   const notices = buildPortfolioRiskNotices(risk);
-  if (risk.investedValueTwd <= 0) return <Card><CardContent><h3 className="text-lg font-semibold">尚無可分析的證券持倉</h3><p className="mt-2 text-sm pp-readable-muted">請至資產頁新增股票或 ETF 持倉。沒有有效證券市值時，曝險、集中度與 ETF 穿透覆蓋率皆不適用。</p></CardContent></Card>;
+  if (risk.investedValueTwd <= 0) return <div className="space-y-4 md:space-y-6"><Card><CardContent><h3 className="text-lg font-semibold">尚無可分析的證券持倉</h3><p className="mt-2 text-sm pp-readable-muted">請至資產頁新增股票或 ETF 持倉。沒有有效證券市值時，曝險、集中度與 ETF 穿透覆蓋率皆不適用。</p></CardContent></Card><PortfolioStressTest state={state}/><EtfOverlap state={state}/></div>;
 
   return (
     <div className="space-y-4 md:space-y-6">
