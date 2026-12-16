@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T20:00:55.586Z",
+  "generatedAt": "2026-12-16T21:23:04.189Z",
   "periods": [
     "2026-11",
     "2026-10",
@@ -28879,6 +28879,22 @@
       "lastYearCumulativeRevenue": 2491317,
       "cumulativeYoyPct": 97.07,
       "note": "主係訂單陸續於本年度出貨所致。"
+    },
+    {
+      "code": "8058",
+      "name": "耐特",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-11",
+      "revenue": 312738,
+      "previousMonthRevenue": 251653,
+      "lastYearRevenue": 220349,
+      "momPct": 24.27,
+      "yoyPct": 41.92,
+      "cumulativeRevenue": 2701420,
+      "lastYearCumulativeRevenue": 2239249,
+      "cumulativeYoyPct": 20.63,
+      "note": "-"
     },
     {
       "code": "8059",
@@ -60735,6 +60751,22 @@
       "lastYearCumulativeRevenue": 2100833,
       "cumulativeYoyPct": 123.72,
       "note": "主係訂單陸續於本年度出貨所致。"
+    },
+    {
+      "code": "8058",
+      "name": "耐特",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-10",
+      "revenue": 251653,
+      "previousMonthRevenue": 250247,
+      "lastYearRevenue": 203245,
+      "momPct": 0.56,
+      "yoyPct": 23.81,
+      "cumulativeRevenue": 2388682,
+      "lastYearCumulativeRevenue": 2018900,
+      "cumulativeYoyPct": 18.31,
+      "note": "-"
     },
     {
       "code": "8059",
@@ -92607,6 +92639,22 @@
       "lastYearCumulativeRevenue": 1893796,
       "cumulativeYoyPct": 134.05,
       "note": "主係訂單陸續於本年度出貨所致。"
+    },
+    {
+      "code": "8058",
+      "name": "耐特",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 250247,
+      "previousMonthRevenue": 261212,
+      "lastYearRevenue": 172389,
+      "momPct": -4.19,
+      "yoyPct": 45.16,
+      "cumulativeRevenue": 2137029,
+      "lastYearCumulativeRevenue": 1815655,
+      "cumulativeYoyPct": 17.7,
+      "note": "-"
     },
     {
       "code": "8059",

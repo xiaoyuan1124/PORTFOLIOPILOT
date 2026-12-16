@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T20:02:21.704Z",
+  "generatedAt": "2026-12-16T21:24:24.184Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,8 +12,8 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T20:02:21.704Z",
-      "generalRows": 1051,
+      "fetchedAt": "2026-12-16T21:24:24.184Z",
+      "generalRows": 1052,
       "notApplicableRows": 35
     },
     {
@@ -22,7 +22,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T20:02:21.704Z",
+      "fetchedAt": "2026-12-16T21:24:24.184Z",
       "generalRows": 892,
       "notApplicableRows": 7
     },
@@ -32,8 +32,8 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T20:02:21.704Z",
-      "generalRows": 1053,
+      "fetchedAt": "2026-12-16T21:24:24.184Z",
+      "generalRows": 1054,
       "notApplicableRows": 35
     },
     {
@@ -42,7 +42,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T20:02:21.704Z",
+      "fetchedAt": "2026-12-16T21:24:24.184Z",
       "generalRows": 892,
       "notApplicableRows": 7
     },
@@ -52,8 +52,8 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T20:02:21.704Z",
-      "generalRows": 1053,
+      "fetchedAt": "2026-12-16T21:24:24.184Z",
+      "generalRows": 1054,
       "notApplicableRows": 35
     },
     {
@@ -62,7 +62,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T20:02:21.704Z",
+      "fetchedAt": "2026-12-16T21:24:24.184Z",
       "generalRows": 893,
       "notApplicableRows": 7
     }
@@ -28034,6 +28034,22 @@
       "operatingCost": 1435515,
       "grossProfit": 267759,
       "grossMarginPct": 15.72,
+      "basis": "Q1 cumulative statement equals the single quarter"
+    },
+    {
+      "operatingIncome": 74073,
+      "operatingMarginPct": 10.69,
+      "netIncome": 55647,
+      "netMarginPct": 8.03,
+      "cumulativeEps": 0.81,
+      "code": "8058",
+      "name": "耐特",
+      "market": "TWSE",
+      "period": "2026-Q1",
+      "revenue": 693216,
+      "operatingCost": 491314,
+      "grossProfit": 201902,
+      "grossMarginPct": 29.13,
       "basis": "Q1 cumulative statement equals the single quarter"
     },
     {
@@ -59029,6 +59045,22 @@
       "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
     },
     {
+      "operatingIncome": 86942,
+      "operatingMarginPct": 11.94,
+      "netIncome": 71380,
+      "netMarginPct": 9.8,
+      "cumulativeEps": 1.85,
+      "code": "8058",
+      "name": "耐特",
+      "market": "TWSE",
+      "period": "2026-Q2",
+      "revenue": 728178,
+      "operatingCost": 511038,
+      "grossProfit": 217140,
+      "grossMarginPct": 29.82,
+      "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
+    },
+    {
       "operatingIncome": -24158,
       "operatingMarginPct": -0.87,
       "netIncome": -53203,
@@ -90002,6 +90034,22 @@
       "operatingCost": 1280879,
       "grossProfit": 262305,
       "grossMarginPct": 17,
+      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
+    },
+    {
+      "operatingIncome": 63631,
+      "operatingMarginPct": 8.89,
+      "netIncome": 47176,
+      "netMarginPct": 6.59,
+      "cumulativeEps": 2.53,
+      "code": "8058",
+      "name": "耐特",
+      "market": "TWSE",
+      "period": "2026-Q3",
+      "revenue": 715635,
+      "operatingCost": 514852,
+      "grossProfit": 200783,
+      "grossMarginPct": 28.06,
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {
