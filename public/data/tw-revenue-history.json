@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T16:50:52.671Z",
+  "generatedAt": "2026-12-17T18:03:31.756Z",
   "periods": [
     "2026-11",
     "2026-10",
@@ -79889,6 +79889,22 @@
       "note": "-"
     },
     {
+      "code": "4565",
+      "name": "宏偉",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 243421,
+      "previousMonthRevenue": 174297,
+      "lastYearRevenue": 136185,
+      "momPct": 39.65,
+      "yoyPct": 78.74,
+      "cumulativeRevenue": 1533456,
+      "lastYearCumulativeRevenue": 1302759,
+      "cumulativeYoyPct": 17.7,
+      "note": "本月營收較去年同期增加，主係因新梯合約完工認列營收增加所致。"
+    },
+    {
       "code": "4566",
       "name": "時碩工業",
       "market": "TWSE",
@@ -91950,6 +91966,22 @@
       "cumulativeRevenue": 4829,
       "lastYearCumulativeRevenue": 5526,
       "cumulativeYoyPct": -12.61,
+      "note": "-"
+    },
+    {
+      "code": "7801",
+      "name": "華芸科技",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 42148,
+      "previousMonthRevenue": 29259,
+      "lastYearRevenue": 61414,
+      "momPct": 44.05,
+      "yoyPct": -31.37,
+      "cumulativeRevenue": 377215,
+      "lastYearCumulativeRevenue": 431334,
+      "cumulativeYoyPct": -12.54,
       "note": "-"
     },
     {
