@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T21:24:24.184Z",
+  "generatedAt": "2026-12-17T16:52:24.139Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,7 +12,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T21:24:24.184Z",
+      "fetchedAt": "2026-12-17T16:52:24.139Z",
       "generalRows": 1052,
       "notApplicableRows": 35
     },
@@ -22,8 +22,8 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T21:24:24.184Z",
-      "generalRows": 892,
+      "fetchedAt": "2026-12-17T16:52:24.139Z",
+      "generalRows": 894,
       "notApplicableRows": 7
     },
     {
@@ -32,7 +32,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T21:24:24.184Z",
+      "fetchedAt": "2026-12-17T16:52:24.139Z",
       "generalRows": 1054,
       "notApplicableRows": 35
     },
@@ -42,8 +42,8 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T21:24:24.184Z",
-      "generalRows": 892,
+      "fetchedAt": "2026-12-17T16:52:24.139Z",
+      "generalRows": 894,
       "notApplicableRows": 7
     },
     {
@@ -52,7 +52,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T21:24:24.184Z",
+      "fetchedAt": "2026-12-17T16:52:24.139Z",
       "generalRows": 1054,
       "notApplicableRows": 35
     },
@@ -62,8 +62,8 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-16T21:24:24.184Z",
-      "generalRows": 893,
+      "fetchedAt": "2026-12-17T16:52:24.139Z",
+      "generalRows": 895,
       "notApplicableRows": 7
     }
   ],
@@ -15541,6 +15541,22 @@
       "basis": "Q1 cumulative statement equals the single quarter"
     },
     {
+      "operatingIncome": 233002,
+      "operatingMarginPct": 43.86,
+      "netIncome": 209575,
+      "netMarginPct": 39.45,
+      "cumulativeEps": 3.39,
+      "code": "4565",
+      "name": "宏偉",
+      "market": "TPEx",
+      "period": "2026-Q1",
+      "revenue": 531277,
+      "operatingCost": 261132,
+      "grossProfit": 270145,
+      "grossMarginPct": 50.85,
+      "basis": "Q1 cumulative statement equals the single quarter"
+    },
+    {
       "operatingIncome": 38413,
       "operatingMarginPct": 2.84,
       "netIncome": 42792,
@@ -27314,6 +27330,22 @@
       "operatingCost": 2902,
       "grossProfit": -17,
       "grossMarginPct": -0.59,
+      "basis": "Q1 cumulative statement equals the single quarter"
+    },
+    {
+      "operatingIncome": 34823,
+      "operatingMarginPct": 22.91,
+      "netIncome": 29540,
+      "netMarginPct": 19.43,
+      "cumulativeEps": 1.61,
+      "code": "7801",
+      "name": "華芸科技",
+      "market": "TPEx",
+      "period": "2026-Q1",
+      "revenue": 152006,
+      "operatingCost": 72972,
+      "grossProfit": 79034,
+      "grossMarginPct": 51.99,
       "basis": "Q1 cumulative statement equals the single quarter"
     },
     {
@@ -46533,6 +46565,22 @@
       "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
     },
     {
+      "operatingIncome": 160449,
+      "operatingMarginPct": 33.12,
+      "netIncome": 139899,
+      "netMarginPct": 28.88,
+      "cumulativeEps": 5.66,
+      "code": "4565",
+      "name": "宏偉",
+      "market": "TPEx",
+      "period": "2026-Q2",
+      "revenue": 484472,
+      "operatingCost": 280736,
+      "grossProfit": 203736,
+      "grossMarginPct": 42.05,
+      "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
+    },
+    {
       "operatingIncome": 81894,
       "operatingMarginPct": 5.58,
       "netIncome": 66528,
@@ -58306,6 +58354,22 @@
       "operatingCost": 8096,
       "grossProfit": -7592,
       "grossMarginPct": -1506.35,
+      "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
+    },
+    {
+      "operatingIncome": 6442,
+      "operatingMarginPct": 6.14,
+      "netIncome": 4159,
+      "netMarginPct": 3.96,
+      "cumulativeEps": 1.84,
+      "code": "7801",
+      "name": "華芸科技",
+      "market": "TPEx",
+      "period": "2026-Q2",
+      "revenue": 104976,
+      "operatingCost": 53999,
+      "grossProfit": 50977,
+      "grossMarginPct": 48.56,
       "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
     },
     {
@@ -77509,6 +77573,22 @@
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {
+      "operatingIncome": 197882,
+      "operatingMarginPct": 38.22,
+      "netIncome": 168663,
+      "netMarginPct": 32.58,
+      "cumulativeEps": 8.39,
+      "code": "4565",
+      "name": "宏偉",
+      "market": "TPEx",
+      "period": "2026-Q3",
+      "revenue": 517707,
+      "operatingCost": 266243,
+      "grossProfit": 251464,
+      "grossMarginPct": 48.57,
+      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
+    },
+    {
       "operatingIncome": 131347,
       "operatingMarginPct": 7.23,
       "netIncome": 114652,
@@ -89282,6 +89362,22 @@
       "operatingCost": 13361,
       "grossProfit": -11921,
       "grossMarginPct": -827.85,
+      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
+    },
+    {
+      "operatingIncome": -520,
+      "operatingMarginPct": -0.43,
+      "netIncome": -357,
+      "netMarginPct": -0.3,
+      "cumulativeEps": 1.82,
+      "code": "7801",
+      "name": "華芸科技",
+      "market": "TPEx",
+      "period": "2026-Q3",
+      "revenue": 120233,
+      "operatingCost": 79860,
+      "grossProfit": 40373,
+      "grossMarginPct": 33.58,
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {

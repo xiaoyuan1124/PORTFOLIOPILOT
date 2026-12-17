@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-16T21:23:04.189Z",
+  "generatedAt": "2026-12-17T16:50:52.671Z",
   "sources": [
     {
       "name": "TWSE",
       "url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L",
-      "fetchedAt": "2026-12-16T21:23:04.189Z"
+      "fetchedAt": "2026-12-17T16:50:52.671Z"
     },
     {
       "name": "TPEx",
       "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O",
-      "fetchedAt": "2026-12-16T21:23:04.189Z"
+      "fetchedAt": "2026-12-17T16:50:52.671Z"
     }
   ],
   "rows": [
@@ -6917,6 +6917,19 @@
       "cumulativeYoyPct": 31.544024859526772
     },
     {
+      "code": "2832",
+      "name": "台產",
+      "market": "TWSE",
+      "industry": "金融保險業",
+      "period": "2026-11",
+      "revenue": 880899,
+      "lastYearRevenue": 883821,
+      "momPct": -2.88715097101935,
+      "yoyPct": -0.3306099311964753,
+      "cumulativeRevenue": 9870925,
+      "cumulativeYoyPct": 5.194053117912122
+    },
+    {
       "code": "2834",
       "name": "臺企銀",
       "market": "TWSE",
@@ -6982,6 +6995,32 @@
       "cumulativeYoyPct": 13.13947361580477
     },
     {
+      "code": "2850",
+      "name": "新產",
+      "market": "TWSE",
+      "industry": "金融保險業",
+      "period": "2026-11",
+      "revenue": 2335911,
+      "lastYearRevenue": 2337275,
+      "momPct": -3.6618153428528655,
+      "yoyPct": -0.058358558577831024,
+      "cumulativeRevenue": 26838098,
+      "cumulativeYoyPct": 6.862368198881935
+    },
+    {
+      "code": "2851",
+      "name": "中再保",
+      "market": "TWSE",
+      "industry": "金融保險業",
+      "period": "2026-11",
+      "revenue": 1155510,
+      "lastYearRevenue": 1626615,
+      "momPct": -1.2248694051061728,
+      "yoyPct": -28.962292859711734,
+      "cumulativeRevenue": 19412867,
+      "cumulativeYoyPct": 34.388067326716225
+    },
+    {
       "code": "2852",
       "name": "第一保",
       "market": "TWSE",
@@ -7021,6 +7060,19 @@
       "cumulativeYoyPct": 22.14698192367305
     },
     {
+      "code": "2881",
+      "name": "富邦金",
+      "market": "TWSE",
+      "industry": "金融保險業",
+      "period": "2026-11",
+      "revenue": 14701265,
+      "lastYearRevenue": 50790758,
+      "momPct": 19.031286908162794,
+      "yoyPct": -71.05523607267291,
+      "cumulativeRevenue": 270144998,
+      "cumulativeYoyPct": 3.516111786978865
+    },
+    {
       "code": "2882",
       "name": "國泰金",
       "market": "TWSE",
@@ -7032,6 +7084,45 @@
       "yoyPct": -73.8516036628748,
       "cumulativeRevenue": 273204511,
       "cumulativeYoyPct": -5.426019496388022
+    },
+    {
+      "code": "2883",
+      "name": "凱基金",
+      "market": "TWSE",
+      "industry": "金融保險業",
+      "period": "2026-11",
+      "revenue": 3284645,
+      "lastYearRevenue": 13335370,
+      "momPct": -39.676351143252106,
+      "yoyPct": -75.36892489672202,
+      "cumulativeRevenue": 100530289,
+      "cumulativeYoyPct": 82.67739713241467
+    },
+    {
+      "code": "2884",
+      "name": "玉山金",
+      "market": "TWSE",
+      "industry": "金融保險業",
+      "period": "2026-11",
+      "revenue": 4902560,
+      "lastYearRevenue": 8094111,
+      "momPct": -28.396090598540013,
+      "yoyPct": -39.4305316544337,
+      "cumulativeRevenue": 92776041,
+      "cumulativeYoyPct": 10.450822280031545
+    },
+    {
+      "code": "2885",
+      "name": "元大金",
+      "market": "TWSE",
+      "industry": "金融保險業",
+      "period": "2026-11",
+      "revenue": 11859698,
+      "lastYearRevenue": 12801570,
+      "momPct": -7.919511839864692,
+      "yoyPct": -7.357472560006312,
+      "cumulativeRevenue": 178412983,
+      "cumulativeYoyPct": 78.05045980031437
     },
     {
       "code": "2886",
