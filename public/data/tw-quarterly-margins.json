@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T18:04:45.528Z",
+  "generatedAt": "2026-12-18T16:29:57.134Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,8 +12,8 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-17T18:04:45.528Z",
-      "generalRows": 1052,
+      "fetchedAt": "2026-12-18T16:29:57.134Z",
+      "generalRows": 1054,
       "notApplicableRows": 35
     },
     {
@@ -22,48 +22,48 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-17T18:04:45.528Z",
-      "generalRows": 894,
-      "notApplicableRows": 7
-    },
-    {
-      "name": "MOPS 公開資訊觀測站－綜合損益表",
-      "market": "TWSE",
-      "period": "2026-Q2",
-      "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
-      "method": "POST",
-      "fetchedAt": "2026-12-17T18:04:45.528Z",
-      "generalRows": 1054,
-      "notApplicableRows": 35
-    },
-    {
-      "name": "MOPS 公開資訊觀測站－綜合損益表",
-      "market": "TPEx",
-      "period": "2026-Q2",
-      "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
-      "method": "POST",
-      "fetchedAt": "2026-12-17T18:04:45.528Z",
-      "generalRows": 894,
-      "notApplicableRows": 7
-    },
-    {
-      "name": "MOPS 公開資訊觀測站－綜合損益表",
-      "market": "TWSE",
-      "period": "2026-Q3",
-      "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
-      "method": "POST",
-      "fetchedAt": "2026-12-17T18:04:45.528Z",
-      "generalRows": 1054,
-      "notApplicableRows": 35
-    },
-    {
-      "name": "MOPS 公開資訊觀測站－綜合損益表",
-      "market": "TPEx",
-      "period": "2026-Q3",
-      "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
-      "method": "POST",
-      "fetchedAt": "2026-12-17T18:04:45.528Z",
+      "fetchedAt": "2026-12-18T16:29:57.134Z",
       "generalRows": 895,
+      "notApplicableRows": 7
+    },
+    {
+      "name": "MOPS 公開資訊觀測站－綜合損益表",
+      "market": "TWSE",
+      "period": "2026-Q2",
+      "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
+      "method": "POST",
+      "fetchedAt": "2026-12-18T16:29:57.134Z",
+      "generalRows": 1057,
+      "notApplicableRows": 35
+    },
+    {
+      "name": "MOPS 公開資訊觀測站－綜合損益表",
+      "market": "TPEx",
+      "period": "2026-Q2",
+      "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
+      "method": "POST",
+      "fetchedAt": "2026-12-18T16:29:57.134Z",
+      "generalRows": 895,
+      "notApplicableRows": 7
+    },
+    {
+      "name": "MOPS 公開資訊觀測站－綜合損益表",
+      "market": "TWSE",
+      "period": "2026-Q3",
+      "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
+      "method": "POST",
+      "fetchedAt": "2026-12-18T16:29:57.134Z",
+      "generalRows": 1057,
+      "notApplicableRows": 35
+    },
+    {
+      "name": "MOPS 公開資訊觀測站－綜合損益表",
+      "market": "TPEx",
+      "period": "2026-Q3",
+      "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
+      "method": "POST",
+      "fetchedAt": "2026-12-18T16:29:57.134Z",
+      "generalRows": 896,
       "notApplicableRows": 7
     }
   ],
@@ -27621,6 +27621,22 @@
       "basis": "Q1 cumulative statement equals the single quarter"
     },
     {
+      "operatingIncome": 53007,
+      "operatingMarginPct": 33.41,
+      "netIncome": 49729,
+      "netMarginPct": 31.34,
+      "cumulativeEps": 1.49,
+      "code": "7843",
+      "name": "英柏得",
+      "market": "TWSE",
+      "period": "2026-Q1",
+      "revenue": 158667,
+      "operatingCost": 69080,
+      "grossProfit": 89587,
+      "grossMarginPct": 56.46,
+      "basis": "Q1 cumulative statement equals the single quarter"
+    },
+    {
       "operatingIncome": 118871,
       "operatingMarginPct": 22.08,
       "netIncome": 94857,
@@ -27669,6 +27685,22 @@
       "basis": "Q1 cumulative statement equals the single quarter"
     },
     {
+      "operatingIncome": 897668,
+      "operatingMarginPct": 40.62,
+      "netIncome": 696373,
+      "netMarginPct": 31.51,
+      "cumulativeEps": 10.78,
+      "code": "7861",
+      "name": "貝爾威勒",
+      "market": "TWSE",
+      "period": "2026-Q1",
+      "revenue": 2209792,
+      "operatingCost": 946563,
+      "grossProfit": 1263229,
+      "grossMarginPct": 57.17,
+      "basis": "Q1 cumulative statement equals the single quarter"
+    },
+    {
       "operatingIncome": 129536,
       "operatingMarginPct": 5.46,
       "netIncome": 133165,
@@ -27698,6 +27730,22 @@
       "operatingCost": 622632,
       "grossProfit": 203489,
       "grossMarginPct": 24.63,
+      "basis": "Q1 cumulative statement equals the single quarter"
+    },
+    {
+      "operatingIncome": 32438,
+      "operatingMarginPct": 13.36,
+      "netIncome": 31128,
+      "netMarginPct": 12.82,
+      "cumulativeEps": 1.04,
+      "code": "7872",
+      "name": "登豐",
+      "market": "TPEx",
+      "period": "2026-Q1",
+      "revenue": 242741,
+      "operatingCost": 180451,
+      "grossProfit": 62290,
+      "grossMarginPct": 25.66,
       "basis": "Q1 cumulative statement equals the single quarter"
     },
     {
@@ -58661,6 +58709,22 @@
       "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
     },
     {
+      "operatingIncome": 201453,
+      "operatingMarginPct": 46.39,
+      "netIncome": 162946,
+      "netMarginPct": 37.53,
+      "cumulativeEps": 6.36,
+      "code": "7843",
+      "name": "英柏得",
+      "market": "TWSE",
+      "period": "2026-Q2",
+      "revenue": 434228,
+      "operatingCost": 160839,
+      "grossProfit": 273389,
+      "grossMarginPct": 62.96,
+      "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
+    },
+    {
       "operatingIncome": 192325,
       "operatingMarginPct": 22.65,
       "netIncome": 150919,
@@ -58709,6 +58773,22 @@
       "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
     },
     {
+      "operatingIncome": 1046126,
+      "operatingMarginPct": 36.99,
+      "netIncome": 779513,
+      "netMarginPct": 27.56,
+      "cumulativeEps": 22.85,
+      "code": "7861",
+      "name": "貝爾威勒",
+      "market": "TWSE",
+      "period": "2026-Q2",
+      "revenue": 2827913,
+      "operatingCost": 1378582,
+      "grossProfit": 1449331,
+      "grossMarginPct": 51.25,
+      "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
+    },
+    {
       "operatingIncome": 39369,
       "operatingMarginPct": 1.82,
       "netIncome": 160541,
@@ -58738,6 +58818,22 @@
       "operatingCost": 739680,
       "grossProfit": 208589,
       "grossMarginPct": 22,
+      "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
+    },
+    {
+      "operatingIncome": 20186,
+      "operatingMarginPct": 9.86,
+      "netIncome": 16691,
+      "netMarginPct": 8.15,
+      "cumulativeEps": 1.59,
+      "code": "7872",
+      "name": "登豐",
+      "market": "TPEx",
+      "period": "2026-Q2",
+      "revenue": 204817,
+      "operatingCost": 150363,
+      "grossProfit": 54454,
+      "grossMarginPct": 26.59,
       "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
     },
     {
@@ -89685,6 +89781,22 @@
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {
+      "operatingIncome": 77385,
+      "operatingMarginPct": 31.16,
+      "netIncome": 61742,
+      "netMarginPct": 24.86,
+      "cumulativeEps": 8.21,
+      "code": "7843",
+      "name": "英柏得",
+      "market": "TWSE",
+      "period": "2026-Q3",
+      "revenue": 248355,
+      "operatingCost": 119012,
+      "grossProfit": 129343,
+      "grossMarginPct": 52.08,
+      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
+    },
+    {
       "operatingIncome": 257855,
       "operatingMarginPct": 28.75,
       "netIncome": 189591,
@@ -89733,6 +89845,22 @@
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {
+      "operatingIncome": 975194,
+      "operatingMarginPct": 38.09,
+      "netIncome": 760234,
+      "netMarginPct": 29.69,
+      "cumulativeEps": 34.61,
+      "code": "7861",
+      "name": "貝爾威勒",
+      "market": "TWSE",
+      "period": "2026-Q3",
+      "revenue": 2560466,
+      "operatingCost": 1129418,
+      "grossProfit": 1431048,
+      "grossMarginPct": 55.89,
+      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
+    },
+    {
       "operatingIncome": 70834,
       "operatingMarginPct": 3.32,
       "netIncome": 49945,
@@ -89765,6 +89893,22 @@
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {
+      "operatingIncome": 9876,
+      "operatingMarginPct": 6.52,
+      "netIncome": 9636,
+      "netMarginPct": 6.37,
+      "cumulativeEps": 1.92,
+      "code": "7872",
+      "name": "登豐",
+      "market": "TPEx",
+      "period": "2026-Q3",
+      "revenue": 151388,
+      "operatingCost": 114910,
+      "grossProfit": 36478,
+      "grossMarginPct": 24.1,
+      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
+    },
+    {
       "operatingIncome": 28689,
       "operatingMarginPct": 13.43,
       "netIncome": 22847,
@@ -89778,6 +89922,22 @@
       "operatingCost": 66617,
       "grossProfit": 146976,
       "grossMarginPct": 68.81,
+      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
+    },
+    {
+      "operatingIncome": 79331,
+      "operatingMarginPct": 33.63,
+      "netIncome": 68852,
+      "netMarginPct": 29.19,
+      "cumulativeEps": 3.74,
+      "code": "7901",
+      "name": "大大寬頻",
+      "market": "TWSE",
+      "period": "2026-Q3",
+      "revenue": 235880,
+      "operatingCost": 103742,
+      "grossProfit": 132138,
+      "grossMarginPct": 56.02,
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {

@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-17T18:03:31.756Z",
+  "generatedAt": "2026-12-18T16:28:43.423Z",
   "sources": [
     {
       "name": "TWSE",
       "url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L",
-      "fetchedAt": "2026-12-17T18:03:31.756Z"
+      "fetchedAt": "2026-12-18T16:28:43.423Z"
     },
     {
       "name": "TPEx",
       "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O",
-      "fetchedAt": "2026-12-17T18:03:31.756Z"
+      "fetchedAt": "2026-12-18T16:28:43.423Z"
     }
   ],
   "rows": [
@@ -23412,6 +23412,19 @@
       "yoyPct": -46.319951649747495,
       "cumulativeRevenue": 4909795,
       "cumulativeYoyPct": 97.07628535429252
+    },
+    {
+      "code": "8058",
+      "name": "耐特",
+      "market": "TWSE",
+      "industry": "其他電子業",
+      "period": "2026-11",
+      "revenue": 312738,
+      "lastYearRevenue": 220349,
+      "momPct": 24.273503594234917,
+      "yoyPct": 41.92848617420547,
+      "cumulativeRevenue": 2701420,
+      "cumulativeYoyPct": 20.639553707515333
     },
     {
       "code": "8059",

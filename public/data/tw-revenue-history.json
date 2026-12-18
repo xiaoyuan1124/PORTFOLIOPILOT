@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T18:03:31.756Z",
+  "generatedAt": "2026-12-18T16:28:43.423Z",
   "periods": [
     "2026-11",
     "2026-10",
@@ -28465,6 +28465,22 @@
       "note": "本月及本年累計營收增加，主要係因售電業務成長所致。"
     },
     {
+      "code": "7843",
+      "name": "英柏得",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-11",
+      "revenue": 47027,
+      "previousMonthRevenue": 45064,
+      "lastYearRevenue": 30951,
+      "momPct": 4.35,
+      "yoyPct": 51.94,
+      "cumulativeRevenue": 933341,
+      "lastYearCumulativeRevenue": 298903,
+      "cumulativeYoyPct": 212.25,
+      "note": "受惠於市場結構性缺貨影響，帶動需求增加。"
+    },
+    {
       "code": "7848",
       "name": "騏億鑫",
       "market": "TPEx",
@@ -28513,6 +28529,22 @@
       "note": "營收成長主要來自於高功耗熱管理模組、清潔材料及工程服務等業務穩健發展。"
     },
     {
+      "code": "7861",
+      "name": "貝爾威勒",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-11",
+      "revenue": 788199,
+      "previousMonthRevenue": 752066,
+      "lastYearRevenue": 615851,
+      "momPct": 4.8,
+      "yoyPct": 27.98,
+      "cumulativeRevenue": 9138436,
+      "lastYearCumulativeRevenue": 4357043,
+      "cumulativeYoyPct": 109.73,
+      "note": "主係客戶需求增加，較去年同期成長。"
+    },
+    {
       "code": "7867",
       "name": "特力屋",
       "market": "TWSE",
@@ -28545,6 +28577,22 @@
       "note": "-"
     },
     {
+      "code": "7872",
+      "name": "登豐",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-11",
+      "revenue": 51567,
+      "previousMonthRevenue": 41326,
+      "lastYearRevenue": 74144,
+      "momPct": 24.78,
+      "yoyPct": -30.45,
+      "cumulativeRevenue": 691839,
+      "lastYearCumulativeRevenue": 831527,
+      "cumulativeYoyPct": -16.79,
+      "note": "-"
+    },
+    {
       "code": "7889",
       "name": "騰勢",
       "market": "TPEx",
@@ -28558,6 +28606,22 @@
       "cumulativeRevenue": 850240,
       "lastYearCumulativeRevenue": 790225,
       "cumulativeYoyPct": 7.59,
+      "note": "-"
+    },
+    {
+      "code": "7901",
+      "name": "大大寬頻",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-11",
+      "revenue": 79879,
+      "previousMonthRevenue": 80050,
+      "lastYearRevenue": 76389,
+      "momPct": -0.21,
+      "yoyPct": 4.56,
+      "cumulativeRevenue": 862230,
+      "lastYearCumulativeRevenue": 833064,
+      "cumulativeYoyPct": 3.5,
       "note": "-"
     },
     {
@@ -28916,7 +28980,7 @@
       "code": "8058",
       "name": "耐特",
       "market": "TWSE",
-      "industry": "",
+      "industry": "其他電子業",
       "period": "2026-11",
       "revenue": 312738,
       "previousMonthRevenue": 251653,
@@ -60369,6 +60433,22 @@
       "note": "本月及本年累計營收增加，主要係因售電業務成長所致。"
     },
     {
+      "code": "7843",
+      "name": "英柏得",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-10",
+      "revenue": 45064,
+      "previousMonthRevenue": 97620,
+      "lastYearRevenue": 32616,
+      "momPct": -53.83,
+      "yoyPct": 38.16,
+      "cumulativeRevenue": 886314,
+      "lastYearCumulativeRevenue": 267952,
+      "cumulativeYoyPct": 230.77,
+      "note": "受惠於市場結構性缺貨影響，帶動需求增加。"
+    },
+    {
       "code": "7848",
       "name": "騏億鑫",
       "market": "TPEx",
@@ -60417,6 +60497,22 @@
       "note": "營收成長主要來自於高功耗熱管理模組、清潔材料及工程服務等業務穩健發展。"
     },
     {
+      "code": "7861",
+      "name": "貝爾威勒",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-10",
+      "revenue": 752066,
+      "previousMonthRevenue": 786637,
+      "lastYearRevenue": 454145,
+      "momPct": -4.39,
+      "yoyPct": 65.6,
+      "cumulativeRevenue": 8350237,
+      "lastYearCumulativeRevenue": 3741192,
+      "cumulativeYoyPct": 123.19,
+      "note": "主係客戶需求增加，較去年同期成長。"
+    },
+    {
       "code": "7867",
       "name": "特力屋",
       "market": "TWSE",
@@ -60449,6 +60545,22 @@
       "note": "-"
     },
     {
+      "code": "7872",
+      "name": "登豐",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-10",
+      "revenue": 41326,
+      "previousMonthRevenue": 54174,
+      "lastYearRevenue": 76814,
+      "momPct": -23.71,
+      "yoyPct": -46.19,
+      "cumulativeRevenue": 640272,
+      "lastYearCumulativeRevenue": 757383,
+      "cumulativeYoyPct": -15.46,
+      "note": "-"
+    },
+    {
       "code": "7889",
       "name": "騰勢",
       "market": "TPEx",
@@ -60462,6 +60574,22 @@
       "cumulativeRevenue": 745011,
       "lastYearCumulativeRevenue": 679287,
       "cumulativeYoyPct": 9.67,
+      "note": "-"
+    },
+    {
+      "code": "7901",
+      "name": "大大寬頻",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-10",
+      "revenue": 80050,
+      "previousMonthRevenue": 78657,
+      "lastYearRevenue": 76444,
+      "momPct": 1.77,
+      "yoyPct": 4.71,
+      "cumulativeRevenue": 782351,
+      "lastYearCumulativeRevenue": 756675,
+      "cumulativeYoyPct": 3.39,
       "note": "-"
     },
     {
@@ -60820,7 +60948,7 @@
       "code": "8058",
       "name": "耐特",
       "market": "TWSE",
-      "industry": "",
+      "industry": "其他電子業",
       "period": "2026-10",
       "revenue": 251653,
       "previousMonthRevenue": 250247,
@@ -92289,6 +92417,22 @@
       "note": "本月及本年累計營收增加，主要係因售電業務成長所致。"
     },
     {
+      "code": "7843",
+      "name": "英柏得",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 97620,
+      "previousMonthRevenue": 80249,
+      "lastYearRevenue": 30275,
+      "momPct": 21.64,
+      "yoyPct": 222.44,
+      "cumulativeRevenue": 841250,
+      "lastYearCumulativeRevenue": 235336,
+      "cumulativeYoyPct": 257.46,
+      "note": "受惠於市場結構性缺貨影響，帶動需求增加。"
+    },
+    {
       "code": "7848",
       "name": "騏億鑫",
       "market": "TPEx",
@@ -92337,6 +92481,22 @@
       "note": "營收成長主要來自客製化產品，以及薄膜式探針卡與清潔材料等產品之貢獻。"
     },
     {
+      "code": "7861",
+      "name": "貝爾威勒",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 786637,
+      "previousMonthRevenue": 878184,
+      "lastYearRevenue": 583330,
+      "momPct": -10.42,
+      "yoyPct": 34.85,
+      "cumulativeRevenue": 7598171,
+      "lastYearCumulativeRevenue": 3287047,
+      "cumulativeYoyPct": 131.15,
+      "note": "主係客戶需求增加，較去年同期成長。"
+    },
+    {
       "code": "7867",
       "name": "特力屋",
       "market": "TWSE",
@@ -92369,6 +92529,22 @@
       "note": "-"
     },
     {
+      "code": "7872",
+      "name": "登豐",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 54174,
+      "previousMonthRevenue": 50800,
+      "lastYearRevenue": 88642,
+      "momPct": 6.64,
+      "yoyPct": -38.88,
+      "cumulativeRevenue": 598946,
+      "lastYearCumulativeRevenue": 680569,
+      "cumulativeYoyPct": -11.99,
+      "note": "-"
+    },
+    {
       "code": "7889",
       "name": "騰勢",
       "market": "TPEx",
@@ -92382,6 +92558,22 @@
       "cumulativeRevenue": 672280,
       "lastYearCumulativeRevenue": 608333,
       "cumulativeYoyPct": 10.51,
+      "note": "-"
+    },
+    {
+      "code": "7901",
+      "name": "大大寬頻",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 78657,
+      "previousMonthRevenue": 78517,
+      "lastYearRevenue": 78027,
+      "momPct": 0.17,
+      "yoyPct": 0.8,
+      "cumulativeRevenue": 702301,
+      "lastYearCumulativeRevenue": 680231,
+      "cumulativeYoyPct": 3.24,
       "note": "-"
     },
     {
@@ -92740,7 +92932,7 @@
       "code": "8058",
       "name": "耐特",
       "market": "TWSE",
-      "industry": "",
+      "industry": "其他電子業",
       "period": "2026-09",
       "revenue": 250247,
       "previousMonthRevenue": 261212,
