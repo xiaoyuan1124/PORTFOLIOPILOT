@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T17:54:32.932Z",
+  "generatedAt": "2026-12-21T19:56:39.048Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,8 +12,8 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-18T17:54:32.932Z",
-      "generalRows": 1054,
+      "fetchedAt": "2026-12-21T19:56:39.048Z",
+      "generalRows": 1053,
       "notApplicableRows": 35
     },
     {
@@ -22,7 +22,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-18T17:54:32.932Z",
+      "fetchedAt": "2026-12-21T19:56:39.048Z",
       "generalRows": 895,
       "notApplicableRows": 7
     },
@@ -32,8 +32,8 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-18T17:54:32.932Z",
-      "generalRows": 1057,
+      "fetchedAt": "2026-12-21T19:56:39.048Z",
+      "generalRows": 1056,
       "notApplicableRows": 35
     },
     {
@@ -42,7 +42,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-18T17:54:32.932Z",
+      "fetchedAt": "2026-12-21T19:56:39.048Z",
       "generalRows": 895,
       "notApplicableRows": 7
     },
@@ -52,8 +52,8 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-18T17:54:32.932Z",
-      "generalRows": 1057,
+      "fetchedAt": "2026-12-21T19:56:39.048Z",
+      "generalRows": 1056,
       "notApplicableRows": 35
     },
     {
@@ -62,7 +62,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-18T17:54:32.932Z",
+      "fetchedAt": "2026-12-21T19:56:39.048Z",
       "generalRows": 896,
       "notApplicableRows": 7
     }
@@ -4994,22 +4994,6 @@
       "operatingCost": 16032884,
       "grossProfit": 3515178,
       "grossMarginPct": 17.98,
-      "basis": "Q1 cumulative statement equals the single quarter"
-    },
-    {
-      "operatingIncome": -106728,
-      "operatingMarginPct": -27.82,
-      "netIncome": -102686,
-      "netMarginPct": -26.77,
-      "cumulativeEps": -0.97,
-      "code": "2314",
-      "name": "台揚",
-      "market": "TWSE",
-      "period": "2026-Q1",
-      "revenue": 383603,
-      "operatingCost": 328197,
-      "grossProfit": 55406,
-      "grossMarginPct": 14.44,
       "basis": "Q1 cumulative statement equals the single quarter"
     },
     {
@@ -13611,7 +13595,7 @@
       "netMarginPct": -3.17,
       "cumulativeEps": 0.13,
       "code": "3708",
-      "name": "上緯投控",
+      "name": "上緯控股",
       "market": "TWSE",
       "period": "2026-Q1",
       "revenue": 188810,
@@ -36069,22 +36053,6 @@
       "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
     },
     {
-      "operatingIncome": -140580,
-      "operatingMarginPct": -31.58,
-      "netIncome": -76937,
-      "netMarginPct": -17.28,
-      "cumulativeEps": -1.69,
-      "code": "2314",
-      "name": "台揚",
-      "market": "TWSE",
-      "period": "2026-Q2",
-      "revenue": 445128,
-      "operatingCost": 421750,
-      "grossProfit": 23378,
-      "grossMarginPct": 5.25,
-      "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
-    },
-    {
       "operatingIncome": -184647,
       "operatingMarginPct": -16.31,
       "netIncome": 547499,
@@ -44683,7 +44651,7 @@
       "netMarginPct": -22.29,
       "cumulativeEps": -0.87,
       "code": "3708",
-      "name": "上緯投控",
+      "name": "上緯控股",
       "market": "TWSE",
       "period": "2026-Q2",
       "revenue": 399132,
@@ -67157,22 +67125,6 @@
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {
-      "operatingIncome": -284678,
-      "operatingMarginPct": -137.62,
-      "netIncome": -283778,
-      "netMarginPct": -137.18,
-      "cumulativeEps": -4.33,
-      "code": "2314",
-      "name": "台揚",
-      "market": "TWSE",
-      "period": "2026-Q3",
-      "revenue": 206859,
-      "operatingCost": 305484,
-      "grossProfit": -98625,
-      "grossMarginPct": -47.68,
-      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
-    },
-    {
       "operatingIncome": 30931,
       "operatingMarginPct": 2.1,
       "netIncome": 1229644,
@@ -75755,7 +75707,7 @@
       "netMarginPct": 0.43,
       "cumulativeEps": -0.91,
       "code": "3708",
-      "name": "上緯投控",
+      "name": "上緯控股",
       "market": "TWSE",
       "period": "2026-Q3",
       "revenue": 435176,

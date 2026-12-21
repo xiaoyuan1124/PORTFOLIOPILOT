@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T17:53:14.703Z",
+  "generatedAt": "2026-12-21T19:54:58.397Z",
   "periods": [
     "2026-11",
     "2026-10",
@@ -5055,22 +5055,6 @@
       "lastYearCumulativeRevenue": 68767492,
       "cumulativeYoyPct": 15.15,
       "note": "-"
-    },
-    {
-      "code": "2314",
-      "name": "台揚",
-      "market": "TWSE",
-      "industry": "通信網路業",
-      "period": "2026-11",
-      "revenue": 45946,
-      "previousMonthRevenue": 42070,
-      "lastYearRevenue": 208339,
-      "momPct": 9.21,
-      "yoyPct": -77.94,
-      "cumulativeRevenue": 1123351,
-      "lastYearCumulativeRevenue": 1553178,
-      "cumulativeYoyPct": -27.67,
-      "note": "因客戶需求減少，故營收減少"
     },
     {
       "code": "2316",
@@ -14114,7 +14098,7 @@
     },
     {
       "code": "3708",
-      "name": "上緯投控",
+      "name": "上緯控股",
       "market": "TWSE",
       "industry": "綠能環保",
       "period": "2026-11",
@@ -37025,22 +37009,6 @@
       "note": "-"
     },
     {
-      "code": "2314",
-      "name": "台揚",
-      "market": "TWSE",
-      "industry": "通信網路業",
-      "period": "2026-10",
-      "revenue": 42070,
-      "previousMonthRevenue": 63779,
-      "lastYearRevenue": 337233,
-      "momPct": -34.03,
-      "yoyPct": -87.52,
-      "cumulativeRevenue": 1077558,
-      "lastYearCumulativeRevenue": 1344836,
-      "cumulativeYoyPct": -19.87,
-      "note": "因客戶需求減少，故營收減少"
-    },
-    {
       "code": "2316",
       "name": "楠梓電",
       "market": "TWSE",
@@ -46082,7 +46050,7 @@
     },
     {
       "code": "3708",
-      "name": "上緯投控",
+      "name": "上緯控股",
       "market": "TWSE",
       "industry": "綠能環保",
       "period": "2026-10",
@@ -69009,22 +68977,6 @@
       "note": "-"
     },
     {
-      "code": "2314",
-      "name": "台揚",
-      "market": "TWSE",
-      "industry": "通信網路業",
-      "period": "2026-09",
-      "revenue": 63779,
-      "previousMonthRevenue": 65083,
-      "lastYearRevenue": 195641,
-      "momPct": -2,
-      "yoyPct": -67.39,
-      "cumulativeRevenue": 1035590,
-      "lastYearCumulativeRevenue": 1007590,
-      "cumulativeYoyPct": 2.77,
-      "note": "因客戶需求減少，故營收減少"
-    },
-    {
       "code": "2316",
       "name": "楠梓電",
       "market": "TWSE",
@@ -78066,7 +78018,7 @@
     },
     {
       "code": "3708",
-      "name": "上緯投控",
+      "name": "上緯控股",
       "market": "TWSE",
       "industry": "綠能環保",
       "period": "2026-09",
