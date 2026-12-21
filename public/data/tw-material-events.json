@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2026-12-21T19:56:37.378Z",
+  "generatedAt": "2026-12-21T21:18:56.677Z",
   "retentionDays": 45,
   "sources": [
     {
       "name": "TWSE MOPS daily material information",
       "market": "TWSE",
       "url": "https://openapi.twse.com.tw/v1/opendata/t187ap04_L",
-      "fetchedAt": "2026-12-21T19:56:37.378Z",
+      "fetchedAt": "2026-12-21T21:18:56.677Z",
       "rowCount": 7
     },
     {
       "name": "TPEx MOPS daily material information",
       "market": "TPEx",
       "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O",
-      "fetchedAt": "2026-12-21T19:56:37.378Z",
+      "fetchedAt": "2026-12-21T21:18:56.677Z",
       "rowCount": 3
     }
   ],
