@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T21:17:35.172Z",
+  "generatedAt": "2026-12-22T17:39:09.049Z",
   "periods": [
     "2026-11",
     "2026-10",
@@ -28574,6 +28574,22 @@
       "cumulativeRevenue": 691839,
       "lastYearCumulativeRevenue": 831527,
       "cumulativeYoyPct": -16.79,
+      "note": "-"
+    },
+    {
+      "code": "7874",
+      "name": "禾碩康-KY",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-11",
+      "revenue": 149719,
+      "previousMonthRevenue": 155254,
+      "lastYearRevenue": 167622,
+      "momPct": -3.56,
+      "yoyPct": -10.68,
+      "cumulativeRevenue": 1750608,
+      "lastYearCumulativeRevenue": 1549471,
+      "cumulativeYoyPct": 12.98,
       "note": "-"
     },
     {
@@ -60526,6 +60542,22 @@
       "cumulativeRevenue": 640272,
       "lastYearCumulativeRevenue": 757383,
       "cumulativeYoyPct": -15.46,
+      "note": "-"
+    },
+    {
+      "code": "7874",
+      "name": "禾碩康-KY",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-10",
+      "revenue": 155254,
+      "previousMonthRevenue": 161966,
+      "lastYearRevenue": 163751,
+      "momPct": -4.14,
+      "yoyPct": -5.18,
+      "cumulativeRevenue": 1600415,
+      "lastYearCumulativeRevenue": 1389214,
+      "cumulativeYoyPct": 15.2,
       "note": "-"
     },
     {
@@ -92494,6 +92526,22 @@
       "cumulativeRevenue": 598946,
       "lastYearCumulativeRevenue": 680569,
       "cumulativeYoyPct": -11.99,
+      "note": "-"
+    },
+    {
+      "code": "7874",
+      "name": "禾碩康-KY",
+      "market": "TWSE",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 161966,
+      "previousMonthRevenue": 0,
+      "lastYearRevenue": 136840,
+      "momPct": null,
+      "yoyPct": 18.36,
+      "cumulativeRevenue": 1445257,
+      "lastYearCumulativeRevenue": 1211116,
+      "cumulativeYoyPct": 19.33,
       "note": "-"
     },
     {
