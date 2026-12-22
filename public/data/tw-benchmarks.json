@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T13:32:29.085Z",
+  "generatedAt": "2026-12-22T12:58:34.303Z",
   "benchmarks": [
     {
       "id": "TWSE:TAIEX-TR",
@@ -12,8 +12,8 @@
       "sourceName": "TWSE MFI94U",
       "sourceUrl": "https://www.twse.com.tw/zh/indices/taiex/mfi94u.html",
       "sourceUrlTemplate": "https://www.twse.com.tw/indicesReport/MFI94U?response=json&date=YYYYMM01",
-      "fetchedAt": "2026-12-21T13:32:29.085Z",
-      "asOf": "2026-12-21",
+      "fetchedAt": "2026-12-22T12:58:34.303Z",
+      "asOf": "2026-12-22",
       "points": [
         {
           "date": "2024-12-02",
@@ -2010,6 +2010,10 @@
         {
           "date": "2026-12-21",
           "value": 91527.63
+        },
+        {
+          "date": "2026-12-22",
+          "value": 89551.66
         }
       ]
     },
@@ -2024,8 +2028,8 @@
       "sourceName": "TWSE FMTQIK",
       "sourceUrl": "https://www.twse.com.tw/exchangeReport/FMTQIK?response=html",
       "sourceUrlTemplate": "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=YYYYMM01&response=json",
-      "fetchedAt": "2026-12-21T13:32:29.085Z",
-      "asOf": "2026-12-21",
+      "fetchedAt": "2026-12-22T12:58:34.303Z",
+      "asOf": "2026-12-22",
       "points": [
         {
           "date": "2024-12-02",
@@ -4022,6 +4026,10 @@
         {
           "date": "2026-12-21",
           "value": 39520.69
+        },
+        {
+          "date": "2026-12-22",
+          "value": 38667.49
         }
       ]
     }
