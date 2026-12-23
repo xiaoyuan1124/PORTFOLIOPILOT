@@ -22,6 +22,9 @@ const cache: TwQuoteCache = {
 };
 
 describe("official Taiwan quote cache", () => {
+  it("rejects invalid cache timestamps without throwing", () => {
+    expect(shouldRejectStaleClosingCache({...cache,generatedAt:"invalid"},new Date("2026-09-29T07:30:00Z"))).toBe(true);
+  });
   it("updates only TW non-cash holdings", () => {
     const result = applyTwQuotes(holdings, cache);
     expect(result.matched).toBe(2);

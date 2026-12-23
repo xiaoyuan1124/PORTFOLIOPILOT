@@ -1,5 +1,5 @@
 import type { Holding, PortfolioActivity } from "./types";
-import type { TwQuoteCache } from "./market-data";
+import { taipeiParts, validOfficialCloseDate, type TwQuoteCache } from "./market-data";
 
 export type DailyHoldingDriver = {
   holdingId: string;
@@ -15,20 +15,17 @@ export type DailyHoldingDriver = {
   impactTwd: number;
 };
 
-function matchComparableQuote(holding: Holding, cache: TwQuoteCache) {
+function matchComparableQuote(holding: Holding, cache: TwQuoteCache, today: string) {
   const code = holding.symbol.trim().toUpperCase();
   const candidates = cache.quotes.filter((quote) => quote.code.trim().toUpperCase() === code);
   const preferredVenue =
     holding.priceSource === "TWSE" || holding.priceSource === "TPEx"
       ? holding.priceSource
       : null;
-  const quote = preferredVenue
-    ? candidates.find((candidate) => candidate.market === preferredVenue)
-    : candidates.length === 1
-      ? candidates[0]
-      : undefined;
+  const matching = preferredVenue ? candidates.filter(candidate => candidate.market === preferredVenue) : candidates;
+  const quote = matching.length === 1 ? matching[0] : undefined;
 
-  if (!quote || quote.close <= 0) return null;
+  if (!quote || !Number.isFinite(quote.close) || quote.close <= 0 || !validOfficialCloseDate(quote.date, today)) return null;
   if (
     quote.change === null ||
     quote.change === undefined ||
@@ -41,10 +38,11 @@ function matchComparableQuote(holding: Holding, cache: TwQuoteCache) {
   return quote;
 }
 
-export function buildDailyHoldingDrivers(holdings: Holding[], cache: TwQuoteCache) {
-  const eligible = holdings.filter((holding) => holding.market === "TW" && holding.type !== "cash");
+export function buildDailyHoldingDrivers(holdings: Holding[], cache: TwQuoteCache, now = new Date()) {
+  const today = taipeiParts(now).date;
+  const eligible = holdings.filter((holding) => holding.market === "TW" && holding.type !== "cash" && Number.isFinite(holding.quantity) && holding.quantity > 0);
   const matched = eligible.flatMap((holding): DailyHoldingDriver[] => {
-    const quote = matchComparableQuote(holding, cache);
+    const quote = matchComparableQuote(holding, cache, today);
     if (!quote) return [];
 
     return [{

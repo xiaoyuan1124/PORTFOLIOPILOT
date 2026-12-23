@@ -279,11 +279,11 @@ html.theme-tradescope .app-desktop-sidebar {
   backdrop-filter: none;
 }
 html.theme-tradescope .app-topbar {
-  background: rgba(10, 13, 11, .96);
+  background: #0a0d0b;
   border-color: var(--ts-border);
 }
 html.theme-tradescope .app-mobile-nav {
-  background: rgba(9, 12, 10, .97);
+  background: #090c0a;
   border-color: var(--ts-border);
 }
 html.theme-tradescope .app-topbar h1,
@@ -769,3 +769,13 @@ html[data-pp-density="professional"] .pp-settings-personalization .layout-previe
 html[data-pp-density="comfortable"] .pp-settings-personalization .pp-theme-swatch{height:48px;}
 html[data-pp-density="professional"] .pp-settings-personalization .pp-theme-swatch{height:36px;}
 .pp-settings-personalization :is(.theme-choice,.layout-choice){min-height:44px;}
+
+/* Quality audit: protect search text from absolute icons; keep navigation opaque. */
+.relative > svg.absolute + input.field { padding-inline-start: 2.75rem; min-width: 0; }
+.relative > svg.absolute:has(+ input.field) { pointer-events: none; }
+.app-topbar,.app-mobile-nav { backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (max-width: 420px) {
+  .app-topbar > div { gap: .5rem; }
+  .app-mobile-nav button { min-width: 0; }
+  .field { min-width: 0; max-width: 100%; }
+}
