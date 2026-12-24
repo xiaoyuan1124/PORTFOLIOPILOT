@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T19:19:55.374Z",
+  "generatedAt": "2026-12-24T17:28:42.923Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,7 +12,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-23T19:19:55.374Z",
+      "fetchedAt": "2026-12-24T17:28:42.923Z",
       "generalRows": 1053,
       "notApplicableRows": 35
     },
@@ -22,7 +22,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-23T19:19:55.374Z",
+      "fetchedAt": "2026-12-24T17:28:42.923Z",
       "generalRows": 895,
       "notApplicableRows": 7
     },
@@ -32,7 +32,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-23T19:19:55.374Z",
+      "fetchedAt": "2026-12-24T17:28:42.923Z",
       "generalRows": 1056,
       "notApplicableRows": 35
     },
@@ -42,7 +42,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-23T19:19:55.374Z",
+      "fetchedAt": "2026-12-24T17:28:42.923Z",
       "generalRows": 895,
       "notApplicableRows": 7
     },
@@ -52,7 +52,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-23T19:19:55.374Z",
+      "fetchedAt": "2026-12-24T17:28:42.923Z",
       "generalRows": 1057,
       "notApplicableRows": 35
     },
@@ -62,7 +62,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-23T19:19:55.374Z",
+      "fetchedAt": "2026-12-24T17:28:42.923Z",
       "generalRows": 896,
       "notApplicableRows": 7
     }
@@ -13595,7 +13595,7 @@
       "netMarginPct": -3.17,
       "cumulativeEps": 0.13,
       "code": "3708",
-      "name": "上緯控股",
+      "name": "上緯投控",
       "market": "TWSE",
       "period": "2026-Q1",
       "revenue": 188810,
@@ -44651,7 +44651,7 @@
       "netMarginPct": -22.29,
       "cumulativeEps": -0.87,
       "code": "3708",
-      "name": "上緯控股",
+      "name": "上緯投控",
       "market": "TWSE",
       "period": "2026-Q2",
       "revenue": 399132,
@@ -75707,7 +75707,7 @@
       "netMarginPct": 0.43,
       "cumulativeEps": -0.91,
       "code": "3708",
-      "name": "上緯控股",
+      "name": "上緯投控",
       "market": "TWSE",
       "period": "2026-Q3",
       "revenue": 435176,
