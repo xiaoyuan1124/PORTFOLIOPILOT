@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T19:00:24.681Z",
+  "generatedAt": "2026-12-28T21:03:08.403Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,7 +12,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-25T19:00:24.681Z",
+      "fetchedAt": "2026-12-28T21:03:08.403Z",
       "generalRows": 1053,
       "notApplicableRows": 35
     },
@@ -22,8 +22,8 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-25T19:00:24.681Z",
-      "generalRows": 895,
+      "fetchedAt": "2026-12-28T21:03:08.403Z",
+      "generalRows": 896,
       "notApplicableRows": 7
     },
     {
@@ -32,7 +32,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-25T19:00:24.681Z",
+      "fetchedAt": "2026-12-28T21:03:08.403Z",
       "generalRows": 1056,
       "notApplicableRows": 35
     },
@@ -42,8 +42,8 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-25T19:00:24.681Z",
-      "generalRows": 895,
+      "fetchedAt": "2026-12-28T21:03:08.403Z",
+      "generalRows": 897,
       "notApplicableRows": 7
     },
     {
@@ -52,7 +52,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-25T19:00:24.681Z",
+      "fetchedAt": "2026-12-28T21:03:08.403Z",
       "generalRows": 1057,
       "notApplicableRows": 35
     },
@@ -62,8 +62,8 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-25T19:00:24.681Z",
-      "generalRows": 896,
+      "fetchedAt": "2026-12-28T21:03:08.403Z",
+      "generalRows": 898,
       "notApplicableRows": 7
     }
   ],
@@ -25419,7 +25419,7 @@
       "netMarginPct": 10.99,
       "cumulativeEps": 1.1,
       "code": "6870",
-      "name": "騰雲",
+      "name": "騰雲*",
       "market": "TPEx",
       "period": "2026-Q1",
       "revenue": 210027,
@@ -27730,6 +27730,22 @@
       "operatingCost": 180451,
       "grossProfit": 62290,
       "grossMarginPct": 25.66,
+      "basis": "Q1 cumulative statement equals the single quarter"
+    },
+    {
+      "operatingIncome": 21989,
+      "operatingMarginPct": 14.17,
+      "netIncome": 18015,
+      "netMarginPct": 11.61,
+      "cumulativeEps": 0.67,
+      "code": "7881",
+      "name": "科明",
+      "market": "TPEx",
+      "period": "2026-Q1",
+      "revenue": 155186,
+      "operatingCost": 88381,
+      "grossProfit": 66805,
+      "grossMarginPct": 43.05,
       "basis": "Q1 cumulative statement equals the single quarter"
     },
     {
@@ -56491,7 +56507,7 @@
       "netMarginPct": 16.57,
       "cumulativeEps": 2.54,
       "code": "6870",
-      "name": "騰雲",
+      "name": "騰雲*",
       "market": "TPEx",
       "period": "2026-Q2",
       "revenue": 265601,
@@ -58802,6 +58818,22 @@
       "operatingCost": 150363,
       "grossProfit": 54454,
       "grossMarginPct": 26.59,
+      "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
+    },
+    {
+      "operatingIncome": 57941,
+      "operatingMarginPct": 25.28,
+      "netIncome": 58286,
+      "netMarginPct": 25.43,
+      "cumulativeEps": 2.83,
+      "code": "7881",
+      "name": "科明",
+      "market": "TPEx",
+      "period": "2026-Q2",
+      "revenue": 229191,
+      "operatingCost": 123303,
+      "grossProfit": 105888,
+      "grossMarginPct": 46.2,
       "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
     },
     {
@@ -85573,6 +85605,22 @@
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {
+      "operatingIncome": 13009,
+      "operatingMarginPct": 3.96,
+      "netIncome": 10257,
+      "netMarginPct": 3.12,
+      "cumulativeEps": 1.22,
+      "code": "6599",
+      "name": "普達系統",
+      "market": "TPEx",
+      "period": "2026-Q3",
+      "revenue": 328371,
+      "operatingCost": 250850,
+      "grossProfit": 77521,
+      "grossMarginPct": 23.61,
+      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
+    },
+    {
       "operatingIncome": 23180,
       "operatingMarginPct": 1.99,
       "netIncome": 14124,
@@ -87515,7 +87563,7 @@
       "netMarginPct": 19.9,
       "cumulativeEps": 4.41,
       "code": "6870",
-      "name": "騰雲",
+      "name": "騰雲*",
       "market": "TPEx",
       "period": "2026-Q3",
       "revenue": 288094,
@@ -89858,6 +89906,22 @@
       "operatingCost": 114910,
       "grossProfit": 36478,
       "grossMarginPct": 24.1,
+      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
+    },
+    {
+      "operatingIncome": 53229,
+      "operatingMarginPct": 26.83,
+      "netIncome": 43721,
+      "netMarginPct": 22.04,
+      "cumulativeEps": 4.45,
+      "code": "7881",
+      "name": "科明",
+      "market": "TPEx",
+      "period": "2026-Q3",
+      "revenue": 198405,
+      "operatingCost": 109308,
+      "grossProfit": 89097,
+      "grossMarginPct": 44.91,
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {

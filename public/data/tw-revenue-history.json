@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T18:59:11.880Z",
+  "generatedAt": "2026-12-28T21:01:58.795Z",
   "periods": [
     "2026-11",
     "2026-10",
@@ -24177,6 +24177,22 @@
       "note": "本年度累積營收增長，主係市場開發成果與客戶需求提升，致使出貨增加。"
     },
     {
+      "code": "6599",
+      "name": "普達系統",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-11",
+      "revenue": 131966,
+      "previousMonthRevenue": 77298,
+      "lastYearRevenue": 111728,
+      "momPct": 70.72,
+      "yoyPct": 18.11,
+      "cumulativeRevenue": 1155324,
+      "lastYearCumulativeRevenue": 1219442,
+      "cumulativeYoyPct": -5.25,
+      "note": "-"
+    },
+    {
       "code": "6603",
       "name": "富強鑫",
       "market": "TPEx",
@@ -26162,7 +26178,7 @@
     },
     {
       "code": "6870",
-      "name": "騰雲",
+      "name": "騰雲*",
       "market": "TPEx",
       "industry": "數位雲端",
       "period": "2026-11",
@@ -28590,6 +28606,22 @@
       "cumulativeRevenue": 1750608,
       "lastYearCumulativeRevenue": 1549471,
       "cumulativeYoyPct": 12.98,
+      "note": "-"
+    },
+    {
+      "code": "7881",
+      "name": "科明",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-11",
+      "revenue": 65870,
+      "previousMonthRevenue": 53913,
+      "lastYearRevenue": 53465,
+      "momPct": 22.17,
+      "yoyPct": 23.2,
+      "cumulativeRevenue": 702565,
+      "lastYearCumulativeRevenue": 615007,
+      "cumulativeYoyPct": 14.23,
       "note": "-"
     },
     {
@@ -56145,6 +56177,22 @@
       "note": "本年度累積營收增長，主係市場開發成果與客戶需求提升，致使出貨增加。"
     },
     {
+      "code": "6599",
+      "name": "普達系統",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-10",
+      "revenue": 77298,
+      "previousMonthRevenue": 111191,
+      "lastYearRevenue": 107551,
+      "momPct": -30.48,
+      "yoyPct": -28.12,
+      "cumulativeRevenue": 1023358,
+      "lastYearCumulativeRevenue": 1107714,
+      "cumulativeYoyPct": -7.61,
+      "note": "-"
+    },
+    {
       "code": "6603",
       "name": "富強鑫",
       "market": "TPEx",
@@ -58130,7 +58178,7 @@
     },
     {
       "code": "6870",
-      "name": "騰雲",
+      "name": "騰雲*",
       "market": "TPEx",
       "industry": "數位雲端",
       "period": "2026-10",
@@ -60558,6 +60606,22 @@
       "cumulativeRevenue": 1600415,
       "lastYearCumulativeRevenue": 1389214,
       "cumulativeYoyPct": 15.2,
+      "note": "-"
+    },
+    {
+      "code": "7881",
+      "name": "科明",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-10",
+      "revenue": 53913,
+      "previousMonthRevenue": 74162,
+      "lastYearRevenue": 52314,
+      "momPct": -27.3,
+      "yoyPct": 3.05,
+      "cumulativeRevenue": 636695,
+      "lastYearCumulativeRevenue": 561542,
+      "cumulativeYoyPct": 13.38,
       "note": "-"
     },
     {
@@ -88129,6 +88193,22 @@
       "note": "本年度累積營收增長，主係市場開發成果與客戶需求提升，致使出貨增加。"
     },
     {
+      "code": "6599",
+      "name": "普達系統",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 111191,
+      "previousMonthRevenue": 101477,
+      "lastYearRevenue": 130144,
+      "momPct": 9.57,
+      "yoyPct": -14.56,
+      "cumulativeRevenue": 946060,
+      "lastYearCumulativeRevenue": 1000163,
+      "cumulativeYoyPct": -5.4,
+      "note": "-"
+    },
+    {
       "code": "6603",
       "name": "富強鑫",
       "market": "TPEx",
@@ -90114,7 +90194,7 @@
     },
     {
       "code": "6870",
-      "name": "騰雲",
+      "name": "騰雲*",
       "market": "TPEx",
       "industry": "數位雲端",
       "period": "2026-09",
@@ -92543,6 +92623,22 @@
       "lastYearCumulativeRevenue": 1211116,
       "cumulativeYoyPct": 19.33,
       "note": "-"
+    },
+    {
+      "code": "7881",
+      "name": "科明",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 74162,
+      "previousMonthRevenue": 54435,
+      "lastYearRevenue": 38781,
+      "momPct": 36.23,
+      "yoyPct": 91.23,
+      "cumulativeRevenue": 582782,
+      "lastYearCumulativeRevenue": 509228,
+      "cumulativeYoyPct": 14.44,
+      "note": "本月因設備裝機出貨及新品上市帶動銷售成長，致營收較去年同期增幅較大。"
     },
     {
       "code": "7889",
