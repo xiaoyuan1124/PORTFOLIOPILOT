@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { strategyLabStateSchema } from "./strategy-lab";
-import { personalStrategySchema } from "./personal-strategy-schema";
+import { personalStrategySchema, personalStrategyRevisionsSchema } from "./personal-strategy-schema";
 import { isCashFxActivityType, isExternalActivityType, isPositionTransferActivityType, isTradeActivityType, normalizeActivitySecurityFields } from "./activity-data";
 
 export const ETF_WEIGHT_EPSILON = 1e-6;
@@ -1185,6 +1185,7 @@ export const appStateSchema = z.object({
   watchlist: z.array(watchlistItemSchema).default([]),
   strategyLab: strategyLabStateSchema.optional(),
   personalStrategy: personalStrategySchema.optional(),
+  personalStrategyRevisions: personalStrategyRevisionsSchema.optional(),
   journal: z.array(journalEntrySchema),
   activities: z.array(activitySchema).default([]),
   snapshots: z.array(snapshotSchema).default([]),
@@ -1192,6 +1193,10 @@ export const appStateSchema = z.object({
   usdTwd: z.number().finite().positive(),
   dataMode: z.enum(["personal", "demo"]).default("personal")
 }).superRefine((state, ctx) => {
+  const lastRevision=state.personalStrategyRevisions?.at(-1);
+  if(lastRevision&&JSON.stringify(lastRevision.profile)!==JSON.stringify(state.personalStrategy)){
+    ctx.addIssue({code:"custom",path:["personalStrategyRevisions"],message:"策略版本與目前生效策略不一致。"});
+  }
   for (const index of duplicateIndexes(
     state.holdings,
     (holding) => `${holding.market}:${holding.symbol.trim().toUpperCase()}:${normalizedAccountKey(holding.account)}`

@@ -4,8 +4,11 @@ import {Target,Compass,SlidersHorizontal,ArrowRight,Search,ShieldCheck} from "lu
 import {Button,GhostButton,Badge,Card,CardContent} from "./ui";
 import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import {DEFAULT_PERSONAL_STRATEGY,OBJECTIVES,objectivePreset,personalStrategySchema,type PersonalStrategy} from "@/lib/personal-strategy-schema";
-import {assessPersonalPortfolio,personalHoldingKey} from "@/lib/personal-strategy";
+import {assessPersonalPortfolio,personalHoldingKey,personalContributionPath} from "@/lib/personal-strategy";
 import {scanPersonalStrategy,type PersonalScan} from "@/lib/personal-strategy-scan";
+import {PersonalTradePlanner,PersonalPriceStudy} from "./personal-strategy-tools";
+import type {CoachResult} from "@/lib/personal-strategy";
+import {savePersonalStrategyRevision} from "@/lib/personal-strategy-revision";
 import type {AppState} from "@/lib/types";
 const fmt=(n:number|null,digits=1)=>n===null?"—":n.toLocaleString("zh-TW",{maximumFractionDigits:digits});
 const money=(n:number)=>"NT$"+fmt(n,0);
@@ -24,6 +27,7 @@ export function PersonalStrategyLink({state,onOpen}:{state:AppState;onOpen:()=>v
 export function PersonalPortfolioAssessment({state,strategy,onOpenRisk}:{state:AppState;strategy:PersonalStrategy;onOpenRisk?:()=>void}){
  const shared=useSharedExposure();
  const a=useMemo(()=>assessPersonalPortfolio(state,strategy,shared?.compositions??state.etfCompositions),[state,strategy,shared?.compositions]);
+ const path=useMemo(()=>personalContributionPath(state,strategy,shared?.compositions??state.etfCompositions),[state,strategy,shared?.compositions]);
  const warning=a.missingPrice||a.total<=0;
  const slices=[{label:"核心",pct:a.corePct,color:"bg-emerald-700",target:"目標 "+strategy.coreTargetPct+"%"},{label:"衛星",pct:a.satellitePct,color:"bg-amber-500",target:"上限 "+strategy.satelliteMaxPct+"%"},{label:"已記錄現金",pct:a.cashPct,color:"bg-slate-400",target:"不推算未記錄現金"}];
  return <Card data-testid="personal-strategy-assessment"><CardContent className="space-y-3">
@@ -39,7 +43,7 @@ export function PersonalPortfolioAssessment({state,strategy,onOpenRisk}:{state:A
     <p className="mt-1 text-sm font-semibold">{a.missingPrice?"有持股缺少價格，先補齊估值再執行調整。":directions[a.direction]}</p>
     {!warning&&<p className="mt-1 text-xs pp-readable-muted">固定現有總市值之下，核心配置差額 {money(a.coreGap)}；衛星超額 {money(a.satelliteExcess)}。不等於交易金額。</p>}
     {!warning&&<p className="text-xs pp-readable-muted">固定總市值的衛星剩餘上限 {money(Math.max(0,a.total*strategy.satelliteMaxPct/100-a.satellite))}；仍須通過單檔、產業與現金檢核。</p>}
-    {strategy.monthlyBudgetTwd>0&&<p className="mt-1 text-xs pp-readable-muted">每月規劃 {money(strategy.monthlyBudgetTwd)}；{a.direction==="core"||a.direction==="reduce"?"可優先評估補核心":"保留資金，符合條件再研究"}，不驗證實際可負擔金額。</p>}
+    {path&&<div className="mt-2 border-t border-current/10 pt-2 space-y-1"><p className="text-xs font-semibold">假設本月新增本金 {money(path.budget)}</p><div className="grid grid-cols-2 gap-2 text-sm"><div><p className="text-xs pp-readable-muted">優先補核心</p><strong>{money(path.core)}</strong></div><div><p className="text-xs pp-readable-muted">其餘先保留</p><strong>{money(path.reserve)}</strong></div></div><p className="text-xs pp-readable-muted">試算後核心 {fmt(path.corePct)}%，衛星 {fmt(path.satellitePct)}%；核心仍差 {money(path.remainingGap)}。{path.stillSatelliteOver?"衛星仍超上限，先檢視部位。":""}不假設必須花完預算；未計費用及現金可負擔性。</p></div>}
   </div>
   {strategy.coreSymbols.some(k=>!a.rows.some(r=>r.key===k))&&<p className="text-xs pp-readable-muted break-words">尚未記錄的指定核心：{strategy.coreSymbols.filter(k=>!a.rows.some(r=>r.key===k)).join("、")}。</p>}
   {a.rows.length>0&&<details open={a.rows.some(r=>r.overLimit)||undefined} className="rounded-xl border border-current/10 p-3"><summary className="cursor-pointer text-sm font-semibold">各部位配置（跨帳戶合併）</summary><div className="mt-2 divide-y divide-current/10">{a.rows.map(r=><div key={r.key} className="flex items-center justify-between gap-2 py-2 text-xs"><div className="min-w-0"><strong className="break-words">{r.key} {r.name}</strong><p className="pp-readable-muted">{r.role==="core"?"核心指定":"衛星"} · {money(r.valueTwd)}</p></div><div className="shrink-0 text-right"><span className="tabular-nums">{fmt(r.pct)}%</span>{r.overLimit&&<div><Badge tone="warn">超單檔上限</Badge></div>}</div></div>)}</div></details>}
@@ -47,7 +51,7 @@ export function PersonalPortfolioAssessment({state,strategy,onOpenRisk}:{state:A
  </CardContent></Card>;
 }
 
-export function PersonalStrategyScanner({state,strategy,onOpenStock,onEdit}:{state:AppState;strategy:PersonalStrategy;onOpenStock?:(key:string)=>void;onEdit?:()=>void}){
+export function PersonalStrategyScanner({state,strategy,onOpenStock,onEdit,onPlanCandidate}:{state:AppState;strategy:PersonalStrategy;onOpenStock?:(key:string)=>void;onEdit?:()=>void;onPlanCandidate?:(row:CoachResult,mode:"trade"|"study")=>void}){
  const [result,setResult]=useState<PersonalScan|null>(null);
  const [progress,setProgress]=useState<{done:number;total:number}|null>(null);
  const [error,setError]=useState("");
@@ -91,11 +95,11 @@ export function PersonalStrategyScanner({state,strategy,onOpenStock,onEdit}:{sta
     })}</div><p className="mt-2 text-xs pp-readable-muted">進場條件未符合不等於賣出訊號；先核對持有理由與配置限額。</p></details>}
     <div className="grid grid-cols-3 gap-1">{(["match","miss","missing"] as const).map(f=><button type="button" className={primary+(filter===f?" bg-[#1f332a] text-white dark:bg-[#dce9e2] dark:text-[#122018]":" border-current/15")} aria-pressed={filter===f} key={f} onClick={()=>{setFilter(f);setLimit(20);}}>{f==="match"?"符合":f==="miss"?"未符合":"資料不足"} {result.rows.filter(x=>x.status===f).length}</button>)}</div>
     {!shown.length&&<p className="text-sm pp-readable-muted">此分類沒有標的；不需要為了產生推薦而降低門檻。</p>}
-    <div className="space-y-2">{shown.slice(0,limit).map(r=><button type="button" disabled={!onOpenStock} onClick={()=>onOpenStock?.(r.market+":"+r.code)} key={r.market+":"+r.code} className="w-full rounded-xl border border-current/15 p-3 text-left text-xs min-w-0">
+    <div className="space-y-2">{shown.slice(0,limit).map(r=><div key={r.market+":"+r.code} className="rounded-xl border border-current/15 min-w-0"><button type="button" disabled={!onOpenStock} onClick={()=>onOpenStock?.(r.market+":"+r.code)} className="w-full p-3 text-left text-xs min-w-0">
      <div className="flex flex-wrap items-center justify-between gap-1"><strong className="text-sm break-words">{r.code} {r.name}</strong><div className="flex gap-1">{held.has("TW:"+r.code)&&<Badge>已持有</Badge>}{core.has("TW:"+r.code)&&<Badge>核心</Badge>}<Badge tone={r.status==="match"?"good":"warn"}>{r.status==="match"?"符合條件":r.status==="miss"?"未符合":"資料不足"}</Badge></div></div>
      <p className="mt-1 pp-readable-muted">{r.industry} · {r.market}</p><p className="mt-1">PE {fmt(r.pe)} 倍 · 營收 {fmt(r.revenueYoy)}% · 回撤 {fmt(r.drawdownPct)}%</p><p>RS20 {fmt(r.rs20)}% · RS60 {fmt(r.rs60)}% · RS120 {fmt(r.rs120)}%</p>
      <p className="mt-1 break-words pp-readable-muted">{r.reasons.join("；")}</p>
-    </button>)}</div>
+    </button>{onPlanCandidate&&r.status==="match"&&<div className="flex flex-wrap gap-1 px-3 pb-3"><GhostButton className="flex-1 text-xs" onClick={()=>onPlanCandidate(r,"trade")}>買進前試算</GhostButton><GhostButton className="flex-1 text-xs" onClick={()=>onPlanCandidate(r,"study")}>歷史驗證</GhostButton></div>}</div>)}</div>
     {shown.length>limit&&<GhostButton className="w-full" onClick={()=>setLimit(n=>n+20)}>顯示更多</GhostButton>}
   </>}
  </CardContent></Card>;
@@ -108,12 +112,15 @@ export function PersonalStrategyCoach({state,onChange,onOpenRisk,onOpenStock}:{s
  const [editing,setEditing]=useState(!saved);
  const [feedback,setFeedback]=useState("");
  const [draftError,setDraftError]=useState("");
+ const [reason,setReason]=useState("");
+ const [tool,setTool]=useState<{row:CoachResult;mode:"trade"|"study";id:number}|null>(null);
+ function openTool(row:CoachResult,mode:"trade"|"study"){setTool(t=>({row,mode,id:(t?.id??0)+1}));window.requestAnimationFrame(()=>document.getElementById("personal-coach-tools")?.scrollIntoView({block:"start"}));}
  function patch<K extends keyof PersonalStrategy>(key:K,value:PersonalStrategy[K]){setDraft(s=>({...s,[key]:value}));setDraftError("");}
- const num=(key:"monthlyBudgetTwd"|"coreTargetPct"|"satelliteMaxPct"|"positionMaxPct"|"sectorMaxPct"|"maxPe"|"minDrawdownPct"|"maxDrawdownPct", label:string)=> <label className={field}>{label}<input className="field w-full" type="number" min="0" step="0.1" value={Number.isFinite(draft[key])?draft[key]:""} onChange={e=>patch(key,e.target.value===""?NaN:Number(e.target.value))}/></label>;
+ const num=(key:"monthlyBudgetTwd"|"coreTargetPct"|"satelliteMaxPct"|"positionMaxPct"|"sectorMaxPct"|"maxPe"|"minDrawdownPct"|"maxDrawdownPct"|"maxTradeLossTwd"|"plannedStopPct", label:string)=> <label className={field}>{label}<input className="field w-full" type="number" min="0" step="0.1" value={Number.isFinite(draft[key]??0)?(draft[key]??0):""} onChange={e=>patch(key,e.target.value===""?NaN:Number(e.target.value))}/></label>;
  function save(){
   const parsed=personalStrategySchema.safeParse({...draft,coreSymbols:coreInput.split(/[,，\s]+/).filter(Boolean)});
   if(!parsed.success){setDraftError(parsed.error.issues[0]?.message??"策略格式不正確");return;}
-  if(onChange({...state,personalStrategy:parsed.data})){setDraft(parsed.data);setCoreInput(parsed.data.coreSymbols.join(", "));setEditing(false);setFeedback("策略已套用至本機持倉與選股。");}
+  try{if(onChange(savePersonalStrategyRevision(state,parsed.data,new Date().toISOString(),reason))){setTool(null);setDraft(parsed.data);setCoreInput(parsed.data.coreSymbols.join(", "));setEditing(false);setReason("");setFeedback("策略已套用；變更版本已保留於本機。");}}catch(e){setDraftError(e instanceof Error?e.message:"策略儲存失敗");}
  }
  return <section className="space-y-3 min-w-0" data-testid="personal-strategy-coach">
   <Card><CardContent className="space-y-3">
@@ -124,7 +131,7 @@ export function PersonalStrategyCoach({state,onChange,onOpenRisk,onOpenStock}:{s
       <label className={field}>策略名稱<input className="field w-full" value={draft.name} onChange={e=>patch("name",e.target.value)}/></label>
       <label className={field}>策略方向（切換將套用可再編輯的篩選預設）<select className="field w-full" value={draft.objective} onChange={e=>setDraft(s=>({...s,...objectivePreset(e.target.value as PersonalStrategy["objective"])}))}>{Object.entries(OBJECTIVES).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
       <label className={field}>投資想法與紀律（筆記，不會自動解讀為條件）<textarea rows={4} className="field w-full resize-y" placeholder="例：大盤為核心，波段尋找估值合理、跌深後相對轉強的股票…" value={draft.notes} onChange={e=>patch("notes",e.target.value)}/></label>
-      <div className="grid grid-cols-2 gap-2">{num("monthlyBudgetTwd","每月投資預算（元）")}{num("coreTargetPct","核心比例目標 %")}{num("satelliteMaxPct","衛星實際持股上限 %")}{num("positionMaxPct","衛星單檔上限 %")}{num("sectorMaxPct","衛星產業上限 %")}</div>
+      <div className="grid grid-cols-2 gap-2">{num("monthlyBudgetTwd","每月投資預算（元）")}{num("coreTargetPct","核心比例目標 %")}{num("satelliteMaxPct","衛星實際持股上限 %")}{num("positionMaxPct","衛星單檔上限 %")}{num("sectorMaxPct","衛星產業上限 %")}{num("maxTradeLossTwd","單筆最大計畫虧損（TWD，0=未設定）")}{num("plannedStopPct","計畫停損幅度 %（0=未設定）")}</div>
       <label className={field}>核心標的（市場:代號，以逗號分隔）<textarea className="field w-full" rows={2} value={coreInput} onChange={e=>{setCoreInput(e.target.value);setDraftError("");}} placeholder="TW:0050, US:VT"/></label>
       <p className="text-xs pp-readable-muted">例如 009816 輸入 TW:009816、VOO 輸入 US:VOO。其他非現金部位皆歸入衛星；同標的跨帳戶合併。</p>
       {state.holdings.some(h=>h.type!=="cash")&&<div className="flex flex-wrap gap-1">{[...new Map(state.holdings.filter(h=>h.type!=="cash").map(h=>[personalHoldingKey(h),h])).entries()].map(([key,h])=><button key={key} type="button" className={primary+(coreInput.toUpperCase().split(/[,，\s]+/).includes(key)?" bg-[#1f332a] text-white dark:bg-[#dce9e2] dark:text-[#122018]":" border-current/15")} aria-pressed={coreInput.toUpperCase().split(/[,，\s]+/).includes(key)} onClick={()=>setCoreInput(v=>{const keys=v.toUpperCase().split(/[,，\s]+/).filter(Boolean);return (keys.includes(key)?keys.filter(x=>x!==key):[...keys,key]).join(", ");})}>{h.symbol} {h.name}</button>)}</div>}
@@ -134,12 +141,14 @@ export function PersonalStrategyCoach({state,onChange,onOpenRisk,onOpenStock}:{s
       {num("minDrawdownPct","回撤下限 %（正值）")}{num("maxDrawdownPct","回撤上限 %")}
       <label className={field+" col-span-2"}>產業關鍵字（選填）<input className="field w-full" placeholder="半導體" value={draft.industryQuery} onChange={e=>patch("industryQuery",e.target.value)}/></label></div>
       <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.requireMa20} onChange={e=>patch("requireMa20",e.target.checked)}/>要求收盤不低於20日均線</label></div>
+      <label className={field}>本次策略修改原因（選填）<input className="field w-full" maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} placeholder="例如：提高風險紀律，而非追逐近期績效"/></label>
       {draftError&&<p role="alert" className="text-xs break-words text-amber-700 dark:text-amber-300">{draftError}</p>}
       <div className="flex flex-wrap gap-2"><Button type="submit" className="flex-1">儲存並套用</Button>{saved&&<GhostButton type="button" onClick={()=>{setDraft(saved);setCoreInput(saved.coreSymbols.join(", "));setEditing(false);setDraftError("");}}>取消</GhostButton>}</div>
     </form>}
     {feedback&&<p role="status" className="text-xs pp-readable-muted">{feedback}</p>}
     {!editing&&saved?.notes&&<p className="whitespace-pre-wrap break-words text-xs pp-readable-muted">{saved.notes}</p>}
+    {Boolean(state.personalStrategyRevisions?.length)&&<details className="rounded-xl border border-current/10 p-3"><summary className="cursor-pointer text-sm font-semibold">策略版本紀錄（{state.personalStrategyRevisions!.length}）</summary><div className="mt-2 space-y-2">{[...state.personalStrategyRevisions!].reverse().map(revision=><details key={revision.revision} className="rounded-lg border border-current/10 p-2"><summary className="cursor-pointer text-xs font-medium">v{revision.revision} · {revision.profile.name} · {revision.savedAt?new Date(revision.savedAt).toLocaleString("zh-TW",{timeZone:"Asia/Taipei"}):"舊版生效日未知"}{revision.revision===state.personalStrategyRevisions!.length?" · 目前":""}</summary><p className="mt-1 text-xs break-words">{revision.reason||"未填修改原因"}</p><p className="text-xs pp-readable-muted">核心 {revision.profile.coreTargetPct}%／衛星上限 {revision.profile.satelliteMaxPct}% · PE {revision.profile.maxPe||"不限"} · 回撤 {revision.profile.minDrawdownPct}–{revision.profile.maxDrawdownPct}% · 風險額度 {revision.profile.maxTradeLossTwd??0}</p><p className="text-xs pp-readable-muted break-words">{revision.profile.coreSymbols.join("、")}</p><p className="text-xs pp-readable-muted whitespace-pre-wrap break-words">{revision.profile.notes}</p></details>)}</div><p className="mt-2 text-xs pp-readable-muted">只記錄實際儲存的策略；不以現在的規則回溯判定當時的交易。</p></details>}
   </CardContent></Card>
-  {saved?<><PersonalPortfolioAssessment state={state} strategy={saved} onOpenRisk={onOpenRisk}/><PersonalStrategyScanner key={JSON.stringify(saved)} state={state} strategy={saved} onOpenStock={onOpenStock}/></>:<p className="flex items-center gap-2 text-xs pp-readable-muted"><ShieldCheck size={16}/>儲存規則後才開始評估，既有持倉不會被任何自動修改。</p>}
+  {saved?<><PersonalPortfolioAssessment state={state} strategy={saved} onOpenRisk={onOpenRisk}/><PersonalStrategyScanner key={JSON.stringify(saved)} state={state} strategy={saved} onOpenStock={onOpenStock} onPlanCandidate={openTool}/><div id="personal-coach-tools" className="space-y-3 scroll-mt-24"><PersonalTradePlanner key={JSON.stringify(saved)+":trade:"+(tool?.mode==="trade"?tool.id:0)} state={state} strategy={saved} candidate={tool?.mode==="trade"?tool.row:undefined} expanded={tool?.mode==="trade"} onChange={onChange}/><PersonalPriceStudy key={JSON.stringify(saved)+":study:"+(tool?.mode==="study"?tool.id:0)} state={state} strategy={saved} candidate={tool?.mode==="study"?tool.row:undefined} expanded={tool?.mode==="study"}/></div></>:<p className="flex items-center gap-2 text-xs pp-readable-muted"><ShieldCheck size={16}/>儲存規則後才開始評估，既有持倉不會被任何自動修改。</p>}
  </section>;
 }

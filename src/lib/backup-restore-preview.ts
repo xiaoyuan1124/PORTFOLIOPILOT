@@ -7,7 +7,7 @@ function compare<T>(label:string,before:readonly T[],after:readonly T[],key:(v:T
  const a=new Map(before.map(v=>[key(v),JSON.stringify(v)])),b=new Map(after.map(v=>[key(v),JSON.stringify(v)]));
  return {label,before:before.length,after:after.length,added:[...b.keys()].filter(k=>!a.has(k)).length,removed:[...a.keys()].filter(k=>!b.has(k)).length,changed:[...b.keys()].filter(k=>a.has(k)&&a.get(k)!==b.get(k)).length};
 }
-const fields=new Set(["holdings","etfCompositions","watchlist","strategyLab","personalStrategy","journal","activities","snapshots","allocationTargets","usdTwd","dataMode"]);
+const fields=new Set(["holdings","etfCompositions","watchlist","strategyLab","personalStrategy","personalStrategyRevisions","journal","activities","snapshots","allocationTargets","usdTwd","dataMode"]);
 export function prepareBackupRestore(current:AppState,text:string,fileName:string){
  const raw:unknown=JSON.parse(text);
  if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("備份必須是 JSON 物件。");
@@ -32,7 +32,8 @@ export function prepareBackupRestore(current:AppState,text:string,fileName:strin
  compare("配置目標",before.allocationTargets??[],after.allocationTargets??[],v=>v.key.toLowerCase()),
  compare("策略觀察價",before.strategyLab?.targets??[],after.strategyLab?.targets??[],v=>v.venue+":"+v.symbol),
  compare("策略參數",before.strategyLab?.profiles??[],after.strategyLab?.profiles??[],v=>v.id),
- compare("個人投資策略",before.personalStrategy?[before.personalStrategy]:[],after.personalStrategy?[after.personalStrategy]:[],()=> "personal")
+ compare("個人投資策略",before.personalStrategy?[before.personalStrategy]:[],after.personalStrategy?[after.personalStrategy]:[],()=> "personal"),
+ compare("個人策略版本",before.personalStrategyRevisions??[],after.personalStrategyRevisions??[],v=>String(v.revision))
  ];
  const beforeSignature=serializeStoredState(before),afterSignature=serializeStoredState(after);
  return {fileName,version:wrapped?String(root.version):"舊版原始資料",exportedAt:wrapped&&typeof root.exportedAt==="string"?root.exportedAt:null,rows,

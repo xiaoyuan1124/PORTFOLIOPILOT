@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && node --test scripts/service-worker.check.mjs && node --test scripts/material-event-summary.check.mjs",
+    "test": "vitest run && node --test scripts/service-worker.check.mjs && node --test scripts/material-event-summary.check.mjs && node --test scripts/asset-parser-compat.check.mjs",
     "native:build": "node scripts/build-native.mjs",
     "native:sync": "npm run native:build && cap sync",
     "native:ios:add": "npm run native:build && cap add ios --packagemanager SPM && node scripts/configure-ios-native.mjs && node scripts/install-ios-widget.mjs && npm run native:ios:assets && npm run native:ios:verify",
@@ -69,6 +69,9 @@
   },
   "overrides": {
     "baseline-browser-mapping": "2.11.26",
-    "tar": "8.0.2"
+    "tar": "8.0.2",
+    "@capacitor/assets": {
+      "node-html-parser": "9.0.25"
+    }
   }
 }

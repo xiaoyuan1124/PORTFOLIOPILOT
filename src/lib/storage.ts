@@ -22,7 +22,7 @@ function migrateLegacyState(value: unknown): AppState {
   // A valid legacy portfolio always has a holdings array. Only missing
   // legacy fields may be defaulted; present malformed fields are rejected.
   if (!Array.isArray(record.holdings)) throw new Error("Stored holdings are missing or malformed.");
-  const allowed = new Set(["holdings", "etfCompositions", "watchlist", "strategyLab", "personalStrategy", "journal", "activities", "snapshots", "allocationTargets", "usdTwd", "dataMode"]);
+  const allowed = new Set(["holdings", "etfCompositions", "watchlist", "strategyLab", "personalStrategy", "personalStrategyRevisions", "journal", "activities", "snapshots", "allocationTargets", "usdTwd", "dataMode"]);
   if (Object.keys(record).some(key => !allowed.has(key))) {
     throw new Error("Unrecognized stored portfolio fields; preserve the original before migration.");
   }
@@ -32,6 +32,7 @@ function migrateLegacyState(value: unknown): AppState {
     watchlist: record.watchlist === undefined ? [] : record.watchlist,
     ...(record.strategyLab !== undefined ? { strategyLab: record.strategyLab } : {}),
     ...(record.personalStrategy !== undefined ? { personalStrategy: record.personalStrategy } : {}),
+    ...(record.personalStrategyRevisions !== undefined ? { personalStrategyRevisions: record.personalStrategyRevisions } : {}),
     journal: record.journal === undefined ? [] : record.journal,
     activities: record.activities === undefined ? [] : record.activities,
     snapshots: record.snapshots === undefined ? [] : record.snapshots,

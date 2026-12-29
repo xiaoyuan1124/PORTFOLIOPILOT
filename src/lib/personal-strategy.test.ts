@@ -13,7 +13,7 @@ import type {TwPriceHistorySeries} from "./price-history-data";
 const strategy={...DEFAULT_PERSONAL_STRATEGY,coreSymbols:["TW:0050"]};
 const holding=(id:string,symbol:string,price:number,type:Holding["type"]="stock",overrides:Partial<Holding>={}):Holding=>({id,symbol,name:symbol,market:"TW",type,quantity:1,price,averageCost:price,currency:"TWD",sector:"半導體",...overrides});
 const dates=Array.from({length:121},(_,i)=>new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10));
-const series:TwPriceHistorySeries={market:"TWSE",symbol:"2330",name:"測試",generatedAt:"2026-05-01",startDate:dates[0]!,endDate:dates.at(-1)!,points:dates.map((d,i)=>[d,i===80?200:100+i/2])};
+const series:TwPriceHistorySeries={market:"TWSE",symbol:"2330",name:"測試",generatedAt:"2026-05-01",startDate:dates[0]!,endDate:dates.at(-1)!,points:dates.map((d,i)=>[d,i===80?200:i===79||i===81?170:100+i/2])};
 const candidate:CoachCandidate={market:"TWSE",code:"2330",name:"測試",industry:"半導體",asOf:dates.at(-1)!,latestQuoteDate:dates.at(-1)!,quoteClose:160,pe:18,revenueYoy:8,revenuePeriod:"2026-03"};
 const benchmark=new Map(dates.map(d=>[d,100]));
 const rebound={...strategy,drawdownDays:60 as const,minDrawdownPct:15,maxDrawdownPct:25,requireMa20:true,relativeStrength:"20" as const};
@@ -73,6 +73,7 @@ describe("personal strategy stock screening",()=>{
   expect(evaluateCoachCandidate(candidate,rebound,series,dates,benchmark,[dates[100]!]).status).toBe("missing");
   expect(evaluateCoachCandidate(candidate,rebound,{...series,points:[...series.points,[dates[100]!,500]]},dates,benchmark).status).toBe("missing");
   expect(evaluateCoachCandidate(candidate,rebound,series,dates,new Map()).status).toBe("missing");
+  expect(evaluateCoachCandidate(candidate,rebound,{...series,points:series.points.map(([d,v],i)=>[d,i===100?v*2:v])},dates,benchmark).reasons[0]).toContain("斷層");
  });
  it("sorts matching candidates by the selected objective before nonmatches",()=>{
   const r=evaluateCoachCandidate(candidate,rebound,series,dates,benchmark);

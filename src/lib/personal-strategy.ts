@@ -1,11 +1,28 @@
 import { holdingValueTwd } from "./calc";
-import { calculatePortfolioRisk } from "./portfolio-risk";
+import { calculatePortfolioRisk, type RiskSlice } from "./portfolio-risk";
 import type { AppState, EtfComposition, Holding } from "./types";
 import type { PersonalStrategy } from "./personal-strategy-schema";
 import type { TwPriceHistorySeries } from "./price-history-data";
 import { normalizeDecisionPoints } from "./stock-decision";
 export const personalHoldingKey = (h: Pick<Holding,"market"|"symbol">) => h.market+":"+h.symbol.trim().toUpperCase();
 const epsilon = 1e-7;
+// This is a conservative data-quality heuristic, not an adjustment or a
+// statement that corporate actions below this threshold are harmless.
+export function hasExtremeRawGap(values:readonly number[]){
+ return values.some((v,i)=>i>0&&Math.abs(v/values[i-1]!-1)>0.3);
+}
+// Align common exact aliases from the app's holding labels and TWSE
+// official industry vocabulary. Do not infer broad sectors from tickers.
+export function canonicalStrategySector(value:string){
+ const key=value.trim().toLowerCase();
+ const aliases:Record<string,string>={"半導體業":"半導體","ic設計":"半導體","semiconductors":"半導體","半導體製造":"半導體","電子零組件業":"電子零組件","pcb":"電子零組件","金融保險業":"金融","金融保險":"金融","生技醫療業":"生技醫療","通信網路業":"通信網路","電腦及週邊設備業":"電腦及週邊設備","資訊服務業":"資訊服務","航運業":"航運","光電業":"光電","電子通路業":"電子通路","未知":"未分類","unknown":"未分類","n/a":"未分類","":"未分類"};
+ return Object.hasOwn(aliases,key)?aliases[key]!:value.trim();
+}
+export function groupStrategySectors(exposures:readonly RiskSlice[]){
+ const totals=new Map<string,number>();
+ for(const row of exposures){const key=canonicalStrategySector(row.label);totals.set(key,(totals.get(key)??0)+row.valueTwd);}
+ return [...totals].map(([key,valueTwd])=>({key,label:key,valueTwd})).sort((a,b)=>b.valueTwd-a.valueTwd);
+}
 export function assessPersonalPortfolio(state: AppState, s: PersonalStrategy, compositions: EtfComposition[] = state.etfCompositions) {
   const value = (h:Holding) => holdingValueTwd(h,state.usdTwd);
   const total = state.holdings.reduce((sum,h)=>sum+value(h),0);
@@ -25,8 +42,9 @@ export function assessPersonalPortfolio(state: AppState, s: PersonalStrategy, co
   }
   const rows=[...positions.values()].map(p=>({...p,pct:pct(p.valueTwd),overLimit:p.role==="satellite"&&pct(p.valueTwd)>s.positionMaxPct+epsilon})).sort((a,b)=>b.valueTwd-a.valueTwd);
   const satelliteRisk=calculatePortfolioRisk(satelliteHoldings,compositions,state.usdTwd);
-  const sectors=satelliteRisk.sectorExposures.filter(x=>x.label!=="未分類").map(x=>({...x,pct:pct(x.valueTwd),overLimit:pct(x.valueTwd)>s.sectorMaxPct+epsilon}));
-  const unknownSectorValue=satelliteRisk.unresolvedEtfValueTwd+satelliteRisk.sectorExposures.filter(x=>x.label==="未分類").reduce((sum,x)=>sum+x.valueTwd,0);
+  const groupedSectors=groupStrategySectors(satelliteRisk.sectorExposures);
+  const sectors=groupedSectors.filter(x=>x.label!=="未分類").map(x=>({...x,pct:pct(x.valueTwd),overLimit:pct(x.valueTwd)>s.sectorMaxPct+epsilon}));
+  const unknownSectorValue=satelliteRisk.unresolvedEtfValueTwd+groupedSectors.filter(x=>x.label==="未分類").reduce((sum,x)=>sum+x.valueTwd,0);
   const coreGap=Math.max(0,total*s.coreTargetPct/100-core);
   const satelliteExcess=Math.max(0,satellite-total*s.satelliteMaxPct/100);
   const coreBelow=total>0&&pct(core)+epsilon<s.coreTargetPct;
@@ -70,6 +88,7 @@ export function evaluateCoachCandidate(c:CoachCandidate,s:PersonalStrategy,histo
   const normalized=normalizeDecisionPoints(history.points,c.asOf);
   const prices=new Map(normalized.points);
   if(dates.length!==required||dates.at(-1)!==c.asOf||new Set(dates).size!==dates.length||dates.some((d,i)=>!prices.has(d)||failedDates.includes(d)||normalized.conflicts.includes(d)||(i>0&&d<=dates[i-1]!)))return {...base,reasons:["官方交易日未對齊、缺日或歷史不足"]};
+  if(hasExtremeRawGap(dates.map(d=>prices.get(d)!)))return {...base,reasons:["未還原收盤出現逾30%單日斷層，需核對公司行動或異常行情"]};
   const close=prices.get(c.asOf)!;
   if(c.quoteClose!==null&&c.latestQuoteDate===c.asOf&&close!==c.quoteClose)return {...base,reasons:["同日官方收盤不一致"]};
   const recent=dates.slice(-s.drawdownDays).map(d=>prices.get(d)!);
@@ -79,6 +98,7 @@ export function evaluateCoachCandidate(c:CoachCandidate,s:PersonalStrategy,histo
     const window=calendar.filter(d=>d<=c.asOf).slice(-n-1);
     const start=window[0],end=window.at(-1);
     if(window.length!==n+1||!start||!end||end!==c.asOf||window.some(d=>!prices.has(d)||failedDates.includes(d)||normalized.conflicts.includes(d)))return null;
+    if(hasExtremeRawGap(window.map(d=>prices.get(d)!)))return null;
     const a=benchmark.get(start),b=benchmark.get(end);
     if(!a||!b||!Number.isFinite(a)||!Number.isFinite(b)||a<=0||b<=0)return null;
     return (close/prices.get(start)!/(b/a)-1)*100;
@@ -97,4 +117,18 @@ export function rankCoachCandidates(rows:CoachResult[],objective:PersonalStrateg
   const rank={match:0,miss:1,missing:2};
   const priority=(r:CoachResult)=>objective==="value"?-(r.pe&&r.pe>0?r.pe:Infinity):objective==="rebound"?(r.drawdownPct??-Infinity):objective==="growth"?(r.revenueYoy??-Infinity):(r.rs20??-Infinity);
   return [...rows].sort((a,b)=>rank[a.status]-rank[b.status]||priority(b)-priority(a)||a.code.localeCompare(b.code)||a.market.localeCompare(b.market));
+}
+
+
+// Assume an explicit fresh contribution, not a withdrawal from existing cash.
+// No simulated satellite buys merely to fill unused allocation capacity.
+export function personalContributionPath(state:AppState,s:PersonalStrategy,compositions:EtfComposition[]=state.etfCompositions){
+ const a=assessPersonalPortfolio(state,s,compositions),budget=s.monthlyBudgetTwd;
+ if(a.missingPrice||!Number.isFinite(a.total)||a.total<0||!Number.isFinite(budget)||budget<=0)return null;
+ const future=a.total+budget,goal=s.coreTargetPct/100;
+ const gap=Math.max(0,goal*future-a.core),core=Math.min(budget,gap),reserve=budget-core;
+ const needed=a.coreGap<=epsilon?0:goal>=1?null:a.coreGap/(1-goal);
+ return {budget,future,core,reserve,remainingGap:Math.max(0,gap-core),corePct:(a.core+core)/future*100,
+ satellitePct:a.satellite/future*100,stillSatelliteOver:a.satellite/future*100>s.satelliteMaxPct+epsilon,
+ allNewCoreCapitalToGoal:needed};
 }

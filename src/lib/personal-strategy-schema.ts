@@ -13,6 +13,8 @@ export const personalStrategySchema = z.object({
   satelliteMaxPct: pct,
   positionMaxPct: pct,
   sectorMaxPct: pct,
+  maxTradeLossTwd: z.number().finite().min(0).max(100_000_000).optional(),
+  plannedStopPct: z.number().finite().min(0).max(99).optional(),
   maxPe: z.number().finite().min(0).max(1000), // zero disables the gate
   minRevenueYoy: z.number().finite().min(-100).max(1000).nullable(),
   drawdownDays: z.union([z.literal(20), z.literal(60), z.literal(120)]),
@@ -47,3 +49,19 @@ export function objectivePreset(objective: PersonalStrategy["objective"]): Pick<
   if(objective==="growth") return {...shared,maxPe:40,minRevenueYoy:10,minDrawdownPct:0,maxDrawdownPct:20,relativeStrength:"20/60/120"};
   return {...shared,maxPe:30,minRevenueYoy:0,minDrawdownPct:0,maxDrawdownPct:25,relativeStrength:"20/60/120"};
 }
+
+// A prior profile imported from the original release has unknown effective
+// time. Keep null instead of inventing a timestamp before any actual trade.
+export const personalStrategyRevisionSchema=z.object({
+ revision:z.number().int().positive().max(500),
+ savedAt:z.iso.datetime().nullable(),
+ reason:z.string().max(500),
+ profile:personalStrategySchema
+});
+export type PersonalStrategyRevision=z.infer<typeof personalStrategyRevisionSchema>;
+export const personalStrategyRevisionsSchema=z.array(personalStrategyRevisionSchema).max(500).superRefine((rows,ctx)=>{
+ for(const [i,row] of rows.entries()){
+   const prior=rows[i-1];
+   if(row.revision!==i+1||(row.savedAt===null&&i!==0)||(prior?.savedAt&&row.savedAt&&row.savedAt<prior.savedAt))ctx.addIssue({code:"custom",path:[i],message:"個人策略版本順序錯誤"});
+ }
+});
