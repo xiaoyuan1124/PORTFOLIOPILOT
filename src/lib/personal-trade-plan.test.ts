@@ -51,13 +51,13 @@ describe("personal trade preflight",()=>{
  });
  it("saves a local plan hypothesis without changing holdings or the transaction ledger",()=>{
   const r=assessTradePlan(state,strategy,input);
-  const next=buildTradePlanJournal(state,strategy,input,r,"plan-1","2026-12-29","估值與回撤符合研究計畫");
+  const next=buildTradePlanJournal(state,strategy,input,r,"plan-1","2026-12-29","估值與回撤符合研究計畫","2026-12-29T07:00:00.000Z");
   expect(next.holdings).toEqual(state.holdings);
   expect(next.activities).toEqual(state.activities);
   expect(next.journal[0]).toMatchObject({id:"plan-1",date:"2026-12-29",symbol:"2330",title:"[策略交易計畫] TW:2330"});
   expect(next.journal[0]?.thesis).toContain("未下單、未記帳");
   expect(next.journal[0]?.thesis).toContain("規則快照");
-  expect(()=>buildTradePlanJournal(next,strategy,input,r,"plan-1","2026-12-29","重複")).toThrow();
+  expect(()=>buildTradePlanJournal(next,strategy,input,r,"plan-1","2026-12-29","重複","2026-12-29T07:00:00.000Z")).toThrow();
  });
  it("core purchases do not apply satellite stop-loss gates",()=>{
   const r=assessTradePlan(state,{...strategy,maxTradeLossTwd:0},{...input,security:{...input.security,symbol:"0050",type:"etf"},stopLossPct:0});

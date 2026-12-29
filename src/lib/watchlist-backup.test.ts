@@ -26,7 +26,7 @@ describe("watchlist backup compatibility", () => {
     };
 
     const serialized = serializeBackup(state);
-    expect(JSON.parse(serialized).version).toBe(18);
+    expect(JSON.parse(serialized).version).toBe(19);
     expect(parseBackup(serialized)).toEqual(state);
   });
 

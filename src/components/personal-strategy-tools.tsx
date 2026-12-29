@@ -46,7 +46,7 @@ export function PersonalTradePlanner({state,strategy,candidate,expanded=false,on
   catch(e){return {result:null,error:e instanceof Error?e.message:"無法試算"};}
  },[calculated,state,strategy,security,price,quantity,capital,stop,fee,slip,tax,compositions]);
  const r=outcome?.result;
- function savePlan(){if(!onChange||!outcome?.input||!r||savedNote)return;try{const next=buildTradePlanJournal(state,strategy,outcome.input,r,crypto.randomUUID(),taipeiDate(),intent);if(onChange(next)){setSavedNote(true);setSaveError("");}}catch(e){setSaveError(e instanceof Error?e.message:"儲存失敗");}}
+ function savePlan(){if(!onChange||!outcome?.input||!r||savedNote)return;try{const now=new Date();const next=buildTradePlanJournal(state,strategy,outcome.input,r,crypto.randomUUID(),taipeiDate(now),intent,now.toISOString());if(onChange(next)){setSavedNote(true);setSaveError("");}}catch(e){setSaveError(e instanceof Error?e.message:"儲存失敗");}}
  return <Card data-testid="personal-trade-planner"><CardContent><details open={expanded||undefined}>
   <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-base font-semibold"><Calculator size={18}/>買進前風險試算</summary>
   <form className="space-y-3 pt-2" onSubmit={e=>{e.preventDefault();setCalculated(true);}}>
@@ -72,7 +72,7 @@ export function PersonalTradePlanner({state,strategy,candidate,expanded=false,on
      {r.stopMismatch&&<p className="text-xs text-amber-800 dark:text-amber-300">本次停損幅度與已儲存策略不同，先核對規則。</p>}
      {r.untrackedSettlement&&<p className="text-xs text-amber-800 dark:text-amber-300">有未追蹤交割的交易，試算現金不等於可用交割款。</p>}
      <p className="text-xs pp-readable-muted">現金以同幣別記錄跨帳戶加總，假設本金未必可動用，不代表券商可用餘額；跌停、跳空及流動性不足可能使損失高於試算。數值門檻通過不代表建議購買。</p>
-     {onChange&&<div className="border-t border-current/10 pt-2 space-y-2"><label className={field}>本次交易理由<textarea className="field w-full" rows={3} maxLength={1500} value={intent} onChange={e=>{setIntent(e.target.value);setSavedNote(false);}} placeholder="為何值得承擔這筆風險？什麼情況下不交易？"/></label><GhostButton type="button" className="w-full" disabled={savedNote||!intent.trim()} onClick={savePlan}>{savedNote?"已儲存至投資筆記":"儲存此交易前計畫（非成交）"}</GhostButton>{saveError&&<p role="alert" className="text-xs">{saveError}</p>}<p className="text-xs pp-readable-muted">保留當時的策略及風險假設，供日後回顧；不代表已執行交易。</p></div>}
+     {onChange&&<div className="border-t border-current/10 pt-2 space-y-2"><label className={field}>本次交易理由<textarea className="field w-full" rows={3} maxLength={1500} value={intent} onChange={e=>{setIntent(e.target.value);setSavedNote(false);}} placeholder="為何值得承擔這筆風險？什麼情況下不交易？"/></label><GhostButton type="button" className="w-full" disabled={savedNote||!intent.trim()} onClick={savePlan}>{savedNote?"已儲存至投資筆記":"儲存此交易前計畫（非成交）"}</GhostButton>{saveError&&<p role="alert" className="text-xs">{saveError}</p>}<p className="text-xs pp-readable-muted">儲存會將本次假設股價及股數設為日後核對上限，保留策略及風險假設；不代表已執行交易。</p></div>}
      <SharedExposureNote/>
    </div>}
   </form>

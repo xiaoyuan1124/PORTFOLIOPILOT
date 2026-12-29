@@ -58,7 +58,18 @@ try{
   await planner.getByRole("button",{name:"已儲存至投資筆記"}).waitFor();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).activities.length),activityCount);
   assert.match(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).journal[0].title),/策略交易計畫/);
+  const storedPlan=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).personalTradePlans[0]);
+  assert.equal(storedPlan.key,"TW:2330");assert.equal(storedPlan.maxEntryPrice,100);assert.equal(storedPlan.maxQuantity,1);assert.equal(storedPlan.revision,1);
+  const discipline=page.getByTestId("personal-discipline");
+  await discipline.locator("summary").click();
+  await discipline.getByText("尚未配對",{exact:true}).waitFor();
   await check();
+  const performance=page.getByTestId("personal-performance-review");
+  await performance.locator("summary").click();
+  await performance.getByRole("button",{name:"計算同資金大盤比較"}).click();
+  await performance.getByTestId("personal-matched-result").waitFor({timeout:60000});
+  await check();
+  await page.screenshot({path:`mobile-artifacts/personal-strategy-${viewport.width}-review.png`});
   const study=page.getByTestId("personal-price-study");
   await study.locator("summary").first().click();
   await study.getByLabel("研究代號").fill("2330");
@@ -72,6 +83,7 @@ try{
   await coach.getByText("手機策略測試",{exact:true}).waitFor();
   await assessment.waitFor();await check();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).personalStrategyRevisions.length),1);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).personalTradePlans.length),1);
   await coach.getByRole("button",{name:"編輯策略"}).click();
   await coach.getByLabel("衛星實際持股上限").fill("45");
   await coach.getByRole("button",{name:"儲存並套用"}).click();

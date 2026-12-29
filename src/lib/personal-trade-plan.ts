@@ -1,3 +1,4 @@
+import {personalPlanRecordSchema} from "./personal-plan-record-schema";
 import type {AppState, EtfComposition, Holding} from "./types";
 import type {PersonalStrategy} from "./personal-strategy-schema";
 import {assessPersonalPortfolio, personalHoldingKey, groupStrategySectors, canonicalStrategySector} from "./personal-strategy";
@@ -107,10 +108,11 @@ export function assessTradePlan(state:AppState,strategy:PersonalStrategy,input:T
 
 /** Explicitly save a pretrade hypothesis in the existing local journal.
  * No activity/inventory effect and no automatic matching to future trades. */
-export function buildTradePlanJournal(state:AppState,strategy:PersonalStrategy,input:TradePlanInput,result:ReturnType<typeof assessTradePlan>,id:string,date:string,intent:string){
+export function buildTradePlanJournal(state:AppState,strategy:PersonalStrategy,input:TradePlanInput,result:ReturnType<typeof assessTradePlan>,id:string,date:string,intent:string,savedAt:string){
+ if(!Number.isFinite(Date.parse(savedAt))||new Date(Date.parse(savedAt)+8*3600_000).toISOString().slice(0,10)!==date)throw Error("計畫日期與儲存時間不一致。");
  const rationale=intent.trim();
  if(!rationale||rationale.length>1500)throw Error("請先填寫交易理由（1–1500 字）。");
- if(state.journal.some(n=>n.id===id))throw Error("此計畫已記錄。");
+ if(state.journal.some(n=>n.id===id)||state.personalTradePlans?.some(p=>p.id===id))throw Error("此計畫已記錄。");
  const revision=state.personalStrategyRevisions?.at(-1);
  const version=revision?"v"+revision.revision:"舊版未記錄";
  const money=(v:number|null)=>v===null?"未設定":v.toFixed(2)+" TWD";
@@ -128,5 +130,8 @@ export function buildTradePlanJournal(state:AppState,strategy:PersonalStrategy,i
   "規則快照："+JSON.stringify(strategy),
   "超限："+(result.breaches.map(x=>x.label).join("、")||"無")+"；未知產業："+(result.unknown?"有":"無")+"；停損規則不同："+(result.stopMismatch?"是":"否")
  ];
- return {...state,journal:[{id,date,symbol:input.security.symbol.trim().toUpperCase(),title:"[策略交易計畫] "+result.key,thesis:notes.join("\n"),invalidation:"計畫停損幅度 "+input.stopLossPct+"%；若策略、價格、資金或基本面改變，重新檢核。跳空可能使實際損失超過計畫。"},...state.journal]};
+ const record=personalPlanRecordSchema.parse({id,savedAt,key:result.key,revision:revision?.revision??null,profile:strategy,maxEntryPrice:input.referencePrice,maxQuantity:input.quantity,plannedOutlayTwd:result.buyOutlayTwd,plannedLossTwd:result.plannedLossTwd,stopPct:input.stopLossPct,feeBps:input.feeBps,slippageBps:input.slippageBps,sellTaxBps:input.sellTaxBps,preflight:result.status});
+ if((state.personalTradePlans?.length??0)>=5000)throw Error("交易前計畫已達本機上限。");
+ notes.push("本人確認假設價格及股數為日後成交核對上限；預估成本為比較基準。");
+ return {...state,personalTradePlans:[record,...(state.personalTradePlans??[])],journal:[{id,date,symbol:input.security.symbol.trim().toUpperCase(),title:"[策略交易計畫] "+result.key,thesis:notes.join("\n"),invalidation:"計畫停損幅度 "+input.stopLossPct+"%；若策略、價格、資金或基本面改變，重新檢核。跳空可能使實際損失超過計畫。"},...state.journal]};
 }
