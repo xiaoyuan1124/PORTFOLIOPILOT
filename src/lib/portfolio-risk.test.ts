@@ -42,6 +42,17 @@ const compositions: EtfComposition[] = [
 ];
 
 describe("portfolio risk", () => {
+  it("does not warn about ETF coverage for empty or cash-only portfolios", () => {
+    for (const positions of [[], holdings.filter(h => h.type === "cash")]) {
+      const risk = calculatePortfolioRisk(positions, [], 32);
+      expect(risk.investedValueTwd).toBe(0);
+      expect(buildPortfolioRiskNotices(risk)).toEqual([]);
+    }
+  });
+  it("still warns when an actual ETF lacks composition data", () => {
+    const risk = calculatePortfolioRisk(holdings.filter(h => h.type === "etf"), [], 32);
+    expect(buildPortfolioRiskNotices(risk).some(n => n.id === "coverage")).toBe(true);
+  });
   it("builds company, sector and market exposure from direct plus ETF-implied holdings", () => {
     const result = calculatePortfolioRisk(holdings, compositions, 32);
 

@@ -508,7 +508,7 @@ export function AppShell() {
       </aside>
 
       <main className="app-mobile-main min-h-dvh md:ml-[248px]">
-        <header className="app-topbar sticky top-0 z-20 border-b border-black/5 bg-[#f4f2ed]/82 backdrop-blur-xl dark:border-white/6 dark:bg-[#101412]/82">
+        <header className="app-topbar sticky top-0 z-20 border-b border-black/5 bg-[#f4f2ed] dark:border-white/6 dark:bg-[#101412]">
           <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4">
             <div className="min-w-0">
               <h1 className="truncate text-xl font-semibold tracking-tight md:text-2xl">{displayTitle}</h1>
@@ -590,7 +590,7 @@ export function AppShell() {
         </div>
       </main>
 
-      <nav className="app-mobile-nav fixed inset-x-0 bottom-0 z-40 border-t border-black/7 bg-[#f7f5f0]/94 pt-2 backdrop-blur-xl dark:border-white/8 dark:bg-[#0f1412]/94 md:hidden">
+      <nav className="app-mobile-nav fixed inset-x-0 bottom-0 z-40 border-t border-black/7 bg-[#f7f5f0] pt-2 dark:border-white/8 dark:bg-[#0f1412] md:hidden">
         <div className="grid grid-cols-5">
           {navigation.map((item) => {
             const Icon = item.icon;

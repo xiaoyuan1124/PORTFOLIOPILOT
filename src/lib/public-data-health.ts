@@ -7,7 +7,8 @@ type HealthRow={id:string;label:string;date:string|null;state:"aligned"|"behind"
 export function publicDataHealth(quote:TwQuoteCache|null,bench:BenchmarkCache|null,history:TwPriceHistoryIndex|null,now=new Date()){
  const today=taipeiDate(now),valid=(d:string|null|undefined):d is string=>!!d&&validDate(d)&&d<=today;
  const dates=quote?cacheMarketFreshness(quote,now):{TWSE:null,TPEx:null};
- const reference=[dates.TWSE,dates.TPEx].filter(valid).sort().at(-1)??null;
+ let reference=[dates.TWSE,dates.TPEx].filter(valid).sort().at(-1)??null;
+ const confirmedSessions=new Set<string>();
  const rows:HealthRow[]=[];
  const add=(id:string,label:string,date:string|null|undefined,detail:string,problem=false)=>{
   const safe=valid(date)?date:null;
@@ -26,10 +27,23 @@ export function publicDataHealth(quote:TwQuoteCache|null,bench:BenchmarkCache|nu
    seen.set(p.date,p.value);
   }
   consistent=consistent&&seen.size>=2&&[...seen.keys()].sort().at(-1)===item?.asOf;
+  if(consistent&&item){
+   if(!reference||item.asOf>reference)reference=item.asOf;
+   for(const day of seen.keys())confirmedSessions.add(day);
+  }
   add(id,label,consistent?item?.asOf:null,"TWSE 官方歷史指數");
  }
  const historyProblem=!!history&&(!valid(history.targetEndDate)||history.endDate!==history.targetEndDate||history.failed.some(f=>f.date===reference||f.date===history.targetEndDate));
  add("history","個股歷史行情索引",history?.endDate,historyProblem?"目標日期未達或當日有缺漏":"索引日期，不代表每檔完整",historyProblem);
+ // Reevaluate all rows against the newest independently confirmed official session.
+ for(const row of rows){
+  if(row.id==="history")continue;
+  row.state=!row.date||!reference?"unknown":row.date===reference?"aligned":"behind";
+  if(row.date&&row.state==="behind"){
+   const count=[...confirmedSessions].filter(day=>day>row.date!&&day<=reference!).length;
+   if(count>0)row.detail+=` · 至少落後 ${count} 個已確認交易日`;
+  }
+ }
  const offline=!!quote?.offlineFallback;
  return {reference,rows,offline,aligned:!!reference&&!offline&&rows.every(r=>r.state==="aligned")};
 }
