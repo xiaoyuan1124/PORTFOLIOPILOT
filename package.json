@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && node --test scripts/service-worker.check.mjs && node --test scripts/material-event-summary.check.mjs",
+    "test": "vitest run && node --test scripts/service-worker.check.mjs && node --test scripts/material-event-summary.check.mjs && node --test scripts/asset-parser-compat.check.mjs",
     "native:build": "node scripts/build-native.mjs",
     "native:sync": "npm run native:build && cap sync",
     "native:ios:add": "npm run native:build && cap add ios --packagemanager SPM && node scripts/configure-ios-native.mjs && node scripts/install-ios-widget.mjs && npm run native:ios:assets && npm run native:ios:verify",
@@ -39,6 +39,8 @@
     "@capacitor/core": "^8.5.2",
     "@capacitor/ios": "^8.5.2",
     "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/preferences": "^8.0.1",
+    "@capacitor/privacy-screen": "^2.0.1",
     "@radix-ui/react-dialog": "^1.1.15",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
@@ -49,11 +51,10 @@
     "recharts": "^3.2.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.3.1",
-    "zod": "^4.1.11",
-    "@capacitor/preferences": "^8.0.1",
-    "@capacitor/privacy-screen": "^2.0.1"
+    "zod": "^4.1.11"
   },
   "devDependencies": {
+    "@capacitor/assets": "4.0.0",
     "@capacitor/cli": "^8.5.2",
     "@tailwindcss/postcss": "^4.1.14",
     "@types/node": "^22.10.0",
@@ -64,11 +65,13 @@
     "eslint-config-next": "^16.0.0",
     "tailwindcss": "^4.1.14",
     "typescript": "^5.9.2",
-    "vitest": "^4.1.11",
-    "@capacitor/assets": "4.0.0"
+    "vitest": "^4.1.11"
   },
   "overrides": {
     "baseline-browser-mapping": "2.11.26",
-    "tar": "8.0.2"
+    "tar": "8.2.3",
+    "@capacitor/assets": {
+      "node-html-parser": "9.0.25"
+    }
   }
 }
