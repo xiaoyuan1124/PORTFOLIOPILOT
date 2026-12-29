@@ -11,6 +11,9 @@ const viewports = [
 ];
 
 await mkdir("mobile-artifacts", { recursive: true });
+// Exercise the new personalized workflow before the broader UI suite.
+process.env.PORTFOLIOPILOT_MOBILE_URL ??= url;
+await import("./personal-strategy-mobile-smoke.mjs");
 const browser = await chromium.launch({ headless: true });
 
 async function checkLayout(page, screen, section) {

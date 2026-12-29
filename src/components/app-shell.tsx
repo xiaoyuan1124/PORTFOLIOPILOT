@@ -90,6 +90,7 @@ export function AppShell() {
   const [researchRequestId, setResearchRequestId] = useState(0);
   const [quantRequestedKey, setQuantRequestedKey] = useState<string | undefined>();
   const [quantRequestId, setQuantRequestId] = useState(0);
+  const [personalRequested,setPersonalRequested]=useState(false);
   const [hasRecoveryBackup, setHasRecoveryBackup] = useState(false);
   const [storageWriteBlocked, setStorageWriteBlocked] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
@@ -379,7 +380,7 @@ export function AppShell() {
     }
     if(next!=="research")researchOrigin.current=null;
     setNewRecord(false);
-    if(next==="lab"){setQuantRequestedKey(undefined);setQuantRequestId(v=>v+1);}
+    if(next==="lab"){setPersonalRequested(false);setQuantRequestedKey(undefined);setQuantRequestId(v=>v+1);}
     if (next === "portfolio") {
       currentPortfolioTab.current="holdings";
       setPortfolioRequestedTab(undefined);
@@ -424,7 +425,12 @@ export function AppShell() {
     catch{toast.info("版型已套用，但瀏覽器無法記住偏好。");}
   }
 
+  function openPersonalStrategy(){
+    navigate("lab");setPersonalRequested(true);
+  }
+
   function openQuantResearch(key: string) {
+    setPersonalRequested(false);
     setQuantRequestedKey(key);
     setQuantRequestId((value) => value + 1);
     researchOrigin.current=null;
@@ -557,6 +563,7 @@ export function AppShell() {
               density={density}
               state={state}
               onChange={updateState}
+              onOpenStrategy={openPersonalStrategy}
               onResearch={(key, type) => navigate("research", key, type)}
               requestedTab={portfolioRequestedTab}
               requestedHoldingCandidate={portfolioHoldingCandidate}
@@ -565,9 +572,9 @@ export function AppShell() {
               onOpenJournal={()=>openResearchTab("journal")}
             />
           ) : null}
-          {section === "research" ? <Research key={researchRequestId} density={density} state={state} onChange={updateState} researchKey={researchKey} researchType={researchType} requestedTab={researchRequestedTab} workbench={workbench} onAddHolding={addWatchlistCandidateToPortfolio} onQuantResearch={openQuantResearch} onOpenLab={()=>navigate("lab")} onOpenRecords={()=>navigateWorkspace("records")} onOpenExplore={returnResearch} onTabChange={tab=>{currentResearchTab.current=tab;}} watchQuery={watchQuery} onWatchQueryChange={setWatchQuery} onRecentSecurity={recordRecent} onOpenSecurity={(key,type)=>navigate("research",key,type)} /> : null}
+          {section === "research" ? <Research key={researchRequestId} density={density} state={state} onChange={updateState} researchKey={researchKey} researchType={researchType} requestedTab={researchRequestedTab} workbench={workbench} onAddHolding={addWatchlistCandidateToPortfolio} onQuantResearch={openQuantResearch} onOpenLab={()=>navigate("lab")} onOpenPersonalStrategy={openPersonalStrategy} onOpenRecords={()=>navigateWorkspace("records")} onOpenExplore={returnResearch} onTabChange={tab=>{currentResearchTab.current=tab;}} watchQuery={watchQuery} onWatchQueryChange={setWatchQuery} onRecentSecurity={recordRecent} onOpenSecurity={(key,type)=>navigate("research",key,type)} /> : null}
           {workbench&&section==="lab"?<button type="button" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium" onClick={()=>navigateWorkspace("explore")}>← 返回探索</button>:null}
-          {section === "lab" ? <StrategyLab key={quantRequestId} state={state} onChange={updateState} onOpenResearch={() => workbench?openResearchTab("scanner"):navigate("research")} onOpenRisk={() => navigatePortfolioTab("risk")} quantRequestedKey={quantRequestedKey} /> : null}
+          {section === "lab" ? <StrategyLab key={quantRequestId} state={state} onChange={updateState} onOpenResearch={() => workbench?openResearchTab("scanner"):navigate("research")} onOpenRisk={() => navigatePortfolioTab("risk")} quantRequestedKey={quantRequestedKey} personalRequested={personalRequested} onOpenStock={key=>navigate("research",key,"stock")} /> : null}
           {section === "settings" ? (
             <Settings
               state={state}

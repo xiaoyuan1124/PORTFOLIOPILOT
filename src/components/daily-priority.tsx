@@ -6,13 +6,15 @@ import type {PortfolioRiskResult} from "@/lib/portfolio-risk";
 import type {TwQuoteCache} from "@/lib/market-data";
 import {researchQuotes} from "@/lib/research-data";
 import {dailyPriorityTasks,type PriorityTask} from "@/lib/daily-priority";
+import {useSharedExposure} from "./shared-exposure";
 import {useResumeRefreshKey} from "./use-resume-refresh-key";
 export function DailyPriority({state,risk,hidden=false,onTask}:{state:AppState;risk:PortfolioRiskResult;hidden?:boolean;onTask:(target:PriorityTask["target"])=>void}){
  const [quotes,setQuotes]=useState<TwQuoteCache|null>(null);
  const [expanded,setExpanded]=useState(false);
  const resume=useResumeRefreshKey(),hasTargets=Boolean(state.strategyLab?.targets.length);
  useEffect(()=>{if(!hasTargets||hidden)return;let active=true;void researchQuotes().then(q=>{if(active)setQuotes(q);},()=>{if(active)setQuotes(null);});return()=>{active=false;};},[hasTargets,hidden,resume]);
- const tasks=useMemo(()=>hidden?[]:dailyPriorityTasks(state,risk,quotes),[state,risk,quotes,hidden]);
+ const shared=useSharedExposure();
+ const tasks=useMemo(()=>hidden?[]:dailyPriorityTasks(state,risk,quotes,new Date(),shared?.compositions??state.etfCompositions),[state,risk,quotes,hidden,shared?.compositions]);
  if(hidden)return <p className="text-xs pp-readable-muted">個人待辦明細已隱藏。</p>;
  return <section data-testid="daily-priority" className="space-y-1">
  <div className="flex justify-between items-center gap-2"><h2 className="text-sm font-semibold">今日待辦</h2><span className="text-xs pp-readable-muted">{tasks.length} 類待核對</span></div>

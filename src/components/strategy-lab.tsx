@@ -16,6 +16,7 @@ import {
 import { Badge, Card, CardContent } from "./ui";
 import { StrategyBacktest } from "./strategy-backtest";
 import { QuantResearchPanel } from "./quant-research-panel";
+import { PersonalStrategyCoach, PersonalStrategyLink } from "./personal-strategy-coach";
 
 function number(value: number | null | undefined, digits = 2) {
   return value === null || value === undefined || !Number.isFinite(value)
@@ -61,13 +62,15 @@ function TargetEditor({
 }
 
 export function StrategyLab({
-  state, onChange, onOpenResearch, onOpenRisk, quantRequestedKey
+  state, onChange, onOpenResearch, onOpenRisk, quantRequestedKey, personalRequested, onOpenStock
 }: {
   state: AppState;
   onChange: (next: AppState) => boolean;
   onOpenResearch: () => void;
   onOpenRisk: () => void;
   quantRequestedKey?: string;
+  personalRequested?:boolean;
+  onOpenStock?: (key: string) => void;
  }) {
   const config = state.strategyLab ?? DEFAULT_STRATEGY_LAB;
   const profile = config.profiles.find((item) => item.id === config.activeProfileId) ?? config.profiles[0]!;
@@ -79,6 +82,7 @@ export function StrategyLab({
   const [historyErrors, setHistoryErrors] = useState<Record<string, string>>({});
   const [refreshIndex, setRefreshIndex] = useState(0);
   const [saveFeedback,setSaveFeedback]=useState("");
+  const [personalOpen,setPersonalOpen]=useState((Boolean(state.personalStrategy)||Boolean(personalRequested))&&!quantRequestedKey);
   const [quantOpen, setQuantOpen] = useState(Boolean(quantRequestedKey));
   const [quantKey, setQuantKey] = useState(quantRequestedKey);
   const [selectedWatchKey,setSelectedWatchKey]=useState("");
@@ -91,7 +95,7 @@ export function StrategyLab({
   const targetKeys = config.targets.map((item) => item.venue + ":" + item.symbol).join("|");
 
   useEffect(() => {
-    if(quantOpen)return;
+    if(quantOpen||personalOpen)return;
     let active = true;
     researchQuotes(refreshIndex>0).then((cache) => {
       if (active) { setQuoteCache(cache); setQuotesError(""); }
@@ -99,10 +103,10 @@ export function StrategyLab({
       if (active) { setQuoteCache(null); setQuotesError(error instanceof Error ? error.message : "行情不可用"); }
     });
     return () => { active = false; };
-  }, [refreshIndex,quantOpen]);
+  }, [refreshIndex,quantOpen,personalOpen]);
 
   useEffect(() => {
-    if(quantOpen)return;
+    if(quantOpen||personalOpen)return;
     let active = true;
     researchStrategyOhlcv(refreshIndex>0).then((cache) => {
       if (active) { setOhlcv(cache); setOhlcvError(""); }
@@ -110,10 +114,10 @@ export function StrategyLab({
       if (active) { setOhlcv(null); setOhlcvError(error instanceof Error ? error.message : "無法讀取 OHLCV"); }
     });
     return () => { active = false; };
-  }, [refreshIndex,quantOpen]);
+  }, [refreshIndex,quantOpen,personalOpen]);
 
   useEffect(() => {
-    if(quantOpen)return;
+    if(quantOpen||personalOpen)return;
     let active = true;
     const keys = targetKeys ? targetKeys.split("|") : [];
     void Promise.all(keys.map(async (key) => {
@@ -130,13 +134,13 @@ export function StrategyLab({
       setHistoryErrors(Object.fromEntries(rows.map(({ key, error }) => [key, error])));
     });
     return () => { active = false; };
-  }, [targetKeys, refreshIndex,quantOpen]);
+  }, [targetKeys, refreshIndex,quantOpen,personalOpen]);
 
   const quotes = useMemo(() => new Map(
     (quoteCache?.quotes ?? []).map((item) => [item.market + ":" + item.code, item])
   ), [quoteCache]);
   const today = taipeiToday();
-  const watched = useMemo(() => quantOpen?[]:config.targets.map((target) => {
+  const watched = useMemo(() => (quantOpen||personalOpen)?[]:config.targets.map((target) => {
     const key = target.venue + ":" + target.symbol;
     const quote = quotes.get(key);
     const history = histories[key];
@@ -161,7 +165,7 @@ export function StrategyLab({
         : evaluated;
     const metrics = evaluated?.indicators ?? null;
     return { target, close, asOf, history, signal, metrics, key, isQuote: latest?.source === "quote", completeOhlcv, missingMonths, zone: evaluateWatchZone(close, target.firstPrice, target.secondPrice) };
-  }), [config.targets, quotes, histories, ohlcv, profile, today,quantOpen]);
+  }), [config.targets, quotes, histories, ohlcv, profile, today,quantOpen,personalOpen]);
   const inZone = watched.filter((item) => item.zone === "first" || item.zone === "second").length;
 
   const save: Save = (next) => {
@@ -191,16 +195,20 @@ export function StrategyLab({
   }
 
   function switchQuantTab(next: boolean) {
+    setPersonalOpen(false);
     setQuantOpen(next);
     // In-page tab changes do not go through the AppShell navigation scroll reset.
     // Reset explicitly after the panel swaps so a shorter page never opens halfway down.
     window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
   }
 
+  function openPersonal(){setQuantOpen(false);setPersonalOpen(true);window.requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"auto"}));}
+  if(personalOpen)return <div className="space-y-4"><div className="flex flex-wrap gap-2" role="group" aria-label="策略實驗室分頁"><button type="button" aria-pressed className="min-h-11 rounded-full bg-[#1f332a] px-4 text-xs font-semibold text-white dark:bg-[#dce9e2] dark:text-[#122018]">我的投資策略</button><button type="button" className="min-h-11 rounded-full border border-current/15 px-4 text-xs" onClick={()=>switchQuantTab(false)}>觀察價與舊策略</button><button type="button" className="min-h-11 rounded-full border border-current/15 px-4 text-xs" onClick={()=>switchQuantTab(true)}>PilotQuant 量化研究</button></div><PersonalStrategyCoach state={state} onChange={onChange} onOpenRisk={onOpenRisk} onOpenStock={onOpenStock}/></div>;
   if (quantOpen) {
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label="策略實驗室分頁">
+          <button type="button" className="min-h-11 rounded-full border border-black/10 px-4 text-xs font-semibold dark:border-white/10" onClick={openPersonal}>我的投資策略</button>
           <button type="button" className="min-h-11 rounded-full border border-black/10 px-4 text-xs font-semibold dark:border-white/10" onClick={() => switchQuantTab(false)}>觀察價與舊策略</button>
           <button type="button" aria-pressed className="min-h-11 rounded-full bg-[#1f332a] px-4 text-xs font-semibold text-white dark:bg-[#dce9e2] dark:text-[#122018]">PilotQuant 量化研究</button>
         </div>
@@ -214,6 +222,7 @@ export function StrategyLab({
         <button type="button" aria-pressed className="min-h-11 rounded-full bg-[#1f332a] px-4 text-xs font-semibold text-white dark:bg-[#dce9e2] dark:text-[#122018]">觀察價與舊策略</button>
         <button type="button" className="min-h-11 rounded-full border border-black/10 px-4 text-xs font-semibold dark:border-white/10" onClick={() => switchQuantTab(true)}>PilotQuant 量化研究</button>
       </div>
+      <PersonalStrategyLink state={state} onOpen={openPersonal}/>
       {saveFeedback?<p role="status" className="text-xs pp-readable-muted">{saveFeedback}</p>:null}
       <div className="rounded-[24px] bg-[#1f332a] p-3 text-white dark:bg-[#dce9e2] dark:text-[#122018] sm:p-5">
         <h2 className="text-lg font-semibold sm:text-2xl">投資策略實驗室</h2>
