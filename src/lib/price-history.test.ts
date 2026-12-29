@@ -68,3 +68,20 @@ describe("Taiwan price-history analytics", () => {
     expect(metrics.annualizedVolatilityPct).toBeNull();
   });
 });
+
+describe("trailing period coverage",()=>{
+  it("does not label a newly listed 69-day security as 3, 6 or 12 month return",()=>{
+    const short:TwPriceHistoryPoint[]=[["2026-10-13",10],["2026-11-21",8],["2026-12-21",7.4]];
+    const metrics=priceHistoryMetrics(short);
+    expect(metrics.oneMonth?.returnPct).toBeCloseTo(-7.5);
+    expect([metrics.threeMonth,metrics.sixMonth,metrics.oneYear]).toEqual([null,null,null]);
+  });
+  it("allows ordinary non-trading target days when earlier observations confirm coverage",()=>{
+    const data:TwPriceHistoryPoint[]=[["2026-08-28",100],["2026-09-01",101],["2026-11-30",110]];
+    expect(trailingPriceReturn(data,3)?.startDate).toBe("2026-09-01");
+  });
+  it("rejects an unreasonably distant first available close after a target",()=>{
+    const data:TwPriceHistoryPoint[]=[["2026-08-01",100],["2026-09-18",101],["2026-11-30",110]];
+    expect(trailingPriceReturn(data,3)).toBeNull();
+  });
+});

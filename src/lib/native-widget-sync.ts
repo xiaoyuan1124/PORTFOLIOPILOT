@@ -1,3 +1,8 @@
+import {fetchPublicData} from "./public-data-fetch";
+import {buildWidgetMarket} from "./widget-market";
+import {researchBenchmarks} from "./research-data";
+import {benchmarkById} from "./benchmark";
+import {taipeiDate} from "./stock-decision";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { loadBundledTwQuotes } from "./market-data";
 import { buildPortfolioWidgetSnapshot } from "./widget-snapshot";
@@ -69,8 +74,11 @@ async function publishSnapshot(state: AppState) {
   // background quote service. If offline, keep portfolio summary but suppress
   // the stock list rather than inventing price values.
   const startedAt = new Date();
-  const quotes = await loadBundledTwQuotes().catch(() => null);
-  const snapshot = buildPortfolioWidgetSnapshot(state, quotes, startedAt);
+  const base=process.env.NEXT_PUBLIC_BASE_PATH??"";
+  const read=(name:string)=>fetchPublicData(base+"/data/"+name,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+  const [quotes,bench,tx,minute]=await Promise.all([loadBundledTwQuotes().catch(()=>null),researchBenchmarks().catch(()=>null),read("tw-tx-futures.json"),read("tw-tx-intraday.json")]);
+  const market=buildWidgetMarket(bench?benchmarkById(bench,"TWSE:TAIEX-PRICE"):null,tx,minute,taipeiDate(startedAt));
+  const snapshot = buildPortfolioWidgetSnapshot(state, quotes, startedAt, market);
   if (!snapshot) {
     await nativePlugin.clearSnapshot();
     return { updated: false };

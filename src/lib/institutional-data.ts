@@ -1,3 +1,4 @@
+import {fetchPublicData} from "./public-data-fetch";
 import { z } from "zod";
 
 const institutionalRowSchema = z.object({
@@ -24,7 +25,7 @@ export type InstitutionalCache = z.infer<typeof institutionalCacheSchema>;
 
 export async function loadBundledInstitutional10d(): Promise<InstitutionalCache> {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const response = await fetch(`${base}/data/tw-institutional-10d.json?ts=${Date.now()}`, {
+  const response = await fetchPublicData(`${base}/data/tw-institutional-10d.json?ts=${Date.now()}`, {
     cache: "no-store"
   });
 

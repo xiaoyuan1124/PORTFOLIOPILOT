@@ -7,9 +7,11 @@ export function etfResearchPresentation(density:Density){
   default:return {initialFocus:"all",initialRows:10,description:"保留完整總覽與適量成分。"};
  }
 }
-export function filterEtfDirectory(entries:readonly EtfDirectoryEntry[],query:string,selectedKey:string){
+export type EtfDirectoryFilter="all"|"held"|"watched"|"verified"|"unverified";
+export function filterEtfDirectory(entries:readonly EtfDirectoryEntry[],query:string,selectedKey:string,filter:EtfDirectoryFilter="all"){
  const needle=query.trim().toUpperCase();
- const matches=entries.filter(e=>!needle||[e.symbol,e.name,e.key,e.venue??""].some(v=>v.toUpperCase().includes(needle)));
+ const verified=(e:EtfDirectoryEntry)=>!e.ambiguous&&!!(e.hasComposition||e.disclosureKind);
+ const matches=entries.filter(e=>(filter==="all"||filter==="held"&&e.held||filter==="watched"&&e.watched||filter==="verified"&&verified(e)||filter==="unverified"&&!verified(e))&&(!needle||[e.symbol,e.name,e.key,e.venue??""].some(v=>v.toUpperCase().includes(needle))));
  // Keep the selected option valid while searching; never implicitly switch a security.
  const selected=entries.find(e=>e.key===selectedKey);
  return {matches,options:selected&&!matches.some(e=>e.key===selected.key)?[selected,...matches]:matches};

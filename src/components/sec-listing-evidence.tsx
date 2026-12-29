@@ -1,4 +1,5 @@
 "use client";
+import {fetchPublicData} from "@/lib/public-data-fetch";
 import {useEffect,useState} from "react";
 import {readSecCandidateCache,summarizeSecCandidates,SEC_CACHE_MAX_AGE_MS} from "@/lib/sec-candidate-cache";
 import {SEC_LISTING_SOURCE} from "@/lib/sec-listing-candidates";
@@ -6,7 +7,7 @@ import {createResearchLoader} from "@/lib/research-data";
 import {isOfflineBundleResponse} from "@/lib/bundled-data-status";
 import type {ResearchDisclosure} from "@/lib/global-etf-identity";
 const load=createResearchLoader(async()=>{
- const response=await fetch((process.env.NEXT_PUBLIC_BASE_PATH??"")+"/data/us-etf-listing-candidates.json",{cache:"no-store"});
+ const response=await fetchPublicData((process.env.NEXT_PUBLIC_BASE_PATH??"")+"/data/us-etf-listing-candidates.json",{cache:"no-store"});
  if(!response.ok||isOfflineBundleResponse(response.headers))throw Error("No online SEC candidate cache");
  return readSecCandidateCache(await response.json());
 });

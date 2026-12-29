@@ -5,7 +5,7 @@ import {applyCashLinkedActivity} from "./cash-account";
 import {applyManagedTrade,applyOpeningBuy,type NewPositionDraft} from "./trade-inventory";
 
 export type QuickTradeInput={
- id:string;date:string;type:"buy"|"sell";holdingId?:string;position?:NewPositionDraft;
+ id:string;date:string;time?:string;type:"buy"|"sell";holdingId?:string;position?:NewPositionDraft;
  quantity:number;price:number;fee:number;tax:number;fxRate:number;funding:number;fundingConfirmed:boolean;note:string;deferTaiwanSettlement?:boolean;securitiesOnly?:boolean;
 };
 export function sameAccountCash(state:AppState,security:Pick<Holding,"currency"|"account">){
@@ -19,6 +19,7 @@ export function quickTradeAmounts(type:"buy"|"sell",quantity:number,price:number
 }
 // Reuse the existing transaction engine; no mutation until the whole operation passes.
 export function applyQuickTrade(state:AppState,input:QuickTradeInput):AppState{
+ if(input.time!==undefined&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.time))throw Error("成交時間格式無效。");
  if(input.date!==localDateKey())throw Error("僅能記錄今日成交，歷史交易請用歷史補登。");
  if(!input.id||state.activities.some(a=>a.id===input.id||a.id===input.id+"-fund"))throw Error("交易識別重複，請重新開啟表單。");
  const held=input.holdingId?state.holdings.find(h=>h.id===input.holdingId&&h.type!=="cash"):undefined;
@@ -35,7 +36,7 @@ export function applyQuickTrade(state:AppState,input:QuickTradeInput):AppState{
  if(input.deferTaiwanSettlement){
   if(security.market!=="TW"||security.currency!=="TWD")throw Error("待交割目前只支援台幣台股。");
   if(input.funding!==0)throw Error("待交割交易不可附加入金。");
-  const common={id:input.id,date:input.date,cashHoldingId:"",deferTaiwanSettlement:true,securitiesOnly:input.securitiesOnly,quantity:input.quantity,price:input.price,fee:input.fee,tax:input.tax,fxRate:1,note:input.note};
+  const common={id:input.id,date:input.date,time:input.time,cashHoldingId:"",deferTaiwanSettlement:true,securitiesOnly:input.securitiesOnly,quantity:input.quantity,price:input.price,fee:input.fee,tax:input.tax,fxRate:1,note:input.note};
   return held?applyManagedTrade(state,{...common,type:input.type,holdingId:held.id}):applyOpeningBuy(state,{...common,position:input.position!});
  }
  let working=state;
@@ -48,6 +49,6 @@ export function applyQuickTrade(state:AppState,input:QuickTradeInput):AppState{
  }
  if(input.type==="buy"&&cash.price+input.funding+1e-9<amounts.net)throw Error("現金不足，請先記錄實際入金；不會自動虛增現金。");
  if(input.funding>0)working=applyCashLinkedActivity(working,{id:input.id+"-fund",date:input.date,type:"deposit",cashHoldingId:cash.id,amount:input.funding,fxRate:input.fxRate,symbol:"",note:"買進前實際入金"});
- const common={id:input.id,date:input.date,cashHoldingId:cash.id,quantity:input.quantity,price:input.price,fee:input.fee,tax:input.tax,fxRate:input.fxRate,note:input.note};
+ const common={id:input.id,date:input.date,time:input.time,cashHoldingId:cash.id,quantity:input.quantity,price:input.price,fee:input.fee,tax:input.tax,fxRate:input.fxRate,note:input.note};
  return held?applyManagedTrade(working,{...common,type:input.type,holdingId:held.id}):applyOpeningBuy(working,{...common,position:input.position!});
 }

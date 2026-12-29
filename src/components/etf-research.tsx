@@ -18,6 +18,7 @@ import {taipeiDate} from "@/lib/stock-decision";
 import {useResumeRefreshKey} from "./use-resume-refresh-key";
 import {additionalEtfSources} from "@/lib/etf-source-links";
 import {overseasEtfSources} from "@/lib/overseas-etf-nport";
+import {officialEtfDisclosureLink} from "@/lib/official-etf-links";
 import {issuerObservationFor} from "@/lib/issuer-etf-observations";
 import type {Density} from "@/lib/app-density";
 import {etfResearchPresentation,ETF_RESEARCH_DEFAULT_KEY,ETF_RESEARCH_SECTIONS,parseEtfResearchDefault,preferredEtfResearchSection,availableEtfResearchSection,type EtfResearchSection} from "@/lib/etf-research-presentation";
@@ -116,7 +117,7 @@ export function EtfResearch({
   // The requested ETF might only appear after the issuer bundle loads.
   // Resolve the requested symbol after loading, unless the user chose a tab.
   const directory=useMemo(()=>etfDirectory(state.holdings,state.watchlist??[],compositions,quotes,validDisclosures,overseasEtfSources),[state.holdings,state.watchlist,compositions,quotes,validDisclosures]);
-  const selectedKey=manualSelectedKey??(resolveRequestedEtf(directory,requestedKey)??directory.find(x=>!x.ambiguous&&(x.hasComposition||x.disclosureKind))?.key??directory.find(x=>!x.ambiguous)?.key??"");
+  const selectedKey=manualSelectedKey??(resolveRequestedEtf(directory,requestedKey)??directory.find(x=>!x.ambiguous&&x.held)?.key??directory.find(x=>!x.ambiguous&&x.watched)?.key??directory.find(x=>!x.ambiguous&&(x.hasComposition||x.disclosureKind))?.key??directory.find(x=>!x.ambiguous)?.key??"");
   const selectedEntry=directory.find(x=>x.key===selectedKey)??null;
   function selectEtf(key:string){setRequestedFocus(preferredEtfResearchSection(density,savedSection));setScrollPrice(false);setConstituentQuery("");setConstituentLimit(presentation.initialRows);setManualSelectedKey(key);const entry=directory.find(x=>x.key===key);if(entry?.venue)onRecentSecurity?.(entry.venue+":"+entry.symbol,"etf");else onClearSelection?.();}
   const selectedQuote=selectedEntry?.venue?quotes?.quotes.filter(q=>q.market===selectedEntry.venue&&q.code===selectedEntry.symbol):undefined;
@@ -236,7 +237,7 @@ export function EtfResearch({
       </div>
 
 
-      <p className="text-xs pp-readable-muted" data-testid="etf-coverage-count">目錄 {directory.length} 檔 · 有成分分析 {directory.filter(x=>x.hasComposition).length} 檔 · 另有股票／PCF 揭露 {directory.filter(x=>!x.hasComposition&&x.disclosureKind).length} 檔。另有部分持股／定審參考 {directory.filter(x=>!x.ambiguous&&!x.hasComposition&&!x.disclosureKind&&issuerObservationFor(x.key,taipeiDate())).length} 檔；其餘為僅行情或待接來源。</p>
+      <p className="text-xs pp-readable-muted" data-testid="etf-coverage-count">目錄 {directory.length} 檔 · 有成分分析 {directory.filter(x=>x.hasComposition).length} 檔（{directory.length?(directory.filter(x=>x.hasComposition).length/directory.length*100).toFixed(1):"0"}%，不代表完整基金資產） · 另有股票／PCF 揭露 {directory.filter(x=>!x.hasComposition&&x.disclosureKind).length} 檔。另有部分持股／定審參考 {directory.filter(x=>!x.ambiguous&&!x.hasComposition&&!x.disclosureKind&&issuerObservationFor(x.key,taipeiDate())).length} 檔；其餘為僅行情或待接來源。</p>
       {disclosureError&&<p role="status" className="text-xs">官方股票揭露讀取失敗：{disclosureError}。{disclosures?"保留上次讀取資料。":"請重新整理。"} </p>}
       </div>
       <div className="pp-etf-detail min-w-0 space-y-3" data-testid="etf-detail-pane">
@@ -249,6 +250,7 @@ export function EtfResearch({
             <p className="mt-2 text-xs leading-5 text-black/45 dark:text-white/45">
               {requestedKey&&!selectedEntry?"指定標的尚未辨識，請從選單選擇；不會自動顯示其他ETF。":"成分權重尚無可靠來源，仍可查看已取得的台股價格歷史。可至「ETF 穿透」匯入 CSV。"}
             </p>
+            {selectedEntry&&officialEtfDisclosureLink(selectedEntry.key)&&<a className="inline-flex min-h-11 items-center px-2 text-xs underline" href={officialEtfDisclosureLink(selectedEntry.key)!} target="_blank" rel="noreferrer">前往發行人官方資料（尚未同步）</a>}
           </CardContent>
         </Card>
       ) : null}

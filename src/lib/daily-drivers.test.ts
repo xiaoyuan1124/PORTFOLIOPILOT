@@ -30,6 +30,22 @@ function cache(quotes: TwQuoteCache["quotes"]): TwQuoteCache {
 }
 
 describe("daily portfolio drivers", () => {
+  it("excludes conflicting same-venue quotes from the aggregate as well as the list", () => {
+    const q = {code:"2330",name:"測試",market:"TWSE" as const,close:1010,change:10,changePct:1,date:"2026-09-30"};
+    const result = buildDailyHoldingDrivers([holding()], cache([q,{...q,change:999}]), new Date("2026-10-01T00:00:00Z"));
+    expect(result.rows).toEqual([]);
+    expect(result.unmatchedHoldings).toBe(1);
+    expect(result.latestDate).toBeNull();
+  });
+  it.each(["2026-10-02","2026-02-30"])("excludes invalid or future close date %s", date => {
+    const result = buildDailyHoldingDrivers([holding()], cache([{code:"2330",name:"測試",market:"TWSE",close:1010,change:10,changePct:1,date}]), new Date("2026-10-01T00:00:00Z"));
+    expect(result.rows).toEqual([]);
+    expect(result.latestDate).toBeNull();
+  });
+  it("does not count closed or invalid quantities", () => {
+    const result = buildDailyHoldingDrivers([holding({quantity:0}),holding({quantity:NaN})], cache([]), new Date("2026-10-01T00:00:00Z"));
+    expect(result.eligibleHoldings).toBe(0);
+  });
   it("estimates held-position impact from official comparable close change", () => {
     const result = buildDailyHoldingDrivers(
       [holding()],

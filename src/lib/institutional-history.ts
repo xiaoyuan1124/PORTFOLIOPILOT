@@ -1,3 +1,4 @@
+import {fetchPublicData} from "./public-data-fetch";
 import {z} from "zod";
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const row=z.tuple([z.enum(["TWSE","TPEx"]),z.string().min(1),z.number().int().safe(),z.number().int().safe()]);
@@ -5,7 +6,7 @@ const schema=z.object({version:z.literal(1),generatedAt:z.string(),sources:z.arr
 export type InstitutionalHistory=z.infer<typeof schema>;
 export async function loadInstitutionalHistory():Promise<InstitutionalHistory>{
  const base=process.env.NEXT_PUBLIC_BASE_PATH??"";
- const r=await fetch(base+"/data/tw-institutional-history.json",{cache:"no-store"});
+ const r=await fetchPublicData(base+"/data/tw-institutional-history.json",{cache:"no-store"});
  if(!r.ok)throw new Error("逐日法人快取尚未建立。");
  const data=schema.parse(await r.json());
  if(new Set(data.days.map(d=>d.date)).size!==data.days.length)throw new Error("法人日期重複");

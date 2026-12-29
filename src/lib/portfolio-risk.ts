@@ -150,6 +150,7 @@ export const portfolioRiskNoticeThresholds = {
 
 export function buildPortfolioRiskNotices(risk: PortfolioRiskResult): PortfolioRiskNotice[] {
   const notices: PortfolioRiskNotice[] = [];
+  if (risk.investedValueTwd <= 0) return notices;
   const thresholds = portfolioRiskNoticeThresholds;
 
   if (risk.largestCompany && risk.largestCompany.portfolioPct >= thresholds.largestCompanyPct) {

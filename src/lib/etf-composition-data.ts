@@ -1,3 +1,4 @@
+import {fetchPublicData} from "./public-data-fetch";
 import { z } from "zod";
 import { etfCompositionSchema } from "./schema";
 import type { EtfComposition, Holding } from "./types";
@@ -64,7 +65,7 @@ function sameComposition(a: EtfComposition, b: EtfComposition) {
 
 export async function loadBundledEtfCompositions(): Promise<EtfCompositionCache> {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const response = await fetch(`${base}/data/tw-etf-compositions.json?ts=${Date.now()}`, {
+  const response = await fetchPublicData(`${base}/data/tw-etf-compositions.json?ts=${Date.now()}`, {
     cache: "no-store"
   });
 

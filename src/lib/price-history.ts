@@ -33,7 +33,12 @@ export function trailingPriceReturn(points: TwPriceHistoryPoint[], months: numbe
   if (!end || rows.length < 2) return null;
   const targetDate = addMonths(end[0], -months);
   const start = startPointForTarget(rows, targetDate, end[0]);
-  if (!start || start[1] <= 0) return null;
+  // Require history reaching the requested boundary and a nearby actual
+  // trading observation. A new listing or long missing interval is not
+  // a trailing return, even if there are two later prices.
+  if (!start || start[1] <= 0 || rows[0]![0] > targetDate) return null;
+  const calendarGap = (Date.parse(start[0]+"T00:00:00Z") - Date.parse(targetDate+"T00:00:00Z")) / 86400000;
+  if (!Number.isFinite(calendarGap) || calendarGap < 0 || calendarGap > 7) return null;
   return {
     startDate: start[0],
     endDate: end[0],

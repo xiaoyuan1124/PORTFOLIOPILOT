@@ -11,7 +11,7 @@ import { money, percent } from "@/lib/utils";
 import { buildDailyHoldingDrivers, externalCashFlowForDate, summarizeDailyHoldingDrivers } from "@/lib/daily-drivers";
 import { researchQuotes,researchRevenue,researchMaterialEventSummary } from "@/lib/research-data";
 import {heldEventDigest} from "@/lib/held-event-digest";
-import { type TwQuoteCache } from "@/lib/market-data";
+import { closingPriceStatusLabel, type TwQuoteCache } from "@/lib/market-data";
 import { type MaterialEventSummaryCache } from "@/lib/material-events-data";
 import { type RevenueCache } from "@/lib/revenue-data";
 import { buildMarketSectorPulse, heldMarketIndustries } from "@/lib/market-sector-pulse";
@@ -50,7 +50,7 @@ export function DailyPortfolioDrivers({
 
     if (quoteResult.status === "fulfilled") setQuotes(quoteResult.value);
     else {
-      setQuotes(null);
+      // Keep the last successfully loaded snapshot visible with an explicit error.
       setQuoteError(quoteResult.reason instanceof Error ? quoteResult.reason.message : "無法載入官方台股收盤資料。");
     }
 
@@ -121,7 +121,9 @@ export function DailyPortfolioDrivers({
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="mt-1 text-lg font-semibold">今日資產變動</h2>
+            <h2 className="mt-1 text-lg font-semibold">最近交易日資產變動</h2>
+            <p className="mt-1 text-xs pp-readable-muted">{drivers?.latestDate ? closingPriceStatusLabel(drivers.latestDate) : "尚無可驗證的收盤日期"}{quotes?.offlineFallback ? " · 離線舊快取" : ""} · 非即時行情</p>
+            {quotes&&Number.isFinite(Date.parse(quotes.generatedAt))&&<p className="text-xs pp-readable-muted">行情資料包產生時間：{new Date(quotes.generatedAt).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",hour12:false})}（台灣時間）</p>}
           </div>
           <GhostButton disabled={loading} onClick={() => void reload()}>
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
@@ -134,13 +136,13 @@ export function DailyPortfolioDrivers({
         {quoteError ? (
           <div className="flex gap-2 rounded-2xl border border-[#b98b57]/25 bg-[#f5ece1] p-4 text-sm text-[#6f4c26] dark:border-[#b98b57]/20 dark:bg-[#2a2117] dark:text-[#e0bd8c]">
             <AlertTriangle size={17} className="mt-0.5 shrink-0" />
-            <span>{quoteError}</span>
+            <span>同步失敗：{quoteError}{quotes ? "；保留先前已取得的收盤資料，日期不變。" : ""}</span>
           </div>
         ) : null}
 
         <div className="grid gap-1" data-ux-role="daily-key-metrics">
           <div className="rounded-lg border border-black/8 px-2 py-2 text-xs dark:border-white/10">
-            <span className="pp-readable-muted">當日持倉影響估算</span>
+            <span className="pp-readable-muted">最近交易日持倉影響估算</span>
             <strong className={"mt-1 block text-base tabular-nums "+((drivers?.totalImpactTwd??0)>0?"wb-price-up":(drivers?.totalImpactTwd??0)<0?"wb-price-down":"")}>{drivers?.latestDate ? money(drivers.totalImpactTwd) : "—"}</strong>
             <span className="mt-1 block text-[11px] pp-readable-muted">{drivers?.latestDate ?? "等待官方收盤資料"} · 非實際損益</span>
           </div>
@@ -159,14 +161,15 @@ export function DailyPortfolioDrivers({
         ) : null}
 
 
+        {!!drivers?.rows.length&&<div className="grid grid-cols-2 gap-2" data-testid="home-driver-summary">{([["最大推升",contribution.topPositive],["最大拖累",contribution.topNegative]] as const).map(([label,row])=><div key={label} className="min-w-0 rounded-lg border border-current/10 p-2"><p className="text-xs pp-readable-muted">{label}</p>{row&&onNavigate?<button type="button" className="min-h-11 w-full text-left" onClick={()=>onNavigate("research",row.venue+":"+row.symbol,row.holdingType)}><strong className="block truncate text-sm">{row.symbol} {row.name}</strong><span className={"text-xs tabular-nums "+(row.impactTwd>0?"wb-price-up":"wb-price-down")}>{money(row.impactTwd)}</span></button>:<strong className="block text-sm">{row?row.symbol+" "+money(row.impactTwd):"—"}</strong>}</div>)}</div>}
         <section data-testid="home-daily-moves" data-initial-limit={moveLimit} className="space-y-2">
           <div><h3 className="text-base font-semibold">持有標的單日漲跌</h3><p className="text-xs pp-readable-muted">{drivers?.latestDate?"最近有效交易日 "+drivers.latestDate:"尚無可驗證交易日"} · 非即時報價；無資料不補猜。</p></div>
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(70px,.6fr)_minmax(65px,.6fr)] gap-2 border-b border-current/10 py-1 text-xs pp-readable-muted"><span>標的</span><span className="text-right">股價漲跌</span><span className="text-right">漲跌幅</span></div>
           {dailyMoves.slice(0,showAllMoves?dailyMoves.length:moveLimit).map(row=><div key={row.key} data-testid="home-daily-move-row" className="grid min-h-11 grid-cols-[minmax(0,1fr)_minmax(70px,.6fr)_minmax(65px,.6fr)] items-center gap-2 border-b border-current/10 py-1 text-xs"><span className="min-w-0"><strong className="block truncate">{row.symbol} {row.name}</strong><span className="pp-readable-muted">{row.date??(row.market==="US"?"美股日行情未接入":"日漲跌資料不足")}</span></span><span className={"text-right tabular-nums "+((row.change??0)>0?"wb-price-up":(row.change??0)<0?"wb-price-down":"")}>{row.change===null?"—":(row.change>0?"+":"")+row.change.toLocaleString("zh-TW",{maximumFractionDigits:4})}</span><span className={"text-right tabular-nums "+((row.pct??0)>0?"wb-price-up":(row.pct??0)<0?"wb-price-down":"")}>{row.pct===null?"—":percent(row.pct,2)}</span></div>)}
-          {!dailyMoves.length&&<p className="py-2 text-xs pp-readable-muted">尚無持有標的。</p>}
+          {!dailyMoves.length&&<p className="py-2 text-xs pp-readable-muted">尚無持有標的。{onNavigate&&<button type="button" className="min-h-11 px-2 underline" onClick={()=>onNavigate("portfolio")}>前往資產</button>}</p>}
           {dailyMoves.length>moveLimit&&<button type="button" aria-expanded={showAllMoves} className="min-h-11 text-xs underline" onClick={()=>setExpandedMode(showAllMoves?null:density)}>{showAllMoves?"收合至前 "+moveLimit+" 檔":"顯示全部 "+dailyMoves.length+" 檔"}</button>}
         </section>
-        {!!drivers?.rows.length&&<div className="grid grid-cols-2 gap-2" data-testid="home-driver-summary">{([["最大推升",contribution.topPositive],["最大拖累",contribution.topNegative]] as const).map(([label,row])=><div key={label} className="min-w-0 rounded-lg border border-current/10 p-2"><p className="text-xs pp-readable-muted">{label}</p>{row&&onNavigate?<button type="button" className="min-h-11 w-full text-left" onClick={()=>onNavigate("research",row.venue+":"+row.symbol,row.holdingType)}><strong className="block truncate text-sm">{row.symbol} {row.name}</strong><span className={"text-xs tabular-nums "+(row.impactTwd>0?"wb-price-up":"wb-price-down")}>{money(row.impactTwd)}</span></button>:<strong className="block text-sm">{row?row.symbol+" "+money(row.impactTwd):"—"}</strong>}</div>)}</div>}
+
         {<details aria-label="持股公告摘要" className="rounded-lg border border-current/10 px-2" data-testid="held-event-digest"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">持股公告 · {visibleCount} 筆 · {eventStatus}</summary><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{digest.todayRows.length?"今日已取得公告":"近期已取得公告"}</h3>{onOpenEvents&&<button type="button" className="min-h-11 text-xs underline" onClick={onOpenEvents}>查看完整公告</button>}</div>{digest.preview.map(row=><div key={JSON.stringify([row.market,row.code,row.publishedDate,row.publishedTime,row.subject,"eventId" in row?row.eventId:row.detail])} className="border-t border-current/10 py-2"><p className="text-xs opacity-90">{row.code} {row.name} · {row.market} · {row.publishedDate} {row.publishedTime.slice(0,5)}</p><p className="mt-1 line-clamp-2 break-words text-sm font-medium">{row.subject}</p></div>)}{!digest.preview.length&&<p className="text-xs opacity-90">{digest.complete?"目前快取未列出持股公告，非即時監控。":"資料不足，不能判定沒有公告。"}</p>}<p className="mt-2 text-xs opacity-90">{digest.sourceDates.map(x=>x.market+" "+(x.day??"未知")).join(" · ")||"來源日期未知"}{digest.unknown?" · "+digest.unknown+" 個部位市場未確認":""}</p></details>}
         <details className="rounded-lg border border-black/8 px-2 text-xs dark:border-white/10" data-ux-role="daily-drivers-details" onToggle={e=>{const open=e.currentTarget.open;setDetailsOpen(open);if(open)setRevenueLoading(true);}}>
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold">查看變動明細與計算依據</summary>
@@ -197,7 +200,7 @@ export function DailyPortfolioDrivers({
           <div className="rounded-2xl border border-black/6 p-4 dark:border-white/8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold">今日持倉貢獻</p>
+                <p className="text-sm font-semibold">最近交易日持倉貢獻</p>
                 <p className="mt-1 text-xs pp-readable-muted">
                   {drivers.latestDate} · 依當日官方收盤漲跌 × 目前持有數量估算
                 </p>

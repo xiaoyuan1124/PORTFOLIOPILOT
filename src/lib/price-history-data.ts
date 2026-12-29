@@ -1,3 +1,4 @@
+import {fetchPublicData} from "./public-data-fetch";
 import { z } from "zod";
 import { isOfflineBundleResponse } from "./bundled-data-status";
 
@@ -83,7 +84,7 @@ async function loadBucket(market: "TWSE" | "TPEx", symbol: string) {
 
   const promise = (async () => {
     const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-    const response = await fetch(`${base}/data/tw-price-history/${file}?ts=${Date.now()}`, { cache: "no-store" });
+    const response = await fetchPublicData(`${base}/data/tw-price-history/${file}?ts=${Date.now()}`, { cache: "no-store" });
     if (!response.ok) throw new Error("尚未取得此標的的歷史行情快取。");
     const bucket=bucketSchema.parse(await response.json());
     if(bucket.market!==market||bucket.prefix!==prefixForSymbol(symbol))throw new Error("歷史行情市場或分組不一致");
@@ -103,7 +104,7 @@ async function loadBucket(market: "TWSE" | "TPEx", symbol: string) {
 
 async function fetchTwPriceHistoryIndex(): Promise<TwPriceHistoryIndex> {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const response = await fetch(`${base}/data/tw-price-history/index.json?ts=${Date.now()}`, { cache: "no-store" });
+  const response = await fetchPublicData(`${base}/data/tw-price-history/index.json?ts=${Date.now()}`, { cache: "no-store" });
   if (!response.ok) throw new Error("尚未建立台股歷史行情快取。");
   const parsed = indexSchema.parse(await response.json());
   return isOfflineBundleResponse(response.headers) ? { ...parsed, offlineFallback: true } : parsed;
@@ -195,7 +196,7 @@ export async function loadDecisionHistoryGroup<T extends {market:"TWSE"|"TPEx";c
   let request=researchBuckets.get(cacheKey);
   // The legacy reader may already be downloading this exact generation.
   if(!request&&observedHistoryGeneration===index.generatedAt)request=bucketPromises.get(file);
-  if(!request){request=(async()=>{const response=await fetch(`${base}/data/tw-price-history/${file}?generation=${encodeURIComponent(index.generatedAt)}`,{cache:"no-store",signal:remember?undefined:signal});if(!response.ok)throw new Error("歷史分組無法載入");const b=bucketSchema.parse(await response.json());if(b.generatedAt!==index.generatedAt||b.market!==first.market||b.prefix!==prefixForSymbol(first.code))throw new Error("歷史分組版本或市場不一致");return b;})();
+  if(!request){request=(async()=>{const response=await fetchPublicData(`${base}/data/tw-price-history/${file}?generation=${encodeURIComponent(index.generatedAt)}`,{cache:"no-store",signal:remember?undefined:signal});if(!response.ok)throw new Error("歷史分組無法載入");const b=bucketSchema.parse(await response.json());if(b.generatedAt!==index.generatedAt||b.market!==first.market||b.prefix!==prefixForSymbol(first.code))throw new Error("歷史分組版本或市場不一致");return b;})();
    if(remember)rememberResearchBucket(cacheKey,request);
   }
   const bucket=await request;

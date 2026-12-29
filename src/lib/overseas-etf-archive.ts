@@ -1,3 +1,4 @@
+import {fetchPublicData} from "./public-data-fetch";
 import {z} from "zod";
 import {overseasEtfSources,type NportResearch} from "./overseas-etf-nport";
 import {isOfflineBundleResponse} from "./bundled-data-status";
@@ -22,7 +23,7 @@ export function parseNportArchive(raw:unknown,key:string,now=Date.now()){
 export async function loadNportArchive(key:string,signal:AbortSignal){
  const source=overseasEtfSources.find(s=>s.key===key);
  if(!source?.filing)throw Error("尚無指定的 SEC 歷史申報");
- const response=await fetch((process.env.NEXT_PUBLIC_BASE_PATH??"")+"/data/us-nport-"+source.symbol.toLowerCase()+".json",{cache:"no-store",signal});
+ const response=await fetchPublicData((process.env.NEXT_PUBLIC_BASE_PATH??"")+"/data/us-nport-"+source.symbol.toLowerCase()+".json",{cache:"no-store",signal});
  if(!response.ok||isOfflineBundleResponse(response.headers))throw Error("尚無可用的線上申報快取");
  const raw=await response.text();
  if(raw.length>15_000_000)throw Error("申報快取超過大小限制");

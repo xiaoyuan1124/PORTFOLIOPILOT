@@ -1,4 +1,5 @@
 "use client";
+import {fetchPublicData} from "@/lib/public-data-fetch";
 import {useEffect,useState} from "react";
 import {z} from "zod";
 import {validDate,taipeiDate} from "@/lib/stock-decision";
@@ -31,7 +32,7 @@ function RotationPlot({rows}:{rows:Data["rows"]}){
 export function SectorRotationPanel({expectedDate,onSelect}:{expectedDate:string|null;onSelect:(industry:string)=>void}){
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[period,setPeriod]=useState<5|20>(5),[show,setShow]=useState(false);
  const resume=useResumeRefreshKey();
- useEffect(()=>{let active=true;const base=process.env.NEXT_PUBLIC_BASE_PATH??"";void fetch(base+"/data/tw-sector-rotation.json",{cache:"no-store"}).then(async r=>{if(!r.ok)throw Error("每日產業輪動快取尚未建立");const d=schema.parse(await r.json());if(d.asOf>taipeiDate())throw Error("資料日期異常");if(active){setData(d);setError("");}}).catch(e=>{if(active)setError(e instanceof Error?e.message:"讀取失敗");});return()=>{active=false;};},[resume]);
+ useEffect(()=>{let active=true;const base=process.env.NEXT_PUBLIC_BASE_PATH??"";void fetchPublicData(base+"/data/tw-sector-rotation.json",{cache:"no-store"}).then(async r=>{if(!r.ok)throw Error("每日產業輪動快取尚未建立");const d=schema.parse(await r.json());if(d.asOf>taipeiDate())throw Error("資料日期異常");if(active){setData(d);setError("");}}).catch(e=>{if(active)setError(e instanceof Error?e.message:"讀取失敗");});return()=>{active=false;};},[resume]);
  return <section className="rounded-xl border border-current/15 p-3 space-y-3" data-testid="sector-rotation"><h3 className="text-sm font-semibold">產業輪動 · 多日相對強弱</h3><p className="text-xs opacity-75">每日預先計算，無須手機全市場掃描。橫軸為20日相對大盤報酬，縱軸為最近5日與前5日超額報酬之差（百分點）。</p>
  {error&&<p className="text-xs text-amber-700 dark:text-amber-300">{error}</p>}
  {data&&<><p className="text-xs">行情 {data.asOf} · 分類 {data.classificationPeriod} · 法人 {data.archiveAsOf??"未取得"}{expectedDate&&expectedDate!==data.asOf?" · 與目前收盤日期不同":""}</p>

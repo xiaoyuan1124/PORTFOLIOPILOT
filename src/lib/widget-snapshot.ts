@@ -1,5 +1,6 @@
 import { portfolioStateSummary, latestOfficialPriceDate } from "./calc";
 import type { TwQuoteCache } from "./market-data";
+import type {WidgetMarketSummary} from "./widget-market";
 import type { AppState, WatchlistItem } from "./types";
 
 // Explicit, minimized v1 contract for the native App Group; NEVER serialize
@@ -12,6 +13,7 @@ export type PortfolioWidgetSnapshot = {
   totalTwd: number;
   gainPct: number | null;
   quoteDate: string | null;
+  market?:WidgetMarketSummary;
   watchlist: Array<{
     symbol: string;
     name: string;
@@ -48,7 +50,8 @@ function quoteForItem(item: WatchlistItem, cache: TwQuoteCache, today: string) {
 export function buildPortfolioWidgetSnapshot(
   state: AppState,
   quotes: TwQuoteCache | null,
-  now = new Date()
+  now = new Date(),
+  market?:WidgetMarketSummary
 ): PortfolioWidgetSnapshot | null {
   // Demo data must never appear to be actual user portfolio data. An empty
   // installation is also not a reason to show fabricated "NT$0" holdings.
@@ -64,7 +67,7 @@ export function buildPortfolioWidgetSnapshot(
   const today = taipeiToday(now);
   const watchlist = (state.watchlist ?? [])
     .map((item) => {
-      const quote = quotes ? quoteForItem(item, quotes, today) : null;
+      const quote = quotes&&!quotes.offlineFallback ? quoteForItem(item, quotes, today) : null;
       if (!quote) return null;
       return {
         symbol: item.symbol,
@@ -93,6 +96,7 @@ export function buildPortfolioWidgetSnapshot(
     totalTwd: summary.total,
     gainPct: summary.cost > 0 ? summary.gainPct : null,
     quoteDate,
-    watchlist
+    watchlist,
+    ...(market?{market}:{})
   };
 }

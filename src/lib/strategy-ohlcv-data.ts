@@ -1,3 +1,4 @@
+import {fetchPublicData} from "./public-data-fetch";
 import { z } from "zod";
 import type { StrategyCandle } from "./strategy-lab";
 import type {TwPriceHistorySeries} from "./price-history-data";
@@ -45,7 +46,7 @@ export function strategyCandlesFromCache(
 }
 export async function loadBundledStrategyOhlcv(): Promise<StrategyOhlcvCache> {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const response = await fetch(base + "/data/tw-strategy-ohlcv.json?ts=" + Date.now(), { cache: "no-store" });
+  const response = await fetchPublicData(base + "/data/tw-strategy-ohlcv.json?ts=" + Date.now(), { cache: "no-store" });
   if (!response.ok) throw new Error("官方 OHLCV 資料尚未建立。");
   return parseStrategyOhlcv(await response.json());
 }

@@ -11,6 +11,9 @@ const viewports = [
 ];
 
 await mkdir("mobile-artifacts", { recursive: true });
+// Exercise the new personalized workflow before the broader UI suite.
+process.env.PORTFOLIOPILOT_MOBILE_URL ??= url;
+await import("./personal-strategy-mobile-smoke.mjs");
 const browser = await chromium.launch({ headless: true });
 
 async function checkLayout(page, screen, section) {
@@ -115,6 +118,7 @@ if(process.env.PP_TX_REAL_CANDIDATE==="1"||publishedTxMatches){
    const page=await ctx.newPage();
    if(injected)await page.route("**/data/tw-tx-intraday.json",r=>r.fulfill({json:candidate}));
    await page.goto(url,{waitUntil:"domcontentloaded"});
+   await page.getByTestId("home-market-toggle").click();
    const tx=page.getByTestId("tx-futures-chart"),plot=tx.getByTestId("intraday-plot"),selected=tx.getByTestId("intraday-selected");
    await plot.waitFor({timeout:30000});
    await tx.getByTestId("tx-official-close").waitFor();
@@ -168,7 +172,7 @@ for(const failure of ["missing","wrong-contract"]){
   const page=await ctx.newPage();
   await page.route("**/data/tw-tx-intraday.json",route=>failure==="missing"?route.fulfill({status:404,body:"Not found"}):route.fulfill({json:{version:1,source:"TAIFEX:TimeAndSalesData",sampling:"last-unambiguous-observation-per-minute",officialClose:publishedDailyTx.close,series:{instrument:"TX",date:publishedDailyTx.date,contract:"190001",session:"regular",points:publishedTxCandidate?.series?.points??[]}}}));
   const response=page.waitForResponse(r=>r.url().endsWith("/data/tw-tx-intraday.json"));
-  await page.goto(url,{waitUntil:"domcontentloaded"});await response;
+  await page.goto(url,{waitUntil:"domcontentloaded"});await page.getByTestId("home-market-toggle").click();await response;
   const tx=page.getByTestId("tx-futures-chart");
   await tx.getByTestId("tx-futures-plot").waitFor({timeout:20000});
   assert.equal(await tx.getByTestId("intraday-plot").count(),0,"invalid cache must not show intraday observations");
@@ -1483,6 +1487,12 @@ try {
     await page.getByRole("heading", { name: "投資總覽" }).waitFor({ timeout: 20000 });
     const nav = page.locator(".app-mobile-nav");
 
+    const marketToggle=page.getByTestId("home-market-toggle");
+    await marketToggle.waitFor();
+    assert.equal(await marketToggle.getAttribute("aria-expanded"),"false","market opens in compact summary");
+    await page.getByTestId("home-daily-moves").waitFor();
+    assert.ok(await page.getByTestId("home-daily-moves").evaluate(el=>el.getBoundingClientRect().top<document.querySelector("[data-testid=home-market-summary]").getBoundingClientRect().top),"holding movements precede expanded market charts");
+    await marketToggle.click();
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
     await page.getByTestId("taiex-chart").getByRole("button",{name:"全部",exact:true}).click();
     const selectedIndex=page.getByTestId("taiex-selected-value");
@@ -1893,6 +1903,7 @@ try {
     assert.equal(await metricGroup.count(),0,"private mode removes irrelevant chart controls");
     assert.equal(await page.getByTestId("daily-priority").count(),0,"private mode hides portfolio-specific tasks");
     await page.getByRole("button",{name:"顯示資產金額"}).click();
+    await page.getByTestId("home-market-toggle").click();
     await page.getByTestId("taiex-plot").waitFor({timeout:20000});
     await checkLayout(page,viewport.name,"workbench-home");
     if(viewport.name==="iphone-390"){
@@ -1901,6 +1912,7 @@ try {
       const prefs=page.getByRole("group",{name:"首頁模組"});
       assert.ok(await prefs.getByRole("checkbox",{name:/風險與資料狀態/}).isDisabled());
       await prefs.getByRole("checkbox",{name:"市場走勢",exact:true}).uncheck();
+      await prefs.getByRole("button",{name:"上移 風險與資料狀態"}).click();
       await prefs.getByRole("button",{name:"上移 風險與資料狀態"}).click();
       assert.equal(await page.evaluate(()=>localStorage.getItem("portfoliopilot:v1")),originalData);
       await nav.getByRole("button",{name:"今日",exact:true}).click();
@@ -2081,7 +2093,8 @@ try {
     await priceChart.getByRole("button",{name:"切換簡易圖",exact:true}).click();
     await simpleChart.waitFor();assert.equal(await simpleChart.getByRole("button",{name:"週K",exact:true}).getAttribute("aria-pressed"),"true","simple chart period survives remount");
     await priceChart.getByRole("button",{name:"開啟專業技術分析",exact:true}).click();
-    await nav.getByRole("button",{name:"自選",exact:true}).click();
+    await nav.getByRole("button",{name:"探索",exact:true}).click();
+    await page.getByRole("button",{name:"自選清單",exact:true}).click();
     await page.getByTestId("decision-scanner").getByLabel("掃描範圍").waitFor();
     assert.equal(await page.getByTestId("decision-scanner").getByLabel("掃描範圍").inputValue(),"watch");
     await page.getByTestId("decision-scanner").getByRole("button",{name:"開始六面向掃描"}).click();
@@ -2241,7 +2254,7 @@ try {
         const a=el.children[0].getBoundingClientRect(),b=el.children[1].getBoundingClientRect(),market=document.querySelector('[data-testid="home-market-summary"]').getBoundingClientRect(),home=document.querySelector(".pp-home-page").getBoundingClientRect();
         return {container:home.width,market:market.width,a:a.toJSON(),b:b.toJSON(),overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
       });
-      assert.ok(sizing.market>=sizing.container-2,"professional market retains full width "+JSON.stringify(sizing));
+      assert.ok(sizing.market<=sizing.container+2,"professional compact market fits its lane "+JSON.stringify(sizing));
       if(sizing.container>=880){
        assert.ok(sizing.b.left>=sizing.a.right+4,"wide professional secondary cards use independent columns");
        assert.ok(Math.abs(sizing.a.top-sizing.b.top)<=2,"secondary cards must start on same row; no legacy grid whitespace "+JSON.stringify(sizing));
