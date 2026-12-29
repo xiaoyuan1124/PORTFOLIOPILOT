@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T22:58:22.531Z",
+  "generatedAt": "2026-12-29T18:14:46.152Z",
   "periods": [
     "2026-11",
     "2026-10",
@@ -27886,6 +27886,22 @@
       "cumulativeRevenue": 1124991,
       "lastYearCumulativeRevenue": 1187550,
       "cumulativeYoyPct": -5.26,
+      "note": "-"
+    },
+    {
+      "code": "7762",
+      "name": "吉晟生",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-11",
+      "revenue": 22496,
+      "previousMonthRevenue": 18832,
+      "lastYearRevenue": 23470,
+      "momPct": 19.45,
+      "yoyPct": -4.14,
+      "cumulativeRevenue": 236864,
+      "lastYearCumulativeRevenue": 194614,
+      "cumulativeYoyPct": 21.7,
       "note": "-"
     },
     {
@@ -59886,6 +59902,22 @@
       "cumulativeRevenue": 1042094,
       "lastYearCumulativeRevenue": 1078150,
       "cumulativeYoyPct": -3.34,
+      "note": "-"
+    },
+    {
+      "code": "7762",
+      "name": "吉晟生",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-10",
+      "revenue": 18832,
+      "previousMonthRevenue": 21405,
+      "lastYearRevenue": 20436,
+      "momPct": -12.02,
+      "yoyPct": -7.84,
+      "cumulativeRevenue": 214368,
+      "lastYearCumulativeRevenue": 171144,
+      "cumulativeYoyPct": 25.25,
       "note": "-"
     },
     {
@@ -91902,6 +91934,22 @@
       "cumulativeRevenue": 936735,
       "lastYearCumulativeRevenue": 978866,
       "cumulativeYoyPct": -4.3,
+      "note": "-"
+    },
+    {
+      "code": "7762",
+      "name": "吉晟生",
+      "market": "TPEx",
+      "industry": "",
+      "period": "2026-09",
+      "revenue": 21405,
+      "previousMonthRevenue": 20348,
+      "lastYearRevenue": 21688,
+      "momPct": 5.19,
+      "yoyPct": -1.3,
+      "cumulativeRevenue": 195536,
+      "lastYearCumulativeRevenue": 150708,
+      "cumulativeYoyPct": 29.74,
       "note": "-"
     },
     {

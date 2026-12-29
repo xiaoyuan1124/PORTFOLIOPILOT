@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T23:02:11.751Z",
+  "generatedAt": "2026-12-29T18:17:01.570Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,7 +12,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-28T23:02:11.751Z",
+      "fetchedAt": "2026-12-29T18:17:01.570Z",
       "generalRows": 1053,
       "notApplicableRows": 35
     },
@@ -22,7 +22,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-28T23:02:11.751Z",
+      "fetchedAt": "2026-12-29T18:17:01.570Z",
       "generalRows": 896,
       "notApplicableRows": 7
     },
@@ -32,7 +32,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-28T23:02:11.751Z",
+      "fetchedAt": "2026-12-29T18:17:01.570Z",
       "generalRows": 1056,
       "notApplicableRows": 35
     },
@@ -42,8 +42,8 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-28T23:02:11.751Z",
-      "generalRows": 897,
+      "fetchedAt": "2026-12-29T18:17:01.570Z",
+      "generalRows": 898,
       "notApplicableRows": 7
     },
     {
@@ -52,7 +52,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-28T23:02:11.751Z",
+      "fetchedAt": "2026-12-29T18:17:01.570Z",
       "generalRows": 1057,
       "notApplicableRows": 35
     },
@@ -62,8 +62,8 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-28T23:02:11.751Z",
-      "generalRows": 898,
+      "fetchedAt": "2026-12-29T18:17:01.570Z",
+      "generalRows": 899,
       "notApplicableRows": 7
     }
   ],
@@ -89218,6 +89218,22 @@
       "operatingCost": 184471,
       "grossProfit": 94733,
       "grossMarginPct": 33.93,
+      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
+    },
+    {
+      "operatingIncome": 3104,
+      "operatingMarginPct": 4.58,
+      "netIncome": 20875,
+      "netMarginPct": 30.8,
+      "cumulativeEps": 0.59,
+      "code": "7762",
+      "name": "吉晟生",
+      "market": "TPEx",
+      "period": "2026-Q3",
+      "revenue": 67768,
+      "operatingCost": 35380,
+      "grossProfit": 32388,
+      "grossMarginPct": 47.79,
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {
