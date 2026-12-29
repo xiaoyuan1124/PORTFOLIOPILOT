@@ -22,7 +22,9 @@ export const personalStrategySchema = z.object({
   maxDrawdownPct: pct,
   requireMa20: z.boolean(),
   relativeStrength: z.enum(["none", "20", "20/60/120"]),
-  industryQuery: z.string().trim().max(100)
+  industryQuery: z.string().trim().max(100),
+  marketTrendRule: z.enum(["observe","not-bearish","bullish"]).optional(),
+  sectorTrendRule: z.enum(["observe","positive-momentum","improving","leading"]).optional()
 }).superRefine((s, ctx) => {
   const issue = (path: string, message: string) => ctx.addIssue({code:"custom", path:[path], message});
   if (s.coreTargetPct + s.satelliteMaxPct > 100) issue("satelliteMaxPct", "核心目標與衛星上限合計不可超過100%。");

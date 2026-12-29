@@ -1,17 +1,18 @@
 import { researchQuotes, researchValuations, researchRevenue, researchBenchmarks, researchHistoryIndex } from "./research-data";
 import { groupDecisionSymbols, loadDecisionHistoryGroup } from "./price-history-data";
 import { buildCompanySnapshots } from "./company-snapshot";
-import { cacheMarketFreshness } from "./market-data";
+import { cacheMarketFreshness,shouldRejectStaleClosingCache } from "./market-data";
 import { benchmarkById } from "./benchmark";
 import { normalizeDecisionPoints, taipeiDate } from "./stock-decision";
 import { evaluateCoachCandidate, precheckCandidate, rankCoachCandidates, type CoachCandidate, type CoachResult } from "./personal-strategy";
+import {alignPersonalSectorContext,buildPersonalMarketTrend,loadPersonalSectorContext} from "./personal-market-context";
 import type { PersonalStrategy } from "./personal-strategy-schema";
 
 export async function scanPersonalStrategy(strategy:PersonalStrategy,signal:AbortSignal,onProgress:(done:number,total:number)=>void){
   const assertActive=()=>{if(signal.aborted)throw new DOMException("Aborted","AbortError");};
   assertActive();
-  const [quotes,valuations,revenue,benchmarks,index]=await Promise.all([
-    researchQuotes(true),researchValuations(true),researchRevenue(true),researchBenchmarks(true),researchHistoryIndex(true)
+  const [quotes,valuations,revenue,benchmarks,index,sectorCache]=await Promise.all([
+    researchQuotes(true),researchValuations(true),researchRevenue(true),researchBenchmarks(true),researchHistoryIndex(true),loadPersonalSectorContext(signal).catch(()=>null)
   ]);
   assertActive();
   if(quotes.offlineFallback||index.offlineFallback)throw Error("離線資料不足以確認共同版本，請連線重試。");
@@ -34,6 +35,8 @@ export async function scanPersonalStrategy(strategy:PersonalStrategy,signal:Abor
   for(const r of revenue.rows){
     if(/^\d{4}-\d{2}$/.test(r.period)&&r.period<asOf.slice(0,7)&&r.period>(marketPeriod.get(r.market)??""))marketPeriod.set(r.market,r.period);
   }
+  const market=buildPersonalMarketTrend(bm,asOf,index.tradingDates,today);
+  const sectors=alignPersonalSectorContext(sectorCache,market,index.generatedAt,Object.fromEntries(marketPeriod),today);
   const snapshots=buildCompanySnapshots({quotes,revenue,valuations,strategies:[]});
   const countKeys=(rows:readonly {market:string;code:string}[])=>{
     const counts=new Map<string,number>();
@@ -69,6 +72,6 @@ export async function scanPersonalStrategy(strategy:PersonalStrategy,signal:Abor
     onProgress(rows.length,candidates.length);
   }
   assertActive();
-  return {rows:rankCoachCandidates(rows,strategy.objective),asOf,latest,universe:candidates.length,latestPeriod:Object.fromEntries(marketPeriod),historical:asOf!==latest.TWSE||asOf!==latest.TPEx};
+  return {rows:rankCoachCandidates(rows,strategy.objective),context:{market,sectors},asOf,latest,universe:candidates.length,latestPeriod:Object.fromEntries(marketPeriod),historical:asOf!==latest.TWSE||asOf!==latest.TPEx||asOf!==bm.asOf||asOf!==index.endDate||shouldRejectStaleClosingCache(quotes)};
 }
 export type PersonalScan=Awaited<ReturnType<typeof scanPersonalStrategy>>;

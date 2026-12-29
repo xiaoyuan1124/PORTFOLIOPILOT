@@ -32,6 +32,8 @@ try{
   await coach.getByLabel("策略方向").selectOption("value");
   await coach.getByLabel("本益比上限").fill("25");
   await coach.getByLabel("產業關鍵字").fill("半導體");
+  await coach.getByLabel("市場趨勢規則").selectOption("not-bearish");
+  await coach.getByLabel("產業輪動規則").selectOption("positive-momentum");
   await coach.getByLabel("每月投資預算").fill("15000");
   await coach.getByLabel("單筆最大計畫虧損").fill("3000");
   await coach.locator("form").first().getByLabel("計畫停損幅度").fill("10");
@@ -42,6 +44,27 @@ try{
   await page.getByTestId("personal-strategy-scanner").getByRole("button",{name:"依策略掃描台股"}).click();
   await page.getByText("共同資料截點",{exact:false}).waitFor({timeout:60000});
   await page.getByText("現有持股 × 選股條件",{exact:true}).waitFor();
+  const context=page.getByTestId("personal-market-context");
+  await context.getByText("共同截點 · 市場環境",{exact:true}).waitFor();
+  await context.getByText("產業輪動與法人動向",{exact:true}).waitFor();
+  const ranked=page.getByTestId("personal-opportunity-summary");
+  await ranked.getByLabel("排序方式").selectOption("objective");
+  await ranked.getByLabel("排序方式").selectOption("context");
+  await ranked.getByRole("button",{name:/暫不新增衛星/}).click();
+  assert.equal(await ranked.getByRole("button",{name:/暫不新增衛星/}).getAttribute("aria-pressed"),"true");
+  await ranked.getByRole("button",{name:/暫不新增衛星/}).click();
+  const sectorList=context.getByText("展開產業清單與法人明細",{exact:true});
+  if(await sectorList.count()){
+   await sectorList.click();await check();
+   const candidate=context.getByRole("button",{name:/點選篩選候選/}).first();
+   await candidate.click();
+   assert.ok(await ranked.getByLabel("產業快篩").inputValue());
+   await ranked.getByLabel("產業快篩").selectOption("");
+   await sectorList.click();
+  }
+  await check();
+  await page.screenshot({path:`mobile-artifacts/personal-strategy-${viewport.width}-context.png`});
+
   await check();
   assert.equal(await page.getByTestId("personal-strategy-scanner").getByRole("alert").count(),0);
   await page.screenshot({path:`mobile-artifacts/personal-strategy-${viewport.width}-scan.png`});
@@ -84,6 +107,8 @@ try{
   await assessment.waitFor();await check();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).personalStrategyRevisions.length),1);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).personalTradePlans.length),1);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).personalStrategy.marketTrendRule),"not-bearish");
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).personalStrategy.sectorTrendRule),"positive-momentum");
   await coach.getByRole("button",{name:"編輯策略"}).click();
   await coach.getByLabel("衛星實際持股上限").fill("45");
   await coach.getByRole("button",{name:"儲存並套用"}).click();

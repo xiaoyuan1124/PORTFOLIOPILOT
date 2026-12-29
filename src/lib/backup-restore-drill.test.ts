@@ -62,7 +62,7 @@ describe("P0 local backup / wipe / restore drill", () => {
   it("restores every supported state collection after clearing a test device", () => {
     saveState(sample);
     const backup = serializeBackup(loadInitialState().state);
-    expect(JSON.parse(backup).version).toBe(19);
+    expect(JSON.parse(backup).version).toBe(20);
 
     resetState();
     expect(loadInitialState().state).toEqual(emptyState);
