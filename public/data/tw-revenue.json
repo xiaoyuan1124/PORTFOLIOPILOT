@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-30T11:21:29.892Z",
+  "generatedAt": "2026-12-30T17:54:54.465Z",
   "sources": [
     {
       "name": "TWSE",
       "url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L",
-      "fetchedAt": "2026-12-30T11:21:29.892Z"
+      "fetchedAt": "2026-12-30T17:54:54.465Z"
     },
     {
       "name": "TPEx",
       "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O",
-      "fetchedAt": "2026-12-30T11:21:29.892Z"
+      "fetchedAt": "2026-12-30T17:54:54.465Z"
     }
   ],
   "rows": [
