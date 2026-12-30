@@ -14,10 +14,10 @@ import {
   type EtfAttributionExclusionReason,
   type EtfProductBand
 } from "@/lib/etf-advanced-analysis";
-import { benchmarkById, benchmarkWindow, type BenchmarkCache } from "@/lib/benchmark";
+import { benchmarkById, type BenchmarkCache } from "@/lib/benchmark";
 import type { TwQuoteCache } from "@/lib/market-data";
 import { type TwPriceHistorySeries } from "@/lib/price-history-data";
-import { priceHistoryChartWindow, priceHistoryMetrics, relativePerformancePct } from "@/lib/price-history";
+import { priceHistoryChartWindow, priceHistoryMetrics, exactRelativePricePerformancePct } from "@/lib/price-history";
 import { type QuarterlyMarginCache } from "@/lib/quarterly-financials";
 import { type RevenueHistoryCache } from "@/lib/revenue-history";
 import type { EtfComposition } from "@/lib/types";
@@ -288,10 +288,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
   const priceBenchmark = benchmarkCache ? benchmarkById(benchmarkCache, "TWSE:TAIEX-PRICE") : null;
 
   function relativeFor(period: { startDate: string; endDate: string; returnPct: number } | null | undefined) {
-    if (!period || !priceBenchmark) return null;
-    const comparison = benchmarkWindow(priceBenchmark, period.startDate, period.endDate);
-    if (comparison.status !== "available" || comparison.returnPct === null) return null;
-    return relativePerformancePct(period.returnPct, comparison.returnPct);
+    return exactRelativePricePerformancePct(period,priceBenchmark);
   }
 
   const relativeHistory = historyMetrics ? {
@@ -523,12 +520,13 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
             />
             {historyMetrics && priceHistory ? (
               <>
+                {(historyMetrics.extremeGapDates.length>0||historyMetrics.conflictingDates.length>0||historyMetrics.invalidObservationCount>0)&&<p role="status" className="mt-2 rounded-lg border border-amber-500/30 p-2 text-xs text-amber-700 dark:text-amber-300">{historyMetrics.extremeGapDates.length>0?"原始收盤存在逾30%相鄰觀測斷層（"+historyMetrics.extremeGapDates.slice(0,3).join("、")+"）；跨斷層報酬、全期回撤與波動度暫不提供。":""}{(historyMetrics.conflictingDates.length>0||historyMetrics.invalidObservationCount>0)?" 行情日期或價格有衝突／無效紀錄，暫不計算。":""}</p>}
                 <div className="mt-4 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
                   <NumberCard label="1M 價格報酬" value={pct(historyMetrics.oneMonth?.returnPct ?? null)} helper={historyMetrics.oneMonth ? "相對加權 " + pct(relativeHistory?.oneMonth ?? null) + " · " + historyMetrics.oneMonth.startDate + " → " + historyMetrics.oneMonth.endDate : "資料不足"} />
                   <NumberCard label="3M 價格報酬" value={pct(historyMetrics.threeMonth?.returnPct ?? null)} helper={historyMetrics.threeMonth ? "相對加權 " + pct(relativeHistory?.threeMonth ?? null) + " · " + historyMetrics.threeMonth.startDate + " → " + historyMetrics.threeMonth.endDate : "資料不足"} />
                   <NumberCard label="6M 價格報酬" value={pct(historyMetrics.sixMonth?.returnPct ?? null)} helper={historyMetrics.sixMonth ? "相對加權 " + pct(relativeHistory?.sixMonth ?? null) + " · " + historyMetrics.sixMonth.startDate + " → " + historyMetrics.sixMonth.endDate : "資料不足"} />
                   <NumberCard label="1Y 價格報酬" value={pct(historyMetrics.oneYear?.returnPct ?? null)} helper={historyMetrics.oneYear ? "相對加權 " + pct(relativeHistory?.oneYear ?? null) + " · " + historyMetrics.oneYear.startDate + " → " + historyMetrics.oneYear.endDate : "資料不足"} />
-                  <NumberCard label="最大回撤" value={pct(historyMetrics.maxDrawdownPct)} helper="目前快取區間 raw close" />
+                  <NumberCard label="最大回撤" value={pct(historyMetrics.maxDrawdownPct)} helper="原始收盤；存在重大斷層時不計算" />
                   <NumberCard label="年化波動度" value={pct(historyMetrics.annualizedVolatilityPct)} helper="日對數報酬 × √252" />
                 </div>
                 <div role="group" aria-label="ETF 歷史價格圖表期間" className="relative mt-4 grid w-full min-w-0 grid-cols-5 gap-1.5">
