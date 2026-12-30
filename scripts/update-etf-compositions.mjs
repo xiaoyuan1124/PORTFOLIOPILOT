@@ -7,8 +7,18 @@ const OUTPUT = "public/data/tw-etf-compositions.json";
 const REVENUE = "public/data/tw-revenue.json";
 
 const SOURCES = [
-  ...[["0050","1066","元大台灣50"],["0056","1084","元大高股息"]].map(([etfSymbol,fundId,etfName])=>({
-    adapter:"yuanta_ssr",etfSymbol,etfName,fundId,sourceName:"元大投信官方持股比重",
+  ...[
+    ["0050","1066","元大台灣50",45],
+    ["0051","1078","元大中型100",90],
+    ["0053","1081","元大科技市值",150],
+    ["0055","1083","元大MSCI金融",10],
+    ["0056","1084","元大高股息",45],
+    ["006203","1103","元大MSCI台灣",60],
+    ["00713","1164","元大台灣高息低波",45],
+    ["00850","1198","元大臺灣ESG永續",90],
+    ["00940","1245","元大台灣價值高息",45]
+  ].map(([etfSymbol,fundId,etfName,minStocks])=>({
+    adapter:"yuanta_ssr",etfSymbol,etfName,fundId,minStocks,sourceName:"元大投信官方持股比重",
     sourceUrl:"https://www.yuantaetfs.com/product/detail/"+etfSymbol+"/ratio"
   })),
   {
@@ -254,3 +264,4 @@ const payload = {
 
 await writeFile(OUTPUT, JSON.stringify(payload, null, 2) + "\n", "utf8");
 console.log(`Wrote ${OUTPUT} with ${compositions.length} cached ETF compositions and ${history.length} retained snapshots; refreshed ${selectedSources.length} configured issuer endpoints.`);
+
