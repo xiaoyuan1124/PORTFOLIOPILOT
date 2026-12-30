@@ -672,7 +672,7 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                   return (
                     <div key={row.etfMarket + ":" + row.etfSymbol} className="rounded-2xl border border-black/6 p-3 dark:border-white/8">
                       <div className="flex items-start justify-between gap-3">
-                        <span><strong className="block text-sm">{row.etfSymbol} · {row.etfName}</strong><span className="text-[11px] pp-readable-muted">成份日 {row.asOf} · 共同 {row.sharedCount} 檔</span></span>
+                        <span><strong className="block text-sm">{row.etfSymbol} · {row.etfName}</strong><span className="text-[11px] pp-readable-muted">共同成份日 {row.asOf} · 重疊 {row.sharedCount} 檔</span></span>
                         <span className="text-right"><strong className="block">{row.overlapWeightPct.toFixed(1)}%</strong><Badge tone={ruleTone(band)}>{bandLabel(band, "overlap")}</Badge></span>
                       </div>
                       {row.topShared.length ? <p className="mt-2 text-[11px] text-black/40 dark:text-white/40">主要重疊：{row.topShared.slice(0, 5).map((item) => item.symbol + " " + item.overlapWeightPct.toFixed(1) + "%").join(" · ")}</p> : null}
@@ -680,11 +680,11 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
                   );
                 })}
                 <InfoDisclosure summary="重疊率如何解讀">
-                  overlap &gt;70% 描述為高度重複曝險。這裡比較的是成份持股重疊，不代表兩檔 ETF 的歷史績效相關係數。
+                  重疊超過 70% 描述為高度重複曝險。使用不晚於所選成份日的最新共同資料日，按相同股票取較小權重後加總，不把未揭露的資產補成 100%。各比較標的的共同資料日可能不同；並非兩檔 ETF 的歷史績效相關係數。
                 </InfoDisclosure>
               </div>
             ) : (
-              <p className="mt-4 text-xs text-black/42 dark:text-white/42">unavailable：至少需要另一檔 ETF 的 composition 才能比較。</p>
+              <p className="mt-4 text-xs text-black/42 dark:text-white/42">尚無共同成份資料日，暫不比較。不同資料日不混算。</p>
             )}
           </details></CardContent>
         </Card>
@@ -710,3 +710,4 @@ export function EtfDeepAnalysis({ composition, compositions, quotes,mode="all" }
     </div>
   );
 }
+

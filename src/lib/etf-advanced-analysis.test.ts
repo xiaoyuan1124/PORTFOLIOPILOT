@@ -107,7 +107,7 @@ const quarterlyMargins: QuarterlyMarginCache = {
 
 describe("advanced ETF analysis", () => {
   it("calculates composition changes and ETF overlap", () => {
-    const result = analyzeEtfAdvanced(selected, [selected, previous, other], { quotes });
+    const result = analyzeEtfAdvanced(selected, [selected, previous, { ...other, asOf: selected.asOf }], { quotes });
     expect(result.compositionCoveragePct).toBe(90);
     expect(result.top1WeightPct).toBe(40);
     expect(result.top10WeightPct).toBe(90);
@@ -115,6 +115,23 @@ describe("advanced ETF analysis", () => {
     expect(result.weightChanges[0]).toMatchObject({ symbol: "2330", changePctPoints: 10, changeType: "increased" });
     expect(result.overlapComparisons[0]).toMatchObject({ etfSymbol: "00888", overlapWeightPct: 45, sharedCount: 2 });
     expect(compareEtfOverlap(selected, other).topShared.map((row) => row.symbol)).toEqual(["2330", "2317"]);
+  });
+
+  it("compares the latest shared date at or before the selected snapshot without mixing dates", () => {
+    const alignedOther = { ...other, asOf: previous.asOf, constituents: [{ ...other.constituents[0], weightPct: 28 }] };
+    const result = analyzeEtfAdvanced(selected, [selected, previous, alignedOther, other, { ...other, asOf: "2026-10-02" }], { quotes });
+    expect(result.overlapComparisons).toHaveLength(1);
+    expect(result.overlapComparisons[0]).toMatchObject({ etfSymbol: "00888", asOf: previous.asOf, overlapWeightPct: 28, sharedCount: 1 });
+  });
+
+  it("does not display a weight comparison when the two funds have no shared snapshot date", () => {
+    const result = analyzeEtfAdvanced(selected, [selected, previous, other], { quotes });
+    expect(result.overlapComparisons).toEqual([]);
+  });
+
+  it("does not use a common date newer than the selected historical snapshot", () => {
+    const result = analyzeEtfAdvanced(previous, [selected, previous, { ...other, asOf: selected.asOf }], { quotes });
+    expect(result.overlapComparisons).toEqual([]);
   });
 
   it("shows readable company names from old locally saved encoded ETF snapshots", () => {
@@ -231,3 +248,4 @@ describe("advanced ETF analysis", () => {
     expect(overlapProductBand(70.01)).toBe("high");
   });
 });
+

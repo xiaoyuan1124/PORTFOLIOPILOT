@@ -3,6 +3,7 @@ import type { QuarterlyMarginCache } from "./quarterly-financials";
 import type { RevenueHistoryCache } from "./revenue-history";
 import type { EtfComposition, EtfConstituent } from "./types";
 import { decodeHtmlEntities } from "./html-entities";
+import { chooseCurrentEtfCompositions } from "./etf-composition-catalog";
 import type { ValuationCache } from "./valuation-data";
 
 export type EtfProductBand = "low" | "medium" | "high" | "very_high";
@@ -370,12 +371,26 @@ export function analyzeEtfAdvanced(
   }
 
   const overlapMap = new Map<string, EtfOverlapComparison>();
-  for (const other of allCompositions) {
-    if (other.etfMarket === selected.etfMarket && symbol(other.etfSymbol) === symbol(selected.etfSymbol)) continue;
-    const comparison = compareEtfOverlap(selected, other);
-    const otherKey = comparison.etfMarket + ":" + comparison.etfSymbol;
-    const current = overlapMap.get(otherKey);
-    if (!current || comparison.asOf > current.asOf) overlapMap.set(otherKey, comparison);
+  // Different disclosure dates are not a like-for-like comparison. Use the
+  // latest common snapshot date at or before the user's selected snapshot.
+  // The current composition may not yet be included in the archived list.
+  const overlapsByDate = new Map<string, EtfComposition[]>();
+  for (const candidate of [...allCompositions, selected]) {
+    if (candidate.asOf > selected.asOf) continue;
+    const day = overlapsByDate.get(candidate.asOf) ?? [];
+    day.push(candidate);
+    overlapsByDate.set(candidate.asOf, day);
+  }
+  for (const day of overlapsByDate.values()) {
+    const current = chooseCurrentEtfCompositions(day);
+    const sameDaySelected = current.find(item => item.etfMarket === selected.etfMarket && symbol(item.etfSymbol) === symbol(selected.etfSymbol));
+    if (!sameDaySelected) continue;
+    for (const other of current) {
+      if (other === sameDaySelected) continue;
+      const otherKey = other.etfMarket + ":" + symbol(other.etfSymbol);
+      const previous = overlapMap.get(otherKey);
+      if (!previous || other.asOf > previous.asOf) overlapMap.set(otherKey, compareEtfOverlap(sameDaySelected, other));
+    }
   }
   const overlapComparisons = [...overlapMap.values()].sort((a, b) => b.overlapWeightPct - a.overlapWeightPct);
 
@@ -507,3 +522,4 @@ export function overlapProductBand(weightPct: number): Exclude<EtfProductBand, "
   if (weightPct <= 70) return "medium";
   return "high";
 }
+
