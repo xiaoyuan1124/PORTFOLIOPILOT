@@ -37,7 +37,7 @@ function visibleValues(section,label){
  return [...section.matchAll(re)].map(x=>textFromHtml(x[1]));
 }
 export function parseYuantaStockComposition({html,etfSymbol,etfName,sourceName,sourceUrl,fundId,minStocks=45}){
- if(typeof html!=="string"||html.length>4_000_000||!/^\d{4}$/.test(etfSymbol))throw Error("Invalid Yuanta response or fund");
+ if(typeof html!=="string"||html.length>4_000_000||!/^\d{4,6}$/.test(etfSymbol))throw Error("Invalid Yuanta response or fund");
  const heading=[...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)].map(m=>textFromHtml(m[1])).filter(t=>t.startsWith(etfSymbol)&&t.includes("基金簡稱"));
  if(heading.length!==1)throw Error("Issuer visible identity mismatch");
  const title=singleMatches(html,/<h3\b[^>]*>\s*基金權重-股票\s*<\/h3>/g,"stock weights heading");
@@ -67,6 +67,7 @@ export function parseYuantaStockComposition({html,etfSymbol,etfName,sourceName,s
  const codes=visibleValues(section,"商品代碼"),names=visibleValues(section,"商品名稱"),quantities=visibleValues(section,"商品數量"),weights=visibleValues(section,"商品權重");
  if(codes.length<5||codes.length>rows.length||[names,quantities,weights].some(a=>a.length!==codes.length)||!codes.every((code,i)=>code===rows[i].symbol&&names[i]===rows[i].name&&Number(quantities[i].replaceAll(",",""))===rows[i].quantity&&Number(weights[i].replace("%",""))===rows[i].weightPct))throw Error("Expanded and visible issuer stock data disagree");
  const totalWeight=rows.reduce((sum,r)=>sum+r.weightPct,0);
- if(rows.length<minStocks||totalWeight<80||totalWeight>100.5)throw Error("Issuer stock coverage insufficient or invalid");
+ if(rows.filter(r=>r.weightPct>0).length<minStocks||totalWeight<80||totalWeight>100.5)throw Error("Issuer stock coverage insufficient or invalid");
  return {id:"composition:TW:"+etfSymbol,etfMarket:"TW",etfSymbol,etfName,asOf:date,sourceName,sourceUrl,sourceType:"official_issuer",constituents:rows.filter(r=>r.weightPct>0).map(({symbol,name,weightPct})=>({market:"TW",symbol,name,weightPct,sector:"未分類"}))};
 }
+
