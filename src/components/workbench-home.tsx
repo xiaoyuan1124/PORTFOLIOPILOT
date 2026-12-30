@@ -44,11 +44,12 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
   const modules:Record<HomeModule,ReactNode>={drivers:(<div className="workbench-drivers min-w-0">{hidden?<Card><CardContent className="p-4 text-xs">今日損益貢獻已隱藏。</CardContent></Card>:<DailyPortfolioDrivers state={state} density={density} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>}</div>),priority:(<Card className="workbench-priority min-w-0"><CardContent className="space-y-2 p-4">
       <DailyPriority state={state} risk={risk} hidden={hidden} onTask={onTask}/>{!hidden&&<SharedExposureNote/>}
-    {homePrefs.hidden.includes("market")&&<MarketStatusCenter/>}
+
     </CardContent></Card>),market:(<div className="workbench-market min-w-0"><WorkbenchMarket/></div>)};
   return <div className="workbench-home pp-home-page" data-testid="workbench-home">
     {state.dataMode==="demo"?<p role="status" className="workbench-home-wide rounded-lg border border-amber-500/30 p-3 text-xs">DEMO 示範資料，並非真實資產。</p>:null}
-    <div className="pp-home-core"><Card className="workbench-networth min-w-0"><CardContent className="space-y-2 p-4">
+    <MarketStatusCenter/>
+      <div className="pp-home-core"><Card className="workbench-networth min-w-0"><CardContent className="space-y-2 p-4">
       <div className="flex items-center justify-between"><h2 className="text-sm font-medium opacity-70">{securitiesOnly?"投資資產淨值":"總資產淨值"}</h2><button type="button" className="grid h-11 w-11 place-items-center" aria-label={hidden?"顯示資產金額":"隱藏資產金額"} onClick={()=>setHidden(v=>!v)}>{hidden?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
       <p key={mask(summary.total)} className="pp-financial-value pp-motion-value text-3xl font-semibold tabular-nums sm:text-4xl" data-testid="workbench-networth">{mask(summary.total)}</p>
       {!hidden&&coverage.total>0&&<p className="text-xs pp-readable-muted">台股估值：{coverage.newestDate?(coverage.aligned?coverage.newestDate:coverage.oldestDate+" 至 "+coverage.newestDate)+" 收盤":"尚無官方收盤價"}{coverage.manualOrUnknown>0?" · "+coverage.manualOrUnknown+" 檔手動／未匹配":""}{current.at(-1)?.provisional?" · 今日暫估":""}</p>}

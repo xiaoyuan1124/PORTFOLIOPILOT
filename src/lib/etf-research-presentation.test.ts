@@ -20,3 +20,10 @@ describe("ETF research presentation",()=>{
   expect(filterEtfDirectory(entries,"","TW:00412A").options).toEqual(entries);
  });
 });
+
+it("filters by ownership and verified analysis without losing a selected security",()=>{
+ expect(filterEtfDirectory(entries,"","US:QQQM","held").matches.map(e=>e.key)).toEqual(["TW:00412A"]);
+ expect(filterEtfDirectory(entries,"","US:QQQM","verified").options.map(e=>e.key)).toEqual(["US:QQQM","TW:00412A"]);
+ expect(filterEtfDirectory(entries,"","TW:00412A","unverified").matches.map(e=>e.key)).toEqual(["US:QQQM"]);
+ expect(filterEtfDirectory(entries,"qq","","verified").matches).toEqual([]);
+});

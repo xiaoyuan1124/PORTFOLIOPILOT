@@ -1,4 +1,7 @@
 import type { StrategyLabState } from "./strategy-lab";
+import type { PersonalStrategy, PersonalStrategyRevision } from "./personal-strategy-schema";
+
+import type { PersonalPlanRecord } from "./personal-plan-record-schema";
 
 export type Market = "TW" | "US";
 export type AssetType = "stock" | "etf" | "cash";
@@ -203,6 +206,9 @@ export interface AppState {
   etfCompositions: EtfComposition[];
   watchlist?: WatchlistItem[];
   strategyLab?: StrategyLabState;
+  personalStrategy?: PersonalStrategy;
+  personalStrategyRevisions?: PersonalStrategyRevision[];
+  personalTradePlans?: PersonalPlanRecord[];
   journal: JournalEntry[];
   activities: PortfolioActivity[];
   snapshots: NetWorthSnapshot[];

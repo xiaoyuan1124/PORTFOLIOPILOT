@@ -1,3 +1,4 @@
+import {fetchPublicData} from "./public-data-fetch";
 import { z } from "zod";
 import type { Holding } from "./types";
 import { isOfflineBundleResponse } from "./bundled-data-status";
@@ -26,7 +27,7 @@ export type TwQuoteCache = z.infer<typeof cacheSchema> & { offlineFallback?: boo
 
 export async function loadBundledTwQuotes(): Promise<TwQuoteCache> {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const response = await fetch(`${base}/data/tw-quotes.json?ts=${Date.now()}`, {
+  const response = await fetchPublicData(`${base}/data/tw-quotes.json?ts=${Date.now()}`, {
     cache: "no-store"
   });
 
@@ -42,7 +43,7 @@ export async function loadBundledTwQuotes(): Promise<TwQuoteCache> {
 
 // A closing quote must be dated on or before the current calendar day in Taiwan.
 // Fail closed for malformed or future dates instead of changing portfolio values.
-function validOfficialCloseDate(date: string, today: string) {
+export function validOfficialCloseDate(date: string, today: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const parsed = new Date(`${date}T00:00:00.000Z`);
   return Number.isFinite(parsed.getTime()) &&
@@ -143,7 +144,7 @@ export function cacheMarketFreshness(cache: TwQuoteCache, now = new Date()) {
   };
 }
 
-function taipeiParts(now: Date) {
+export function taipeiParts(now: Date) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Taipei",
     year: "numeric",
@@ -182,7 +183,9 @@ export function closingPriceStatusLabel(priceDate: string, now = new Date()) {
 export function shouldRejectStaleClosingCache(cache: TwQuoteCache, now = new Date()) {
   const latest = cacheFreshnessLabel(cache, now);
   const taipei = taipeiParts(now);
-  const generatedTaipei = taipeiParts(new Date(cache.generatedAt));
+  const generated = new Date(cache.generatedAt);
+  if (!Number.isFinite(generated.getTime())) return true;
+  const generatedTaipei = taipeiParts(generated);
   const weekday = ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(taipei.weekday);
   const minuteOfDay = taipei.hour * 60 + taipei.minute;
 

@@ -85,7 +85,7 @@ export function Overview({
               <p>研究數據不代表買賣訊號。</p>
             </div>
           </details>
-        {homePrefs.hidden.includes("market")&&<MarketStatusCenter/>}
+
         </CardContent>
       </Card>),market:(<WorkbenchMarket/>)};
   return (
@@ -100,6 +100,7 @@ export function Overview({
         </div>
       ) : null}
 
+      <MarketStatusCenter/>
       <div className="pp-home-core"><section className="grid min-w-0 gap-2" data-testid="classic-asset-summary">
         <Card className="min-w-0">
           <CardContent className="p-4 md:p-6">

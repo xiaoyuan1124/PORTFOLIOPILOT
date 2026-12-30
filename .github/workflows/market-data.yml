@@ -14,6 +14,7 @@ on:
       - "src/lib/sec-listing-candidates.ts"
       - "scripts/lib/etf-global-disclosures.mjs"
       - "scripts/lib/etf-composition-data.mjs"
+      - "scripts/lib/yuanta-holdings.mjs"
       - "scripts/lib/etf-composition-history.mjs"
       - "scripts/update-material-events.mjs"
       - "scripts/lib/material-events.mjs"

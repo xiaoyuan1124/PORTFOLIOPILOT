@@ -12,6 +12,7 @@ import {
 export type ManagedTradeInput = {
   id: string;
   date: string;
+  time?: string;
   type: "buy" | "sell";
   holdingId: string;
   cashHoldingId: string;
@@ -31,6 +32,7 @@ export type NewPositionDraft = Omit<Holding, "quantity" | "averageCost">;
 export type NewPositionBuyInput = {
   id: string;
   date: string;
+  time?: string;
   cashHoldingId: string;
   /** Opt-in until all NAV and UI consumers support pending settlement. */
   deferTaiwanSettlement?: boolean;
@@ -53,6 +55,7 @@ function assertNonnegative(value: number, label: string) {
 }
 
 export function applyOpeningBuy(state: AppState, input: NewPositionBuyInput): AppState {
+  if(input.time!==undefined&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.time))throw Error("成交時間格式無效。");
   if (input.date !== localDateKey()) {
     throw new Error("首次買進只允許記錄今天實際發生的交易；歷史交易不可重播到目前持股與現金。");
   }
@@ -112,6 +115,7 @@ export function applyOpeningBuy(state: AppState, input: NewPositionBuyInput): Ap
   const activity: PortfolioActivity = {
     id: input.id,
     date: input.date,
+    ...(input.time?{time:input.time}:{}),
     type: "buy",
     symbol: after.symbol,
     amount,
@@ -145,6 +149,7 @@ export function applyOpeningBuy(state: AppState, input: NewPositionBuyInput): Ap
 }
 
 export function applyManagedTrade(state: AppState, input: ManagedTradeInput): AppState {
+  if(input.time!==undefined&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.time))throw Error("成交時間格式無效。");
   if (input.date !== localDateKey()) {
     throw new Error("持股連動交易只允許記錄今天實際發生的交易；歷史買賣不可重播到目前庫存與現金。");
   }
@@ -217,6 +222,7 @@ export function applyManagedTrade(state: AppState, input: ManagedTradeInput): Ap
   const activity: PortfolioActivity = {
     id: input.id,
     date: input.date,
+    ...(input.time?{time:input.time}:{}),
     type: input.type,
     symbol: holding.symbol.trim().toUpperCase(),
     amount,

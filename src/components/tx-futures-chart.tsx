@@ -1,4 +1,5 @@
 "use client";
+import {fetchPublicData} from "@/lib/public-data-fetch";
 import {useEffect,useState} from "react";
 import {IntradayMarketChart} from "./intraday-market-chart";
 import {validateTxIntradayCache,type TxIntradayCache} from "@/lib/tx-intraday-cache";
@@ -13,14 +14,14 @@ export function TxFuturesChart({compact=false}:{compact?:boolean}){
  const [data,setData]=useState<Cache|null>(null),[error,setError]=useState(""),[range,setRange]=useState(20),[date,setDate]=useState<string|null>(null);
  const [intraday,setIntraday]=useState<TxIntradayCache|null>(null),[mode,setMode]=useState<"intraday"|"daily">("intraday");
  const resume=useResumeRefreshKey();
- useEffect(()=>{let active=true;const base=process.env.NEXT_PUBLIC_BASE_PATH??"";void fetch(base+"/data/tw-tx-futures.json",{cache:"no-store"}).then(async r=>{if(!r.ok)throw Error("尚未建立官方台指期快取");const v=await r.json() as Cache;const today=taipeiDate();if(v.version!==1||!Array.isArray(v.points)||!v.points.length||v.asOf!==v.points.at(-1)?.date||v.points.some((p,i)=>!validDate(p.date)||p.date>today||!/^\d{6}$/.test(p.contract)||!Number.isFinite(p.close)||p.close<=0||(i>0&&p.date<=v.points[i-1]!.date)))throw Error("官方期貨快取驗證失敗");if(active){setData(v);setError("");}}).catch(e=>{if(active)setError(e instanceof Error?e.message:"台指期資料無法讀取");});return()=>{active=false;};},[resume]);
+ useEffect(()=>{let active=true;const base=process.env.NEXT_PUBLIC_BASE_PATH??"";void fetchPublicData(base+"/data/tw-tx-futures.json",{cache:"no-store"}).then(async r=>{if(!r.ok)throw Error("尚未建立官方台指期快取");const v=await r.json() as Cache;const today=taipeiDate();if(v.version!==1||!Array.isArray(v.points)||!v.points.length||v.asOf!==v.points.at(-1)?.date||v.points.some((p,i)=>!validDate(p.date)||p.date>today||!/^\d{6}$/.test(p.contract)||!Number.isFinite(p.close)||p.close<=0||(i>0&&p.date<=v.points[i-1]!.date)))throw Error("官方期貨快取驗證失敗");if(active){setData(v);setError("");}}).catch(e=>{if(active)setError(e instanceof Error?e.message:"台指期資料無法讀取");});return()=>{active=false;};},[resume]);
  const points=data?.points.slice(-range)??[],selected=points.find(p=>p.date===date)??points.at(-1),last=points.at(-1),prev=points.at(-2);
  const reference=data?.points.at(-1);
  useEffect(()=>{
   if(compact||!reference)return;
   let active=true;
   const base=process.env.NEXT_PUBLIC_BASE_PATH??"";
-  void fetch(base+"/data/tw-tx-intraday.json",{cache:"no-store"}).then(async r=>{
+  void fetchPublicData(base+"/data/tw-tx-intraday.json",{cache:"no-store"}).then(async r=>{
    if(!r.ok)throw Error("intraday unavailable");
    const raw:unknown=await r.json();return validateTxIntradayCache(raw,reference,taipeiDate());
   }).then(cache=>{if(active)setIntraday(cache);}).catch(()=>{if(active)setIntraday(null);});

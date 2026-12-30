@@ -1,4 +1,5 @@
 import type { TwPriceHistoryPoint } from "./price-history-data";
+import type { BenchmarkSeries } from "./benchmark";
 
 function addMonths(date: string, delta: number) {
   const match = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -14,13 +15,28 @@ function addMonths(date: string, delta: number) {
   return `${targetYear}-${String(targetMonth + 1).padStart(2, "0")}-${String(clampedDay).padStart(2, "0")}`;
 }
 
-function normalize(points: TwPriceHistoryPoint[]) {
-  const byDate = new Map<string, number>();
-  for (const [date, close] of points) {
-    if (!Number.isFinite(close) || close <= 0) continue;
-    byDate.set(date, close);
+function validDate(date:string){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+  const time=Date.parse(date+"T00:00:00Z");
+  return Number.isFinite(time)&&new Date(time).toISOString().slice(0,10)===date;
+}
+
+function inspectHistory(points:TwPriceHistoryPoint[]){
+  const byDate=new Map<string,number>(),conflicts=new Set<string>();
+  let invalidObservationCount=0;
+  for(const [date,close] of points){
+    if(!validDate(date)||!Number.isFinite(close)||close<=0){invalidObservationCount++;continue;}
+    if(byDate.has(date)&&byDate.get(date)!==close)conflicts.add(date);
+    else byDate.set(date,close);
   }
-  return [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)) as TwPriceHistoryPoint[];
+  const rows=[...byDate.entries()].filter(([date])=>!conflicts.has(date)).sort(([a],[b])=>a.localeCompare(b)) as TwPriceHistoryPoint[];
+  // Adjacent observed raw closes (not necessarily consecutive sessions):
+  // a >30% gap is a reason to withhold crossing metrics, not an inferred split.
+  const extremeGapDates=rows.flatMap(([date,close],i)=>i>0&&Math.abs(close/rows[i-1]![1]-1)>0.3?[date]:[]);
+  return {rows,conflictingDates:[...conflicts].sort(),invalidObservationCount,extremeGapDates};
+}
+function normalize(points: TwPriceHistoryPoint[]) {
+  return inspectHistory(points).rows;
 }
 
 function startPointForTarget(points: TwPriceHistoryPoint[], targetDate: string, endDate: string) {
@@ -33,7 +49,12 @@ export function trailingPriceReturn(points: TwPriceHistoryPoint[], months: numbe
   if (!end || rows.length < 2) return null;
   const targetDate = addMonths(end[0], -months);
   const start = startPointForTarget(rows, targetDate, end[0]);
-  if (!start || start[1] <= 0) return null;
+  // Require history reaching the requested boundary and a nearby actual
+  // trading observation. A new listing or long missing interval is not
+  // a trailing return, even if there are two later prices.
+  if (!start || start[1] <= 0 || rows[0]![0] > targetDate) return null;
+  const calendarGap = (Date.parse(start[0]+"T00:00:00Z") - Date.parse(targetDate+"T00:00:00Z")) / 86400000;
+  if (!Number.isFinite(calendarGap) || calendarGap < 0 || calendarGap > 7) return null;
   return {
     startDate: start[0],
     endDate: end[0],
@@ -98,19 +119,38 @@ export function relativePerformancePct(securityReturnPct: number | null, benchma
   return ((1 + securityReturnPct / 100) / (1 + benchmarkReturnPct / 100) - 1) * 100;
 }
 
+/** Security and benchmark must have unique, positive observed closes on the
+ * exact same endpoints. A shifted trading window is not relative performance. */
+export function exactRelativePricePerformancePct(period:{startDate:string;endDate:string;returnPct:number}|null|undefined,series:BenchmarkSeries|null){
+  if(!period||!series||series.id!=="TWSE:TAIEX-PRICE"||series.returnType!=="price_return"||!validDate(series.asOf)||!validDate(period.startDate)||!validDate(period.endDate)||period.startDate>=period.endDate||period.endDate>series.asOf)return null;
+  const relevant=series.points.filter(p=>p.date>=period.startDate&&p.date<=period.endDate);
+  const audit=inspectHistory(relevant.map(p=>[p.date,p.value]));
+  if(audit.conflictingDates.length||audit.invalidObservationCount)return null;
+  const first=audit.rows[0],last=audit.rows.at(-1);
+  if(first?.[0]!==period.startDate||last?.[0]!==period.endDate)return null;
+  return relativePerformancePct(period.returnPct,(last[1]/first[1]-1)*100);
+}
+
 export function priceHistoryMetrics(points: TwPriceHistoryPoint[]) {
-  const rows = normalize(points);
+  const {rows,conflictingDates,invalidObservationCount,extremeGapDates}=inspectHistory(points);
   const latest = rows.at(-1) ?? null;
   const first = rows[0] ?? null;
+  const malformed=conflictingDates.length>0||invalidObservationCount>0;
+  const safeReturn=(months:number)=>{
+    if(malformed)return null;
+    const period=trailingPriceReturn(rows,months);
+    return period&&!extremeGapDates.some(date=>date>period.startDate&&date<=period.endDate)?period:null;
+  };
   return {
     points: rows,
     firstDate: first?.[0] ?? null,
     latestDate: latest?.[0] ?? null,
-    oneMonth: trailingPriceReturn(rows, 1),
-    threeMonth: trailingPriceReturn(rows, 3),
-    sixMonth: trailingPriceReturn(rows, 6),
-    oneYear: trailingPriceReturn(rows, 12),
-    maxDrawdownPct: maxDrawdownPct(rows),
-    annualizedVolatilityPct: annualizedVolatilityPct(rows)
+    conflictingDates,invalidObservationCount,extremeGapDates,
+    oneMonth: safeReturn(1),
+    threeMonth: safeReturn(3),
+    sixMonth: safeReturn(6),
+    oneYear: safeReturn(12),
+    maxDrawdownPct: malformed||extremeGapDates.length?null:maxDrawdownPct(rows),
+    annualizedVolatilityPct: malformed||extremeGapDates.length?null:annualizedVolatilityPct(rows)
   };
 }

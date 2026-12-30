@@ -1,3 +1,4 @@
+import {fetchPublicData} from "./public-data-fetch";
 import { z } from "zod";
 import type { Holding } from "./types";
 import { twSecurityKey } from "./research-holdings";
@@ -33,7 +34,7 @@ export type MaterialEventCache = z.infer<typeof materialEventCacheSchema> & {off
 
 export async function loadBundledMaterialEvents(): Promise<MaterialEventCache> {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const response = await fetch(`${base}/data/tw-material-events.json?ts=${Date.now()}`, {
+  const response = await fetchPublicData(`${base}/data/tw-material-events.json?ts=${Date.now()}`, {
     cache: "no-store"
   });
 
@@ -90,7 +91,7 @@ export type MaterialEventSummaryRow=z.infer<typeof summaryRowSchema>;
 export type MaterialEventSummaryCache=z.infer<typeof summarySchema>&{offlineFallback?:boolean};
 export async function loadBundledMaterialEventSummary():Promise<MaterialEventSummaryCache>{
  const base=process.env.NEXT_PUBLIC_BASE_PATH??"";
- const response=await fetch(`${base}/data/tw-material-event-summary.json?ts=${Date.now()}`,{cache:"no-store"});
+ const response=await fetchPublicData(`${base}/data/tw-material-event-summary.json?ts=${Date.now()}`,{cache:"no-store"});
  if(!response.ok)throw Error("尚未取得官方重大訊息摘要");
  const parsed=summarySchema.parse(await response.json());
  return isOfflineBundleResponse(response.headers)?{...parsed,offlineFallback:true}:parsed;

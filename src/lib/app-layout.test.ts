@@ -13,9 +13,9 @@ describe("independent layout preference",()=>{
     expect(workbenchPage("portfolio","activity")).toBe("records");
     expect(workbenchPage("portfolio","dividends")).toBe("records");
     expect(workbenchPage("research","", "journal")).toBe("records");
-    expect(workbenchPage("research","", "watchlist")).toBe("watch");
+    expect(workbenchPage("research","", "watchlist")).toBe("explore");
     expect(workbenchPage("research","", "snapshot")).toBe("explore");
-    expect(workbenchPage("lab")).toBe("explore");
+    expect(workbenchPage("lab")).toBe("strategy");
     expect(workbenchPage("settings")).toBeNull();
   });
 });

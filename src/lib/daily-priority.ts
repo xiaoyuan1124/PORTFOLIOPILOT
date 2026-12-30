@@ -1,10 +1,11 @@
-import type {AppState} from "./types";
+import type {AppState,EtfComposition} from "./types";
+import {assessPersonalPortfolio} from "./personal-strategy";
 import {portfolioDataIntegrity} from "./data-integrity";
 import {buildPortfolioRiskNotices,type PortfolioRiskResult} from "./portfolio-risk";
 import {officialPriceCoverage,localDateKey} from "./calc";
 import {cacheMarketFreshness,shouldRejectStaleClosingCache,type TwQuoteCache} from "./market-data";
 export type PriorityTask={id:string;title:string;detail:string;target:"holdings"|"risk"|"integrity"|"lab";count:number};
-export function dailyPriorityTasks(state:AppState,risk:PortfolioRiskResult,quotes:TwQuoteCache|null,now=new Date()):PriorityTask[]{
+export function dailyPriorityTasks(state:AppState,risk:PortfolioRiskResult,quotes:TwQuoteCache|null,now=new Date(),compositions:EtfComposition[]=state.etfCompositions):PriorityTask[]{
  const tasks:PriorityTask[]=[];
  const integrity=portfolioDataIntegrity(state,localDateKey(now));
  const accountIssues=integrity.items.filter(i=>i.severity==="warning"&&!["tw_price_provenance","tw_future_price_date"].includes(i.id));
@@ -14,6 +15,10 @@ export function dailyPriorityTasks(state:AppState,risk:PortfolioRiskResult,quote
  if(coverage.manualOrUnknown>0||(coverage.covered>0&&!coverage.aligned)||future)tasks.push({id:"quotes",title:"官方台股報價待核對",detail:`${coverage.covered}/${coverage.total} 檔具官方來源；請核對交易日`,target:"holdings",count:1});
  const notices=risk.investedValueTwd>0?buildPortfolioRiskNotices(risk):[];
  if(notices.length)tasks.push({id:"risk",title:"投資曝險待檢查",detail:notices[0]!.title,target:"risk",count:notices.length});
+ if(state.personalStrategy){
+  const a=assessPersonalPortfolio(state,state.personalStrategy,compositions);
+  if(a.total>0&&!a.missingPrice&&(a.direction==="reduce"||a.direction==="core"))tasks.push({id:"personal-strategy",title:"個人策略配置待檢視",detail:a.direction==="reduce"?"衛星配置或集中度超過自訂上限":"核心配置低於自訂目標",target:"lab",count:1});
+ }
  const targets=state.strategyLab?.targets??[];
  if(targets.length&&quotes&&!quotes.offlineFallback&&Number.isFinite(Date.parse(quotes.generatedAt))&&!shouldRejectStaleClosingCache(quotes,now)){
   const latest=cacheMarketFreshness(quotes,now);

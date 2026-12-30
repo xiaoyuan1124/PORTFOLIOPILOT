@@ -1,3 +1,4 @@
+import {fetchPublicData} from "./public-data-fetch";
 import { z } from "zod";
 import { twSecurityKey } from "./research-holdings";
 
@@ -30,7 +31,7 @@ export type RevenueCache = z.infer<typeof revenueCacheSchema>;
 
 export async function loadBundledRevenue(): Promise<RevenueCache> {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const response = await fetch(`${base}/data/tw-revenue.json?ts=${Date.now()}`, {
+  const response = await fetchPublicData(`${base}/data/tw-revenue.json?ts=${Date.now()}`, {
     cache: "no-store"
   });
 

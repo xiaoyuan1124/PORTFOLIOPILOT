@@ -1,11 +1,16 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { applySectorMap, normalizeDate, parseIssuerComposition, parseNomuraFundAssetsPayload, parseStrictDomesticIssuer, validateOfficialEtfAsOf } from "./lib/etf-composition-data.mjs";
+import { parseYuantaStockComposition } from "./lib/yuanta-holdings.mjs";
 import { mergeEtfCompositionHistory } from "./lib/etf-composition-history.mjs";
 
 const OUTPUT = "public/data/tw-etf-compositions.json";
 const REVENUE = "public/data/tw-revenue.json";
 
 const SOURCES = [
+  ...[["0050","1066","元大台灣50"],["0056","1084","元大高股息"]].map(([etfSymbol,fundId,etfName])=>({
+    adapter:"yuanta_ssr",etfSymbol,etfName,fundId,sourceName:"元大投信官方持股比重",
+    sourceUrl:"https://www.yuantaetfs.com/product/detail/"+etfSymbol+"/ratio"
+  })),
   {
     adapter: "nomura_fund_assets",
     etfSymbol: "00935",
@@ -178,6 +183,13 @@ async function sectorMap() {
 const previous = await loadPrevious();
 const previousBySymbol = new Map((previous.compositions ?? []).map((item) => [item.etfSymbol, item]));
 const sectors = await sectorMap();
+// Verify exact Taiwan equity identity against the official cached universe;
+// a source mismatch must never produce fake look-through coverage.
+const officialQuoteCounts=new Map();
+try{
+ const cache=JSON.parse(await readFile("public/data/tw-quotes.json","utf8"));
+ for(const quote of cache.quotes??[])officialQuoteCounts.set(quote.code,(officialQuoteCounts.get(quote.code)??0)+1);
+}catch{/* Yuanta adapter will fail closed if identities cannot be verified. */}
 const only=process.env.ETF_REFRESH_SYMBOLS?.split(",").map(s=>s.trim()).filter(Boolean);
 if(only?.some(code=>!SOURCES.some(s=>s.etfSymbol===code)))throw Error("Unknown requested ETF adapter");
 const selectedSources=only?SOURCES.filter(s=>only.includes(s.etfSymbol)):SOURCES;
@@ -190,9 +202,12 @@ for (const source of selectedSources) {
   try {
     const rawComposition = source.adapter === "nomura_fund_assets"
       ? await fetchNomuraComposition(source)
+      : source.adapter==="yuanta_ssr"
+      ? parseYuantaStockComposition({html:await fetchHtml(source),...source})
       : source.adapter==="strict_domestic_html"
       ? parseStrictDomesticIssuer({html:await fetchHtml(source),...source})
       : parseIssuerComposition({ html: await fetchHtml(source), ...source });
+    if(source.adapter==="yuanta_ssr"&&rawComposition.constituents.some(row=>officialQuoteCounts.get(row.symbol)!==1))throw Error("元大成份股無唯一官方台股身分，保留前次快取");
     const parsed = validateOfficialEtfAsOf(
       applySectorMap(rawComposition, sectors),
       taipeiDateKey(),
@@ -238,4 +253,4 @@ const payload = {
 };
 
 await writeFile(OUTPUT, JSON.stringify(payload, null, 2) + "\n", "utf8");
-console.log(`Wrote ${OUTPUT} with ${compositions.length}/${SOURCES.length} supported ETF compositions and ${history.length} retained snapshots.`);
+console.log(`Wrote ${OUTPUT} with ${compositions.length} cached ETF compositions and ${history.length} retained snapshots; refreshed ${selectedSources.length} configured issuer endpoints.`);

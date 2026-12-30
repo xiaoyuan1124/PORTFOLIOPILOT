@@ -1,3 +1,4 @@
+import {fetchPublicData} from "./public-data-fetch";
 import { z } from "zod";
 
 const historyRowSchema = z.object({
@@ -44,7 +45,7 @@ export type RevenueGateResult = {
 
 export async function loadBundledRevenueHistory(): Promise<RevenueHistoryCache> {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const response = await fetch(`${base}/data/tw-revenue-history.json?ts=${Date.now()}`, {
+  const response = await fetchPublicData(`${base}/data/tw-revenue-history.json?ts=${Date.now()}`, {
     cache: "no-store"
   });
 

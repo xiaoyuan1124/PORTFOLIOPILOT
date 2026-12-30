@@ -28,6 +28,28 @@ public class PortfolioWidgetSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         let date: String
     }
 
+    private struct MarketItem: Codable {
+        let date: String
+        let close: Double
+        let values: [Double]
+        let contract: String?
+        let kind: String
+        var valid: Bool {
+            close.isFinite && close > 0 && values.count <= 60 &&
+            values.allSatisfy { $0.isFinite && $0 > 0 } &&
+            (kind == "daily" || kind == "intraday") && date.count == 10
+        }
+    }
+
+    private struct MarketSummary: Codable {
+        let taiex: MarketItem?
+        let txDay: MarketItem?
+        let txNight: MarketItem?
+        var valid: Bool {
+            (taiex?.valid ?? true) && (txDay?.valid ?? true) && txNight == nil
+        }
+    }
+
     private struct Snapshot: Decodable {
         let version: Int
         let enabled: Bool
@@ -37,6 +59,7 @@ public class PortfolioWidgetSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         let gainPct: Double?
         let quoteDate: String?
         let watchlist: [WatchItem]
+        let market: MarketSummary?
     }
 
     private func sharedDefaults(_ call: CAPPluginCall) -> UserDefaults? {
@@ -52,6 +75,7 @@ public class PortfolioWidgetSyncPlugin: CAPPlugin, CAPBridgedPlugin {
     private func refresh() {
         WidgetCenter.shared.reloadTimelines(ofKind: "PortfolioPilotPortfolioOverview")
         WidgetCenter.shared.reloadTimelines(ofKind: "PortfolioPilotWatchlist")
+        WidgetCenter.shared.reloadTimelines(ofKind: "PortfolioPilotMarket")
     }
 
     @objc public func status(_ call: CAPPluginCall) {
@@ -117,7 +141,10 @@ public class PortfolioWidgetSyncPlugin: CAPPlugin, CAPBridgedPlugin {
               snapshot.gainPct == nil || snapshot.gainPct!.isFinite,
               let incomingTimestamp = timestamp(snapshot.generatedAt),
               snapshot.quoteDate == nil || validDate(snapshot.quoteDate!),
-              snapshot.watchlist.count <= 3,
+              (snapshot.market?.valid ?? true),
+              snapshot.market?.taiex == nil || validDate(snapshot.market!.taiex!.date),
+              snapshot.market?.txDay == nil || validDate(snapshot.market!.txDay!.date),
+            snapshot.watchlist.count <= 3,
               snapshot.watchlist.allSatisfy({
                   !$0.symbol.isEmpty && $0.symbol.count <= 12 &&
                   !$0.name.isEmpty && $0.name.count <= 60 &&

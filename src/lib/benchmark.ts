@@ -1,3 +1,4 @@
+import {fetchPublicData} from "./public-data-fetch";
 import { z } from "zod";
 
 const benchmarkPointSchema = z.object({
@@ -61,7 +62,7 @@ export type BenchmarkWindow = {
 
 export async function loadBundledBenchmarks(): Promise<BenchmarkCache> {
   const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const response = await fetch(`${base}/data/tw-benchmarks.json?ts=${Date.now()}`, {
+  const response = await fetchPublicData(`${base}/data/tw-benchmarks.json?ts=${Date.now()}`, {
     cache: "no-store"
   });
   if (!response.ok) throw new Error("尚未取得官方 Benchmark 快取。");

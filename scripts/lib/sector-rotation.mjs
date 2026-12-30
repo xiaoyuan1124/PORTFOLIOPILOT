@@ -15,7 +15,20 @@ export function calculateSectorRotation({quotes,revenue,benchmark,index,buckets,
  if(dates.length!==21||dates.at(-1)!==asOf||dates.some(d=>!positive(bm.get(d)?.value)))throw Error("Missing or conflicting benchmark dates");
  const bmReturn=(a,b)=>ret(bm.get(dates[a]).value,bm.get(dates[b]).value);
  const bm5=bmReturn(15,20),bm20=bmReturn(0,20),bmPrev5=bmReturn(10,15);
- for(const m of ["TWSE","TPEx"]){const latest=quotes.quotes.filter(q=>q.market===m&&q.date<=today).map(q=>q.date).sort().at(-1);if(latest!==asOf)throw Error(m+" quote date mismatch");}
+ // The closing-quote snapshot can advance one exchange before the other.
+ // Never mix dates: for a newer snapshot only, use the matching dated official
+ // history candle, never the newer quote as the earlier closing price.
+ const historicalCloseMarkets=new Set();
+ for(const m of ["TWSE","TPEx"]){
+  const marketQuotes=quotes.quotes.filter(q=>q.market===m&&q.date<=today);
+  const latest=marketQuotes.map(q=>q.date).sort().at(-1);
+  if(latest===asOf)continue;
+  if(latest>asOf&&index.tradingDates?.includes(asOf)&&index.sources?.some(s=>s.market===m)){
+   if(!marketQuotes.some(q=>q.date===asOf))historicalCloseMarkets.add(m);
+   continue;
+  }
+  throw Error(m+" quote date mismatch");
+ }
  const period=revenue.rows.map(r=>r.period).sort().at(-1);
  const companies=unique(revenue.rows.filter(r=>r.period===period&&r.industry?.trim()&&!["未分類","其他","其它"].includes(r.industry.trim())),r=>key(r.market,r.code));
  const closing=unique(quotes.quotes.filter(q=>q.date===asOf),q=>key(q.market,q.code));
@@ -33,13 +46,14 @@ export function calculateSectorRotation({quotes,revenue,benchmark,index,buckets,
   const industry=c.industry.trim();
   const s=sectors.get(industry)??{industry,universe:0,prices:[],f5:[],f20:[]};sectors.set(industry,s);s.universe++;
   const h=history.get(k),q=closing.get(k);
-  if(!h||!q||!positive(q.close))continue;
+  if(!h)continue;
   const p=unique(h.points??[],r=>r[0]);
-  if(dates.some(d=>!positive(p.get(d)?.[1])||failed.has(key(c.market,d)))||p.get(asOf)[1]!==q.close)continue;
+  const candles=unique(h.candles??[],r=>r[0]);
+  const close=historicalCloseMarkets.has(c.market)?candles.get(asOf)?.[4]:q?.close;
+  if(!positive(close)||dates.some(d=>!positive(p.get(d)?.[1])||failed.has(key(c.market,d)))||p.get(asOf)[1]!==close)continue;
   const price=i=>p.get(dates[i])[1];
   const r5=ret(price(15),price(20)),r20=ret(price(0),price(20)),prev5=ret(price(10),price(15));
   s.prices.push({r5,r20,momentum:(r5-bm5)-(prev5-bmPrev5)});
-  const candles=unique(h.candles??[],r=>r[0]);
   for(const n of [5,20]){
    let f=0,t=0,volume=0,valid=true;
    for(const d of dates.slice(-n)){
