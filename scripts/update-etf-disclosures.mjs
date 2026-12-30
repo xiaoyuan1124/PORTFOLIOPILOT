@@ -1,7 +1,7 @@
 import {readFile,writeFile,rename} from "node:fs/promises";
 import {validateOfficialEtfAsOf,applySectorMap} from "./lib/etf-composition-data.mjs";
 import {mergeEtfCompositionHistory} from "./lib/etf-composition-history.mjs";
-import {SOURCES,fromFuhhwa,fromAllianz,fromPresident,mergeDisclosures,presidentFundList,fromFubon,fromCathay} from "./lib/etf-global-disclosures.mjs";
+import {SOURCES,fromFuhhwa,fromAllianz,fromPresident,mergeDisclosures,presidentFundList,fromFubon,fromCathay,reconcileDomesticCompositionSources} from "./lib/etf-global-disclosures.mjs";
 const dir="public/data",path=dir+"/tw-etf-disclosures.json",compositionPath=dir+"/tw-etf-compositions.json";
 const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const prior=async p=>{try{return JSON.parse(await readFile(p,"utf8"));}catch(e){if(e.code==="ENOENT")return null;throw e;}};
@@ -104,6 +104,7 @@ await atomic(path,{version:1,generatedAt:new Date().toISOString(),sources:status
 // Existing Taiwan-only composition engine: only the domestic fund, only
 // unambiguous official Taiwan securities, never truncate foreign rows.
 let compositionCache=previousCompositions;
+const integratedDomestic=new Set();
 for(const domestic of fetched.filter(d=>d.kind==="assets"&&["00418A","006208","0052","00692","0057","00929","00991A","00984A","00993A"].includes(d.symbol))){
  if(!compositionCache)break;
  const rev=await prior(dir+"/tw-revenue.json"),q=await prior(dir+"/tw-quotes.json");
@@ -116,6 +117,12 @@ for(const domestic of fetched.filter(d=>d.kind==="assets"&&["00418A","006208","0
   const sources=[...compositionCache.sources.filter(s=>s.symbol!==domestic.symbol),{symbol:domestic.symbol,name:domestic.name,sourceName:domestic.issuer,sourceUrl:domestic.url,fetchedAt:new Date().toISOString(),status:"ok"}];
   compositionCache={...compositionCache,compositions,sources,history:mergeEtfCompositionHistory([...compositionCache.history,...compositionCache.compositions],compositions)};
   await atomic(compositionPath,compositionCache);
+  integratedDomestic.add(domestic.symbol);
   console.log(domestic.symbol+" integrated into domestic composition cache");
  }else console.warn(domestic.symbol+" domestic mapping not fully verified; preserve raw disclosure only");
 }
+
+
+const attemptedDomestic=statuses.filter(s=>selected.some(x=>x.symbol===s.symbol)&&s.kind==="assets"&&["00418A","006208","0052","00692","0057","00929","00991A","00984A","00993A"].includes(s.symbol));
+const reconciled=reconcileDomesticCompositionSources(compositionCache,attemptedDomestic,integratedDomestic);
+if(reconciled!==compositionCache)await atomic(compositionPath,reconciled);

@@ -1,4 +1,4 @@
-import {describe,it,expect} from "vitest";import {SOURCES,validatedDisclosure,fromFuhhwa,fromAllianz,fromPresident,mergeDisclosures,presidentFundList} from "./etf-global-disclosures.mjs";
+import {describe,it,expect} from "vitest";import {SOURCES,validatedDisclosure,fromFuhhwa,fromAllianz,fromPresident,mergeDisclosures,presidentFundList,reconcileDomesticCompositionSources} from "./etf-global-disclosures.mjs";
 const date="2026-11-27",today="2026-11-30",rows=["2330 TT","6857 JP","005930 KS","NVDA US","ASML NA"].map((code,i)=>({code,name:"Stock "+i,shares:"1,000",weight:"15%"}));
 describe("international official disclosures",()=>{
  it("preserves raw exchange suffixes and refuses future dates and duplicate identities",()=>{const d=validatedDisclosure(SOURCES[1],date,rows,today);expect(d.holdings.map(r=>r.code)).toContain("6857 JP");expect(d.stockWeightPct).toBe(75);expect(()=>validatedDisclosure(SOURCES[1],"2026-12-01",rows,today)).toThrow();expect(()=>validatedDisclosure(SOURCES[1],date,[...rows,rows[0]],today)).toThrow();});
@@ -7,3 +7,25 @@ describe("international official disclosures",()=>{
 });
 
 it("parses official HTML fund directory without double decoding nested entities",()=>{const html='<div data-content="[{&quot;sStockNo&quot;:&quot;00411A&quot;,&quot;sFundCode&quot;:&quot;XYZ&quot;,&quot;name&quot;:&quot;A &amp;quot; B &gt; C&quot;}]" id="DataFundList"></div>';expect(presidentFundList(html)[0]).toMatchObject({sStockNo:"00411A",sFundCode:"XYZ",name:"A &quot; B > C"});expect(()=>presidentFundList('<div id="DataFundList" data-content="bad"></div>')).toThrow(/JSON invalid/);});
+
+
+describe("domestic composition refresh diagnostics",()=>{
+ const fubon=SOURCES.find(s=>s.symbol==="0052");
+ const original={symbol:fubon.symbol,name:fubon.name,sourceName:fubon.issuer,sourceUrl:fubon.url,fetchedAt:"2026-12-29T00:00:00Z",status:"ok"};
+ const cache={generatedAt:"previous",sources:[original],compositions:[{etfMarket:"TW",etfSymbol:"0052",asOf:"2026-12-29",constituents:[{symbol:"2330",weightPct:70}]}],history:[]};
+ it("preserves the cached holdings and marks the matching source stale when the current fetch fails",()=>{
+  const result=reconcileDomesticCompositionSources(cache,[{...fubon,status:"stale",error:"timeout"}],new Set());
+  expect(result.sources[0]).toEqual({...original,status:"stale",error:"timeout"});
+  expect(result.compositions).toBe(cache.compositions);expect(result.history).toBe(cache.history);expect(cache.sources[0].status).toBe("ok");
+ });
+ it("does not call an unintegrated official disclosure a successful composition refresh",()=>{
+  const result=reconcileDomesticCompositionSources(cache,[{...fubon,status:"ok",asOf:"2026-12-30"}],new Set());
+  expect(result.sources[0]).toMatchObject({status:"stale",fetchedAt:original.fetchedAt});expect(result.sources[0].error).toBeTruthy();
+ });
+ it("does not relabel a different source, an unrequested source, or a successfully integrated source",()=>{
+  const run={...fubon,status:"stale",error:"timeout"};
+  expect(reconcileDomesticCompositionSources(cache,[run],new Set([fubon.symbol]))).toBe(cache);
+  expect(reconcileDomesticCompositionSources(cache,[],new Set())).toBe(cache);
+  expect(reconcileDomesticCompositionSources(cache,[{...run,url:"https://example.org/other"}],new Set())).toBe(cache);
+ });
+});

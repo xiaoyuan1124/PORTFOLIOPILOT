@@ -125,3 +125,22 @@ export function fromCathay(source,pcf,stocks,weights,today){
  });
  return validatedDisclosure({...source,kind:"pcf",shareBasis:"basket",weightBasis:"issuer_table"},date,rows,today);
 }
+
+
+// A raw issuer disclosure can fail or be incompatible with the domestic
+// composition engine. Keep the old dated composition, but do not mislabel
+// that specific source as freshly synchronized. Independent adapters are
+// never relabeled (both issuer and URL must match).
+export function reconcileDomesticCompositionSources(cache, attempted, integrated) {
+ if(!cache)return cache;
+ let changed=false;
+ const sources=cache.sources.map(source=>{
+  const result=attempted.find(r=>r.symbol===source.symbol&&r.issuer===source.sourceName&&r.url===source.sourceUrl&&r.kind==="assets");
+  if(!result||integrated.has(source.symbol))return source;
+  const status=cache.compositions.some(c=>c.etfMarket==="TW"&&c.etfSymbol===source.symbol)?"stale":"error";
+  const error=result.status==="ok"?"Official disclosure received; domestic composition could not be verified":result.error??"Official disclosure refresh failed";
+  if(source.status===status&&source.error===error)return source;
+  changed=true;return {...source,status,error};
+ });
+ return changed?{...cache,sources}:cache;
+}
