@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T19:54:36.868Z",
+  "generatedAt": "2026-12-31T18:01:59.417Z",
   "periods": [
     "2026-11",
     "2026-10",
@@ -24783,22 +24783,6 @@
       "lastYearCumulativeRevenue": 3877463,
       "cumulativeYoyPct": 101.52,
       "note": "產品組合優化及漲價效應"
-    },
-    {
-      "code": "6674",
-      "name": "鋐寶科技",
-      "market": "TWSE",
-      "industry": "通信網路業",
-      "period": "2026-11",
-      "revenue": 76633,
-      "previousMonthRevenue": 77622,
-      "lastYearRevenue": 32880,
-      "momPct": -1.27,
-      "yoyPct": 133.06,
-      "cumulativeRevenue": 468036,
-      "lastYearCumulativeRevenue": 555280,
-      "cumulativeYoyPct": -15.71,
-      "note": "部分前月遞延出貨之訂單，已於本月出貨"
     },
     {
       "code": "6679",
@@ -56799,22 +56783,6 @@
       "lastYearCumulativeRevenue": 3519510,
       "cumulativeYoyPct": 85.37,
       "note": "產品組合優化及漲價效應"
-    },
-    {
-      "code": "6674",
-      "name": "鋐寶科技",
-      "market": "TWSE",
-      "industry": "通信網路業",
-      "period": "2026-10",
-      "revenue": 77622,
-      "previousMonthRevenue": 27582,
-      "lastYearRevenue": 48506,
-      "momPct": 181.42,
-      "yoyPct": 60.02,
-      "cumulativeRevenue": 391404,
-      "lastYearCumulativeRevenue": 522400,
-      "cumulativeYoyPct": -25.07,
-      "note": "部分前月遞延出貨之訂單，已於本月出貨"
     },
     {
       "code": "6679",
@@ -88831,22 +88799,6 @@
       "lastYearCumulativeRevenue": 3157981,
       "cumulativeYoyPct": 69.46,
       "note": "產品組合優化及漲價效應"
-    },
-    {
-      "code": "6674",
-      "name": "鋐寶科技",
-      "market": "TWSE",
-      "industry": "通信網路業",
-      "period": "2026-09",
-      "revenue": 27582,
-      "previousMonthRevenue": 19922,
-      "lastYearRevenue": 72661,
-      "momPct": 38.44,
-      "yoyPct": -62.04,
-      "cumulativeRevenue": 313782,
-      "lastYearCumulativeRevenue": 473894,
-      "cumulativeYoyPct": -33.78,
-      "note": "本月因部分供應商品質因素及客戶需求下降影響，出貨遞延"
     },
     {
       "code": "6679",

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T19:56:07.696Z",
+  "generatedAt": "2026-12-31T18:05:18.181Z",
   "periods": [
     "2026-Q1",
     "2026-Q2",
@@ -12,8 +12,8 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-30T19:56:07.696Z",
-      "generalRows": 1053,
+      "fetchedAt": "2026-12-31T18:05:18.181Z",
+      "generalRows": 1052,
       "notApplicableRows": 35
     },
     {
@@ -22,7 +22,7 @@
       "period": "2026-Q1",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-30T19:56:07.696Z",
+      "fetchedAt": "2026-12-31T18:05:18.181Z",
       "generalRows": 896,
       "notApplicableRows": 7
     },
@@ -32,8 +32,8 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-30T19:56:07.696Z",
-      "generalRows": 1056,
+      "fetchedAt": "2026-12-31T18:05:18.181Z",
+      "generalRows": 1055,
       "notApplicableRows": 35
     },
     {
@@ -42,7 +42,7 @@
       "period": "2026-Q2",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-30T19:56:07.696Z",
+      "fetchedAt": "2026-12-31T18:05:18.181Z",
       "generalRows": 898,
       "notApplicableRows": 7
     },
@@ -52,8 +52,8 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-30T19:56:07.696Z",
-      "generalRows": 1057,
+      "fetchedAt": "2026-12-31T18:05:18.181Z",
+      "generalRows": 1056,
       "notApplicableRows": 35
     },
     {
@@ -62,7 +62,7 @@
       "period": "2026-Q3",
       "url": "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04",
       "method": "POST",
-      "fetchedAt": "2026-12-30T19:56:07.696Z",
+      "fetchedAt": "2026-12-31T18:05:18.181Z",
       "generalRows": 899,
       "notApplicableRows": 7
     }
@@ -24034,22 +24034,6 @@
       "operatingCost": 822050,
       "grossProfit": 423777,
       "grossMarginPct": 34.02,
-      "basis": "Q1 cumulative statement equals the single quarter"
-    },
-    {
-      "operatingIncome": -62844,
-      "operatingMarginPct": -56.04,
-      "netIncome": -70039,
-      "netMarginPct": -62.46,
-      "cumulativeEps": -1.04,
-      "code": "6674",
-      "name": "鋐寶科技",
-      "market": "TWSE",
-      "period": "2026-Q1",
-      "revenue": 112132,
-      "operatingCost": 94988,
-      "grossProfit": 17144,
-      "grossMarginPct": 15.29,
       "basis": "Q1 cumulative statement equals the single quarter"
     },
     {
@@ -55125,22 +55109,6 @@
       "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
     },
     {
-      "operatingIncome": -60739,
-      "operatingMarginPct": -57.88,
-      "netIncome": -62930,
-      "netMarginPct": -59.97,
-      "cumulativeEps": -1.97,
-      "code": "6674",
-      "name": "鋐寶科技",
-      "market": "TWSE",
-      "period": "2026-Q2",
-      "revenue": 104931,
-      "operatingCost": 94320,
-      "grossProfit": 10611,
-      "grossMarginPct": 10.11,
-      "basis": "2026-Q2 cumulative statement minus 2026-Q1 cumulative statement"
-    },
-    {
       "operatingIncome": 129676,
       "operatingMarginPct": 23.7,
       "netIncome": 140524,
@@ -86194,22 +86162,6 @@
       "operatingCost": 1414776,
       "grossProfit": 1077313,
       "grossMarginPct": 43.23,
-      "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
-    },
-    {
-      "operatingIncome": -85130,
-      "operatingMarginPct": -88.02,
-      "netIncome": -90020,
-      "netMarginPct": -93.07,
-      "cumulativeEps": -3.3,
-      "code": "6674",
-      "name": "鋐寶科技",
-      "market": "TWSE",
-      "period": "2026-Q3",
-      "revenue": 96719,
-      "operatingCost": 109824,
-      "grossProfit": -13105,
-      "grossMarginPct": -13.55,
       "basis": "2026-Q3 cumulative statement minus 2026-Q2 cumulative statement"
     },
     {
