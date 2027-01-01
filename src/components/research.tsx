@@ -71,7 +71,7 @@ export function Research({
   onOpenLab,onOpenPersonalStrategy,
   onOpenRecords,
   onOpenSecurity,
-  onOpenExplore,onTabChange,watchQuery,onWatchQueryChange,onRecentSecurity
+  onOpenExplore,onTabChange,watchQuery,onWatchQueryChange,onRecentSecurity,parked=false
 }: {
   state: AppState;
   onChange: (state: AppState) => boolean;
@@ -85,7 +85,7 @@ export function Research({
   onOpenPersonalStrategy?:()=>void;
   onOpenRecords?:()=>void;
   onOpenSecurity?:(key:string,type:"stock"|"etf")=>void;
-  onOpenExplore?:()=>void;
+  onOpenExplore?:()=>void;parked?:boolean;
   onTabChange?:(tab:ResearchTab)=>void;watchQuery?:string;onWatchQueryChange?:(query:string)=>void;onRecentSecurity?:(key:string,type:"stock"|"etf")=>void;
 }) {
   const [tab, setTabState] = useState<ResearchTab>(requestedTab??(researchType === "etf" ? "etf" : "snapshot"));
@@ -137,7 +137,7 @@ export function Research({
   const tools=[{key:"snapshot",label:"個股研究",icon:Search},{key:"etf",label:"ETF 深度",icon:Layers3},{key:"sectorPulse",label:"產業強弱",icon:TrendingUp},{key:"scanner",label:"選股 Scanner",icon:ScanSearch},{key:"materialEvents",label:"持股重訊",icon:FileText},{key:"revenue",label:"公司營收",icon:ChartNoAxesCombined},{key:"valuation",label:"市場估值",icon:Scale}] as const;
   const orderedTools=toolOrder.map(key=>tools.find(item=>item.key===key)!);
   return (
-    <div className="w-full min-w-0 max-w-full space-y-3" data-testid="research-workspace">
+    <div className="w-full min-w-0 max-w-full space-y-3" data-testid={parked?undefined:"research-workspace"}>
       {workbench&&requestedTab==="watchlist"?<div className="flex items-center gap-2 text-sm opacity-75"><Star size={16}/>管理自選股票與 ETF，或批次檢查買進條件。</div>:null}
       {workbench&&requestedTab==="journal"?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenRecords}>← 返回交易紀錄</button>:null}
       {researchKey&&onOpenExplore?<button type="button" className="min-h-11 text-sm font-medium" onClick={onOpenExplore}>← 返回上一區</button>:null}

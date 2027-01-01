@@ -76,6 +76,11 @@ export function AppShell() {
   const workbench=layout==="workbench";
   const [researchRequestedTab,setResearchRequestedTab]=useState<ResearchTab|undefined>();
   const researchOrigin=useRef<{section:Section;portfolioTab?:PortfolioTab;researchTab?:ResearchTab;scroll:number}|null>(null);
+  // Retain one returnable workspace while a security detail is open. Clearing it
+  // on explicit navigation releases scans, results and any in-memory form state.
+  const [parkedResearch,setParkedResearch]=useState<{id:number;tab?:ResearchTab}|null>(null);
+  const [parkedLab,setParkedLab]=useState(false);
+  const clearParkedResearch=useCallback(()=>{setParkedResearch(null);setParkedLab(false);},[]);
   const currentPortfolioTab=useRef<PortfolioTab>("holdings");
   const currentResearchTab=useRef<ResearchTab>("snapshot");
   const scrollEpoch=useRef(0);
@@ -252,12 +257,13 @@ export function AppShell() {
       if (!target) return;
 
       if (target.section === "settings") {
+        researchOrigin.current=null;clearParkedResearch();
         setSection("settings");
         return;
       }
 
       if (target.section === "portfolio") {
-        researchOrigin.current=null;
+        researchOrigin.current=null;clearParkedResearch();
         currentPortfolioTab.current=target.tab;
         setNewRecord(false);
         setPortfolioRequestedTab(target.tab);
@@ -268,7 +274,7 @@ export function AppShell() {
         return;
       }
 
-      researchOrigin.current=null;
+      researchOrigin.current=null;clearParkedResearch();
       currentResearchTab.current=target.researchType==="etf"?"etf":"snapshot";
       setNewRecord(false);
       setResearchRequestedTab(undefined);
@@ -292,7 +298,7 @@ export function AppShell() {
 
     window.addEventListener(NATIVE_DEEP_LINK_EVENT, onNativeDeepLink);
     return () => window.removeEventListener(NATIVE_DEEP_LINK_EVENT, onNativeDeepLink);
-  }, []);
+  }, [clearParkedResearch]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -360,7 +366,7 @@ export function AppShell() {
   }
   function clearRecent(){recentRef.current=[];setRecent([]);try{window.localStorage.removeItem(RECENT_KEY);}catch{}}
   function returnResearch(){
-    const origin=researchOrigin.current;researchOrigin.current=null;
+    const origin=researchOrigin.current;const parked=parkedResearch;researchOrigin.current=null;clearParkedResearch();
     if(!origin){if(workbench)navigateWorkspace("explore");else navigate("research");return;}
     setResearchKey(undefined);setResearchType(undefined);
     setNewRecord(false);setPortfolioHoldingCandidate(undefined);
@@ -368,7 +374,7 @@ export function AppShell() {
       const tab=origin.portfolioTab??"holdings";currentPortfolioTab.current=tab;setPortfolioRequestedTab(tab);setPortfolioRequestId(v=>v+1);
     }
     if(origin.section==="research"){
-      const tab=origin.researchTab??"snapshot";currentResearchTab.current=tab;setResearchRequestedTab(tab);setResearchRequestId(v=>v+1);
+      const tab=origin.researchTab??"snapshot";currentResearchTab.current=tab;setResearchRequestedTab(parked?parked.tab:tab);setResearchRequestId(v=>parked?parked.id:v+1);
     }
     setSection(origin.section);scrollAfter(origin.scroll);
   }
@@ -382,16 +388,20 @@ export function AppShell() {
   function navigate(next: Section, nextResearchKey?: string, nextResearchType?: "stock" | "etf") {
     if (next === "research") {
       if(nextResearchKey&&nextResearchType){
-        if(!researchKey||section!=="research")researchOrigin.current={section,portfolioTab:currentPortfolioTab.current,researchTab:currentResearchTab.current,scroll:window.scrollY};
+        if(!researchKey||section!=="research"){
+          researchOrigin.current={section,portfolioTab:currentPortfolioTab.current,researchTab:currentResearchTab.current,scroll:window.scrollY};
+          if(section==="research")setParkedResearch({id:researchRequestId,tab:researchRequestedTab});
+          if(section==="lab")setParkedLab(true);
+        }
         recordRecent(nextResearchKey,nextResearchType);
-      }else researchOrigin.current=null;
+      }else {researchOrigin.current=null;clearParkedResearch();}
       currentResearchTab.current=nextResearchType==="etf"?"etf":"snapshot";
       setResearchRequestedTab(undefined);
       setResearchKey(nextResearchKey);
       setResearchType(nextResearchKey?nextResearchType:undefined);
       setResearchRequestId((value) => value + 1);
     }
-    if(next!=="research")researchOrigin.current=null;
+    if(next!=="research"){researchOrigin.current=null;clearParkedResearch();}
     setNewRecord(false);
     if(next==="lab"){setPersonalRequested(false);setQuantRequestedKey(undefined);setQuantRequestId(v=>v+1);}
     if (next === "portfolio") {
@@ -408,7 +418,7 @@ export function AppShell() {
   }
 
   function openResearchTab(tab:ResearchTab){
-    researchOrigin.current=null;currentResearchTab.current=tab;
+    researchOrigin.current=null;clearParkedResearch();currentResearchTab.current=tab;
     setResearchRequestedTab(tab);setResearchKey(undefined);setResearchType(undefined);
     setResearchRequestId(v=>v+1);setSection("research");
     scrollAfter();
@@ -447,13 +457,13 @@ export function AppShell() {
     setPersonalRequested(false);
     setQuantRequestedKey(key);
     setQuantRequestId((value) => value + 1);
-    researchOrigin.current=null;
+    researchOrigin.current=null;clearParkedResearch();
     setSection("lab");
     scrollAfter();
   }
 
   function navigatePortfolioTab(tab: PortfolioTab,openRecord=false) {
-    researchOrigin.current=null;currentPortfolioTab.current=tab;setNewRecord(openRecord);
+    researchOrigin.current=null;clearParkedResearch();currentPortfolioTab.current=tab;setNewRecord(openRecord);
     setPortfolioRequestedTab(tab);
     setPortfolioHoldingCandidate(undefined);
     setPortfolioRequestId((value) => value + 1);
@@ -462,7 +472,7 @@ export function AppShell() {
   }
 
   function addWatchlistCandidateToPortfolio(candidate: HoldingLookupCandidate) {
-    researchOrigin.current=null;currentPortfolioTab.current="holdings";setNewRecord(false);
+    researchOrigin.current=null;clearParkedResearch();currentPortfolioTab.current="holdings";setNewRecord(false);
     setPortfolioRequestedTab("holdings");
     setPortfolioHoldingCandidate(candidate);
     setPortfolioRequestId((value) => value + 1);
@@ -561,11 +571,11 @@ export function AppShell() {
                       : "曾有一次本機資料無法通過驗證；原始內容沒有直接丟棄，可到「我的」匯出復原檔。"}
                 </p>
               </div>
-              <button onClick={() => staleTab?window.location.reload():setSection("settings")} className="min-h-11 rounded-xl border border-current/20 px-3 text-sm font-semibold">{staleTab?"重新整理":"前往處理"}</button>
+              <button onClick={() => staleTab?window.location.reload():navigate("settings")} className="min-h-11 rounded-xl border border-current/20 px-3 text-sm font-semibold">{staleTab?"重新整理":"前往處理"}</button>
             </div>
           ) : null}
           {section === "home" ? workbench?<WorkbenchHome density={density} onChange={updateState} navRecovery={navRecovery} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview density={density} onChange={updateState} navRecovery={navRecovery} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
-          <PageLoadBoundary key={section}><Suspense fallback={<PageLoading/>}>
+          <PageLoadBoundary key={parkedLab?"lab":section}><Suspense fallback={<PageLoading/>}>
           {section === "portfolio" ? (
             <Portfolio
               key={portfolioRequestId}
@@ -581,9 +591,10 @@ export function AppShell() {
               onOpenJournal={()=>openResearchTab("journal")}
             />
           ) : null}
-          {section === "research" ? <Research key={researchRequestId} density={density} state={state} onChange={updateState} researchKey={researchKey} researchType={researchType} requestedTab={researchRequestedTab} workbench={workbench} onAddHolding={addWatchlistCandidateToPortfolio} onQuantResearch={openQuantResearch} onOpenLab={()=>navigate("lab")} onOpenPersonalStrategy={openPersonalStrategy} onOpenRecords={()=>navigateWorkspace("records")} onOpenExplore={returnResearch} onTabChange={tab=>{currentResearchTab.current=tab;}} watchQuery={watchQuery} onWatchQueryChange={setWatchQuery} onRecentSecurity={recordRecent} onOpenSecurity={(key,type)=>navigate("research",key,type)} /> : null}
+          {section === "research" ? <div hidden={!!parkedResearch} inert={!!parkedResearch} style={parkedResearch?{display:"none"}:undefined}><Research key={parkedResearch?.id??researchRequestId} parked={Boolean(parkedResearch)} density={density} state={state} onChange={updateState} researchKey={parkedResearch?undefined:researchKey} researchType={parkedResearch?undefined:researchType} requestedTab={parkedResearch?parkedResearch.tab:researchRequestedTab} workbench={workbench} onAddHolding={addWatchlistCandidateToPortfolio} onQuantResearch={openQuantResearch} onOpenLab={()=>navigate("lab")} onOpenPersonalStrategy={openPersonalStrategy} onOpenRecords={()=>navigateWorkspace("records")} onOpenExplore={returnResearch} onTabChange={tab=>{if(!parkedResearch)currentResearchTab.current=tab;}} watchQuery={watchQuery} onWatchQueryChange={setWatchQuery} onRecentSecurity={recordRecent} onOpenSecurity={(key,type)=>navigate("research",key,type)} /></div> : null}
+          {section === "research" && parkedResearch ? <Research key={researchRequestId} density={density} state={state} onChange={updateState} researchKey={researchKey} researchType={researchType} requestedTab={researchRequestedTab} workbench={workbench} onAddHolding={addWatchlistCandidateToPortfolio} onQuantResearch={openQuantResearch} onOpenLab={()=>navigate("lab")} onOpenPersonalStrategy={openPersonalStrategy} onOpenRecords={()=>navigateWorkspace("records")} onOpenExplore={returnResearch} onTabChange={tab=>{currentResearchTab.current=tab;}} watchQuery={watchQuery} onWatchQueryChange={setWatchQuery} onRecentSecurity={recordRecent} onOpenSecurity={(key,type)=>navigate("research",key,type)} /> : null}
           {workbench&&section==="lab"?<button type="button" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium" onClick={()=>navigateWorkspace("explore")}>← 返回探索</button>:null}
-          {section === "lab" ? <StrategyLab key={quantRequestId} state={state} onChange={updateState} onOpenResearch={() => workbench?openResearchTab("scanner"):navigate("research")} onOpenRisk={() => navigatePortfolioTab("risk")} quantRequestedKey={quantRequestedKey} personalRequested={personalRequested} onOpenStock={key=>navigate("research",key,"stock")} /> : null}
+          {section === "lab" || parkedLab ? <div hidden={parkedLab} inert={parkedLab} style={parkedLab?{display:"none"}:undefined}><StrategyLab key={quantRequestId} state={state} onChange={updateState} onOpenResearch={() => workbench?openResearchTab("scanner"):navigate("research")} onOpenRisk={() => navigatePortfolioTab("risk")} quantRequestedKey={quantRequestedKey} personalRequested={personalRequested} onOpenStock={key=>navigate("research",key,"stock")} /></div> : null}
           {section === "settings" ? (
             <Settings
               state={state}
