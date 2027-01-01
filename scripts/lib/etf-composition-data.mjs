@@ -256,3 +256,48 @@ export function parseStrictDomesticIssuer({html,etfSymbol,etfName,sourceName,sou
  for(const other of candidates.slice(1)){const m=new Map(chosen.map(r=>[r.symbol,r.weightPct]));if(other.some(r=>m.get(r.symbol)!==r.weightPct))throw Error("Conflicting holdings tables");}
  return {id:"composition:TW:"+etfSymbol,etfMarket:"TW",etfSymbol,etfName,asOf:dates[0],sourceName,sourceUrl,sourceType:"official_issuer",constituents:chosen};
 }
+
+// Independent official listing identity, not a quote or price source. A stock
+// may lack a closing price despite remaining listed (no trading on that day).
+function compactListingDate(value,roc=false){
+ const raw=String(value??"").trim();
+ if(!(roc?/^\d{7}$/:/^\d{8}$/).test(raw))return "";
+ const year=roc?Number(raw.slice(0,3))+1911:Number(raw.slice(0,4));
+ const iso=year+"-"+raw.slice(-4,-2)+"-"+raw.slice(-2);
+ const dt=new Date(iso+"T00:00:00Z");
+ return Number.isFinite(dt.getTime())&&dt.toISOString().slice(0,10)===iso?iso:"";
+}
+const securityName=v=>String(v??"").normalize("NFC").replace(/\s+/g,"").trim();
+export function parseOfficialListedStockMaster(twse,tpex,today,minRows=500){
+ if(!normalizeDate(today)||normalizeDate(today)!==today)throw Error("Invalid master reference date");
+ const rowsByCode=new Map();
+ const dates={};
+ for(const [market,rows,fields] of [
+  ["TWSE",twse,["出表日期","公司代號","公司簡稱","上市日期"]],
+  ["TPEx",tpex,["Date","SecuritiesCompanyCode","CompanyAbbreviation","DateOfListing"]]
+ ]){
+  if(!Array.isArray(rows)||rows.length<minRows)throw Error("Incomplete "+market+" listed company master");
+  const distinctDates=new Set(rows.map(r=>compactListingDate(r?.[fields[0]],true)));
+  if(distinctDates.size!==1)throw Error("Ambiguous "+market+" master date");
+  const date=[...distinctDates][0];
+  const age=(Date.parse(today+"T00:00:00Z")-Date.parse(date+"T00:00:00Z"))/86400000;
+  if(!date||!Number.isFinite(age)||age<0||age>7)throw Error("Stale or future "+market+" listed company master");
+  dates[market]=date;
+  for(const row of rows){
+   const code=String(row?.[fields[1]]??"").trim(),name=securityName(row?.[fields[2]]);
+   if(!/^\d{4,6}$/.test(code)||!name)throw Error("Malformed "+market+" listed company identity");
+   const list=rowsByCode.get(code)??[];
+   list.push({market,name,listedSince:compactListingDate(row[fields[3]])});rowsByCode.set(code,list);
+  }
+ }
+ return {rowsByCode,dates};
+}
+export function verifiedDomesticStockIdentity(row,quoteCounts,master,holdingDate){
+ const count=quoteCounts.get(row.symbol)??0;
+ if(count===1)return true;
+ // Duplicate quote identity is ambiguous and can never use the fallback.
+ if(count!==0||!master||normalizeDate(holdingDate)!==holdingDate)return false;
+ const matches=master.rowsByCode.get(row.symbol)??[];
+ return matches.length===1&&matches[0].name===securityName(row.name)&&
+ Boolean(matches[0].listedSince)&&matches[0].listedSince<=holdingDate;
+}
