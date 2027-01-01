@@ -33,6 +33,17 @@ describe("watchlist helpers", () => {
     expect(watchlistContains(twice, { venue: "TWSE", symbol: "2330" })).toBe(true);
   });
 
+  it("saves scan metadata without inventing quote values and preserves existing canonical metadata", () => {
+    const scan={code:" 2330 ",name:"候選名稱",venue:"TWSE" as const,industry:"半導體",type:"stock" as const};
+    const previous=addToWatchlist([],candidate,"2026-10-06");
+    expect(addToWatchlist(previous,scan,"2027-01-02")).toBe(previous);
+    expect(previous[0]?.name).toBe("台積電");
+    const other=addToWatchlist(previous,{...scan,venue:"TPEx" as const},"2027-01-02");
+    expect(other.map(item=>[item.venue,item.symbol])).toEqual([["TWSE","2330"],["TPEx","2330"]]);
+    expect(other[1]).not.toHaveProperty("price");
+    expect(other[1]).not.toHaveProperty("close");
+  });
+
   it("removes only the requested security", () => {
     const other: HoldingLookupCandidate = {
       ...candidate,

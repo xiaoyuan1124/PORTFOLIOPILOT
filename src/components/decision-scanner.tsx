@@ -16,6 +16,7 @@ import { calculatePortfolioRisk } from "@/lib/portfolio-risk";
 import {useSharedExposure,SharedExposureNote} from "./shared-exposure";
 import type { AppState } from "@/lib/types";
 import { Card,CardContent } from "./ui";
+import { CandidateWatchAction } from "./candidate-watch-action";
 import {compareWatchReview,parseWatchReview,WATCH_REVIEW_KEY} from "@/lib/watch-review";
 
 const emptyValuations:ValuationCache={generatedAt:"",sources:[],rows:[]};
@@ -24,7 +25,7 @@ const emptyQuarterly:QuarterlyMarginCache={generatedAt:"",periods:[],sources:[],
 const emptyInstitutional:InstitutionalCache={generatedAt:"",tradingDates:[],sources:[],rows:[]};
 const statusLabels={met:"初步條件符合",wait:"等待",risk:"風險偏高",insufficient:"資料不足"};
 const fmt=(v:number|null,d=0)=>v===null?"—":v.toFixed(d);
-export function DecisionScanner({state,onOpenStock,defaultScope="all",trackChanges=false}:{state:AppState;onOpenStock?:(key:string)=>void;defaultScope?:"all"|"watch";trackChanges?:boolean}){
+export function DecisionScanner({state,onOpenStock,defaultScope="all",trackChanges=false,onChange}:{state:AppState;onOpenStock?:(key:string)=>void;defaultScope?:"all"|"watch";trackChanges?:boolean;onChange?:(state:AppState)=>boolean}){
   const shared=useSharedExposure();
   const effective=shared?.compositions??state.etfCompositions;
   const portfolioKey=useMemo(()=>JSON.stringify([state.holdings,effective,state.usdTwd]),[state.holdings,effective,state.usdTwd]);
@@ -123,9 +124,9 @@ export function DecisionScanner({state,onOpenStock,defaultScope="all",trackChang
       <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>{setFilter("all");setPage(1);}} className="min-h-10 rounded-lg border border-current/15 px-3 text-xs" aria-pressed={filter==="all"}>全部</button><input className="field min-w-0 flex-1" placeholder="搜尋掃描結果" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></div>
       {!result.rows.length?<p className="text-sm opacity-70">此範圍沒有可掃描股票。若選擇自選股票，請先加入個股（ETF 不適用）。</p>:rows.length===0?<p className="text-sm opacity-70">沒有符合目前篩選的股票。</p>:null}
       <p className="text-xs opacity-70">顯示 {shown.length} / {rows.length} 檔。分數為尚未校準的研究指標，非上漲機率。</p>
-      {shown.map(r=><button type="button" key={r.key} disabled={!onOpenStock} onClick={()=>onOpenStock?.(r.key)} className="w-full rounded-lg border border-current/10 p-2 text-left">
+      {shown.map(r=><div key={r.key} className="rounded-lg border border-current/10 p-2"><button type="button" disabled={!onOpenStock} onClick={()=>onOpenStock?.(r.key)} className="w-full text-left">
         <div className="flex items-start justify-between gap-2"><strong className="min-w-0 break-words text-sm">{r.code} · {r.name}</strong><span className="shrink-0 text-xs">{statusLabels[r.status]}</span></div><p className="mt-1 text-xs opacity-70">評分 {fmt(r.score)} · 覆蓋 {r.coverage}% · 月線乖離 {fmt(r.bias,1)}{r.bias===null?"":"%"}</p><p className="mt-1 break-words text-xs opacity-65">{r.reason}</p>
-      </button>)}
+      </button><div className="mt-2 flex justify-end"><CandidateWatchAction state={state} candidate={{code:r.code,name:r.name,venue:r.market,industry:r.industry,type:"stock"}} onChange={onChange}/></div></div>)}
       {shown.length<rows.length?<button type="button" className="min-h-10 w-full rounded-lg border border-current/15 text-sm" onClick={()=>setPage(p=>p+1)}>顯示更多</button>:null}
     </div>:null}
   </section></CardContent></Card>;
