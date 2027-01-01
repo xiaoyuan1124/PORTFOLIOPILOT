@@ -1,7 +1,7 @@
 import {readFile,writeFile,rename} from "node:fs/promises";
 import {validateOfficialEtfAsOf,applySectorMap} from "./lib/etf-composition-data.mjs";
 import {mergeEtfCompositionHistory} from "./lib/etf-composition-history.mjs";
-import {SOURCES,fromFuhhwa,fromAllianz,fromPresident,mergeDisclosures,presidentFundList,fromFubon,fromCathay,reconcileDomesticCompositionSources} from "./lib/etf-global-disclosures.mjs";
+import {SOURCES,fromFuhhwa,fromAllianz,fromPresident,mergeDisclosures,presidentFundList,fromFubon,fromCathay,reconcileDomesticCompositionSources,publicIssuerSession as session} from "./lib/etf-global-disclosures.mjs";
 const dir="public/data",path=dir+"/tw-etf-disclosures.json",compositionPath=dir+"/tw-etf-compositions.json";
 const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const prior=async p=>{try{return JSON.parse(await readFile(p,"utf8"));}catch(e){if(e.code==="ENOENT")return null;throw e;}};
@@ -11,38 +11,8 @@ const dates=Array.from({length:8},(_,i)=>{const d=new Date(today+"T00:00:00Z");d
 const slash=s=>s.replaceAll("-","/");
 const roc=s=>String(Number(s.slice(0,4))-1911)+"/"+slash(s.slice(5));
 // Ordinary public-site sessions only. Respect HTTP failures; no CAPTCHA or WAF bypass.
-function session(origin){
- const jar=new Map(),deadline=Date.now()+45_000;
- return async (url,{json,headers={}}={})=>{
-  let current=new URL(url),body=json;
-  for(let redirects=0;redirects<=3;redirects++){
-   if(current.origin!==origin)throw Error("Unexpected issuer redirect origin");
-   let r;
-   for(let attempt=0;attempt<2;attempt++){
-    try{
-     const remaining=deadline-Date.now();if(remaining<=0)throw Error("Issuer deadline exceeded");
-     r=await fetch(current,{method:body===undefined?"GET":"POST",redirect:"manual",headers:{"user-agent":"PortfolioPilot public research (+https://github.com/xiaoyuan1124/PORTFOLIOPILOT)",accept:body===undefined?"application/json,text/html":"application/json",...(body===undefined?{}:{"content-type":"application/json"}),...(jar.size?{cookie:[...jar].map(([k,v])=>k+"="+v).join("; ")}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(Math.min(12_000,remaining))});
-     break;
-    }catch(e){
-     if(attempt===1)throw Error("Issuer network "+current.hostname+current.pathname+": "+String(e)+" ("+String(e.cause?.code??e.cause?.message??"unknown")+")");
-     await new Promise(resolve=>setTimeout(resolve,700));
-    }
-   }
-   for(const raw of r.headers.getSetCookie()){const pair=raw.split(";")[0];const i=pair.indexOf("=");if(i>0)jar.set(pair.slice(0,i),pair.slice(i+1));}
-   if([301,302,303,307,308].includes(r.status)){
-    const location=r.headers.get("location");if(!location)throw Error("Issuer redirect missing location");
-    current=new URL(location,current);
-    if(r.status===303||((r.status===301||r.status===302)&&body!==undefined))body=undefined;
-    continue;
-   }
-   if(!r.ok)throw Error("Issuer HTTP "+r.status+" "+current.pathname);
-   return r;
-  }
-  throw Error("Issuer redirect limit");
- };
-}
 function unique(rows,pred,label){const matches=rows.filter(pred);if(matches.length!==1)throw Error("No unique "+label);return matches[0];}
-async function recent(fetchDate){const errors=[];for(const date of dates){try{return await fetchDate(date);}catch(e){errors.push(String(e));if(/HTTP (401|403|429)|Issuer network|Issuer deadline/.test(String(e)))throw e;}}throw Error(errors.at(-1)??"No recent disclosure");}
+async function recent(fetchDate){const errors=[];for(const date of dates){try{return await fetchDate(date);}catch(e){errors.push(String(e));if(/HTTP (401|403|408|429|502|503|504)|Issuer network|Issuer deadline/.test(String(e)))throw e;}}throw Error(errors.at(-1)??"No recent disclosure");}
 async function fetchFuhhwa(source){
  const base="https://www.fhtrust.com.tw",get=session(base),list=await (await get(base+"/api/fundList?ec001=3")).json();
  const fund=unique(list.result??[],x=>String(x.etf002).trim()===source.symbol,"Fuhhwa fund");

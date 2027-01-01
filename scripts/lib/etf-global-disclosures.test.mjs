@@ -29,3 +29,24 @@ describe("domestic composition refresh diagnostics",()=>{
   expect(reconcileDomesticCompositionSources(cache,[{...run,url:"https://example.org/other"}],new Set())).toBe(cache);
  });
 });
+
+import {publicIssuerSession} from "./etf-global-disclosures.mjs";
+describe("public issuer transient response retries",()=>{
+ const origin="https://issuer.example",url=origin+"/assets";
+ const create=(statuses,options={})=>{
+  let count=0;
+  const request=publicIssuerSession(origin,{fetchFn:async()=>new Response("",{status:statuses[count++],headers:options.headers}),sleep:async()=>{}});
+  return {request,count:()=>count};
+ };
+ it("retries one transient GET 503 and returns the real successful response",async()=>{
+  const x=create([503,200]);expect((await x.request(url)).status).toBe(200);expect(x.count()).toBe(2);
+ });
+ it("never repeats a rejected authentication or rate-limited request",async()=>{
+  for(const code of [401,403,429]){const x=create([code,200]);await expect(x.request(url)).rejects.toThrow("HTTP "+code);expect(x.count()).toBe(1);}
+ });
+ it("honors explicit retry-after and does not retry HTTP POST or endlessly repeat 503",async()=>{
+  const x=create([503,200],{headers:{"Retry-After":"120"}});await expect(x.request(url)).rejects.toThrow("HTTP 503");expect(x.count()).toBe(1);
+  const post=create([503,200]);await expect(post.request(url,{json:{}})).rejects.toThrow("HTTP 503");expect(post.count()).toBe(1);
+  const failed=create([503,503,200]);await expect(failed.request(url)).rejects.toThrow("HTTP 503");expect(failed.count()).toBe(2);
+ });
+});
