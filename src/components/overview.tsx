@@ -2,7 +2,7 @@
 import type {Density} from "@/lib/app-density";
 
 import { useMemo,useState,type ReactNode } from "react";
-import {DEFAULT_HOME,type HomePreferences,type HomeModule} from "@/lib/home-modules";
+import {DEFAULT_HOME,homePriorityPresentation,type HomePreferences,type HomeModule} from "@/lib/home-modules";
 import {MarketStatusCenter} from "./market-status-center";
 import {DailyPriority} from "./daily-priority";
 import type {PriorityTask} from "@/lib/daily-priority";
@@ -51,6 +51,8 @@ export function Overview({
   onNavigate?: (section: "portfolio" | "research" | "lab", researchKey?: string, researchType?: "stock" | "etf") => void;
 }) {
   const [range, setRange] = useState<SnapshotRange>("3M");
+  const [chartRequested,setChartRequested]=useState(false);
+  const showTrend=homePriorityPresentation(density).chartInitiallyExpanded||chartRequested;
   const summary = portfolioStateSummary(state);
   const securitiesOnly=state.activities.some(a=>a.settlement?.status==="untracked");
   const shared=useSharedExposure();
@@ -76,7 +78,7 @@ export function Overview({
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
   const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} density={density} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
         <CardContent className="space-y-2.5 p-3.5 md:p-5">
-          <DailyPriority state={state} risk={risk} onTask={onTask}/><SharedExposureNote/>
+          <DailyPriority state={state} risk={risk} onTask={onTask} density={density}/><SharedExposureNote/>
           <details className="rounded-xl border border-black/8 px-3 py-2 dark:border-white/10" data-ux-role="home-trust-details">
             <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">計算依據</summary>
             <div className="mt-2 space-y-2 text-xs leading-5 text-black/55 dark:text-white/55">
@@ -112,6 +114,8 @@ export function Overview({
 
             <div data-testid="asset-key-metrics" className="mt-3 grid grid-cols-2 gap-2 border-t border-current/10 pt-3"><div><p className="text-xs pp-readable-muted">最近兩筆淨值差額</p><strong className="tabular-nums">{daily?money(daily.amount):"—"}</strong></div><div><p className="text-xs pp-readable-muted">淨值變動率</p><strong className="tabular-nums">{daily?percent(daily.pct):"—"}</strong></div></div>
 
+            {density==="comfortable"&&<button type="button" aria-expanded={showTrend} className="mt-2 min-h-11 text-left text-xs underline underline-offset-2" onClick={()=>setChartRequested(v=>!v)}>{showTrend?"收起資產走勢":"查看資產走勢"}</button>}
+            {showTrend&&<div data-testid="home-nav-details">
             <div className={trend.length>1?"mt-3 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-black/[.025] p-1 dark:bg-white/[.035]":"hidden"}>
               {ranges.map((item) => <button key={item.key} aria-pressed={range===item.key} onClick={() => {setRange(item.key);setAssetDate(null);}} className={`min-h-11 min-w-11 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition ${range === item.key ? "bg-white text-[#1f332a] shadow-sm dark:bg-white/10 dark:text-white" : "pp-readable-muted"}`}>{item.label}</button>)}
             </div>
@@ -155,6 +159,7 @@ export function Overview({
               <span>{snapshots.length} 筆快照 · {range === "ALL" ? "全部期間" : ranges.find((item) => item.key === range)?.label}</span>
               {period ? <span className="tabular-nums">{period.firstDate} 起淨值變動：{percent(period.pct)}</span> : null}
             </div>
+            </div>}
             {coverageHistory.missing>0&&<p role="status" data-testid="snapshot-gap-notice" className="mt-2 text-xs text-amber-700 dark:text-amber-300">缺 {coverageHistory.missing} 日資產淨值；以當日官方收盤價逐檔補算，不使用插值。</p>}
             {navRecovery}
             <p className="mt-1 text-xs pp-readable-muted">淨值含入出金；<button type="button" className="min-h-11 underline underline-offset-2" onClick={()=>onTask("performance")}>查看投資報酬</button></p>
