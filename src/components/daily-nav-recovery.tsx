@@ -6,7 +6,8 @@ import {missingNavDates,appendReconstructedNav,inventoryKey,syncCurrentTaiwanClo
 import {exactMoney} from "@/lib/chart-scale";
 type Result={source:AppState;legacy:string[];blocked:{date:string;reason:string}[];added:number;updated:number;warning:string;review?:NavReview[];details?:NavReview[];error?:string};
 function recoveryKey(s:AppState,today:string,refreshKey:number,attempt:number){return JSON.stringify([today,refreshKey,attempt,inventoryKey(s.holdings),s.holdings.map(h=>[h.id,h.price,h.priceSource,h.priceAsOf]),s.activities,s.snapshots.filter(s=>s.date<today)]);}
-export function DailyNavRecovery({state,onApply,ready,refreshKey}:{state:AppState;onApply:(next:AppState)=>boolean;ready:boolean;refreshKey:number}){
+// Keep recovery mounted in the app shell, regardless of the displayed tab.
+export function useDailyNavRecovery({state,onApply,ready,refreshKey}:{state:AppState;onApply:(next:AppState)=>boolean;ready:boolean;refreshKey:number}){
  const today=localDateKey(),dates=useMemo(()=>missingNavDates(state,today),[state,today]);
  const hasTaiwan=state.dataMode!=="demo"&&state.holdings.some(h=>h.market==="TW"&&h.type!=="cash");
  const [attempt,setAttempt]=useState(0),[result,setResult]=useState<Result|null>(null);

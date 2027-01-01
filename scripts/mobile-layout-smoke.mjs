@@ -1160,6 +1160,35 @@ async function checkAutomaticDailyNav(){
  }finally{await ctx.close();}
 }
 await checkAutomaticDailyNav();
+// The user can leave the app on Assets all day; no home visit or manual sync.
+async function checkForegroundNavRefreshOutsideHome(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:"Asia/Taipei",serviceWorkers:"block"});
+ try{
+  const page=await ctx.newPage();
+  await page.clock.install({time:new Date("2026-12-31T07:00:00Z")});
+  await page.addInitScript(()=>{
+   if(localStorage.getItem("portfoliopilot:v1"))return;
+   const h={id:"s",symbol:"2330",name:"台積電",type:"stock",market:"TW",currency:"TWD",quantity:2,price:120,averageCost:100,sector:"半導體",priceSource:"TWSE",priceAsOf:"2026-12-30"};
+   localStorage.setItem("portfoliopilot:layout","classic");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[h],journal:[],activities:[],snapshots:[{date:"2026-12-30",total:240,cost:200,gain:40,usdTwd:32,inventoryKey:JSON.stringify([["s","TW","2330","stock","TWD","",2,100]])}]}));
+  });
+  let updated=false;
+  await page.route(u=>u.pathname.endsWith("/data/tw-quotes.json"),route=>route.fulfill({json:{generatedAt:updated?"2026-12-31T07:10:00Z":"2026-12-30T07:10:00Z",sources:[],quotes:[{market:"TWSE",code:"2330",name:"台積電",date:updated?"2026-12-31":"2026-12-30",close:updated?130:120}]}}));
+  await page.goto(url,{waitUntil:"domcontentloaded"});await page.locator("[data-storage-ready=true]").waitFor();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.some(x=>x.date==="2026-12-31"));
+  await page.locator(".app-mobile-nav").getByRole("button",{name:"投資組合",exact:true}).click();
+  await page.getByRole("heading",{name:"投資組合",exact:true}).first().waitFor();
+  updated=true;
+  await page.clock.fastForward(15*60*1000+3000);
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).holdings[0].price===130,null,{timeout:15000});
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(saved.holdings[0].quantity,2);assert.equal(saved.holdings[0].averageCost,100);
+  assert.equal(saved.snapshots.at(-1).date,"2026-12-31");assert.equal(saved.snapshots.at(-1).total,260);
+  assert.equal(saved.snapshots.at(-1).provisional,undefined);assert.equal(saved.activities.length,0);
+  console.log("Foreground NAV updates outside home without manual sync PASS");
+ }finally{await ctx.close();}
+}
+await checkForegroundNavRefreshOutsideHome();
 async function checkNavAxisAndLegacy(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"Asia/Taipei"});
  try{
