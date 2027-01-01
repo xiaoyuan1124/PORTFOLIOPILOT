@@ -167,3 +167,29 @@ describe("strict domestic ETF source",()=>{
  it("uses holdings date, not next PCF date",()=>{expect(parseStrictDomesticIssuer(input).asOf).toBe("2026-11-27");expect(parseStrictDomesticIssuer(input).constituents).toHaveLength(5);});
  it("rejects incorrect identity, missing date and duplicate stock rows",()=>{expect(()=>parseStrictDomesticIssuer({...input,etfSymbol:"00411A"})).toThrow();expect(()=>parseStrictDomesticIssuer({...input,html:"00410A"+table})).toThrow();expect(()=>parseStrictDomesticIssuer({...input,html:input.html.replace("2331","2330")})).toThrow();});
 });
+
+import {parseOfficialListedStockMaster,verifiedDomesticStockIdentity} from "./etf-composition-data.mjs";
+describe("official listed stock identity without a closing quote",()=>{
+ const listed=[{"出表日期":"1151231","公司代號":"2330","公司簡稱":"台積電","上市日期":"19940905"}];
+ const otc=[{Date:"1160101",SecuritiesCompanyCode:"4420",CompanyAbbreviation:"光明",DateOfListing:"20020418"}];
+ const today="2027-01-02",row={symbol:"4420",name:"光明"},asOf="2026-12-31";
+ const build=(a=listed,b=otc)=>parseOfficialListedStockMaster(a,b,today,1);
+ it("accepts fresh, unique, exact official identity without adding a quote or a price",()=>{
+  const master=build(),counts=new Map();
+  expect(verifiedDomesticStockIdentity(row,counts,master,asOf)).toBe(true);
+  expect(counts.size).toBe(0);
+  expect(verifiedDomesticStockIdentity(row,counts,null,asOf)).toBe(false);
+ });
+ it("fails closed on ambiguous identity, wrong name, future listing or duplicate quote",()=>{
+  expect(verifiedDomesticStockIdentity(row,new Map([["4420",2]]),build(),asOf)).toBe(false);
+  expect(verifiedDomesticStockIdentity({...row,name:"other"},new Map(),build(),asOf)).toBe(false);
+  expect(verifiedDomesticStockIdentity(row,new Map(),build(listed,[...otc,...otc]),asOf)).toBe(false);
+  expect(verifiedDomesticStockIdentity(row,new Map(),build(listed,[{...otc[0],DateOfListing:"20270101"}]),asOf)).toBe(false);
+ });
+ it("rejects stale, future, ambiguous-date and incomplete official master",()=>{
+  expect(()=>build(listed,[{...otc[0],Date:"1151220"}])).toThrow();
+  expect(()=>build(listed,[{...otc[0],Date:"1160103"}])).toThrow();
+  expect(()=>build(listed,[...otc,{...otc[0],Date:"1151231"}])).toThrow();
+  expect(()=>parseOfficialListedStockMaster(listed,otc,today)).toThrow();
+ });
+});
