@@ -833,6 +833,8 @@ async function verifyOfflineFeedback(){
  try{const page=await ctx.newPage();await page.goto(url,{waitUntil:"domcontentloaded"});await page.getByTestId("classic-home").waitFor();const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").holdings??[]);await ctx.setOffline(true);await page.getByTestId("offline-notice").waitFor();await page.getByTestId("home-daily-moves").waitFor();assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")??"{}").holdings??[]),before);await ctx.setOffline(false);await page.getByTestId("offline-notice").waitFor({state:"detached"});}finally{await ctx.close();}
 }
 await verifyOfflineFeedback();
+const {checkPwaFirstVisitOffline}=await import("./pwa-first-visit-mobile-smoke.mjs");
+await checkPwaFirstVisitOffline(browser,url);
 
 async function checkHomeDeferredRevenue(){
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
