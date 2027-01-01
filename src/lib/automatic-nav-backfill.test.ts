@@ -80,3 +80,34 @@ describe("exact missing-date valuation with incomplete inventory checkpoints",()
   expect(planNavBackfill(s,today).jobs).toHaveLength(0);
  });
 });
+
+describe("dual-market scheduled closure NAV recovery",()=>{
+ const listed={...data.quotes[0]!,date:"2026-12-31",close:120};
+ const otc:Holding={...h,id:"otc",symbol:"6488",name:"環球晶",priceSource:"TPEx",quantity:1,averageCost:200};
+ const otcQuote={market:"TPEx" as const,code:"6488",name:otc.name,date:listed.date,close:300};
+ const holidayData={...data,quotes:[listed,otcQuote]};
+ it.each(["2027-01-01","2027-01-02","2027-01-03"])("carries the last official shared trading close for %s",d=>{
+  expect(reconstructDailyNav({date:d,holdings:[h,otc,c],usdTwd:32},holidayData)).toMatchObject({date:d,priceDate:"2026-12-31",total:840,cost:700,gain:140});
+ });
+ it("handles the entire scheduled Lunar New Year closure but uses February 1, not the earlier Friday",()=>{
+  expect(reconstructDailyNav({date:"2027-02-10",holdings,usdTwd:32},{...data,quotes:[{...listed,date:"2027-02-01"}]})).toMatchObject({priceDate:"2027-02-01",total:540});
+ });
+ it("handles the prior-year Christmas long weekend",()=>{
+  expect(reconstructDailyNav({date:"2026-12-27",holdings,usdTwd:32},{...data,quotes:[{...listed,date:"2026-12-24"}]})).toMatchObject({priceDate:"2026-12-24",total:540});
+ });
+ it("does not fill a trading weekday using a prior quote, even if nobody opened the app",()=>{
+  expect(()=>reconstructDailyNav({date:"2027-01-04",holdings,usdTwd:32},holidayData)).toThrow(/缺/);
+ });
+ it("does not leap over a missing last trading session",()=>{
+  expect(()=>reconstructDailyNav({date:"2027-01-02",holdings,usdTwd:32},{...data,quotes:[{...listed,date:"2026-12-30"}]})).toThrow(/缺/);
+ });
+ it("does not carry across a purported closure if any official market has a quote on that date",()=>{
+  expect(()=>reconstructDailyNav({date:"2027-01-02",holdings,usdTwd:32},{...holidayData,quotes:[...holidayData.quotes,{...otcQuote,date:"2027-01-01"}]})).toThrow(/缺|不一致/);
+ });
+ it("keeps exact valid quotes ahead of any scheduled closure",()=>{
+  expect(reconstructDailyNav({date:"2027-01-01",holdings,usdTwd:32},{...data,quotes:[{...listed,date:"2027-01-01",close:130}]})).toMatchObject({priceDate:"2027-01-01",total:560});
+ });
+ it("does not invent prices for unknown-year weekday holidays",()=>{
+  expect(()=>reconstructDailyNav({date:"2029-01-01",holdings,usdTwd:32},{...data,quotes:[{...listed,date:"2028-12-29"}]})).toThrow(/缺/);
+ });
+});

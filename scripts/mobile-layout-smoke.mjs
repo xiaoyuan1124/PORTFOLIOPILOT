@@ -1189,6 +1189,33 @@ async function checkForegroundNavRefreshOutsideHome(){
  }finally{await ctx.close();}
 }
 await checkForegroundNavRefreshOutsideHome();
+// A long weekend must be reconstructed from the actual prior shared close, not
+// from a fabricated Friday/holiday quote. The fixture never touches real holdings.
+async function checkScheduledClosureNavRecovery(){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:"Asia/Taipei",serviceWorkers:"block"});
+ try{
+  const page=await ctx.newPage();
+  await page.clock.install({time:new Date("2027-01-04T02:00:00Z")});
+  await page.addInitScript(()=>{
+   if(localStorage.getItem("portfoliopilot:v1"))return;
+   const h={id:"s",symbol:"2330",name:"台積電",type:"stock",market:"TW",currency:"TWD",quantity:2,price:120,averageCost:100,sector:"半導體",priceSource:"TWSE",priceAsOf:"2026-12-31"};
+   localStorage.setItem("portfoliopilot:layout","classic");
+   localStorage.setItem("portfoliopilot:v1",JSON.stringify({dataMode:"personal",usdTwd:32,holdings:[h],journal:[],activities:[],snapshots:[{date:"2026-12-31",total:240,cost:200,gain:40,usdTwd:32,inventoryKey:JSON.stringify([["s","TW","2330","stock","TWD","",2,100]])}]}));
+  });
+  await page.route(u=>u.pathname.endsWith("/data/tw-quotes.json"),route=>route.fulfill({json:{generatedAt:"2026-12-31T07:00:00Z",sources:[],quotes:[{market:"TWSE",code:"2330",name:"台積電",date:"2026-12-31",close:120}]}}));
+  await page.route("**/data/tw-price-history/**",route=>route.fulfill({status:503,body:"fixture unavailable"}));
+  await page.goto(url,{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.filter(s=>s.origin==="reconstructed").length===3,null,{timeout:30000});
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.deepEqual(saved.snapshots.filter(s=>s.origin==="reconstructed").map(s=>[s.date,s.priceDate,s.total,s.cost]),["2027-01-01","2027-01-02","2027-01-03"].map(date=>[date,"2026-12-31",240,200]));
+  assert.equal(saved.holdings[0].quantity,2);assert.equal(saved.holdings[0].averageCost,100);assert.equal(saved.activities.length,0);
+  await page.reload({waitUntil:"domcontentloaded"});await page.locator("[data-storage-ready=true]").waitFor();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")).snapshots.filter(s=>s.origin==="reconstructed").length),3,"idempotent on reload");
+  console.log("Scheduled holiday and long-weekend NAV recovery PASS");
+ }finally{await ctx.close();}
+}
+await checkScheduledClosureNavRecovery();
+
 async function checkNavAxisAndLegacy(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",timezoneId:"Asia/Taipei"});
  try{

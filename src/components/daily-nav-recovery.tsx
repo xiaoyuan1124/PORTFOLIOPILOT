@@ -49,7 +49,7 @@ export function useDailyNavRecovery({state,onApply,ready,refreshKey}:{state:AppS
   lastCompleted.current=recoveryKey(next,today,refreshKey,attempt);
   setResult({...visible,source:next,added:visible.review.length,review:[],details:[...(visible.details??[]),...visible.review],legacy:[],blocked:visible.blocked.filter(x=>!visible.review?.some(v=>v.row.date===x.date))});
  }
- const valuation=(v:NavReview)=><div key={v.row.date} className="space-y-2 border-t border-current/10 py-2" data-testid="nav-close-valuation"><p className="font-semibold">{v.row.date} · {exactMoney(v.row.total)}</p><p>{v.reason} · 收盤價日期 {v.row.priceDate}</p>{v.lines.map((h,i)=><div key={i} className="rounded-md border border-current/10 px-2 py-1"><p className="font-medium break-words">{h.symbol} {h.name} · {h.market}</p><p className="break-words tabular-nums">{h.quantity.toLocaleString()} × {exactMoney(h.close)} = {exactMoney(h.value)}</p></div>)}</div>;
+ const valuation=(v:NavReview)=><div key={v.row.date} className="space-y-2 border-t border-current/10 py-2" data-testid="nav-close-valuation"><p className="font-semibold">{v.row.date} · {exactMoney(v.row.total)}</p><p>{v.reason} · {v.row.priceDate!==v.row.date?"休市日沿用":"收盤價日期"} {v.row.priceDate}</p>{v.lines.map((h,i)=><div key={i} className="rounded-md border border-current/10 px-2 py-1"><p className="font-medium break-words">{h.symbol} {h.name} · {h.market}</p><p className="break-words tabular-nums">{h.quantity.toLocaleString()} × {exactMoney(h.close)} = {exactMoney(h.value)}</p></div>)}</div>;
  if(!ready||state.dataMode==="demo"||!state.holdings.length||(!dates.length&&!visible?.added&&!visible?.updated&&!visible?.warning&&!visible?.error))return null;
  return <div id="daily-nav-recovery" data-testid="daily-nav-recovery" tabIndex={-1} className="mb-3 rounded-xl border border-current/10 px-3 py-2 text-xs pp-readable-muted">
   {visible?.added?<p role="status">已補算 {visible.added} 個日期的資產淨值。</p>:null}
@@ -59,7 +59,7 @@ export function useDailyNavRecovery({state,onApply,ready,refreshKey}:{state:AppS
   {!dates.length&&visible?.error&&<p role="status">{visible.error}</p>}
   {visible?.review?.length?<div className="mt-2 space-y-2" data-testid="nav-review-preview">
     <p className="font-semibold">缺漏日期收盤價與庫存核對</p>
-    <p>已取得各檔當日官方收盤價；下列股數依目前倉位與已記錄交易回推，請確認是該日實際庫存。未確認前不寫入。</p>
+    <p>已取得各檔對應交易日官方收盤價（休市日沿用最近已核對收盤）；下列股數依目前倉位與已記錄交易回推，請確認是該日實際庫存。未確認前不寫入。</p>
     <details open><summary className="min-h-11 flex items-center cursor-pointer">查看逐日股數 × 官方收盤價（{visible.review.length} 日）</summary>{visible.review.map(valuation)}</details>
     <button type="button" className="min-h-11 rounded-lg border border-current/20 px-3 font-semibold" onClick={confirmReview}>確認並補算缺漏日期</button>
   </div>:null}
