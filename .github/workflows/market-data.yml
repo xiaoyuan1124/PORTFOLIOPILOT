@@ -81,12 +81,19 @@ jobs:
       - name: Refresh official issuer ETF compositions
         id: etf_compositions
         continue-on-error: true
+        env:
+          ETF_REFRESH_GROUP: standard
         run: timeout 240s node scripts/update-etf-compositions.mjs
       - name: Preserve last official ETF cache on failure
         if: steps.etf_compositions.outcome == 'failure'
         run: |
           git restore -- public/data/tw-etf-compositions.json
           echo "::warning::ETF source refresh failed; prior snapshots retained; other Taiwan data continue."
+      - name: Refresh additional official domestic stock ETFs independently
+        continue-on-error: true
+        env:
+          ETF_REFRESH_GROUP: expansion
+        run: timeout 180s node scripts/update-etf-compositions.mjs
       - name: Refresh official cross-market ETF stock disclosures
         continue-on-error: true
         run: timeout 240s node scripts/update-etf-disclosures.mjs

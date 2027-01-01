@@ -227,7 +227,7 @@ export function applySectorMap(composition, sectorMap) {
 
 // Explicit fund identity, holding date and exact weight-column validation for
 // new domestic stock issuers. No PCF publication date or NAV date substitution.
-export function parseStrictDomesticIssuer({html,etfSymbol,etfName,sourceName,sourceUrl,datePatterns}){
+export function parseStrictDomesticIssuer({html,etfSymbol,etfName,sourceName,sourceUrl,datePatterns,minStocks=5,minWeight=10}){
  const page=textFromHtml(html);
  if(!new RegExp("(^|[^A-Z0-9])"+etfSymbol+"([^A-Z0-9]|$)","i").test(page))throw Error("ETF identity mismatch");
  const dates=[...new Set(datePatterns.map(p=>normalizeDate(page.match(p)?.[1])).filter(Boolean))];
@@ -247,7 +247,7 @@ export function parseStrictDomesticIssuer({html,etfSymbol,etfName,sourceName,sou
    seen.add(symbol);rows.push({market:"TW",symbol,name:r[name],weightPct:cleanWeight(r[weight]),sector:"未分類"});
   }
   const total=rows.reduce((sum,row)=>sum+row.weightPct,0);
-  if(!invalid&&rows.length>=5&&total>=10&&total<=100.5)candidates.push(rows);
+  if(!invalid&&rows.length>=minStocks&&total>=minWeight&&total<=100.5)candidates.push(rows);
  }
  if(!candidates.length)throw Error("No verified domestic holdings table");
  candidates.sort((a,b)=>b.length-a.length);
