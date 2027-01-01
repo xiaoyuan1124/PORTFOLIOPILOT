@@ -78,6 +78,23 @@ export function benchmarkWindow(
   targetStart: string,
   targetEnd: string
 ): BenchmarkWindow {
+  const validDate = (date: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    const ms = Date.parse(date+"T00:00:00Z");
+    return Number.isFinite(ms) && new Date(ms).toISOString().slice(0,10) === date;
+  };
+  const seen = new Set<string>();
+  const invalid = !validDate(targetStart) || !validDate(targetEnd) || !validDate(series.asOf) ||
+    series.points.some(point => {
+      if (!validDate(point.date) || point.date > series.asOf || !Number.isFinite(point.value) || point.value <= 0 || seen.has(point.date)) return true;
+      seen.add(point.date);
+      return false;
+    });
+  if (invalid) return {
+    status: "insufficient", targetStart, targetEnd, actualStart: null, actualEnd: null,
+    startValue: null, endValue: null, returnPct: null, calendarDatesExact: false,
+    reason: "官方 Benchmark 日期或數值異常（含重複日期或超過資料截至日），拒絕比較。"
+  };
   if (targetStart >= targetEnd) {
     return {
       status: "insufficient",
