@@ -433,3 +433,30 @@ describe("performance math", () => {
     expect(result.coverageStartsAfterFirstFlow).toBe(false);
   });
 });
+
+describe("performance credibility regressions", () => {
+  const base: AppState = {
+    usdTwd: 1,
+    holdings: [{ id: "cash", symbol: "CASH-TWD", name: "Cash", market: "TW", type: "cash", quantity: 1, price: 1600, averageCost: 1600, currency: "TWD", sector: "現金" }],
+    etfCompositions: [], journal: [], snapshots: [], activities: []
+  };
+  const snap = (date: string, total: number) => ({ date, total, cost: total, gain: 0, usdTwd: 1 });
+  const deposit: PortfolioActivity = { id: "deposit", date: "2025-07-01", type: "deposit", symbol: "", amount: 500, currency: "TWD", fxRate: 1, quantity: 0, price: 0, note: "" };
+  it("includes an observed opening portfolio already held before the first deposit", () => {
+    const state = { ...base, snapshots: [snap("2025-01-01", 1000)], activities: [deposit] };
+    const rate = portfolioXirr(state, "2026-01-01");
+    expect(rate).toBeCloseTo(calculateXirr([{date:"2025-01-01",value:-1000},{date:deposit.date,value:-500},{date:"2026-01-01",value:1600}])!, 8);
+  });
+  it("uses known positive pre-flow value when no earlier observed opening snapshot exists", () => {
+    const state = { ...base, activities: [{ ...deposit, preFlowValueTwd: 1000 }] };
+    expect(portfolioXirr(state, "2026-07-01")).toBeCloseTo(1600/1500-1, 8);
+  });
+  it("does not silently drop an undefined subperiod and label a partial Dietz chain as the whole interval", () => {
+    const state = { ...base, snapshots: [snap("2025-01-01", 0),snap("2025-01-02",100),snap("2025-01-03",110)] };
+    expect(modifiedDietzReturn(state)).toBeNull();
+  });
+  it("does not label a reconstructed or provisional opening snapshot Exact TWR", () => {
+    expect(exactTimeWeightedReturn({...base,snapshots:[{...snap("2025-01-01",1000),origin:"reconstructed" as const,priceDate:"2025-01-01"}]},"2026-01-01").status).toBe("insufficient");
+    expect(exactTimeWeightedReturn({...base,snapshots:[{...snap("2025-01-01",1000),provisional:true as const}]},"2026-01-01").status).toBe("insufficient");
+  });
+});

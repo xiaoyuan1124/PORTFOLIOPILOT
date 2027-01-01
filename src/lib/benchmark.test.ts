@@ -56,3 +56,17 @@ describe("benchmark comparison windows", () => {
     expect(result.reason).toMatch(/未完整覆蓋/);
   });
 });
+
+describe("benchmark source credibility", () => {
+  it("rejects duplicated official dates rather than choosing an arbitrary price", () => {
+    const result = benchmarkWindow({...series,points:[...series.points,{date:"2026-09-24",value:130}]},"2026-09-21","2026-09-24");
+    expect(result.status).toBe("insufficient");
+    expect(result.returnPct).toBeNull();
+  });
+  it("rejects dates later than the stated as-of date", () => {
+    expect(benchmarkWindow({...series,points:[...series.points,{date:"2026-09-25",value:150}]},"2026-09-21","2026-09-25").status).toBe("insufficient");
+  });
+  it("rejects malformed calendar dates even when they match a date regex", () => {
+    expect(benchmarkWindow({...series,points:[...series.points,{date:"2026-09-31",value:150}],asOf:"2026-09-31"},"2026-09-21","2026-09-31").status).toBe("insufficient");
+  });
+});
