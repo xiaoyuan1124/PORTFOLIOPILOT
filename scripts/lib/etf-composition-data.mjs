@@ -301,3 +301,10 @@ export function verifiedDomesticStockIdentity(row,quoteCounts,master,holdingDate
  return matches.length===1&&matches[0].name===securityName(row.name)&&
  Boolean(matches[0].listedSince)&&matches[0].listedSince<=holdingDate;
 }
+
+// Groups permit independent bounded refreshes; symbol filters remain explicit.
+export function selectEtfRefreshSources(sources,only,group){
+ if(only?.some(code=>!sources.some(s=>s.etfSymbol===code)))throw Error("Unknown requested ETF adapter");
+ if(group&&!sources.some(s=>(s.group??"standard")===group))throw Error("Unknown ETF refresh group");
+ return only?sources.filter(s=>only.includes(s.etfSymbol)):group?sources.filter(s=>(s.group??"standard")===group):sources;
+}

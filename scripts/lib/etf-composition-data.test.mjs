@@ -193,3 +193,17 @@ describe("official listed stock identity without a closing quote",()=>{
   expect(()=>parseOfficialListedStockMaster(listed,otc,today)).toThrow();
  });
 });
+
+import {selectEtfRefreshSources} from "./etf-composition-data.mjs";
+describe("independent ETF refresh groups",()=>{
+ const sources=[{etfSymbol:"0050"},{etfSymbol:"00930",group:"expansion"},{etfSymbol:"00915",group:"expansion_kgi"},{etfSymbol:"00938",group:"expansion_kgi"}];
+ it("isolates larger issuer groups and keeps explicit symbol selection",()=>{
+  expect(selectEtfRefreshSources(sources,undefined,"standard")).toEqual([sources[0]]);
+  expect(selectEtfRefreshSources(sources,undefined,"expansion")).toEqual([sources[1]]);
+  expect(selectEtfRefreshSources(sources,undefined,"expansion_kgi")).toEqual(sources.slice(2));
+  expect(selectEtfRefreshSources(sources,["00938"],undefined)).toEqual([sources[3]]);
+  expect(selectEtfRefreshSources(sources,undefined,undefined)).toEqual(sources);
+  expect(()=>selectEtfRefreshSources(sources,undefined,"not-a-group")).toThrow();
+  expect(()=>selectEtfRefreshSources(sources,["unknown"],undefined)).toThrow();
+ });
+});

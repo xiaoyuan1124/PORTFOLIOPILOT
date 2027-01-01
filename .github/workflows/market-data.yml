@@ -94,6 +94,11 @@ jobs:
         env:
           ETF_REFRESH_GROUP: expansion
         run: timeout 180s node scripts/update-etf-compositions.mjs
+      - name: Refresh KGI domestic stock ETF compositions independently
+        continue-on-error: true
+        env:
+          ETF_REFRESH_GROUP: expansion_kgi
+        run: timeout 100s node scripts/update-etf-compositions.mjs
       - name: Refresh official cross-market ETF stock disclosures
         continue-on-error: true
         run: timeout 240s node scripts/update-etf-disclosures.mjs
