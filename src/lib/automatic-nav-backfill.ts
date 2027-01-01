@@ -5,6 +5,7 @@ import {reverseInventoryAtClose} from "./historical-nav-preview";
 import {unsettledTaiwanTrades} from "./settlement-links";
 import {applyTwQuotes,shouldRejectStaleClosingCache,type TwQuoteCache} from "./market-data";
 import type {TwPriceHistoryIndex,TwPriceHistorySeries} from "./price-history-data";
+import {isScheduledTaiwanStockClosure} from "./tw-scheduled-market-closures";
 
 const DAY=86400000,LOOKBACK=90;
 const keyDate=(n:number)=>new Date(n).toISOString().slice(0,10);
@@ -89,8 +90,7 @@ function officialClose(id:Identity,date:string,data:NavPriceData){
  return close;
 }
 export function reconstructDailyNavDetail(job:Job,data:NavPriceData):{row:NetWorthSnapshot;lines:NavValuationLine[]}{
- const day=new Date(ms(job.date)).getUTCDay();
- // Exact same-day closes first; weekend carry uses only verified preceding Friday, never weekday interpolation.
+ // Exact same-day closes first. Carry only across consecutive confirmed non-trading days.
  const value=(priceDate:string)=>{
   let total=0,cost=0;const lines:NavValuationLine[]=[];
   for(const h of job.holdings){
@@ -108,10 +108,16 @@ export function reconstructDailyNavDetail(job:Job,data:NavPriceData):{row:NetWor
   return {row:{date:job.date,total,cost,gain:total-cost,usdTwd:job.usdTwd,origin:"reconstructed" as const,priceDate,...(offset!==0?{pendingSettlementTwd:offset}:{})},lines};
  };
  try{return value(job.date);}catch(e){
-  if(!(e instanceof MissingOfficialClose)||(day!==0&&day!==6))throw e;
-  const anySameDay=job.holdings.some(h=>{const id=holdingIdentity(h,data.quotes);return id&&(data.quotes.some(q=>q.market===id.market&&q.code.trim().toUpperCase()===id.code&&q.date===job.date)||data.series.get(id.market+":"+id.code)?.points.some(p=>p[0]===job.date));});
-  if(anySameDay)throw e;
-  return value(keyDate(ms(job.date)-(day===0?2:1)*DAY));
+  if(!(e instanceof MissingOfficialClose)||!isScheduledTaiwanStockClosure(job.date))throw e;
+  let candidate=job.date;
+  for(let i=0;i<14;i++){
+   if(!isScheduledTaiwanStockClosure(candidate))return value(candidate);
+   // Any observed official quote or historical point on a presumed closure
+   // contradicts the carry assumption, even for a different security.
+   if(data.quotes.some(q=>q.date===candidate)||[...data.series.values()].some(s=>s.points.some(p=>p[0]===candidate)))throw Error(candidate+" 休市日與官方行情不一致");
+   candidate=keyDate(ms(candidate)-DAY);
+  }
+  throw e;
  }
 }
 export function reconstructDailyNav(job:Job,data:NavPriceData):NetWorthSnapshot{return reconstructDailyNavDetail(job,data).row;}
