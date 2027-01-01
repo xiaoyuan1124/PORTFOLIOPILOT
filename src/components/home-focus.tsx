@@ -1,5 +1,5 @@
 "use client";
-import {useCallback,useEffect,useRef,useState} from "react";
+import {useEffect,useState} from "react";
 import {ArrowRight} from "lucide-react";
 import type {AppState} from "@/lib/types";
 import type {TwQuoteCache} from "@/lib/market-data";
@@ -11,21 +11,20 @@ import {useResumeRefreshKey} from "./use-resume-refresh-key";
 
 /** Shared public quote state for the summary and detailed modules. */
 export function useHomeQuotes(enabled=true){
- const [quotes,setQuotes]=useState<TwQuoteCache|null>(null);
- const [error,setError]=useState("");
- const [loading,setLoading]=useState(true);
- const request=useRef(0);
+ const [manual,setManual]=useState(0);
+ const [result,setResult]=useState<{key:string;quotes:TwQuoteCache|null;error:string}|null>(null);
  const resume=useResumeRefreshKey(60_000,15*60_000);
- const load=useCallback(async(force=false)=>{
+ const key=resume+":"+manual;
+ useEffect(()=>{
   if(!enabled)return;
-  const token=++request.current;
-  setLoading(true);setError("");
-  try{const result=await researchQuotes(force);if(token===request.current)setQuotes(result);}
-  catch(e){if(token===request.current)setError(e instanceof Error?e.message:"無法載入官方台股收盤資料。");}
-  finally{if(token===request.current)setLoading(false);}
- },[enabled]);
- useEffect(()=>{void load();return()=>{request.current++;};},[load,resume]);
- return {quotes,error,loading,reload:()=>load(true)};
+  let active=true;
+  void researchQuotes(manual>0).then(quotes=>{if(active)setResult({key,quotes,error:""});},e=>{
+   if(active)setResult(previous=>({key,quotes:previous?.quotes??null,error:e instanceof Error?e.message:"無法載入官方台股收盤資料。"}));
+  });
+  return()=>{active=false;};
+ },[enabled,key,manual]);
+ // Loading is derived from the current request key, not set synchronously in an effect.
+ return {quotes:result?.quotes??null,error:result?.key===key?result.error:"",loading:enabled&&result?.key!==key,reload:()=>setManual(n=>n+1)};
 }
 export type HomeQuotes=ReturnType<typeof useHomeQuotes>;
 
