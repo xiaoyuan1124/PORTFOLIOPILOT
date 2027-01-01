@@ -5,7 +5,7 @@ import { NATIVE_RESUME_EVENT } from "./native-runtime-bridge";
 
 const DEFAULT_RESUME_REVALIDATE_MS = 60_000;
 
-export function useResumeRefreshKey(minIntervalMs = DEFAULT_RESUME_REVALIDATE_MS) {
+export function useResumeRefreshKey(minIntervalMs = DEFAULT_RESUME_REVALIDATE_MS, foregroundIntervalMs?: number) {
   const [refreshKey, setRefreshKey] = useState(0);
   const lastResumeAt = useRef<number | null>(null);
 
@@ -34,16 +34,22 @@ export function useResumeRefreshKey(minIntervalMs = DEFAULT_RESUME_REVALIDATE_MS
       refresh();
     }
 
+    // Only opt-in callers poll. Never wake a hidden or offline page.
+    const interval = foregroundIntervalMs===undefined?undefined:window.setInterval(()=>{
+      if(document.visibilityState==="visible"&&navigator.onLine!==false)refreshIfStale();
+    },Math.max(minIntervalMs,foregroundIntervalMs));
+
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("online", onOnline);
     window.addEventListener(NATIVE_RESUME_EVENT, refreshIfStale);
 
     return () => {
+      if(interval!==undefined)window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("online", onOnline);
       window.removeEventListener(NATIVE_RESUME_EVENT, refreshIfStale);
     };
-  }, [minIntervalMs]);
+  }, [minIntervalMs, foregroundIntervalMs]);
 
   return refreshKey;
 }

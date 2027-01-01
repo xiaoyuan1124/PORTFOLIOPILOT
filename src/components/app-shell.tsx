@@ -2,7 +2,7 @@
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {ConnectionStatus} from "./connection-status";
-import {DailyNavRecovery} from "./daily-nav-recovery";
+import {useDailyNavRecovery} from "./daily-nav-recovery";
 import { PageLoadBoundary, PageLoading } from "./page-load-boundary";
 import {scheduleScroll} from "@/lib/navigation-scroll";
 import {DEFAULT_HOLDING_VIEW,RECENT_KEY,parseRecent,rememberSecurity,type HoldingView,type RecentSecurity,type TaskTarget} from "@/lib/task-navigation";
@@ -95,6 +95,7 @@ export function AppShell() {
   const [storageWriteBlocked, setStorageWriteBlocked] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
   const researchResume=useResumeRefreshKey(120_000);
+  const assetRefresh=useResumeRefreshKey(120_000,15*60_000);
   const [nativeStorageDegraded, setNativeStorageDegraded] = useState(false);
   const [portfolioRequestedTab, setPortfolioRequestedTab] = useState<PortfolioTab | undefined>();
   const [portfolioHoldingCandidate, setPortfolioHoldingCandidate] = useState<HoldingLookupCandidate | undefined>();
@@ -350,6 +351,8 @@ export function AppShell() {
     }
   },[state,storageWriteBlocked]);
 
+  const navRecovery=useDailyNavRecovery({state,onApply:updateState,ready:storageReady&&!storageWriteBlocked&&!nativeStorageDegraded,refreshKey:assetRefresh});
+
   function scrollAfter(y=0){scheduleScroll(scrollEpoch,y);}
   function recordRecent(key:string,type:"stock"|"etf"){
     const next=rememberSecurity(recentRef.current,key,type);recentRef.current=next;setRecent(next);
@@ -561,7 +564,7 @@ export function AppShell() {
               <button onClick={() => staleTab?window.location.reload():setSection("settings")} className="min-h-11 rounded-xl border border-current/20 px-3 text-sm font-semibold">{staleTab?"重新整理":"前往處理"}</button>
             </div>
           ) : null}
-          {section === "home" ? workbench?<WorkbenchHome density={density} onChange={updateState} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!nativeStorageDegraded} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview density={density} onChange={updateState} navRecovery={<DailyNavRecovery state={state} onApply={updateState} ready={storageReady&&!storageWriteBlocked&&!nativeStorageDegraded} refreshKey={researchResume}/>} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
+          {section === "home" ? workbench?<WorkbenchHome density={density} onChange={updateState} navRecovery={navRecovery} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} onNavigate={navigate} onAsset={navigatePortfolioTab} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")}/>:<Overview density={density} onChange={updateState} navRecovery={navRecovery} state={state} onTask={target=>target==="integrity"?navigate("settings"):target==="lab"?navigate("lab"):navigatePortfolioTab(target)} homePrefs={homePrefs} onOpenEvents={()=>openResearchTab("materialEvents")} onNavigate={(target, key,type) => navigate(target, key,type)} /> : null}
           <PageLoadBoundary key={section}><Suspense fallback={<PageLoading/>}>
           {section === "portfolio" ? (
             <Portfolio
