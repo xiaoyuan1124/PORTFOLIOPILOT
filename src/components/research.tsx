@@ -187,7 +187,7 @@ export function Research({
       {tab === "revenue" ? <RevenueResearch state={state} /> : null}
       {tab === "valuation" ? <ValuationResearch state={state} /> : null}
       {tab === "watchlist" ? <><Watchlist state={state} onChange={onChange} onOpenResearch={openFromWatchlist} onAddHolding={onAddHolding} workbench={workbench} savedQuery={watchQuery} onQueryChange={onWatchQueryChange}/>{workbench?<DecisionScanner key={(state.watchlist??[]).map(w=>w.venue+":"+w.symbol).sort().join("|")} state={state} onOpenStock={openStockFromEtf} defaultScope="watch" trackChanges onChange={onChange}/>:null}</> : null}
-      {tab === "scanner" ? <>{state.personalStrategy?<PersonalStrategyScanner key={JSON.stringify(state.personalStrategy)} state={state} strategy={state.personalStrategy} onOpenStock={openStockFromEtf} onEdit={onOpenPersonalStrategy??onOpenLab}/>:onOpenPersonalStrategy?<PersonalStrategyLink state={state} onOpen={onOpenPersonalStrategy}/>:null}<Scanner state={state} onOpenStock={openStockFromEtf} onChange={onChange} /></> : null}
+      {tab === "scanner" ? <>{state.personalStrategy?<PersonalStrategyScanner key={JSON.stringify(state.personalStrategy)} state={state} strategy={state.personalStrategy} onOpenStock={openStockFromEtf} onEdit={onOpenPersonalStrategy??onOpenLab} onChange={onChange}/>:onOpenPersonalStrategy?<PersonalStrategyLink state={state} onOpen={onOpenPersonalStrategy}/>:null}<Scanner state={state} onOpenStock={openStockFromEtf} onChange={onChange} /></> : null}
       {tab === "journal" ? <Journal state={state} onChange={onChange} /> : null}
       {!researchKey&&["snapshot","watchlist","scanner"].includes(tab)&&<TrackedResearchPanel state={state} onOpen={openFromWatchlist}/>}
     </div>
