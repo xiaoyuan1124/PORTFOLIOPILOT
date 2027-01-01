@@ -30,10 +30,17 @@ export function homeModulePresentation(prefs:HomePreferences,density:Density):{l
  const safe=parseHomePreferences(prefs);
  const visible=safe.order.filter(id=>!safe.hidden.includes(id));
  if(!defaultHomeLayout(safe))return {layout:"custom",primary:visible,secondary:[]};
- if(density==="comfortable")return {layout:"comfortable",primary:["drivers","priority","market"],secondary:[]};
+ if(density==="comfortable")return {layout:"comfortable",primary:["priority","drivers","market"],secondary:[]};
  if(density==="professional")return {layout:"professional",primary:["drivers"],secondary:["market","priority"]};
- return {layout:"standard",primary:["drivers","market","priority"],secondary:[]};
+ return {layout:"standard",primary:["drivers","priority","market"],secondary:[]};
 }
 
 /** Keep all holdings accessible; mode changes only the initial list length. */
 export function homeDailyMoveLimit(density:Density){return density==="comfortable"?4:density==="professional"?12:8;}
+
+/** Mode changes information and action priority, not merely card spacing. */
+export function homePriorityPresentation(density:Density){
+ if(density==="comfortable")return {heading:"下一步：先核對",initialLimit:1,showRiskMetrics:false,chartInitiallyExpanded:false};
+ if(density==="professional")return {heading:"風險與資料核對",initialLimit:Infinity,showRiskMetrics:true,chartInitiallyExpanded:true};
+ return {heading:"投資待核對事項",initialLimit:2,showRiskMetrics:false,chartInitiallyExpanded:true};
+}

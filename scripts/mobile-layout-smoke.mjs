@@ -486,6 +486,18 @@ async function checkGlobalEtfExposureSupplement(){
    await homeMode.getByTestId("home-daily-moves").waitFor();
    assert.equal(await homeMode.getByTestId("home-daily-moves").getAttribute("data-initial-limit"),density==="comfortable"?"4":"12");
    assert.equal(await homeMode.getByTestId("home-secondary-lane").count(),density==="professional"?1:0);
+   const priority=homeMode.getByTestId("daily-priority");await priority.waitFor();
+   assert.equal(await priority.getAttribute("data-priority-mode"),density);
+   assert.equal(await priority.getByRole("heading",{name:density==="comfortable"?"下一步：先核對":"風險與資料核對",exact:true}).count(),1);
+   assert.equal(await priority.getByTestId("home-risk-metrics").count(),density==="professional"?1:0);
+   assert.equal(await page.getByTestId("home-nav-details").count(),density==="professional"?1:0);
+   if(density==="comfortable"){
+    assert.ok(await priority.evaluate(el=>el.getBoundingClientRect().top<document.querySelector('[data-testid="home-daily-moves"]').getBoundingClientRect().top),"guided next step precedes the full mover list");
+    const reveal=page.getByRole("button",{name:"查看資產走勢",exact:true});
+    await reveal.click();await page.getByTestId("home-nav-details").waitFor();
+    await page.getByRole("button",{name:"收起資產走勢",exact:true}).click();await page.getByTestId("home-nav-details").waitFor({state:"detached"});
+   }
+
    if(density==="professional")assert.equal(await homeMode.getByTestId("home-secondary-lane").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length),1,"phone keeps secondary cards stacked");
    assert.equal(await homeMode.locator('[data-ux-role="home-allocation-details"]').count(),0);
    await checkLayout(page,"iphone-390","home-density-"+density);
@@ -2310,6 +2322,9 @@ try {
       await p.evaluate(()=>localStorage.setItem("portfoliopilot:density:v1","professional"));
       await p.reload({waitUntil:"domcontentloaded"});
       const proHome=p.locator('[data-home-presentation="professional"]');await proHome.waitFor();
+      await proHome.getByTestId("home-risk-metrics").waitFor();
+      assert.equal(await p.getByTestId("home-nav-details").count(),1);
+
       const lane=proHome.getByTestId("home-secondary-lane");await lane.waitFor();
       const sizing=await lane.evaluate(el=>{
         const a=el.children[0].getBoundingClientRect(),b=el.children[1].getBoundingClientRect(),market=document.querySelector('[data-testid="home-market-summary"]').getBoundingClientRect(),home=document.querySelector(".pp-home-page").getBoundingClientRect();
