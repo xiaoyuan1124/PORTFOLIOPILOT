@@ -1,5 +1,6 @@
 import {readFile,writeFile,rename} from "node:fs/promises";
 import {API,CSV,DAILY,csvRows,parseTx,mergeTx,parseTxDailyHtml,NIGHT,parseTxNightHtml} from "./lib/tx-futures.mjs";
+import {sampleTxNight} from "./lib/tx-night-observations.mjs";
 const path="public/data/tw-tx-futures.json";
 const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 let old=[],attempts={},night;try{const x=JSON.parse(await readFile(path,"utf8"));if(x.version!==1||!Array.isArray(x.points))throw Error("Invalid cache");old=mergeTx([],x.points);attempts=x.backfillAttempts??{};night=x.night;}catch(e){if(e.code!=="ENOENT")throw e;}
@@ -7,7 +8,10 @@ const start=new Date(today+"T00:00:00Z");start.setUTCDate(start.getUTCDate()-28)
 const slash=s=>s.replaceAll("-","/");
 let incoming=[];
 // Keep night retrieval independent of the regular daily source. Never overwrite with a stale report.
-const nightRequest=(async()=>{try{const response=await fetch(NIGHT,{signal:AbortSignal.timeout(12_000),headers:{accept:"text/html"}});if(!response.ok)throw Error("night HTTP "+response.status);const latest=parseTxNightHtml(await response.text(),new Date());if(!night||latest.startDate>=night.startDate)return latest;throw Error("Older night report");}catch(e){console.warn("TAIFEX night refresh unavailable: "+String(e));return night;}})();
+const nightRequest=(async()=>{try{const response=await fetch(NIGHT,{signal:AbortSignal.timeout(12_000),headers:{accept:"text/html"}});if(!response.ok)throw Error("night HTTP "+response.status);const latest=parseTxNightHtml(await response.text(),new Date());if(!night||latest.startDate>=night.startDate){
+  if(night?.startDate===latest.startDate&&night?.contract===latest.contract&&night?.close===latest.close&&night?.high===latest.high&&night?.low===latest.low&&night?.observations)return {...latest,observations:night.observations};
+  try{const r=await fetch("https://www.taifex.com.tw/data_gov/taifex_open_data.asp?data_name=TimeAndSalesData",{signal:AbortSignal.timeout(25_000),redirect:"error"});if(!r.ok||!r.body)throw Error("night trades HTTP "+r.status);return {...latest,observations:await sampleTxNight(r.body,latest)};}catch(e){console.warn("TAIFEX night minute observations unavailable: "+String(e));return latest;}
+ }throw Error("Older night report");}catch(e){console.warn("TAIFEX night refresh unavailable: "+String(e));return night;}})();
 try{
  const response=await fetch(CSV,{method:"POST",body:new URLSearchParams({down_type:"1",commodity_id:"TX",commodity_id2:"",queryStartDate:slash(start.toISOString().slice(0,10)),queryEndDate:slash(today)}),headers:{"user-agent":"Mozilla/5.0 PortfolioPilot","referer":"https://www.taifex.com.tw/cht/3/futDailyMarketView"},signal:AbortSignal.timeout(18_000)});
  if(!response.ok)throw Error("CSV HTTP "+response.status);
