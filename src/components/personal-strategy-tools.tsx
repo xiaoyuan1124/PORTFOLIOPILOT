@@ -19,21 +19,26 @@ const pc=(n:number|null)=>n===null?"—":fmt(n,2)+"%";
 const field="block min-w-0 space-y-1 text-xs font-medium";
 const num=(v:string)=>v.trim()===""?NaN:Number(v);
 
-export function PersonalTradePlanner({state,strategy,candidate,expanded=false,onChange}:{state:AppState;strategy:PersonalStrategy;candidate?:CoachResult;expanded?:boolean;onChange?:(s:AppState)=>boolean}){
+export function PersonalTradePlanner({state,strategy,candidate,plannedCoreKey,expanded=false,onChange}:{state:AppState;strategy:PersonalStrategy;candidate?:CoachResult;plannedCoreKey?:string;expanded?:boolean;onChange?:(s:AppState)=>boolean}){
  const shared=useSharedExposure();
  const compositions=shared?.compositions??state.etfCompositions;
  const holdings=useMemo(()=>[...new Map(state.holdings.filter(h=>h.type!=="cash").map(h=>[personalHoldingKey(h),h])).values()],[state.holdings]);
- const defaultSecurity:PlanSecurity=candidate?{market:"TW",symbol:candidate.code,name:candidate.name,sector:candidate.industry,type:"stock"}:holdings[0]??{market:"TW",symbol:"",name:"",sector:"未分類",type:"stock"};
+ const plannedHeld=holdings.find(h=>personalHoldingKey(h)===plannedCoreKey);
+ const unheldCore=Boolean(plannedCoreKey&&!plannedHeld);
+ const coreMarket=plannedCoreKey?.startsWith("US:")?"US":"TW";
+ const coreSymbol=plannedCoreKey?.split(":")[1]??"";
+ const defaultSecurity:PlanSecurity=candidate?{market:"TW",symbol:candidate.code,name:candidate.name,sector:candidate.industry,type:"stock"}:plannedHeld??(unheldCore?{market:coreMarket,symbol:coreSymbol,name:"",sector:"未分類",type:"stock"}:holdings[0]??{market:"TW",symbol:"",name:"",sector:"未分類",type:"stock"});
  const [security,setSecurity]=useState<PlanSecurity>(defaultSecurity);
- const [selection,setSelection]=useState(candidate?"candidate":holdings[0]?personalHoldingKey(holdings[0]):"manual");
- const [price,setPrice]=useState(candidate?String(candidate.close??candidate.quoteClose??""):holdings[0]?String(holdings[0].price):"");
+ const [selection,setSelection]=useState(candidate?"candidate":plannedHeld?personalHoldingKey(plannedHeld):unheldCore?"manual":holdings[0]?personalHoldingKey(holdings[0]):"manual");
+ const [price,setPrice]=useState(candidate?String(candidate.close??candidate.quoteClose??""):plannedHeld?String(plannedHeld.price):unheldCore?"":holdings[0]?String(holdings[0].price):"");
+ const [manualConfirmed,setManualConfirmed]=useState(!unheldCore);
  const [quantity,setQuantity]=useState("1"),[capital,setCapital]=useState("0"),[stop,setStop]=useState(String(strategy.plannedStopPct??0));
  const [fee,setFee]=useState(String(DEFAULT_BACKTEST_COSTS.feeBps)),[slip,setSlip]=useState(String(DEFAULT_BACKTEST_COSTS.slippageBps)),[tax,setTax]=useState(String(defaultSecurity.market==="TW"?(defaultSecurity.type==="stock"?30:10):0));
  const [calculated,setCalculated]=useState(false);
  const [intent,setIntent]=useState(""),[savedNote,setSavedNote]=useState(false),[saveError,setSaveError]=useState("");
  function invalidate(){setCalculated(false);setSavedNote(false);setSaveError("");}
  function choose(key:string){
-  setSelection(key);invalidate();
+  setSelection(key);invalidate();setManualConfirmed(false);
   const h=holdings.find(x=>personalHoldingKey(x)===key);
   if(key==="candidate"&&candidate){setSecurity({market:"TW",symbol:candidate.code,name:candidate.name,sector:candidate.industry,type:"stock"});setPrice(String(candidate.close??candidate.quoteClose??""));setTax("30");}
   else if(h){setSecurity(h);setPrice(String(h.price));setTax(h.market==="TW"?(h.type==="stock"?"30":"10"):"0");}
@@ -41,23 +46,23 @@ export function PersonalTradePlanner({state,strategy,candidate,expanded=false,on
  }
  function fieldOf(label:string,value:string,change:(v:string)=>void){return <label className={field}>{label}<input className="field w-full" type="number" inputMode="decimal" step="any" min="0" value={value} onChange={e=>{change(e.target.value);invalidate();}}/></label>;}
  const outcome=useMemo(()=>{
-  if(!calculated)return null;
+  if(!calculated||selection==="manual"&&unheldCore&&!manualConfirmed)return null;
   try{const input:TradePlanInput={security:{...security,symbol:security.symbol.trim().toUpperCase(),name:security.name||security.symbol,sector:security.sector.trim()||"未分類"},referencePrice:num(price),quantity:num(quantity),addedCapitalTwd:num(capital),stopLossPct:num(stop),feeBps:num(fee),slippageBps:num(slip),sellTaxBps:num(tax)};return {input,result:assessTradePlan(state,strategy,input,compositions),error:null};}
   catch(e){return {result:null,error:e instanceof Error?e.message:"無法試算"};}
- },[calculated,state,strategy,security,price,quantity,capital,stop,fee,slip,tax,compositions]);
+ },[calculated,state,strategy,security,price,quantity,capital,stop,fee,slip,tax,compositions,selection,unheldCore,manualConfirmed]);
  const r=outcome?.result;
  function savePlan(){if(!onChange||!outcome?.input||!r||savedNote)return;try{const now=new Date();const next=buildTradePlanJournal(state,strategy,outcome.input,r,crypto.randomUUID(),taipeiDate(now),intent,now.toISOString());if(onChange(next)){setSavedNote(true);setSaveError("");}}catch(e){setSaveError(e instanceof Error?e.message:"儲存失敗");}}
  return <Card data-testid="personal-trade-planner"><CardContent><details open={expanded||undefined}>
   <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-base font-semibold"><Calculator size={18}/>買進前風險試算</summary>
-  <form className="space-y-3 pt-2" onSubmit={e=>{e.preventDefault();setCalculated(true);}}>
+  <form className="space-y-3 pt-2" onSubmit={e=>{e.preventDefault();if(selection!=="manual"||!unheldCore||manualConfirmed)setCalculated(true);}}>
    <p className="text-xs pp-readable-muted">輸入假設成交條件，計算資金、配置及單筆新增部位風險。此試算不重驗個股、市場趨勢與產業輪動的研究條件，也不會下單、記帳或自動新增資金。</p>
    <label className={field}>試算標的<select className="field w-full" value={selection} onChange={e=>choose(e.target.value)}>{candidate&&<option value="candidate">{candidate.code} {candidate.name} · 策略研究候選</option>}{holdings.map(h=><option key={personalHoldingKey(h)} value={personalHoldingKey(h)}>{h.symbol} {h.name}</option>)}<option value="manual">輸入新標的</option></select></label>
    {selection==="candidate"&&candidate&&<p className="text-xs pp-readable-muted">研究截點 {candidate.asOf} · {candidate.status==="match"?"符合選股條件":"尚未符合或有缺值"}，非即時報價。須填入實際計畫價格。</p>}
-   {selection==="manual"&&<><div className="grid grid-cols-2 gap-2"><label className={field}>市場<select className="field w-full" value={security.market} onChange={e=>{setSecurity(s=>({...s,market:e.target.value as Holding["market"]}));invalidate();}}> <option value="TW">台股</option><option value="US">美股</option></select></label><label className={field}>代號<input className="field w-full" value={security.symbol} onChange={e=>{setSecurity(s=>({...s,symbol:e.target.value}));invalidate();}}/></label><label className={field}>標的類型<select className="field w-full" value={security.type} onChange={e=>{setSecurity(s=>({...s,type:e.target.value as "stock"|"etf"}));invalidate();}}><option value="stock">個股</option><option value="etf">ETF</option></select></label><label className={field}>產業（依本人確認）<input className="field w-full" value={security.sector} onChange={e=>{setSecurity(s=>({...s,sector:e.target.value}));invalidate();}}/></label></div><p className="text-xs pp-readable-muted">手動輸入未驗證產業、交易資質與基本面；ETF 與已知部位依記錄成分計算。</p></>}
+   {selection==="manual"&&<><div className="grid grid-cols-2 gap-2"><label className={field}>市場<select className="field w-full" value={security.market} onChange={e=>{setSecurity(s=>({...s,market:e.target.value as Holding["market"]}));setTax(e.target.value==="TW"?(security.type==="stock"?"30":"10"):"0");setManualConfirmed(false);invalidate();}}> <option value="TW">台股</option><option value="US">美股</option></select></label><label className={field}>代號<input className="field w-full" value={security.symbol} onChange={e=>{setSecurity(s=>({...s,symbol:e.target.value}));setManualConfirmed(false);invalidate();}}/></label><label className={field}>標的類型<select className="field w-full" value={security.type} onChange={e=>{setSecurity(s=>({...s,type:e.target.value as "stock"|"etf"}));setTax(security.market==="TW"?(e.target.value==="stock"?"30":"10"):"0");setManualConfirmed(false);invalidate();}}><option value="stock">個股</option><option value="etf">ETF</option></select></label><label className={field}>產業（依本人確認）<input className="field w-full" value={security.sector} onChange={e=>{setSecurity(s=>({...s,sector:e.target.value}));setManualConfirmed(false);invalidate();}}/></label></div><p className="text-xs pp-readable-muted">手動輸入未驗證產業、交易資質與基本面；ETF 與已知部位依記錄成分計算。</p>{unheldCore&&<label className="flex min-h-11 items-center gap-2 text-xs"><input type="checkbox" checked={manualConfirmed} onChange={e=>{setManualConfirmed(e.target.checked);invalidate();}}/>已核對新標的市場、類型與產業</label>}</>}
    <div className="grid grid-cols-2 gap-2">{fieldOf("假設股價（"+(security.market==="TW"?"TWD":"USD")+"）",price,setPrice)}{fieldOf("試算整數股數",quantity,setQuantity)}{fieldOf("假設新增本金（TWD）",capital,setCapital)}{fieldOf("計畫停損幅度 %（0=未設定）",stop,setStop)}</div>
    <p className="text-xs pp-readable-muted">最大單筆計畫虧損 {strategy.maxTradeLossTwd?money(strategy.maxTradeLossTwd):"未設定"}。僅計算新增股數的風險，不是整檔持倉的最大虧損。</p>
    <details className="rounded-lg border border-current/10 p-2"><summary className="min-h-9 cursor-pointer text-xs font-medium">費／滑價／稅假設：{fee}／{slip}／{tax} bps</summary><div className="mt-2 grid grid-cols-2 gap-2">{fieldOf("每邊手續費 bps",fee,setFee)}{fieldOf("每邊滑價 bps",slip,setSlip)}{fieldOf("賣出稅 bps",tax,setTax)}</div><p className="mt-2 text-xs pp-readable-muted">100 bps = 1%。固定比例假設；不含最低手續費、交易所特殊費率及整股限制，請按券商標的調整。</p></details>
-   <Button type="submit" className="w-full">檢核這筆計畫</Button>
+   <Button type="submit" className="w-full" disabled={selection==="manual"&&unheldCore&&!manualConfirmed}>檢核這筆計畫</Button>
    {outcome?.error&&<p role="alert" className="text-xs text-amber-700 dark:text-amber-300">{outcome.error}</p>}
    {r&&<div data-testid="personal-trade-result" className="space-y-3 rounded-xl border border-current/15 p-3">
      <div className="flex flex-wrap items-center justify-between gap-2"><strong>{r.key} · {r.core?"核心":"衛星"}</strong><Badge tone={r.status==="within"?"good":"warn"}>{r.status==="over"?"超出試算限額":r.status==="unknown"?"需補齊風險資料":"通過已設定數值門檻"}</Badge></div>
