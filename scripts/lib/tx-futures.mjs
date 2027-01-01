@@ -65,3 +65,38 @@ export function parseTxDailyHtml(html,date){
  if(points.length!==1)throw Error("TX daily report contains no verified monthly close");
  return points;
 }
+
+export const NIGHT=DAILY+"?commodity_id=TX&marketCode=1";
+// The TAIFEX report explicitly supplies both dates. Never infer the next trade
+// date from weekdays or feed the night OHLC into the regular minute chart.
+export function parseTxNightHtml(html,now){
+ const text=cellText(html);
+ const header=text.match(/日期\s*[:：]\s*(\d{4}\/\d{1,2}\/\d{1,2})/);
+ const session=text.match(/(\d{4}\/\d{1,2}\/\d{1,2})\s*15:00\s*~\s*次日05:00\s*盤後交易時段行情表/);
+ const normalize=s=>s.split("/").map((v,i)=>i?v.padStart(2,"0"):v).join("-");
+ const tradingDate=header&&isoDate(normalize(header[1]));
+ const startDate=session&&isoDate(normalize(session[1]));
+ if(!tradingDate||!startDate||startDate>=tradingDate||text.includes("一般交易時段行情表")||!Number.isFinite(now?.getTime()))throw Error("TX night report date/session mismatch");
+ const endDate=new Date(Date.parse(startDate+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+ if(endDate>tradingDate||Date.parse(endDate+"T05:00:00+08:00")>now.getTime()||Date.parse(tradingDate+"T00:00:00Z")-Date.parse(startDate+"T00:00:00Z")>14*86400000)throw Error("TX night session incomplete or invalid");
+ // Only the standalone contract table. Spread columns lack settlement/volume.
+ const groups=new Map();
+ for(const table of html.matchAll(/<table\b[^>]*>[\s\S]*?<\/table>/gi)){
+  const rows=[...table[0].matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)].map(row=>[...row[0].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(c=>cellText(c[1]).replace(/\s/g,"")));
+  const names=["契約","到期月份(週別)","開盤價","最高價","最低價","最後成交價","*成交量","結算價"];
+  const h=rows.find(r=>names.every(x=>r.includes(x)));
+  if(!h)continue;
+  const ix=names.map(x=>h.indexOf(x));
+  for(const r of rows){
+   const [instrument,contract,rawOpen,rawHigh,rawLow,rawClose,rawVolume,settlement]=ix.map(i=>r[i]);
+   if(instrument!=="TX"||!/^\d{4}(0[1-9]|1[0-2])$/.test(contract??"")||contract<tradingDate.slice(0,7).replace("-",""))continue;
+   const open=positive(rawOpen),high=positive(rawHigh),low=positive(rawLow),close=positive(rawClose),volume=positive(rawVolume);
+   if(!open||!high||!low||!close||!volume||!Number.isInteger(volume)||high<Math.max(open,close)||low>Math.min(open,close)||settlement!=="-")continue;
+   const row={source:"TAIFEX:DailyMarketReportFut",session:"night",tradingDate,startDate,endDate,contract,open,high,low,close,volume};
+   if(groups.has(contract)&&JSON.stringify(groups.get(contract))!==JSON.stringify(row))groups.set(contract,null);else if(!groups.has(contract))groups.set(contract,row);
+  }
+ }
+ const nearest=[...groups.keys()].sort()[0];
+ if(!nearest||!groups.get(nearest))throw Error("No verified near-month TX night report");
+ return groups.get(nearest);
+}
