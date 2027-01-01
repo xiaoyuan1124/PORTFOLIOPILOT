@@ -8,7 +8,7 @@ import {useMemo,useState,type ReactNode} from "react";
 import {DEFAULT_HOME,homePriorityPresentation,type HomePreferences,type HomeModule} from "@/lib/home-modules";
 import {MarketStatusCenter} from "./market-status-center";
 import {DailyPriority} from "./daily-priority";
-import type {PriorityTask} from "@/lib/daily-priority";
+import {dailyPriorityTasks,type PriorityTask} from "@/lib/daily-priority";
 import {Area,AreaChart, ReferenceLine, ResponsiveContainer,Tooltip,XAxis,YAxis,CartesianGrid} from "recharts";
 import {Eye,EyeOff} from "lucide-react";
 import type {AppState} from "@/lib/types";
@@ -21,6 +21,7 @@ import {DailyPortfolioDrivers} from "./daily-portfolio-drivers";
 import {WorkbenchMarket} from "./workbench-market";
 import {Card,CardContent} from "./ui";
 import type {PortfolioTab} from "./portfolio";
+import {HomeFocus,useHomeQuotes} from "./home-focus";
 import {HomeModuleStack} from "./home-module-stack";
 
 const ranges:[SnapshotRange,string][]=[["1M","1月"],["3M","3月"],["YTD","今年"],["1Y","1年"],["ALL","全部"]];
@@ -34,6 +35,8 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
   const securitiesOnly=state.activities.some(a=>a.settlement?.status==="untracked");
   const shared=useSharedExposure();
   const risk=calculatePortfolioRisk(state.holdings,shared?.compositions??state.etfCompositions,state.usdTwd);
+  const quoteData=useHomeQuotes(!hidden);
+  const priorityTasks=hidden?[]:dailyPriorityTasks(state,risk,quoteData.quotes,new Date(),shared?.compositions??state.etfCompositions);
   const coverage=officialPriceCoverage(state.holdings);
   const current=useMemo(()=>snapshotsThroughDate(state.snapshots,today),[state.snapshots,today]);
   const daily=dailySnapshotDelta(current);
@@ -44,8 +47,8 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
   const [assetDate,setAssetDate]=useState<string|null>(null);
   const navTap=useNavChartTap(trend,setAssetDate);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
-  const modules:Record<HomeModule,ReactNode>={drivers:(<div className="workbench-drivers min-w-0">{hidden?<Card><CardContent className="p-4 text-xs">今日損益貢獻已隱藏。</CardContent></Card>:<DailyPortfolioDrivers state={state} density={density} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>}</div>),priority:(<Card className="workbench-priority min-w-0"><CardContent className="space-y-2 p-4">
-      <DailyPriority state={state} risk={risk} hidden={hidden} onTask={onTask} density={density}/>{!hidden&&<SharedExposureNote/>}
+  const modules:Record<HomeModule,ReactNode>={drivers:(<div className="workbench-drivers min-w-0">{hidden?<Card><CardContent className="p-4 text-xs">今日損益貢獻已隱藏。</CardContent></Card>:<DailyPortfolioDrivers state={state} quoteData={quoteData} density={density} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>}</div>),priority:(<Card className="workbench-priority min-w-0"><CardContent className="space-y-2 p-4">
+      <DailyPriority tasks={priorityTasks} risk={risk} hidden={hidden} onTask={onTask} density={density}/>{!hidden&&<SharedExposureNote/>}
 
     </CardContent></Card>),market:(<div className="workbench-market min-w-0"><WorkbenchMarket/></div>)};
   return <div className="workbench-home pp-home-page" data-testid="workbench-home">
@@ -57,6 +60,7 @@ export function WorkbenchHome({state,onNavigate,onAsset,homePrefs=DEFAULT_HOME,o
       {!hidden&&coverage.total>0&&<p className="text-xs pp-readable-muted">台股估值：{coverage.newestDate?(coverage.aligned?coverage.newestDate:coverage.oldestDate+" 至 "+coverage.newestDate)+" 收盤":"尚無官方收盤價"}{coverage.manualOrUnknown>0?" · "+coverage.manualOrUnknown+" 檔手動／未匹配":""}{current.at(-1)?.provisional?" · 今日暫估":""}</p>}
       <p className="text-xs opacity-90">{daily?snapshotComparisonLabel(current):"尚無可比較的日快照"} · {securitiesOnly?"含成交投入與出金，非投資報酬":"含入出金，非投資報酬"}</p>
       <div data-testid="asset-key-metrics" className="grid grid-cols-2 gap-2 border-t border-current/10 pt-3"><div><p className="text-xs pp-readable-muted">最近兩筆淨值差額</p><strong className="tabular-nums">{daily?mask(daily.amount):"—"}</strong></div><div><p className="text-xs pp-readable-muted">淨值變動率</p><strong className="tabular-nums">{daily?(hidden?"••••":percent(daily.pct)):"—"}</strong></div></div>
+      <HomeFocus state={state} quoteData={quoteData} tasks={priorityTasks} onTask={onTask} showImpact={!homePrefs.hidden.includes("drivers")} hidden={hidden}/>
       {density==="comfortable"&&!hidden&&<button type="button" aria-expanded={showTrend} className="min-h-11 text-left text-xs underline underline-offset-2" onClick={()=>setChartRequested(v=>!v)}>{showTrend?"收起資產走勢":"查看資產走勢"}</button>}
       {showTrend&&<div data-testid="home-nav-details" className="space-y-2">
       {!hidden&&current.length>1&&<>      <div className="workbench-subtabs" role="group" aria-label="淨值期間">{ranges.map(([key,label])=><button key={key} type="button" aria-pressed={range===key} onClick={()=>{setRange(key);setAssetDate(null);}}>{label}</button>)}</div></>}

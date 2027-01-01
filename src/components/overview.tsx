@@ -5,7 +5,7 @@ import { useMemo,useState,type ReactNode } from "react";
 import {DEFAULT_HOME,homePriorityPresentation,type HomePreferences,type HomeModule} from "@/lib/home-modules";
 import {MarketStatusCenter} from "./market-status-center";
 import {DailyPriority} from "./daily-priority";
-import type {PriorityTask} from "@/lib/daily-priority";
+import {dailyPriorityTasks,type PriorityTask} from "@/lib/daily-priority";
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle } from "lucide-react";
 import type { AppState } from "@/lib/types";
@@ -30,6 +30,7 @@ import {snapshotCoverage,snapshotPlot,snapshotDateTicks,snapshotComparisonLabel}
 import {NavAxisTick} from "./nav-axis-tick";
 import {NavSelection} from "./nav-selection";
 import {useNavChartTap} from "./use-nav-chart-tap";
+import {HomeFocus,useHomeQuotes} from "./home-focus";
 import {HomeModuleStack} from "./home-module-stack";
 
 const ranges: Array<{ key: SnapshotRange; label: string }> = [
@@ -57,6 +58,8 @@ export function Overview({
   const securitiesOnly=state.activities.some(a=>a.settlement?.status==="untracked");
   const shared=useSharedExposure();
   const risk = calculatePortfolioRisk(state.holdings, shared?.compositions??state.etfCompositions, state.usdTwd);
+  const quoteData=useHomeQuotes(true);
+  const priorityTasks=dailyPriorityTasks(state,risk,quoteData.quotes,new Date(),shared?.compositions??state.etfCompositions);
   const today = localDateKey();
   const currentSnapshots = useMemo(() => snapshotsThroughDate(state.snapshots, today), [state.snapshots, today]);
   const futureSnapshotCount = state.snapshots.length - currentSnapshots.length;
@@ -76,9 +79,9 @@ export function Overview({
   const [assetDate,setAssetDate]=useState<string|null>(null);
   const navTap=useNavChartTap(trend,setAssetDate);
   const selectedAsset=trend.find(p=>p.date===assetDate)??trend.at(-1);
-  const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} density={density} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
+  const modules:Record<HomeModule,ReactNode>={drivers:(<DailyPortfolioDrivers state={state} quoteData={quoteData} density={density} onNavigate={onNavigate} onOpenEvents={onOpenEvents}/>),priority:(<Card className="min-w-0" data-ux-role="home-priority">
         <CardContent className="space-y-2.5 p-3.5 md:p-5">
-          <DailyPriority state={state} risk={risk} onTask={onTask} density={density}/><SharedExposureNote/>
+          <DailyPriority tasks={priorityTasks} risk={risk} onTask={onTask} density={density}/><SharedExposureNote/>
           <details className="rounded-xl border border-black/8 px-3 py-2 dark:border-white/10" data-ux-role="home-trust-details">
             <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">計算依據</summary>
             <div className="mt-2 space-y-2 text-xs leading-5 text-black/55 dark:text-white/55">
@@ -114,6 +117,7 @@ export function Overview({
 
             <div data-testid="asset-key-metrics" className="mt-3 grid grid-cols-2 gap-2 border-t border-current/10 pt-3"><div><p className="text-xs pp-readable-muted">最近兩筆淨值差額</p><strong className="tabular-nums">{daily?money(daily.amount):"—"}</strong></div><div><p className="text-xs pp-readable-muted">淨值變動率</p><strong className="tabular-nums">{daily?percent(daily.pct):"—"}</strong></div></div>
 
+      <HomeFocus state={state} quoteData={quoteData} tasks={priorityTasks} onTask={onTask} showImpact={!homePrefs.hidden.includes("drivers")}/>
             {density==="comfortable"&&<button type="button" aria-expanded={showTrend} className="mt-2 min-h-11 text-left text-xs underline underline-offset-2" onClick={()=>setChartRequested(v=>!v)}>{showTrend?"收起資產走勢":"查看資產走勢"}</button>}
             {showTrend&&<div data-testid="home-nav-details">
             <div className={trend.length>1?"mt-3 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-black/[.025] p-1 dark:bg-white/[.035]":"hidden"}>

@@ -17,6 +17,7 @@ await import("./personal-strategy-mobile-smoke.mjs");
 const browser = await chromium.launch({ headless: true });
 const {checkResearchReturn}=await import("./research-return-mobile-smoke.mjs");
 await checkResearchReturn(browser,url);
+await (await import("./home-first-screen-mobile-smoke.mjs")).checkHomeFirstScreen(browser,url);
 
 async function checkLayout(page, screen, section) {
   // Locally scrollable tab bars are allowed, but the entire document must not

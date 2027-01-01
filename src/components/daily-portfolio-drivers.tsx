@@ -9,24 +9,26 @@ import {homeDailyMoves} from "@/lib/home-daily-moves";
 import { localDateKey } from "@/lib/calc";
 import { money, percent } from "@/lib/utils";
 import { buildDailyHoldingDrivers, externalCashFlowForDate, summarizeDailyHoldingDrivers } from "@/lib/daily-drivers";
-import { researchQuotes,researchRevenue,researchMaterialEventSummary } from "@/lib/research-data";
+import { researchRevenue,researchMaterialEventSummary } from "@/lib/research-data";
 import {heldEventDigest} from "@/lib/held-event-digest";
-import { closingPriceStatusLabel, type TwQuoteCache } from "@/lib/market-data";
+import { closingPriceStatusLabel } from "@/lib/market-data";
 import { type MaterialEventSummaryCache } from "@/lib/material-events-data";
 import { type RevenueCache } from "@/lib/revenue-data";
 import { buildMarketSectorPulse, heldMarketIndustries } from "@/lib/market-sector-pulse";
 import { Badge, Card, CardContent, CardHeader, GhostButton, InfoDisclosure } from "./ui";
+import type {HomeQuotes} from "./home-focus";
 import { PortfolioContributionChart } from "./portfolio-contribution-chart";
 
 export function DailyPortfolioDrivers({
-  state,onNavigate,onOpenEvents,density="standard"
+  state,onNavigate,onOpenEvents,quoteData,density="standard"
 }: {
   state: AppState;
+  quoteData:HomeQuotes;
   density?:Density;
   onOpenEvents?:()=>void;
   onNavigate?: (section: "portfolio" | "research", researchKey?: string,type?: "stock"|"etf") => void;
 }) {
-  const [quotes, setQuotes] = useState<TwQuoteCache | null>(null);
+  const {quotes,error:quoteError,loading:quoteLoading,reload:reloadQuotes}=quoteData;
   const [events, setEvents] = useState<MaterialEventSummaryCache | null>(null);
   const [revenue, setRevenue] = useState<RevenueCache | null>(null);
   const [detailsOpen,setDetailsOpen]=useState(false);
@@ -35,52 +37,22 @@ export function DailyPortfolioDrivers({
   const showAllMoves=expandedMode===density;
   const [revenueLoading,setRevenueLoading]=useState(false);
   const [revenueRefresh,setRevenueRefresh]=useState(0);
-  const [loading, setLoading] = useState(true);
-  const [quoteError, setQuoteError] = useState("");
+  const [eventsLoading,setEventsLoading]=useState(true);
+  const loading=quoteLoading||eventsLoading;
 
   async function reload() {
-    setLoading(true);
-    setQuoteError("");
-
+    setEventsLoading(true);
     if(detailsOpen){setRevenueLoading(true);setRevenueRefresh(v=>v+1);}
-    const [quoteResult, eventResult] = await Promise.allSettled([
-      researchQuotes(true),
-      researchMaterialEventSummary(true)
-    ]);
-
-    if (quoteResult.status === "fulfilled") setQuotes(quoteResult.value);
-    else {
-      // Keep the last successfully loaded snapshot visible with an explicit error.
-      setQuoteError(quoteResult.reason instanceof Error ? quoteResult.reason.message : "無法載入官方台股收盤資料。");
-    }
-
-    setEvents(eventResult.status === "fulfilled" ? eventResult.value : null);
-    setLoading(false);
+    const [,eventResult]=await Promise.allSettled([reloadQuotes(),researchMaterialEventSummary(true)]);
+    setEvents(eventResult.status==="fulfilled"?eventResult.value:null);
+    setEventsLoading(false);
   }
 
-  useEffect(() => {
-    let active = true;
-
-    void Promise.allSettled([
-      researchQuotes(),
-      researchMaterialEventSummary()
-    ]).then(([quoteResult, eventResult]) => {
-      if (!active) return;
-
-      if (quoteResult.status === "fulfilled") {
-        setQuotes(quoteResult.value);
-        setQuoteError("");
-      } else {
-        setQuotes(null);
-        setQuoteError(quoteResult.reason instanceof Error ? quoteResult.reason.message : "無法載入官方台股收盤資料。");
-      }
-
-      setEvents(eventResult.status === "fulfilled" ? eventResult.value : null);
-      setLoading(false);
-    });
-
-    return () => { active = false; };
-  }, []);
+  useEffect(()=>{
+    let active=true;
+    void researchMaterialEventSummary().then(result=>{if(active)setEvents(result);},()=>{if(active)setEvents(null);}).finally(()=>{if(active)setEventsLoading(false);});
+    return()=>{active=false;};
+  },[]);
 
   useEffect(()=>{
     if(!detailsOpen)return;
@@ -140,13 +112,6 @@ export function DailyPortfolioDrivers({
           </div>
         ) : null}
 
-        <div className="grid gap-1" data-ux-role="daily-key-metrics">
-          <div className="rounded-lg border border-black/8 px-2 py-2 text-xs dark:border-white/10">
-            <span className="pp-readable-muted">最近交易日持倉影響估算</span>
-            <strong className={"mt-1 block text-base tabular-nums "+((drivers?.totalImpactTwd??0)>0?"wb-price-up":(drivers?.totalImpactTwd??0)<0?"wb-price-down":"")}>{drivers?.latestDate ? money(drivers.totalImpactTwd) : "—"}</strong>
-            <span className="mt-1 block text-[11px] pp-readable-muted">{drivers?.latestDate ?? "等待官方收盤資料"} · 非實際損益</span>
-          </div>
-        </div>
         {drivers?.excludedDifferentDate ? (
           <p className="flex items-start gap-1.5 text-[11px] leading-5 text-[#8b6538] dark:text-[#d4ad7c]">
             <AlertTriangle className="mt-0.5 shrink-0" size={13} />
