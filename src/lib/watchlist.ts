@@ -5,8 +5,11 @@ export function watchlistKey(item: Pick<WatchlistItem, "venue" | "symbol">) {
   return `${item.venue}:${item.symbol.trim().toUpperCase()}`;
 }
 
-export function watchlistItemFromCandidate(
-  candidate: HoldingLookupCandidate,
+/** Watchlist identity is metadata only; candidate scan rows need not invent a price/date. */
+export type WatchlistCandidate = Pick<HoldingLookupCandidate, "code" | "name" | "venue" | "type" | "industry">;
+
+export function watchlistItemFromCandidate<T extends WatchlistCandidate>(
+  candidate: T,
   addedAt: string
 ): WatchlistItem {
   return {
@@ -21,9 +24,9 @@ export function watchlistItemFromCandidate(
   };
 }
 
-export function addToWatchlist(
+export function addToWatchlist<T extends WatchlistCandidate>(
   current: WatchlistItem[],
-  candidate: HoldingLookupCandidate,
+  candidate: T,
   addedAt: string
 ) {
   const item = watchlistItemFromCandidate(candidate, addedAt);
