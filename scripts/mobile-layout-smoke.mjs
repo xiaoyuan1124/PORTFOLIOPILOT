@@ -15,6 +15,8 @@ await mkdir("mobile-artifacts", { recursive: true });
 process.env.PORTFOLIOPILOT_MOBILE_URL ??= url;
 await import("./personal-strategy-mobile-smoke.mjs");
 const browser = await chromium.launch({ headless: true });
+const {checkResearchReturn}=await import("./research-return-mobile-smoke.mjs");
+await checkResearchReturn(browser,url);
 
 async function checkLayout(page, screen, section) {
   // Locally scrollable tab bars are allowed, but the entire document must not
@@ -1061,6 +1063,7 @@ async function checkAssetFirstTrade(){
  }finally{await ctx.close();}
 }
 await checkAssetFirstTrade();
+await (await import("./quick-trade-ux-smoke.mjs")).checkQuickTradeRecordSafety(browser,url);
 async function checkTrackedTaiwanSettlement(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
  try{

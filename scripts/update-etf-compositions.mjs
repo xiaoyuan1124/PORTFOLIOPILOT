@@ -1,5 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
-import { applySectorMap, normalizeDate, parseIssuerComposition, parseNomuraFundAssetsPayload, parseStrictDomesticIssuer, validateOfficialEtfAsOf } from "./lib/etf-composition-data.mjs";
+import { readFile, writeFile, rename } from "node:fs/promises";
+import { applySectorMap, normalizeDate, parseIssuerComposition, parseNomuraFundAssetsPayload, parseStrictDomesticIssuer, validateOfficialEtfAsOf, parseOfficialListedStockMaster, verifiedDomesticStockIdentity, selectEtfRefreshSources } from "./lib/etf-composition-data.mjs";
 import { parseYuantaStockComposition } from "./lib/yuanta-holdings.mjs";
 import { mergeEtfCompositionHistory } from "./lib/etf-composition-history.mjs";
 
@@ -47,6 +47,23 @@ const SOURCES = [
     adapter:"strict_domestic_html",etfSymbol:"00410A",etfName:"主動永豐台灣科技",sourceName:"永豐投信",
     sourceUrl:"https://sitc.sinopac.com/SinopacEtfs/Etfs/SinglePcf/00410A",datePatterns:[/資料日期\s*[:：]\s*(20\d{2}[\/-]\d{2}[\/-]\d{2})/]
   },
+  ...[
+    ["006204","永豐臺灣加權",200],["00888","永豐台灣ESG",45],
+    ["00901","永豐智能車供應鏈",45],["00907","永豐優息存股",25],["00930","永豐ESG低碳高息",35]
+  ].map(([etfSymbol,etfName,minStocks])=>({
+    adapter:"strict_domestic_html",group:"expansion",etfSymbol,etfName,minStocks,minWeight:80,
+    sourceName:"永豐投信",sourceUrl:"https://sitc.sinopac.com/SinopacEtfs/Etfs/SinglePcf/"+etfSymbol,
+    datePatterns:[/資料日期\s*[:：]\s*(20\d{2}[\/-]\d{2}[\/-]\d{2})/]
+  })),
+  ...[
+    ["00915","凱基優選高股息30","J015",25],
+    ["00952","凱基台灣AI50","J020",45],
+    ["00938","凱基優選30","J017",25]
+  ].map(([etfSymbol,etfName,fundId,minStocks])=>({
+    adapter:"strict_domestic_html",group:"expansion_kgi",etfSymbol,etfName,minStocks,minWeight:80,
+    sourceName:"凱基投信",sourceUrl:"https://www.kgifund.com.tw/Fund/Detail?fundID="+fundId,
+    datePatterns:[/持股比重\s*\((20\d{2}[\/-]\d{2}[\/-]\d{2})\)/]
+  })),
   {
     adapter: "issuer_html",
     etfSymbol: "009816",
@@ -81,13 +98,13 @@ async function fetchHtml(source) {
         "user-agent": "Mozilla/5.0 PortfolioPilot/0.79 (+https://github.com/xiaoyuan1124/PORTFOLIOPILOT)",
         accept: "text/html,application/xhtml+xml"
       },
-      signal: AbortSignal.timeout(30000)
+      signal: AbortSignal.timeout(source.group?.startsWith("expansion")?25000:30000)
     });
     if (!response.ok) throw new Error(`${source.etfSymbol} 官方頁面 HTTP ${response.status}`);
     const html = await response.text();
     if (html.length < 1000) throw new Error(`${source.etfSymbol} 官方頁面內容異常短。`);
     return html;
-  });
+  }, source.group?.startsWith("expansion")?1:3);
 }
 
 const NOMURA_API = "https://www.nomurafunds.com.tw/API/ETFAPI/api/";
@@ -201,8 +218,25 @@ try{
  for(const quote of cache.quotes??[])officialQuoteCounts.set(quote.code,(officialQuoteCounts.get(quote.code)??0)+1);
 }catch{/* Yuanta adapter will fail closed if identities cannot be verified. */}
 const only=process.env.ETF_REFRESH_SYMBOLS?.split(",").map(s=>s.trim()).filter(Boolean);
-if(only?.some(code=>!SOURCES.some(s=>s.etfSymbol===code)))throw Error("Unknown requested ETF adapter");
-const selectedSources=only?SOURCES.filter(s=>only.includes(s.etfSymbol)):SOURCES;
+const group=process.env.ETF_REFRESH_GROUP;
+const selectedSources=selectEtfRefreshSources(SOURCES,only,group);
+// Load both official company masters only if a verified expansion fund
+// contains a ticker absent in the quote cache. One bounded attempt per run.
+let listedStockMasterPromise;
+function officialListedStockMaster(){
+ return listedStockMasterPromise??=(async()=>{
+  const endpoints=[
+   "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
+   "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
+  ];
+  const rows=await Promise.all(endpoints.map(async url=>{
+   const response=await fetch(url,{headers:{accept:"application/json"},signal:AbortSignal.timeout(15000)});
+   if(!response.ok)throw Error("Official listed company master HTTP "+response.status);
+   return response.json();
+  }));
+  return parseOfficialListedStockMaster(rows[0],rows[1],taipeiDateKey());
+ })().catch(error=>{console.warn("Official listed company identity fallback unavailable:",error.message);return null;});
+}
 const selectedKeys=new Set(selectedSources.map(s=>s.etfSymbol));
 const compositions = (previous.compositions??[]).filter(c=>!selectedKeys.has(c.etfSymbol));
 const sources = (previous.sources??[]).filter(s=>!selectedKeys.has(s.symbol));
@@ -210,6 +244,7 @@ const sources = (previous.sources??[]).filter(s=>!selectedKeys.has(s.symbol));
 for (const source of selectedSources) {
   const fetchedAt = new Date().toISOString();
   try {
+    let identityFallback;
     const rawComposition = source.adapter === "nomura_fund_assets"
       ? await fetchNomuraComposition(source)
       : source.adapter==="yuanta_ssr"
@@ -217,7 +252,16 @@ for (const source of selectedSources) {
       : source.adapter==="strict_domestic_html"
       ? parseStrictDomesticIssuer({html:await fetchHtml(source),...source})
       : parseIssuerComposition({ html: await fetchHtml(source), ...source });
-    if(source.adapter==="yuanta_ssr"&&rawComposition.constituents.some(row=>officialQuoteCounts.get(row.symbol)!==1))throw Error("元大成份股無唯一官方台股身分，保留前次快取");
+    if(source.adapter==="yuanta_ssr"||source.group?.startsWith("expansion")){
+      const needsMaster=source.group?.startsWith("expansion")&&rawComposition.constituents.some(row=>!officialQuoteCounts.has(row.symbol));
+      const master=needsMaster?await officialListedStockMaster():null;
+      if(rawComposition.constituents.some(row=>!verifiedDomesticStockIdentity(row,officialQuoteCounts,master,rawComposition.asOf)))throw Error("成份股無唯一官方台股身分，保留前次快取");
+      if(master){
+        const verified=rawComposition.constituents.filter(row=>!officialQuoteCounts.has(row.symbol)).map(row=>row.symbol);
+        identityFallback={symbols:verified,asOf:master.dates,sourceUrls:["https://openapi.twse.com.tw/v1/opendata/t187ap03_L","https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"]};
+        console.log(source.etfSymbol,"official listed company identity-only fallback",verified.join(","),JSON.stringify(master.dates));
+      }
+    }
     const parsed = validateOfficialEtfAsOf(
       applySectorMap(rawComposition, sectors),
       taipeiDateKey(),
@@ -230,7 +274,8 @@ for (const source of selectedSources) {
       sourceName: source.sourceName,
       sourceUrl: source.sourceUrl,
       fetchedAt,
-      status: "ok"
+      status: "ok",
+      ...(identityFallback?{identityFallback}:{})
     });
     console.log(`${source.etfSymbol}: ${parsed.asOf}, ${parsed.constituents.length} stocks, ${parsed.constituents.reduce((sum, item) => sum + item.weightPct, 0).toFixed(2)}% stock weight`);
   } catch (error) {
@@ -262,6 +307,7 @@ const payload = {
   history
 };
 
-await writeFile(OUTPUT, JSON.stringify(payload, null, 2) + "\n", "utf8");
+await writeFile(OUTPUT+".tmp", JSON.stringify(payload, null, 2) + "\n", "utf8");
+await rename(OUTPUT+".tmp",OUTPUT);
 console.log(`Wrote ${OUTPUT} with ${compositions.length} cached ETF compositions and ${history.length} retained snapshots; refreshed ${selectedSources.length} configured issuer endpoints.`);
 
