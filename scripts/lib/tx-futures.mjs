@@ -100,3 +100,14 @@ export function parseTxNightHtml(html,now){
  if(!nearest||!groups.get(nearest))throw Error("No verified near-month TX night report");
  return groups.get(nearest);
 }
+
+export const OPEN_DAILY_CSV="https://www.taifex.com.tw/data_gov/taifex_open_data.asp?data_name=DailyMarketReportFut";
+// Government dataset 11319 uses different column names from the monthly
+// download. Explicitly translate only verified headers; retain session filter.
+export function parseTxOpenDailyCsv(text,latest){
+ const end=text.indexOf("\n");if(end<0)throw Error("Missing open daily CSV rows");
+ const header=text.slice(0,end).replace(/^\uFEFF/,"").replace(/\r$/,"").split(",");
+ const mapping={"日期":"交易日期","契約代號":"契約","最後成交價":"收盤價"};
+ if(!["日期","契約代號","到期月份(週別)","最後成交價","交易時段"].every(k=>header.includes(k))||new Set(header).size!==header.length)throw Error("Unexpected open daily CSV header");
+ return parseTx(csvRows(header.map(k=>mapping[k]??k).join(",")+text.slice(end)),latest);
+}

@@ -1,5 +1,5 @@
 import {readFile,writeFile,rename} from "node:fs/promises";
-import {API,CSV,DAILY,csvRows,parseTx,mergeTx,parseTxDailyHtml,NIGHT,parseTxNightHtml} from "./lib/tx-futures.mjs";
+import {API,CSV,DAILY,csvRows,parseTx,mergeTx,parseTxDailyHtml,NIGHT,parseTxNightHtml,OPEN_DAILY_CSV,parseTxOpenDailyCsv} from "./lib/tx-futures.mjs";
 import {sampleTxNight} from "./lib/tx-night-observations.mjs";
 const path="public/data/tw-tx-futures.json";
 const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -26,6 +26,8 @@ try{
  const rows=await response.json();if(!Array.isArray(rows))throw Error("Invalid API response");
  incoming=mergeTx(incoming,parseTx(rows,today));
 }catch(e){console.warn("TAIFEX latest unavailable: "+String(e));}
+// Government open-data CSV is an independent documented daily data resource.
+if(!incoming.length)try{const response=await fetch(OPEN_DAILY_CSV,{signal:AbortSignal.timeout(12_000),headers:{accept:"text/csv"}});if(!response.ok)throw Error("open daily CSV HTTP "+response.status);const latest=parseTxOpenDailyCsv(await response.text(),today);if(!latest.length)throw Error("No verified regular open daily CSV rows");incoming=mergeTx(incoming,latest);}catch(e){console.warn("TAIFEX open daily CSV unavailable: "+String(e));}
 // Recover a small number of missing dates from the public official daily table.
 // Use the verified TAIEX calendar, not guessed weekdays or holiday prices.
 let dates=[];

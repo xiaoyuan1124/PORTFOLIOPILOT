@@ -10,3 +10,10 @@ describe("verified TX night report",()=>{
  it("keeps year-end night start/end separate from future trade-date label",()=>expect(parseTxNightHtml(nightHtml(),now)).toEqual({source:"TAIFEX:DailyMarketReportFut",session:"night",tradingDate:"2027-01-04",startDate:"2026-12-31",endDate:"2027-01-01",contract:"202701",open:38780,high:39041,low:38065,close:38366,volume:25859}));
  it("refuses partially completed session, mislabeled regular data, impossible dates and invalid OHLC",()=>{expect(()=>parseTxNightHtml(nightHtml(),new Date("2026-12-31T20:59:00Z"))).toThrow();expect(()=>parseTxNightHtml(nightHtml("2027/01/04","2026/12/31","一般交易時段行情表"),now)).toThrow();expect(()=>parseTxNightHtml(nightHtml("2026/12/31"),now)).toThrow();expect(()=>parseTxNightHtml(nightHtml("2027/01/04","2026/12/31","盤後交易時段行情表","38780,38000,38065,38366,25859,-"),now)).toThrow();});
 });
+
+import {parseTxOpenDailyCsv} from "./tx-futures.mjs";
+it("parses the documented open daily CSV source without replacing regular close by night",()=>{
+ const header="日期,契約代號,到期月份(週別),最後成交價,交易時段\n";
+ expect(parseTxOpenDailyCsv("\uFEFF"+header+"20261231,TX,202701,38870,一般\n20261231,TX,202701,38470,盤後\n","2027-01-02")).toEqual([{date:"2026-12-31",contract:"202701",close:38870}]);
+ expect(()=>parseTxOpenDailyCsv("date,close\n20261231,100","2027-01-02")).toThrow();
+});
