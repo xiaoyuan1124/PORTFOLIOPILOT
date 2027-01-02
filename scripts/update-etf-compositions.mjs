@@ -22,6 +22,10 @@ const SOURCES = [
     sourceUrl:"https://www.yuantaetfs.com/product/detail/"+etfSymbol+"/ratio"
   })),
   {
+    adapter:"yuanta_ssr",group:"expansion",etfSymbol:"006201",etfName:"元大富櫃50",fundId:"1099",minStocks:45,
+    sourceName:"元大投信官方持股比重",sourceUrl:"https://www.yuantaetfs.com/product/detail/006201/ratio"
+  },
+  {
     adapter: "nomura_fund_assets",
     etfSymbol: "00935",
     etfName: "野村臺灣新科技50",
