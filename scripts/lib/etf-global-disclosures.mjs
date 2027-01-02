@@ -144,3 +144,43 @@ export function reconcileDomesticCompositionSources(cache, attempted, integrated
  });
  return changed?{...cache,sources}:cache;
 }
+
+// Ordinary public issuer sessions; bounded retries only.
+export function publicIssuerSession(origin,{fetchFn=fetch,now=Date.now,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
+ const jar=new Map(),deadline=now()+45_000;
+ return async (url,{json,headers={}}={})=>{
+  let current=new URL(url),body=json;
+  for(let redirects=0;redirects<=3;redirects++){
+   if(current.origin!==origin)throw Error("Unexpected issuer redirect origin");
+   let r;
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     const remaining=deadline-now();if(remaining<=0)throw Error("Issuer deadline exceeded");
+     r=await fetchFn(current,{method:body===undefined?"GET":"POST",redirect:"manual",headers:{"user-agent":"PortfolioPilot public research (+https://github.com/xiaoyuan1124/PORTFOLIOPILOT)",accept:body===undefined?"application/json,text/html":"application/json",...(body===undefined?{}:{"content-type":"application/json"}),...(jar.size?{cookie:[...jar].map(([k,v])=>k+"="+v).join("; ")}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(Math.min(12_000,remaining))});
+     // A public GET can fail transiently even when the issuer is reachable.
+     // Retry at most once within the existing deadline; never retry HTTP
+     // authentication, rate limits, or an explicit Retry-After instruction.
+     if(attempt===0&&body===undefined&&[408,502,503,504].includes(r.status)&&
+        !r.headers.has("retry-after")&&deadline-now()>1_000){
+      try{await r.body?.cancel();}catch{/* response is already unusable */}
+      await sleep(700);continue;
+     }
+     break;
+    }catch(e){
+     if(attempt===1)throw Error("Issuer network "+current.hostname+current.pathname+": "+String(e)+" ("+String(e.cause?.code??e.cause?.message??"unknown")+")");
+     await sleep(700);
+    }
+   }
+   for(const raw of r.headers.getSetCookie()){const pair=raw.split(";")[0];const i=pair.indexOf("=");if(i>0)jar.set(pair.slice(0,i),pair.slice(i+1));}
+   if([301,302,303,307,308].includes(r.status)){
+    const location=r.headers.get("location");if(!location)throw Error("Issuer redirect missing location");
+    current=new URL(location,current);
+    if(r.status===303||((r.status===301||r.status===302)&&body!==undefined))body=undefined;
+    continue;
+   }
+   if(!r.ok)throw Error("Issuer HTTP "+r.status+" "+current.pathname);
+   return r;
+  }
+  throw Error("Issuer redirect limit");
+ };
+}
