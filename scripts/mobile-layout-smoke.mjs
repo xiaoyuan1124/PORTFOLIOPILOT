@@ -1145,6 +1145,7 @@ async function checkManualHistoryCorrection(){
  }finally{await ctx.close();}
 }
 await checkManualHistoryCorrection();
+await (await import("./corporate-action-mobile-smoke.mjs")).checkCorporateActionPrice(browser,url);
 async function checkAutomaticDailyNav(){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
  try{
