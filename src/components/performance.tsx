@@ -85,9 +85,9 @@ export function Performance({ state }: { state: AppState }) {
             </p>
             <InfoDisclosure summary="XIRR / Exact TWR / TWR Proxy 怎麼算" className="mt-3">
               <div className="space-y-2">
-                <p><strong className="text-black/75 dark:text-white/75">XIRR：</strong>使用入金、出金日期與目前投資組合淨值，計算年化資金加權報酬。</p>
+                <p><strong className="text-black/75 dark:text-white/75">XIRR：</strong>使用入金、出金日期與目前投資組合淨值，計算年化資金加權報酬；若已有可核對的期初淨值或首筆資金流前淨值，納入期初資本。缺乏期初證據時只代表已記錄的現金流。</p>
                 <p><strong className="text-black/75 dark:text-white/75">Exact TWR：</strong>只有每筆外部現金流都有事前淨值邊界時，才切成子期間並幾何鏈結；缺必要邊界就顯示資料不足。</p>
-                <p><strong className="text-black/75 dark:text-white/75">TWR Proxy：</strong>使用每日淨值快照與 Modified Dietz 做透明近似，不冒充 Exact TWR。</p>
+                <p><strong className="text-black/75 dark:text-white/75">TWR Proxy：</strong>使用每日淨值快照與 Modified Dietz 做透明近似；任何子期間無法定義時不呈現截短的區間報酬，不冒充 Exact TWR。</p>
                 <p><strong className="text-black/75 dark:text-white/75">費用與換匯：</strong>另外拆開顯示，不會再從 XIRR 或 TWR 重複扣除。</p>
               </div>
             </InfoDisclosure>

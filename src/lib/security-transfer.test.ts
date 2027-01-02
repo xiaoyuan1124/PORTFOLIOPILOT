@@ -196,6 +196,7 @@ describe("security account transfer", () => {
       date: localDateKey(),
       holdingId: destination.id,
       ratio: 2,
+      postActionPrice: destination.price,
       note: ""
     });
 

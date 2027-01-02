@@ -154,12 +154,20 @@ export function calculateXirr(flows: DatedCashFlow[]) {
   return (left + right) / 2;
 }
 
+// Reconstructed, provisional, and stale-price observations are not verified
+// opening capital. Legacy dated observations remain supported.
+function observedOpening(snapshot: AppState["snapshots"][number]) {
+  return !snapshot.origin && !snapshot.provisional &&
+    (!snapshot.priceDate || snapshot.priceDate === snapshot.date) &&
+    Number.isFinite(snapshot.total) && snapshot.total >= 0;
+}
+
 export function portfolioXirr(state: AppState, valuationDate: string) {
   const currentValue = portfolioStateSummary(state).total;
   // Securities-only executions are capital entering/leaving the observed scope,
   // not bank deposits. Use an observed opening balance rather than assume zero.
   if(state.activities.some(a=>a.date<=valuationDate&&a.settlement?.status==="untracked")){
-    const start=state.snapshots.filter(s=>s.date<valuationDate&&Number.isFinite(s.total)&&s.total>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    const start=state.snapshots.filter(s=>s.date<valuationDate&&observedOpening(s)).sort((a,b)=>a.date.localeCompare(b.date))[0];
     if(!start||currentValue<0)return null;
     const flows:DatedCashFlow[]=[{date:start.date,value:-start.total}];
     for(const a of state.activities)if(a.date>start.date&&a.date<=valuationDate){
@@ -169,8 +177,14 @@ export function portfolioXirr(state: AppState, valuationDate: string) {
     flows.push({date:valuationDate,value:currentValue});
     return calculateXirr(flows);
   }
-  const flows: DatedCashFlow[] = state.activities
-    .filter((activity) => activity.date <= valuationDate)
+  const external = state.activities
+    .filter(a => a.date <= valuationDate && isExternalFlow(a))
+    .sort((a,b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
+  const first = external[0];
+  if (!first) return null;
+  const opening = state.snapshots.filter(s => s.date < first.date && observedOpening(s))
+    .sort((a,b) => a.date.localeCompare(b.date))[0];
+  const flows: DatedCashFlow[] = external
     .flatMap((activity) => {
       const amount = activityAmountTwd(activity);
       if (activity.type === "deposit") return [{ date: activity.date, value: -amount }];
@@ -178,6 +192,14 @@ export function portfolioXirr(state: AppState, valuationDate: string) {
       return [];
     });
 
+  // A later deposit is not the funding date of capital already in the portfolio.
+  if (opening) {
+    if (opening.total > 0) flows.push({ date: opening.date, value: -opening.total });
+  } else if (first.preFlowValueTwd !== undefined && first.preFlowValueTwd > 0) {
+    const sameDate = external.filter(a => a.date === first.date);
+    if (sameDate.length > 1 && (sameDate.some(a => !a.time) || new Set(sameDate.map(a => a.time)).size !== sameDate.length)) return null;
+    flows.push({ date: first.date, value: -first.preFlowValueTwd });
+  }
   if (currentValue > 0) flows.push({ date: valuationDate, value: currentValue });
   return calculateXirr(flows);
 }
@@ -195,7 +217,7 @@ export function modifiedDietzReturn(state: AppState, throughDate?: string) {
     const start = snapshots[i - 1]!;
     const end = snapshots[i]!;
     const totalDays = daysBetween(start.date, end.date);
-    if (totalDays <= 0 || start.total <= 0) continue;
+    if (totalDays <= 0 || start.total <= 0 || !Number.isFinite(start.total) || !Number.isFinite(end.total) || end.total < 0) return null;
 
     const periodFlows = state.activities
       .filter((activity) =>
@@ -214,10 +236,10 @@ export function modifiedDietzReturn(state: AppState, throughDate?: string) {
     const netFlow = periodFlows.reduce((sum, flow) => sum + flow.signed, 0);
     const weightedFlow = periodFlows.reduce((sum, flow) => sum + flow.signed * flow.weight, 0);
     const denominator = start.total + weightedFlow;
-    if (denominator <= 0) continue;
+    if (!Number.isFinite(denominator) || denominator <= 0) return null;
 
     const periodReturn = (end.total - start.total - netFlow) / denominator;
-    if (!Number.isFinite(periodReturn) || periodReturn < -1) continue;
+    if (!Number.isFinite(periodReturn) || periodReturn < -1) return null;
 
     growth *= 1 + periodReturn;
     usablePeriods += 1;
@@ -333,7 +355,7 @@ export function exactTimeWeightedReturn(state: AppState, valuationDate: string):
 
   if (ordered.length === 0) {
     const start = [...state.snapshots]
-      .filter((snapshot) => snapshot.date < valuationDate && snapshot.total > 0)
+      .filter((snapshot) => snapshot.date < valuationDate && observedOpening(snapshot) && snapshot.total > 0)
       .sort((a, b) => a.date.localeCompare(b.date))[0];
 
     if (!start) {
@@ -341,7 +363,7 @@ export function exactTimeWeightedReturn(state: AppState, valuationDate: string):
         valuationDate,
         0,
         0,
-        "沒有外部現金流時，至少需要一筆早於目前估值日的正值淨值快照，才能計算區間 TWR。"
+        "沒有外部現金流時，至少需要一筆早於目前估值日、非暫定或回推的正值淨值快照，才能計算區間 TWR。"
       );
     }
 
@@ -370,7 +392,7 @@ export function exactTimeWeightedReturn(state: AppState, valuationDate: string):
   const first = ordered[0]!.activity;
   const firstPreFlow = first.preFlowValueTwd!;
   const priorSnapshot = [...state.snapshots]
-    .filter((snapshot) => snapshot.date < first.date && snapshot.total > 0)
+    .filter((snapshot) => snapshot.date < first.date && observedOpening(snapshot) && snapshot.total > 0)
     .sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
   let startDate = first.date;
   let coverageStartsAfterFirstFlow = true;

@@ -908,6 +908,7 @@ function ActivityForm({
   );
   const [corporateHoldingId, setCorporateHoldingId] = useState(defaultTradeHolding?.id ?? "");
   const [shareRatio, setShareRatio] = useState(1);
+  const [postActionPrice, setPostActionPrice] = useState(0);
   const [note, setNote] = useState("");
   const [preFlowValueTwd, setPreFlowValueTwd] = useState<number | null>(null);
   const [boundaryMode, setBoundaryMode] = useState<"auto" | "manual">("auto");
@@ -989,7 +990,8 @@ function ActivityForm({
             date === today &&
             Number.isFinite(shareRatio) &&
             shareRatio > 0 &&
-            Math.abs(shareRatio - 1) > 1e-12
+            Math.abs(shareRatio - 1) > 1e-12 &&
+            Number.isFinite(postActionPrice) && postActionPrice > 0
           : Boolean(selectedCash) && amount > 0 && cashOnlySufficient);
 
   const savedTemplate=tradeContext?templates.find(t=>t.holdingId===tradeContext.holdingId):undefined;
@@ -1068,6 +1070,7 @@ function ActivityForm({
     }
 
     if (nextType === "corporate_action") {
+      setPostActionPrice(0);
       setQuantity(0);
       setPrice(0);
       setFee(0);
@@ -1161,6 +1164,7 @@ function ActivityForm({
         date,
         holdingId: selectedCorporateHolding.id,
         ratio: shareRatio,
+        postActionPrice,
         note
       });
       if (!saved) return;
@@ -1368,6 +1372,7 @@ function ActivityForm({
             onChange={(event) => {
               const nextId = event.target.value;
               setCorporateHoldingId(nextId);
+              setPostActionPrice(0);
               const next = tradeHoldings.find((holding) => holding.id === nextId);
               if (next) {
                 setCurrency(next.currency);
@@ -1575,15 +1580,19 @@ function ActivityForm({
             step="any"
             placeholder="股數倍率，例如 2、0.2、1.1"
             value={shareRatio || ""}
-            onChange={(event) => setShareRatio(Number(event.target.value))}
+            onChange={(event) => {setShareRatio(Number(event.target.value)); setPostActionPrice(0);}}
           />
+          <label className="block text-xs font-medium">已確認的調整後市價（{selectedCorporateHolding?.currency ?? currency}）
+            <input className="field mt-1" type="number" min="0.000001" step="any" value={postActionPrice || ""} placeholder="請核對券商或官方新股價" onChange={event=>setPostActionPrice(Number(event.target.value))} required />
+          </label>
           <div className="rounded-2xl border border-black/6 bg-black/[.018] p-3 text-xs leading-5 text-black/48 dark:border-white/8 dark:bg-white/[.025] dark:text-white/48">
             <p>2 = 1 拆 2 · 0.2 = 5 併 1 · 1.1 = 股數增加 10%</p>
             {selectedCorporateHolding && shareRatio > 0 ? (
               <div className="mt-2 space-y-1">
                 <div className="flex justify-between gap-3"><span>股數</span><strong>{selectedCorporateHolding.quantity.toLocaleString()} → {(selectedCorporateHolding.quantity * shareRatio).toLocaleString()}</strong></div>
                 <div className="flex justify-between gap-3"><span>平均成本</span><strong>{selectedCorporateHolding.averageCost.toLocaleString()} → {(selectedCorporateHolding.averageCost / shareRatio).toLocaleString()}</strong></div>
-                <p className="mt-2">總成本基礎維持不變；目前市價與官方來源不會被此事件覆寫。</p>
+                {postActionPrice>0&&<div className="flex justify-between gap-3"><span>市值（原幣）</span><strong>{(selectedCorporateHolding.quantity*selectedCorporateHolding.price).toLocaleString()} → {(selectedCorporateHolding.quantity*shareRatio*postActionPrice).toLocaleString()}</strong></div>}
+                <p className="mt-2">總成本基礎維持不變。請確認輸入的是調整後每股市價，並非自行用倍率推測；僅當與今日已取得的官方報價一致才保留其來源，其他價格標示手動。可於投資組合更新官方行情。</p>
               </div>
             ) : null}
           </div>

@@ -8,6 +8,7 @@ export type ShareAdjustmentInput = {
   date: string;
   holdingId: string;
   ratio: number;
+  postActionPrice: number;
   note: string;
 };
 
@@ -32,15 +33,26 @@ export function applyShareAdjustment(state: AppState, input: ShareAdjustmentInpu
     throw new Error("股數調整比例不可為 1，因為這不會改變股數或成本。");
   }
 
+  if (!Number.isFinite(input.postActionPrice) || input.postActionPrice <= 0) {
+    throw new Error("請輸入已確認的股數調整後市價，不可沿用未核對的調整前報價。");
+  }
+
+  // The caller explicitly attests the entered mark is on the new share basis.
+  // Only retain official provenance when that exact mark is already today's
+  // official quote; otherwise the confirmed mark is manual, never a fake close.
+  const retainsOfficialMark = (holding.priceSource === "TWSE" || holding.priceSource === "TPEx") &&
+    holding.priceAsOf === input.date && holding.price === input.postActionPrice;
   const before = { ...holding };
   const after: Holding = {
     ...holding,
     quantity: holding.quantity * input.ratio,
-    averageCost: holding.averageCost / input.ratio
+    averageCost: holding.averageCost / input.ratio,
+    price: input.postActionPrice,
+    ...(retainsOfficialMark ? {} : {priceSource:"manual" as const, priceAsOf:undefined})
   };
 
   if (!Number.isFinite(after.quantity) || after.quantity <= 0 ||
-      !Number.isFinite(after.averageCost) || after.averageCost <= 0) {
+      !Number.isFinite(after.averageCost) || after.averageCost <= 0 || !Number.isFinite(after.quantity * after.price)) {
     throw new Error("股數調整後的數量或平均成本無效。");
   }
 
