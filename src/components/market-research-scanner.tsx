@@ -8,8 +8,10 @@ import {groupDecisionSymbols,loadDecisionHistoryGroup,loadTwPriceHistoryIndex} f
 import {loadInstitutionalHistory} from "@/lib/institutional-history";
 import {normalizeDecisionPoints,taipeiDate} from "@/lib/stock-decision";
 import {RADAR,TECHNICAL,flowIndex,scanTechnical,rankResearch,validateRule,type Rule,type ScanResult,type Investor} from "@/lib/market-research-scan";
+import {CandidateWatchAction} from "./candidate-watch-action";
+import type {AppState} from "@/lib/types";
 const fmt=(v:number|null)=>v===null?"—":v.toFixed(2);
-export function MarketResearchScanner({onOpenStock}:{onOpenStock?:(key:string)=>void}){
+export function MarketResearchScanner({state,onOpenStock,onChange}:{state:AppState;onOpenStock?:(key:string)=>void;onChange?:(state:AppState)=>boolean}){
  const [mode,setMode]=useState<"radar"|"technical">("radar"),[rule,setRule]=useState<Rule>(RADAR);
  const [rows,setRows]=useState<ScanResult[]|null>(null),[busy,setBusy]=useState(false),[progress,setProgress]=useState(""),[error,setError]=useState(""),[date,setDate]=useState(""),[filter,setFilter]=useState<"match"|"missing"|"all">("match"),[page,setPage]=useState(30);
  const active=useRef<AbortController|null>(null);useEffect(()=>()=>active.current?.abort(),[]);
@@ -59,7 +61,7 @@ export function MarketResearchScanner({onOpenStock}:{onOpenStock?:(key:string)=>
  {rows&&<div className="space-y-2" data-testid="market-research-results"><p className="text-xs">資料截至 {date}｜{rows.length} 檔｜符合 {rows.filter(r=>r.status==="match").length}｜缺資料 {rows.filter(r=>r.status==="missing").length}</p>
  <div className="flex flex-wrap gap-2">{(["match","missing","all"] as const).map(f=><button type="button" className="min-h-10 rounded border px-2 text-xs" key={f} aria-pressed={filter===f} onClick={()=>{setFilter(f);setPage(30);}}>{f==="match"?"符合":f==="missing"?"資料不足":"全部"}</button>)}</div>
  {!visible.length&&<p className="text-xs">沒有符合此篩選的股票。</p>}
- {visible.slice(0,page).map(r=><button key={r.market+":"+r.code} type="button" disabled={!onOpenStock} onClick={()=>onOpenStock?.(r.market+":"+r.code)} className="block w-full min-w-0 rounded border border-current/15 p-2 text-left text-xs"><strong>{r.code} {r.name}</strong><p>{r.industry} · {r.reason}</p><p>區間 {fmt(r.returnPct)}%｜20MA乖離 {fmt(r.bias)}%｜RSI {fmt(r.rsi)}</p>{mode==="radar"&&<p>買超 {r.buyDays??"—"} 日｜連買 {r.streak??"—"} 日｜淨買超／量 {fmt(r.flowPct)}%</p>}</button>)}
+ {visible.slice(0,page).map(r=><div key={r.market+":"+r.code} className="min-w-0 rounded border border-current/15"><button type="button" disabled={!onOpenStock} onClick={()=>onOpenStock?.(r.market+":"+r.code)} className="block w-full min-w-0 p-2 text-left text-xs"><strong>{r.code} {r.name}</strong><p>{r.industry} · {r.reason}</p><p>區間 {fmt(r.returnPct)}%｜20MA乖離 {fmt(r.bias)}%｜RSI {fmt(r.rsi)}</p>{mode==="radar"&&<p>買超 {r.buyDays??"—"} 日｜連買 {r.streak??"—"} 日｜淨買超／量 {fmt(r.flowPct)}%</p>}</button>{onChange&&<div className="px-2 pb-2"><CandidateWatchAction state={state} candidate={{code:r.code,name:r.name,venue:r.market,industry:r.industry,type:"stock"}} onChange={onChange}/></div>}</div>)}
  {visible.length>page&&<button type="button" className="min-h-10 w-full rounded border text-xs" onClick={()=>setPage(p=>p+30)}>顯示更多</button>}</div>}
  <p className="text-xs opacity-65">只分析原始未還原行情。未納入融資、股權分級及ETF調倉排除；不代表預期報酬或買賣建議。</p></div></details>;
 }

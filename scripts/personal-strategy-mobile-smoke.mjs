@@ -84,6 +84,33 @@ try{
   await check();
   assert.equal(await page.getByTestId("personal-strategy-scanner").getByRole("alert").count(),0);
   await page.screenshot({path:`mobile-artifacts/personal-strategy-${viewport.width}-scan.png`});
+  // Saving an observed candidate must not navigate away or clear the current scan.
+  const personalScanner=page.getByTestId("personal-strategy-scanner");
+  const absentFilter=personalScanner.getByRole("button",{name:/^未符合 \d+$/});
+  await absentFilter.click();
+  const addCandidate=personalScanner.getByRole("button",{name:/^加入自選 \d{4} (上市|上櫃)$/}).first();
+  await addCandidate.waitFor({timeout:15000});
+  const label=await addCandidate.getAttribute("aria-label");
+  const [,code,venueLabel]=label.match(/^加入自選 (\d{4}) (上市|上櫃)$/);
+  const venue=venueLabel==="上市"?"TWSE":"TPEx";
+  const beforeWatch=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  const industryBefore=await ranked.getByLabel("產業快篩").inputValue();
+  await addCandidate.click();
+  const savedAction=personalScanner.getByRole("button",{name:`已在自選 ${code} ${venueLabel}`,exact:true});
+  await savedAction.waitFor();
+  assert.equal(await savedAction.isDisabled(),true);
+  assert.equal(await absentFilter.getAttribute("aria-pressed"),"true");
+  assert.equal(await ranked.getByLabel("產業快篩").inputValue(),industryBefore);
+  const afterWatch=await page.evaluate(()=>JSON.parse(localStorage.getItem("portfoliopilot:v1")));
+  assert.equal(afterWatch.watchlist.filter(x=>x.venue===venue&&x.symbol===code).length,1);
+  assert.equal(afterWatch.watchlist.length,(beforeWatch.watchlist??[]).length+1);
+  const watched=afterWatch.watchlist.find(x=>x.venue===venue&&x.symbol===code);
+  assert.equal(watched.type,"stock");
+  assert.equal("price" in watched||"close" in watched,false);
+  assert.deepEqual(afterWatch.holdings,beforeWatch.holdings);
+  assert.deepEqual(afterWatch.activities,beforeWatch.activities);
+  await check();
+
   const planner=page.getByTestId("personal-trade-planner");
   await planner.locator("summary").first().click();
   await planner.getByLabel("試算標的").selectOption("TW:2330");
